@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE space_keys SET retired_at = now() WHERE space_id = $1 AND retired_at IS NULL",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "b4d9cef54dd11e5f5da694221c567a99f81a940226478cb5c32f05fd2b3da702"
+}

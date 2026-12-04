@@ -1,0 +1,54 @@
+{
+  "name": "two-damage-doublers",
+  "rules": [
+    "614.5",
+    "616.1"
+  ],
+  "about": "Two effects each double damage. Each applies once to the event, so 3 damage becomes 12: neither is asked again about the damage the other has already doubled.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Mountain",
+          "Furnace of Rath",
+          "Furnace of Rath"
+        ],
+        "hand": [
+          "Lightning Bolt"
+        ]
+      },
+      {}
+    ]
+  },
+  "steps": [
+    {
+      "cast": {
+        "player": 0,
+        "card": "Lightning Bolt",
+        "choose": [
+          {
+            "target": "player 1"
+          }
+        ]
+      }
+    },
+    {
+      "resolve": {
+        "choose": [
+          {
+            "object": "Furnace of Rath"
+          }
+        ]
+      }
+    },
+    {
+      "expect": {
+        "life": [
+          20,
+          8
+        ],
+        "stack": []
+      }
+    }
+  ]
+}

@@ -1,0 +1,29 @@
+{
+  "schema_version": "0.2.0",
+  "name": "Lands and one-drops in a red-green deck",
+  "description": "Opening hands, draws by turn, and a mulligan rule over lands, for a 60-card deck with 24 lands. Every estimate has an exact value to be checked against.",
+  "license": "CC0-1.0",
+  "game": "mtg",
+  "list": "lists/red-green.txt",
+  "releases": {
+    "catalog": {"path": "../fixtures/mtg.json", "dataset": "catalog", "version": "fixture.2"}
+  },
+  "seed": 20261202,
+  "games": 1000000,
+  "run": {
+    "kind": "draws",
+    "hand": 7,
+    "turns": 6,
+    "on_the_play": true,
+    "groups": {"lands": "t:land", "one_drops": "mv=1"},
+    "mulligan": {
+      "group": "lands",
+      "looks": [
+        {"cards": 7, "keep_at_least": 2, "keep_at_most": 5},
+        {"cards": 7, "keep_at_least": 2, "keep_at_most": 5},
+        {"cards": 7, "keep_at_least": 1, "keep_at_most": 5},
+        {"cards": 7, "keep_at_least": 0, "keep_at_most": 7}
+      ]
+    }
+  }
+}

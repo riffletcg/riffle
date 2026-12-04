@@ -1,0 +1,34 @@
+{
+  "name": "mandatory-loop-is-a-draw",
+  "rules": [
+    "104.4b"
+  ],
+  "about": "An ability that gains life whenever its controller gains life starts a loop no player can stop once an ability at the beginning of the upkeep gains life. The game cannot go on and is a draw, and neither player has lost.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Morning Bell",
+          "Echoing Spring"
+        ]
+      },
+      {}
+    ]
+  },
+  "steps": [
+    {
+      "turns": {
+        "count": 1
+      }
+    },
+    {
+      "expect": {
+        "drawn": true,
+        "lost": [
+          false,
+          false
+        ]
+      }
+    }
+  ]
+}

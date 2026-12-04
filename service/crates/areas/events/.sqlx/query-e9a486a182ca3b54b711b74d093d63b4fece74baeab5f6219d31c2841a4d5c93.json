@@ -1,0 +1,100 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT round, table_no, first_id, second_id, first_wins, second_wins, draws FROM pairings WHERE event_id = $1 ORDER BY round, table_no",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "round",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "pairings",
+            "name": "round"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "table_no",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "pairings",
+            "name": "table_no"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "first_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "pairings",
+            "name": "first_id"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "second_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "pairings",
+            "name": "second_id"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "first_wins",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "pairings",
+            "name": "first_wins"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "second_wins",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "pairings",
+            "name": "second_wins"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "draws",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "pairings",
+            "name": "draws"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      true,
+      true,
+      true,
+      true,
+      true
+    ]
+  },
+  "hash": "e9a486a182ca3b54b711b74d093d63b4fece74baeab5f6219d31c2841a4d5c93"
+}

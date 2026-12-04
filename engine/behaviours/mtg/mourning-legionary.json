@@ -1,0 +1,46 @@
+{
+  "language_version": "0.2.0",
+  "item_id": "mourning-legionary",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "cleanup-step-again"
+  ],
+  "behaviour": {
+    "name": "Mourning Legionary",
+    "cost": "{1}{B}",
+    "types": [
+      "creature"
+    ],
+    "subtypes": [
+      "soldier"
+    ],
+    "power": 1,
+    "toughness": 1,
+    "abilities": [
+      {
+        "kind": "triggered",
+        "when": {
+          "discards": {
+            "who": "you"
+          }
+        },
+        "effects": [
+          {
+            "continuous": {
+              "affects": "this",
+              "modify": [
+                {
+                  "add_power_toughness": [
+                    2,
+                    2
+                  ]
+                }
+              ]
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -1,0 +1,97 @@
+{
+  "name": "exile-source-removed-in-response",
+  "rules": [
+    "603.3b",
+    "405.5",
+    "607.2a"
+  ],
+  "about": "The same permanent is destroyed while its first ability is still on the stack. Its second ability goes on the stack above the first, resolves first, and returns nothing, since nothing has been exiled yet. The first then exiles its target, and nothing will return it.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Plains",
+          "Plains",
+          "Plains"
+        ],
+        "hand": [
+          "Oblivion Ring"
+        ]
+      },
+      {
+        "battlefield": [
+          "Grizzly Bears",
+          "Plains",
+          "Plains"
+        ],
+        "hand": [
+          "Disenchant"
+        ]
+      }
+    ]
+  },
+  "steps": [
+    {
+      "cast": {
+        "player": 0,
+        "card": "Oblivion Ring"
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "cast": {
+        "player": 1,
+        "card": "Disenchant"
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "stack": [
+          "ability of Oblivion Ring",
+          "ability of Oblivion Ring"
+        ],
+        "zones": [
+          {
+            "card": "Oblivion Ring",
+            "zone": "graveyard"
+          }
+        ]
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "battlefield": [
+          {
+            "name": "Grizzly Bears",
+            "count": 1
+          }
+        ]
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "zones": [
+          {
+            "card": "Grizzly Bears",
+            "zone": "exile"
+          }
+        ],
+        "absent": [
+          "Grizzly Bears"
+        ],
+        "stack": []
+      }
+    }
+  ]
+}

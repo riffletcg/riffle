@@ -1,0 +1,21 @@
+[package]
+name = "riffle-core-recognition"
+version = "0.1.0"
+description = "Recognition's decision rule and the lookup in a game's index of fingerprints"
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+riffle-core-api.workspace = true
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sha2 = "0.11"
+
+# Mapping a file into memory needs an operating system, which a browser is not.
+[target.'cfg(not(target_family = "wasm"))'.dependencies]
+memmap2 = "0.9"
+
+[dev-dependencies]
+proptest = "1.12.0"

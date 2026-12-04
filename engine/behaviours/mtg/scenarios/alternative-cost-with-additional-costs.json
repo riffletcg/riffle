@@ -1,0 +1,157 @@
+{
+  "name": "alternative-cost-with-additional-costs",
+  "rules": [
+    "118.8",
+    "118.9c",
+    "118.9d",
+    "601.2f",
+    "702.34a"
+  ],
+  "about": "A spell is cast from the graveyard for its flashback cost of four mana. Its additional cost, a sacrifice, is still paid, and an effect that makes spells cost one more adds to the flashback cost: five mana in all, which four lands cannot pay. The spell's mana value is still the two of its mana cost, which an ability that deals damage equal to it shows. Having been cast with flashback, the spell is exiled when it leaves the stack.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Plains",
+          "Plains",
+          "Swamp",
+          "Swamp",
+          "Grizzly Bears",
+          "Raging Goblin"
+        ],
+        "hand": [
+          "Forest"
+        ],
+        "graveyard": [
+          "Rite of Oblivion"
+        ]
+      },
+      {
+        "battlefield": [
+          "Sphere of Resistance",
+          "Kaervek the Merciless"
+        ]
+      }
+    ]
+  },
+  "steps": [
+    {
+      "expect": {
+        "cannot": [
+          {
+            "player": 0,
+            "cast": "Rite of Oblivion"
+          }
+        ]
+      }
+    },
+    {
+      "play": {
+        "player": 0,
+        "card": "Forest"
+      }
+    },
+    {
+      "expect": {
+        "can": [
+          {
+            "player": 0,
+            "cast": "Rite of Oblivion"
+          }
+        ]
+      }
+    },
+    {
+      "cast": {
+        "player": 0,
+        "card": "Rite of Oblivion",
+        "alternative": "flashback",
+        "choose": [
+          {
+            "target": "Sphere of Resistance"
+          },
+          {
+            "object": "Grizzly Bears"
+          },
+          {
+            "target": "player 0"
+          }
+        ]
+      }
+    },
+    {
+      "expect": {
+        "stack": [
+          "ability of Kaervek the Merciless",
+          "Rite of Oblivion"
+        ],
+        "pool": [
+          0,
+          0
+        ],
+        "zones": [
+          {
+            "card": "Grizzly Bears",
+            "zone": "graveyard"
+          }
+        ],
+        "battlefield": [
+          {
+            "name": "Plains",
+            "count": 2,
+            "tapped": true
+          },
+          {
+            "name": "Swamp",
+            "count": 2,
+            "tapped": true
+          },
+          {
+            "name": "Forest",
+            "count": 1,
+            "tapped": true
+          },
+          {
+            "name": "Raging Goblin",
+            "count": 1
+          }
+        ]
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "life": [
+          18,
+          20
+        ],
+        "stack": [
+          "Rite of Oblivion"
+        ]
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "stack": [],
+        "absent": [
+          "Sphere of Resistance"
+        ],
+        "zones": [
+          {
+            "card": "Sphere of Resistance",
+            "zone": "exile"
+          },
+          {
+            "card": "Rite of Oblivion",
+            "zone": "exile"
+          }
+        ]
+      }
+    }
+  ]
+}

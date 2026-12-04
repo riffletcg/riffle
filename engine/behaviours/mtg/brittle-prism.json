@@ -1,0 +1,43 @@
+{
+  "language_version": "0.2.0",
+  "item_id": "brittle-prism",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "total-cost-locked-in"
+  ],
+  "behaviour": {
+    "name": "Brittle Prism",
+    "cost": "{1}",
+    "types": [
+      "artifact"
+    ],
+    "abilities": [
+      {
+        "kind": "static",
+        "effect": {
+          "cost_reduction": {
+            "spells": {
+              "controller": "you"
+            },
+            "mana": "{1}"
+          }
+        }
+      },
+      {
+        "kind": "activated",
+        "cost": {
+          "tap": true,
+          "sacrifice": "this"
+        },
+        "effects": [
+          {
+            "add_mana": {
+              "mana": "{any}"
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

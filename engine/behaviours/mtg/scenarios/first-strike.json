@@ -1,0 +1,87 @@
+{
+  "name": "first-strike",
+  "rules": [
+    "702.7",
+    "510.4"
+  ],
+  "about": "A creature with first strike deals its damage in a combat damage step of its own, before the creature blocking it. The blocker is destroyed then and deals no damage in the second step.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Keen Legionary"
+        ]
+      },
+      {
+        "battlefield": [
+          "Line Legionary"
+        ]
+      }
+    ]
+  },
+  "steps": [
+    {
+      "begin": {
+        "step": "declare_attackers",
+        "choose": [
+          {
+            "attack": {
+              "creature": "Keen Legionary",
+              "attacks": "player 1"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "begin": {
+        "step": "declare_blockers",
+        "choose": [
+          {
+            "block": {
+              "creature": "Line Legionary",
+              "blocks": "Keen Legionary"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "begin": {
+        "step": "combat_damage"
+      }
+    },
+    {
+      "expect": {
+        "absent": [
+          "Line Legionary"
+        ],
+        "battlefield": [
+          {
+            "name": "Keen Legionary",
+            "damage": 0
+          }
+        ]
+      }
+    },
+    {
+      "begin": {
+        "step": "combat_damage"
+      }
+    },
+    {
+      "expect": {
+        "battlefield": [
+          {
+            "name": "Keen Legionary",
+            "damage": 0
+          }
+        ],
+        "life": [
+          20,
+          20
+        ]
+      }
+    }
+  ]
+}

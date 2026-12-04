@@ -1,0 +1,33 @@
+{
+  "language_version": "0.2.0",
+  "item_id": "swampwalk-adept",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "keyword-landwalk",
+    "text-change-of-a-land-type"
+  ],
+  "behaviour": {
+    "name": "Swampwalk Adept",
+    "cost": "{1}{B}",
+    "types": [
+      "creature"
+    ],
+    "subtypes": [
+      "adept"
+    ],
+    "power": 2,
+    "toughness": 2,
+    "abilities": [
+      {
+        "kind": "keyword",
+        "keyword": "landwalk",
+        "filter": {
+          "subtypes": [
+            "swamp"
+          ]
+        }
+      }
+    ]
+  }
+}

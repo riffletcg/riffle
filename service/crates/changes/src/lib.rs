@@ -1,0 +1,800 @@
+//! The server half of sync.
+//!
+//! A device applies what a person does to its own database first and sends each change
+//! later: a named operation on one row, with the version of the row it was made on and the
+//! whole row as it will stand, sealed so that only the person's devices can read it. This
+//! crate orders a space's changes, checks versions, and keeps the log a device catches up
+//! from. It never merges and never reads a sealed row: where two devices changed one row,
+//! the one whose change arrived second is answered with the row as it stands, and merges.
+//!
+//! It is not an area. A change to a list belongs to the lists area and a change to a lot
+//! to the collection, and each is applied in that area's own transaction, with that area's
+//! rows and its log row committed together. What the areas share is the space's sequence:
+//! every change takes the space's next number under a lock on the space, whichever area it
+//! belongs to. An area that syncs implements [`Synced`] and calls `kernel.install_changes()`
+//! in its migrations; the contract with the device is the core's, in
+//! `core/contracts/sync/`.
+//!
+//! An area may let others read some of its synced rows, as a public list is, so row-level
+//! security alone would show one space another's rows. Every statement here names the space
+//! it acts for.
+
+#![forbid(unsafe_code)]
+
+mod routes;
+
+use std::collections::BTreeMap;
+use std::sync::{Arc, RwLock};
+
+use async_trait::async_trait;
+use riffle_core_api::{AcceptedChange, Answer, AnswerKind, Change, EntityDigest, PullKind, Pulled};
+use riffle_service_channel::Channel;
+use riffle_service_kernel::{Actor, Database, Problem, Result, SpaceId, UserId, Wired, db};
+use serde_json::Value;
+use sha2::{Digest, Sha256};
+use sqlx::{AssertSqlSafe, PgConnection};
+use time::{Duration, OffsetDateTime};
+
+pub use routes::{Digests, Pushed, Sent};
+
+/// The SQL that defines the space's sequence and `kernel.install_changes()`.
+pub const INSTALL: &str = include_str!("../sql/install.sql");
+
+/// The version of the contract with devices that this service speaks.
+pub const PROTOCOL: u32 = 1;
+
+/// How long a deletion is kept for a device that was away to learn of it.
+pub const TOMBSTONES_KEPT: Duration = Duration::days(90);
+
+/// The most changes one request may send, and the largest row one may carry.
+pub const MOST_CHANGES: usize = 100;
+pub const MOST_PAYLOAD: usize = 1 << 20;
+
+use kinds::{CREATE, DELETE};
+/// The kinds of row the core syncs and the operations each takes, which the service reads
+/// as the device does: a versioned row is made by `create` and removed by `delete`, and an
+/// appended one is written once and never changed.
+pub use riffle_core_sync::kinds;
+
+/// Where a row being written stands: its space, whose it is, and the version and number
+/// the change gave it.
+pub struct Placed<'a> {
+    pub space: SpaceId,
+    pub user: UserId,
+    pub entity: &'a str,
+    pub row_id: &'a str,
+    pub version: i32,
+    pub number: i64,
+}
+
+/// An area whose rows sync.
+#[async_trait]
+pub trait Synced: Send + Sync {
+    /// The area's name, which is also its schema's.
+    fn area(&self) -> &'static str;
+
+    /// The kinds of row the area holds. Each has a table of its name.
+    fn entities(&self) -> &'static [&'static str];
+
+    /// The area's database, as its runtime role.
+    fn database(&self) -> &Database;
+
+    /// Write a row the service may read into the entity's table, where no row of its id
+    /// stands: its columns, and whatever the area keeps beside them. A row that is not in the
+    /// entity's shape is refused with a code, and nothing of the change is kept.
+    async fn write_readable(
+        &self,
+        tx: &mut PgConnection,
+        placed: &Placed<'_>,
+        fields: &Value,
+    ) -> Result<Refusal> {
+        columns(tx, placed, fields).await
+    }
+}
+
+/// Whether a readable row was kept, or the code it was refused with.
+pub type Refusal = std::result::Result<(), &'static str>;
+
+/// The refusal of a readable row that is not in its entity's shape.
+pub const ROW_MALFORMED: &str = "sync.row_malformed";
+
+/// Whether a user lets the service read the rows of an entity, which is the consent
+/// `server_readable:<entity>`. Without it, only sealed rows of the entity are kept.
+#[async_trait]
+pub trait Consents: Send + Sync {
+    async fn readable(&self, user: UserId, entity: &str) -> Result<bool>;
+}
+
+/// Write a readable row's columns into the entity's table from its fields, ignoring fields
+/// the table has no column for. A field of the wrong type, or a required one missing, is a
+/// row not in the entity's shape.
+pub async fn columns(
+    tx: &mut PgConnection,
+    placed: &Placed<'_>,
+    fields: &Value,
+) -> Result<Refusal> {
+    let table = placed.entity;
+    let written = sqlx::query(AssertSqlSafe(format!(
+        "INSERT INTO {table} SELECT * FROM jsonb_populate_record(NULL::{table}, $1::jsonb || \
+         jsonb_build_object('space_id', $2::uuid, 'row_id', $3::text, 'version', $4::integer, \
+         'number', $5::bigint, 'updated_at', now(), 'key_id', NULL, 'ciphertext', NULL))"
+    )))
+    .bind(fields)
+    .bind(placed.space.0)
+    .bind(placed.row_id)
+    .bind(placed.version)
+    .bind(placed.number)
+    .execute(tx)
+    .await;
+    match written {
+        Ok(_) => Ok(Ok(())),
+        Err(sqlx::Error::Database(error)) if malformed(error.code().as_deref()) => {
+            Ok(Err(ROW_MALFORMED))
+        }
+        Err(error) => Err(error.into()),
+    }
+}
+
+/// Whether a database error says a row was not in its table's shape: a check or a required
+/// column failed, or a value was of the wrong type.
+pub fn malformed(code: Option<&str>) -> bool {
+    matches!(
+        code,
+        Some("23502" | "23514" | "22P02" | "22007" | "22008" | "22003" | "22023")
+    )
+}
+
+/// The server half of sync, as the binary holds it.
+#[derive(Clone)]
+pub struct Changes {
+    inner: Arc<Inner>,
+}
+
+struct Inner {
+    relay: Database,
+    channel: Option<Channel>,
+    minimum_client: RwLock<Vec<u32>>,
+    synced: Wired<dyn Synced>,
+    consents: Wired<dyn Consents>,
+}
+
+/// A dotted version as numbers, so that 1.10 comes after 1.9.
+fn dotted(version: &str) -> Vec<u32> {
+    version
+        .split('.')
+        .map(|part| part.parse().unwrap_or(0))
+        .collect()
+}
+
+fn answer(change: &Change, kind: AnswerKind) -> Answer {
+    Answer {
+        change_id: change.change_id.clone(),
+        kind,
+        number: None,
+        version: None,
+        key_id: None,
+        payload: None,
+        code: None,
+    }
+}
+
+fn refused(change: &Change, code: &str) -> Answer {
+    Answer {
+        code: Some(code.to_owned()),
+        ..answer(change, AnswerKind::Refused)
+    }
+}
+
+/// The digest of an entity's rows, as the contract defines it: SHA-256 over a line of each
+/// row's id and version, in the order of the ids' bytes.
+pub fn digest<'a>(entity: &str, rows: impl IntoIterator<Item = (&'a str, u32)>) -> EntityDigest {
+    let mut rows: Vec<(&str, u32)> = rows.into_iter().collect();
+    rows.sort_by(|one, other| one.0.as_bytes().cmp(other.0.as_bytes()));
+    let mut hash = Sha256::new();
+    for (id, version) in &rows {
+        hash.update(format!("{id}\t{version}\n"));
+    }
+    let digest = hash
+        .finalize()
+        .iter()
+        .map(|byte| format!("{byte:02x}"))
+        .collect();
+    EntityDigest {
+        entity: entity.to_owned(),
+        count: rows.len() as u32,
+        digest,
+    }
+}
+
+/// Where a space stands.
+struct Standing {
+    number: i64,
+    forgotten: i64,
+    erased: bool,
+}
+
+async fn standing(tx: &mut PgConnection, hold: bool) -> Result<Standing> {
+    let statement = if hold {
+        "SELECT number, forgotten, erased FROM changes.hold()"
+    } else {
+        "SELECT number, forgotten, erased FROM changes.standing()"
+    };
+    let (number, forgotten, erased) = sqlx::query_as(statement).fetch_one(tx).await?;
+    Ok(Standing {
+        number,
+        forgotten,
+        erased,
+    })
+}
+
+/// The row a change names, as its table holds it.
+struct Held {
+    version: i32,
+    number: i64,
+}
+
+impl Changes {
+    /// The server half of sync over a database, refusing writes from clients older than
+    /// `minimum_client` when one is given. With no channel, the live stream is refused.
+    pub fn new(
+        database: &db::Settings,
+        minimum_client: Option<&str>,
+        channel: Option<Channel>,
+    ) -> std::result::Result<Self, String> {
+        let relay = Database::connect(database, db::RELAY)
+            .map_err(|error| format!("{}: {error}", db::RELAY))?;
+        Ok(Self {
+            inner: Arc::new(Inner {
+                relay,
+                channel,
+                minimum_client: RwLock::new(minimum_client.map(dotted).unwrap_or_default()),
+                synced: Wired::new(),
+                consents: Wired::new(),
+            }),
+        })
+    }
+
+    /// Hand over the areas whose rows sync, and what answers whether a user lets the service
+    /// read a kind of row. The binary calls this once.
+    pub fn wire(&self, areas: &[Arc<dyn Synced>], consents: Arc<dyn Consents>) {
+        self.inner.synced.set(areas);
+        self.inner.consents.set(&[consents]);
+    }
+
+    /// Whether a user lets the service read an entity's rows. Unwired, nobody does.
+    async fn readable(&self, user: UserId, entity: &str) -> Result<bool> {
+        match self.inner.consents.get().first() {
+            Some(consents) => consents.readable(user, entity).await,
+            None => Ok(false),
+        }
+    }
+
+    /// Refuse writes from clients older than a version from now on.
+    pub fn require_client(&self, minimum: &str) {
+        *self
+            .inner
+            .minimum_client
+            .write()
+            .expect("no writer panics while holding the setting") = dotted(minimum);
+    }
+
+    fn too_old(&self, client: &str) -> bool {
+        let minimum = self
+            .inner
+            .minimum_client
+            .read()
+            .expect("no writer panics while holding the setting");
+        dotted(client) < *minimum
+    }
+
+    /// The area an entity belongs to, and whether its rows are appended.
+    fn holder(&self, entity: &str) -> Option<(Arc<dyn Synced>, bool)> {
+        let area = self
+            .inner
+            .synced
+            .get()
+            .into_iter()
+            .find(|area| area.entities().contains(&entity))?;
+        Some((area, kinds::appended(entity)))
+    }
+
+    /// Whether the account that owned a space was erased.
+    pub async fn erased(&self, space: SpaceId) -> Result<bool> {
+        Ok(sqlx::query_scalar("SELECT changes.erased($1)")
+            .bind(space.0)
+            .fetch_one(self.inner.relay.pool())
+            .await?)
+    }
+
+    /// Check the shape of what a device sent before any of it is applied.
+    fn check(&self, space: SpaceId, changes: &[Change]) -> Result<()> {
+        let malformed = |field: &str| {
+            Problem::invalid(
+                "sync.change_malformed",
+                "A change is not in the form the contract gives.",
+            )
+            .with("field", field)
+        };
+        if changes.len() > MOST_CHANGES {
+            return Err(malformed("changes").with("most", MOST_CHANGES as u64));
+        }
+        for change in changes {
+            let Some((_, appended)) = self.holder(&change.entity) else {
+                return Err(Problem::invalid(
+                    "sync.entity_unknown",
+                    "The service keeps no rows of this kind.",
+                )
+                .with("entity", change.entity.clone()));
+            };
+            let checks = [
+                ("space_id", change.space_id != space.to_string()),
+                (
+                    "change_id",
+                    change.change_id.is_empty() || change.change_id.len() > 64,
+                ),
+                (
+                    "row_id",
+                    change.row_id.is_empty() || change.row_id.len() > 200,
+                ),
+                (
+                    "operation",
+                    change.operation.is_empty() || change.operation.len() > 40,
+                ),
+                ("base_version", appended && change.base_version.is_some()),
+                ("protocol_version", change.protocol_version > PROTOCOL),
+                (
+                    "payload",
+                    change
+                        .payload
+                        .as_ref()
+                        .is_some_and(|payload| payload.len() > MOST_PAYLOAD),
+                ),
+                (
+                    "payload",
+                    change.operation != DELETE && change.payload.is_none(),
+                ),
+            ];
+            if let Some((field, _)) = checks.iter().find(|(_, wrong)| *wrong) {
+                return Err(malformed(field));
+            }
+        }
+        Ok(())
+    }
+
+    /// Apply changes in order, each in its own transaction, and answer each.
+    pub async fn push(
+        &self,
+        actor: &Actor,
+        space: SpaceId,
+        changes: &[Change],
+    ) -> Result<Vec<Answer>> {
+        self.check(space, changes)?;
+        let mut answers = Vec::with_capacity(changes.len());
+        for change in changes {
+            answers.push(if self.too_old(&change.client_version) {
+                answer(change, AnswerKind::UpdateRequired)
+            } else {
+                self.apply(actor, space, change).await?
+            });
+        }
+        Ok(answers)
+    }
+
+    async fn apply(&self, actor: &Actor, space: SpaceId, change: &Change) -> Result<Answer> {
+        let (area, appended) = self.holder(&change.entity).ok_or_else(Problem::not_found)?;
+        let table = change.entity.as_str();
+        let mut tx = area.database().acting(actor.user, space).await?;
+        let standing = standing(&mut tx, true).await?;
+        if standing.erased {
+            return Ok(answer(change, AnswerKind::Erased));
+        }
+
+        let first: Option<(i64, i32)> = sqlx::query_as(
+            "SELECT number, version FROM change_log WHERE space_id = $1 AND change_id = $2",
+        )
+        .bind(space.0)
+        .bind(&change.change_id)
+        .fetch_optional(&mut *tx)
+        .await?;
+        if let Some((number, version)) = first {
+            return Ok(Answer {
+                number: Some(number as u64),
+                version: Some(version as u32),
+                ..answer(change, AnswerKind::Accepted)
+            });
+        }
+        let used: bool = sqlx::query_scalar(
+            "SELECT EXISTS (SELECT FROM consumed WHERE space_id = $1 AND holding_id = ANY($2))",
+        )
+        .bind(space.0)
+        .bind(&change.consumes)
+        .fetch_one(&mut *tx)
+        .await?;
+        if used {
+            return Ok(refused(change, "sync.lot_consumed"));
+        }
+        let deleted: bool = sqlx::query_scalar(
+            "SELECT EXISTS (SELECT FROM tombstones WHERE space_id = $1 AND entity = $2 AND row_id = $3)",
+        )
+        .bind(space.0)
+        .bind(table)
+        .bind(&change.row_id)
+        .fetch_one(&mut *tx)
+        .await?;
+        if deleted {
+            return Ok(answer(change, AnswerKind::Gone));
+        }
+        let held: Option<(i32, i64)> = sqlx::query_as(AssertSqlSafe(format!(
+            "SELECT version, number FROM {table} WHERE space_id = $1 AND row_id = $2"
+        )))
+        .bind(space.0)
+        .bind(&change.row_id)
+        .fetch_optional(&mut *tx)
+        .await?;
+        let held = held.map(|(version, number)| Held { version, number });
+        let version = match (change.base_version, &held) {
+            (None, Some(_)) => return Ok(refused(change, "sync.row_exists")),
+            (None, None) => 1,
+            (Some(0), None) if change.operation == CREATE && !appended => 1,
+            (Some(_), None) => return Ok(answer(change, AnswerKind::Gone)),
+            (Some(base), Some(held)) if held.version as u32 != base => {
+                let (key_id, payload): (Option<String>, Option<String>) = sqlx::query_as(
+                    "SELECT key_id, payload FROM change_log WHERE space_id = $1 AND number = $2",
+                )
+                .bind(space.0)
+                .bind(held.number)
+                .fetch_one(&mut *tx)
+                .await?;
+                return Ok(Answer {
+                    number: Some(held.number as u64),
+                    version: Some(held.version as u32),
+                    key_id,
+                    payload,
+                    ..answer(change, AnswerKind::Stale)
+                });
+            }
+            (Some(base), Some(_)) => base as i32 + 1,
+        };
+
+        let number: i64 = sqlx::query_scalar("SELECT changes.advance()")
+            .fetch_one(&mut *tx)
+            .await?;
+        sqlx::query(AssertSqlSafe(format!(
+            "DELETE FROM {table} WHERE space_id = $1 AND row_id = $2"
+        )))
+        .bind(space.0)
+        .bind(&change.row_id)
+        .execute(&mut *tx)
+        .await?;
+        if change.operation == DELETE {
+            sqlx::query(
+                "INSERT INTO tombstones (space_id, entity, row_id, number) VALUES ($1, $2, $3, $4)",
+            )
+            .bind(space.0)
+            .bind(table)
+            .bind(&change.row_id)
+            .bind(number)
+            .execute(&mut *tx)
+            .await?;
+        } else if let Some(key_id) = &change.key_id {
+            sqlx::query(AssertSqlSafe(format!(
+                "INSERT INTO {table} (space_id, row_id, version, number, updated_at, key_id, ciphertext) \
+                 VALUES ($1, $2, $3, $4, now(), $5, $6)"
+            )))
+            .bind(space.0)
+            .bind(&change.row_id)
+            .bind(version)
+            .bind(number)
+            .bind(key_id)
+            .bind(&change.payload)
+            .execute(&mut *tx)
+            .await?;
+        } else {
+            let fields: Option<Value> = change
+                .payload
+                .as_deref()
+                .and_then(|payload| serde_json::from_str(payload).ok())
+                .filter(Value::is_object);
+            let Some(fields) = fields else {
+                return Ok(refused(change, ROW_MALFORMED));
+            };
+            // The space's owner decides what the service may read of it, whoever edits it.
+            if !self.readable(UserId(space.0), table).await? {
+                return Ok(refused(change, "sync.not_readable"));
+            }
+            let placed = Placed {
+                space,
+                user: actor.user,
+                entity: table,
+                row_id: &change.row_id,
+                version,
+                number,
+            };
+            if let Err(code) = area.write_readable(&mut tx, &placed, &fields).await? {
+                return Ok(refused(change, code));
+            }
+        }
+        sqlx::query(
+            "INSERT INTO change_log (space_id, number, change_id, entity, row_id, base_version, version, \
+             operation, key_id, payload, protocol_version, client_version, core_version) \
+             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)",
+        )
+        .bind(space.0)
+        .bind(number)
+        .bind(&change.change_id)
+        .bind(table)
+        .bind(&change.row_id)
+        .bind(change.base_version.map(|base| base as i32))
+        .bind(version)
+        .bind(&change.operation)
+        .bind(&change.key_id)
+        .bind(&change.payload)
+        .bind(change.protocol_version as i32)
+        .bind(&change.client_version)
+        .bind(&change.core_version)
+        .execute(&mut *tx)
+        .await?;
+        for lot in &change.consumes {
+            sqlx::query("INSERT INTO consumed (space_id, holding_id, number) VALUES ($1, $2, $3)")
+                .bind(space.0)
+                .bind(lot)
+                .bind(number)
+                .execute(&mut *tx)
+                .await?;
+        }
+        riffle_service_channel::publish(&mut tx, &topic(space), number).await?;
+        tx.commit().await?;
+        Ok(Answer {
+            number: Some(number as u64),
+            version: Some(version as u32),
+            ..answer(change, AnswerKind::Accepted)
+        })
+    }
+
+    /// The answer to every change sent for a space whose account was erased.
+    pub fn push_erased(&self, changes: &[Change]) -> Vec<Answer> {
+        changes
+            .iter()
+            .map(|change| answer(change, AnswerKind::Erased))
+            .collect()
+    }
+
+    /// Every accepted change after a number, or word that the device must download the space
+    /// again, or that the account is gone.
+    pub async fn pull(&self, actor: &Actor, space: SpaceId, after: u64) -> Result<Pulled> {
+        self.read(actor, space, Some(after)).await
+    }
+
+    /// Every row of a space as it stands.
+    pub async fn snapshot(&self, actor: &Actor, space: SpaceId) -> Result<Pulled> {
+        self.read(actor, space, None).await
+    }
+
+    async fn read(&self, actor: &Actor, space: SpaceId, after: Option<u64>) -> Result<Pulled> {
+        let pulled = |kind, number: i64, changes| Pulled {
+            kind,
+            number: number as u64,
+            changes,
+        };
+        if self.erased(space).await? {
+            return Ok(pulled(PullKind::Erased, 0, Vec::new()));
+        }
+        let mut found = Vec::new();
+        let mut at = None;
+        for area in self.inner.synced.get() {
+            let mut tx = area.database().acting(actor.user, space).await?;
+            // Every area reads up to the number the first one found the space at, so a
+            // change committed meanwhile is left for the next pull, whole.
+            let standing = standing(&mut tx, false).await?;
+            let number = *at.get_or_insert(standing.number);
+            if let Some(after) = after
+                && (after as i64) < standing.forgotten
+            {
+                return Ok(pulled(PullKind::Resync, number, Vec::new()));
+            }
+            let rows: Vec<Logged> = match after {
+                Some(after) => {
+                    sqlx::query_as(
+                        "SELECT number, entity, row_id, version, operation, key_id, payload, protocol_version \
+                         FROM change_log WHERE space_id = $1 AND number > $2 AND number <= $3",
+                    )
+                    .bind(space.0)
+                    .bind(after as i64)
+                    .bind(number)
+                    .fetch_all(&mut *tx)
+                    .await?
+                }
+                None => {
+                    let mut rows = Vec::new();
+                    for name in area.entities() {
+                        let held: Vec<Logged> = sqlx::query_as(AssertSqlSafe(format!(
+                            "SELECT c.number, c.entity, c.row_id, c.version, c.operation, c.key_id, c.payload, \
+                                    c.protocol_version \
+                             FROM {name} r JOIN change_log c ON c.space_id = r.space_id AND c.number = r.number \
+                             WHERE r.space_id = $1 AND r.number <= $2"
+                        )))
+                        .bind(space.0)
+                        .bind(number)
+                        .fetch_all(&mut *tx)
+                        .await?;
+                        rows.extend(held);
+                    }
+                    rows
+                }
+            };
+            found.extend(rows.into_iter().map(Logged::accepted));
+            tx.commit().await?;
+        }
+        found.sort_by_key(|change| change.number);
+        let kind = if after.is_some() {
+            PullKind::Changes
+        } else {
+            PullKind::Snapshot
+        };
+        Ok(pulled(kind, at.unwrap_or_default(), found))
+    }
+
+    /// The digest of each entity's rows and the number the space stands at, or nothing
+    /// for a space that was erased.
+    pub async fn digests(&self, actor: &Actor, space: SpaceId) -> Result<Option<Digests>> {
+        if self.erased(space).await? {
+            return Ok(None);
+        }
+        let mut entities = Vec::new();
+        let mut at = None;
+        for area in self.inner.synced.get() {
+            let mut tx = area.database().acting(actor.user, space).await?;
+            let number = *at.get_or_insert(standing(&mut tx, false).await?.number);
+            for name in area.entities() {
+                let rows: Vec<(String, i32)> = sqlx::query_as(AssertSqlSafe(format!(
+                    "SELECT row_id, version FROM {name} WHERE space_id = $1 AND number <= $2"
+                )))
+                .bind(space.0)
+                .bind(number)
+                .fetch_all(&mut *tx)
+                .await?;
+                if !rows.is_empty() {
+                    let rows = rows
+                        .iter()
+                        .map(|(id, version)| (id.as_str(), *version as u32));
+                    entities.push(digest(name, rows));
+                }
+            }
+            tx.commit().await?;
+        }
+        entities.sort_by(|one, other| one.entity.cmp(&other.entity));
+        Ok(Some(Digests {
+            number: at.unwrap_or_default() as u64,
+            entities,
+        }))
+    }
+
+    /// Stop keeping deletions made before a time, in one space or in all, and say how many
+    /// were let go. A device that had not seen one of them must download its space again.
+    pub async fn forget(&self, space: Option<SpaceId>, before: OffsetDateTime) -> Result<u64> {
+        let mut forgotten = BTreeMap::<uuid::Uuid, i64>::new();
+        let mut count = 0;
+        for area in self.areas() {
+            let mut tx = self.inner.relay.begin().await?;
+            db::enter(&mut tx, area).await?;
+            let gone: Vec<(uuid::Uuid, i64)> = sqlx::query_as(
+                "DELETE FROM tombstones WHERE ($1::uuid IS NULL OR space_id = $1) AND deleted_at < $2 \
+                 RETURNING space_id, number",
+            )
+            .bind(space.map(|space| space.0))
+            .bind(before)
+            .fetch_all(&mut *tx)
+            .await?;
+            for (space_id, number) in gone {
+                sqlx::query("DELETE FROM change_log WHERE space_id = $1 AND number = $2")
+                    .bind(space_id)
+                    .bind(number)
+                    .execute(&mut *tx)
+                    .await?;
+                let upto = forgotten.entry(space_id).or_default();
+                *upto = (*upto).max(number);
+                count += 1;
+            }
+            tx.commit().await?;
+        }
+        for (space_id, upto) in forgotten {
+            sqlx::query("SELECT changes.forget($1, $2)")
+                .bind(space_id)
+                .bind(upto)
+                .execute(self.inner.relay.pool())
+                .await?;
+        }
+        Ok(count)
+    }
+
+    /// Let go of the deletions older than the time they are kept.
+    pub async fn sweep(&self) -> Result<u64> {
+        self.forget(None, OffsetDateTime::now_utc() - TOMBSTONES_KEPT)
+            .await
+    }
+
+    fn areas(&self) -> Vec<&'static str> {
+        self.inner
+            .synced
+            .get()
+            .iter()
+            .map(|area| area.area())
+            .collect()
+    }
+}
+
+/// The topic a space's numbers are published on.
+pub fn topic(space: SpaceId) -> String {
+    format!("sync.{space}")
+}
+
+/// Erase a space's rows from the given tables of the area whose schema the transaction is
+/// in, children before parents, then what sync holds of the space there, and mark the space
+/// as erased, so a device that comes back is told. An area that syncs erases through this.
+pub async fn erase(erasure: &mut PgConnection, space: SpaceId, tables: &[&str]) -> Result<()> {
+    for table in tables
+        .iter()
+        .chain(&["change_log", "tombstones", "consumed"])
+    {
+        sqlx::query(AssertSqlSafe(format!(
+            "DELETE FROM {table} WHERE space_id = $1"
+        )))
+        .bind(space.0)
+        .execute(&mut *erasure)
+        .await?;
+    }
+    sqlx::query("SELECT changes.erase()")
+        .execute(&mut *erasure)
+        .await?;
+    Ok(())
+}
+
+/// One row of a change log.
+#[derive(sqlx::FromRow)]
+struct Logged {
+    number: i64,
+    entity: String,
+    row_id: String,
+    version: i32,
+    operation: String,
+    key_id: Option<String>,
+    payload: Option<String>,
+    protocol_version: i32,
+}
+
+impl Logged {
+    fn accepted(self) -> AcceptedChange {
+        AcceptedChange {
+            number: self.number as u64,
+            entity: self.entity,
+            row_id: self.row_id,
+            version: self.version as u32,
+            operation: self.operation,
+            key_id: self.key_id,
+            payload: self.payload,
+            protocol_version: self.protocol_version as u32,
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_digest_is_the_one_the_core_computes() {
+        let rows = [("b-row", 2), ("a-row", 1), ("é-row", 7), ("Z-row", 3)];
+        let mut ordered = rows;
+        ordered.sort_by(|one, other| one.0.as_bytes().cmp(other.0.as_bytes()));
+        assert_eq!(
+            digest("folders", rows),
+            riffle_core_sync::digest("folders", ordered)
+        );
+    }
+
+    #[test]
+    fn a_later_client_version_is_told_from_an_earlier_one_by_its_numbers() {
+        assert!(dotted("1.9.0") < dotted("1.10.0"));
+        assert!(dotted("2.0") > dotted("1.99.99"));
+    }
+}

@@ -1,0 +1,40 @@
+{
+  "name": "step-skipped",
+  "rules": [
+    "614.1b",
+    "614.10"
+  ],
+  "about": "A player who skips their draw step does not draw in it.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Sealed Archive"
+        ],
+        "library": [
+          "Forest"
+        ]
+      },
+      {}
+    ]
+  },
+  "steps": [
+    {
+      "begin": {
+        "step": "draw"
+      }
+    },
+    {
+      "expect": {
+        "hand": [
+          0,
+          0
+        ],
+        "library": [
+          1,
+          0
+        ]
+      }
+    }
+  ]
+}

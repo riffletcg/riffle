@@ -1,0 +1,11 @@
+version: 2
+
+models:
+  - name: stg_goatbots__prices__v1
+    description: One GoatBots price a row, of a card by its Magic Online id on one day.
+    columns:
+      - {name: mtgo_id, data_tests: [present]}
+  - name: stg_goatbots__cards__v1
+    description: One Magic Online card a row, from GoatBots' newest card definitions.
+    columns:
+      - {name: mtgo_id, data_tests: [present]}

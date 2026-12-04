@@ -1,0 +1,58 @@
+{
+  "name": "untap-step",
+  "rules": [
+    "502.3"
+  ],
+  "about": "As the active player's turn begins, that player's permanents untap; another player's do not.",
+  "setup": {
+    "active": 1,
+    "players": [
+      {
+        "battlefield": [
+          {
+            "card": "Line Legionary",
+            "tapped": true
+          },
+          {
+            "card": "Plains",
+            "tapped": true
+          }
+        ]
+      },
+      {
+        "battlefield": [
+          {
+            "card": "Mountain",
+            "tapped": true
+          }
+        ]
+      }
+    ]
+  },
+  "steps": [
+    {
+      "turn": {
+        "player": 0,
+        "until": "upkeep"
+      }
+    },
+    {
+      "expect": {
+        "battlefield": [
+          {
+            "name": "Line Legionary",
+            "tapped": false
+          },
+          {
+            "name": "Plains",
+            "tapped": false
+          },
+          {
+            "name": "Mountain",
+            "tapped": true
+          }
+        ]
+      }
+    }
+  ]
+}

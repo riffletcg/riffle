@@ -1,0 +1,156 @@
+{
+ "fields": [
+  {
+   "children": [],
+   "metadata": [
+    {
+     "key": "origin",
+     "value": "riffle"
+    }
+   ],
+   "name": "vendor",
+   "nullable": false,
+   "type": {
+    "name": "utf8"
+   }
+  },
+  {
+   "children": [],
+   "metadata": [
+    {
+     "key": "origin",
+     "value": "riffle"
+    }
+   ],
+   "name": "name",
+   "nullable": false,
+   "type": {
+    "name": "utf8"
+   }
+  },
+  {
+   "children": [],
+   "metadata": [
+    {
+     "key": "origin",
+     "value": "riffle"
+    }
+   ],
+   "name": "market",
+   "nullable": false,
+   "type": {
+    "name": "utf8"
+   }
+  },
+  {
+   "children": [],
+   "metadata": [
+    {
+     "key": "origin",
+     "value": "riffle"
+    }
+   ],
+   "name": "currency",
+   "nullable": false,
+   "type": {
+    "name": "utf8"
+   }
+  },
+  {
+   "children": [],
+   "metadata": [
+    {
+     "key": "description",
+     "value": "The source the vendor's own prices come from first."
+    },
+    {
+     "key": "origin",
+     "value": "riffle"
+    }
+   ],
+   "name": "source",
+   "nullable": false,
+   "type": {
+    "name": "utf8"
+   }
+  },
+  {
+   "children": [],
+   "metadata": [
+    {
+     "key": "description",
+     "value": "The words a price of the vendor is shown with."
+    },
+    {
+     "key": "origin",
+     "value": "riffle"
+    }
+   ],
+   "name": "attribution",
+   "nullable": false,
+   "type": {
+    "name": "utf8"
+   }
+  },
+  {
+   "children": [],
+   "metadata": [
+    {
+     "key": "description",
+     "value": "Whether a link to the vendor pays Riffle."
+    },
+    {
+     "key": "origin",
+     "value": "riffle"
+    }
+   ],
+   "name": "affiliate",
+   "nullable": false,
+   "type": {
+    "name": "bool"
+   }
+  },
+  {
+   "children": [],
+   "metadata": [
+    {
+     "key": "description",
+     "value": "The stamp of the capture where the row last changed."
+    },
+    {
+     "key": "origin",
+     "value": "riffle"
+    }
+   ],
+   "name": "updated_at",
+   "nullable": false,
+   "type": {
+    "name": "timestamp",
+    "timezone": "UTC",
+    "unit": "MICROSECOND"
+   }
+  }
+ ],
+ "metadata": [
+  {
+   "key": "dataset",
+   "value": "market"
+  },
+  {
+   "key": "description",
+   "value": "The sellers and price publishers whose prices are kept: each one's market and currency, and how its prices are shown."
+  },
+  {
+   "key": "key",
+   "value": "[\"vendor\"]"
+  },
+  {
+   "key": "schema_version",
+   "value": "1"
+  },
+  {
+   "key": "table",
+   "value": "vendors"
+  }
+ ]
+}

@@ -1,0 +1,37 @@
+{
+  "state": "game",
+  "game": 1,
+  "turn": 9,
+  "on_the_play": true,
+  "cards_seen": 11,
+  "deck": [
+    {
+      "card": 70001,
+      "name": "Made-up Bear",
+      "copies": 4,
+      "seen_by_now": 0.5655028863801819
+    },
+    {
+      "card": 70002,
+      "name": "Made-up Forest",
+      "copies": 24,
+      "seen_by_now": 0.9982468483328565
+    },
+    {
+      "card": 70003,
+      "name": "Made-up Growth",
+      "copies": 32,
+      "seen_by_now": 0.9999373382779443
+    }
+  ],
+  "opponent": [
+    {
+      "card": 80001,
+      "name": null
+    },
+    {
+      "card": 80002,
+      "name": null
+    }
+  ]
+}

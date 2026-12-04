@@ -1,0 +1,102 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE judge_calls SET resolved_at = now(), resolution = $3 WHERE event_id = $1 AND call_id = $2 RETURNING call_id, caller_id, round, table_no, called_at, resolved_at, resolution",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "call_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "judge_calls",
+            "name": "call_id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "caller_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "judge_calls",
+            "name": "caller_id"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "round",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "judge_calls",
+            "name": "round"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "table_no",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "judge_calls",
+            "name": "table_no"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "called_at",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "judge_calls",
+            "name": "called_at"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "resolved_at",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "judge_calls",
+            "name": "resolved_at"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "resolution",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "judge_calls",
+            "name": "resolution"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Text"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      true,
+      true
+    ]
+  },
+  "hash": "fc922f91762d8327f81e0f3e2461c9cbcc2d03f2cba4323e17c8698f5bdfac9b"
+}

@@ -1,0 +1,99 @@
+{
+  "name": "fab-overpower",
+  "rules": [
+    "8.3.22",
+    "8.3.22a"
+  ],
+  "about": "An attack with overpower is defended by at most one action card: a second Ember Strike may not join the first, but an equipment may, and so may a defense reaction, which is not an action card.",
+  "setup": {
+    "players": [
+      {
+        "hero": "aria-edge-of-dawn",
+        "hand": [
+          "bull-rush-red",
+          "ember-strike-blue"
+        ]
+      },
+      {
+        "hero": "aria-edge-of-dawn",
+        "hand": [
+          "ember-strike-red",
+          "ember-strike-yellow",
+          "steady-guard-blue"
+        ],
+        "arena": [
+          "plated-gauntlet"
+        ]
+      }
+    ]
+  },
+  "steps": [
+    {
+      "play": {
+        "player": 0,
+        "card": "bull-rush-red"
+      }
+    },
+    {
+      "pass": {}
+    },
+    {
+      "pass": {
+        "choose": [
+          {
+            "defend": "ember-strike-red"
+          },
+          {
+            "defend": "plated-gauntlet"
+          }
+        ]
+      }
+    },
+    {
+      "expect": {
+        "defending": [
+          "plated-gauntlet",
+          "ember-strike-red"
+        ],
+        "hand": [
+          0,
+          2
+        ]
+      }
+    },
+    {
+      "pass": {}
+    },
+    {
+      "expect": {
+        "step": "reaction",
+        "can": [
+          {
+            "player": 1,
+            "play": "steady-guard-blue"
+          }
+        ]
+      }
+    },
+    {
+      "play": {
+        "player": 1,
+        "card": "steady-guard-blue"
+      }
+    },
+    {
+      "pass": {
+        "times": 2
+      }
+    },
+    {
+      "expect": {
+        "step": "damage",
+        "life": [
+          40,
+          40
+        ]
+      }
+    }
+  ]
+}

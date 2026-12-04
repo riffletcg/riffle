@@ -1,0 +1,95 @@
+{
+  "name": "undying-card-moved-in-response",
+  "rules": [
+    "400.7",
+    "702.93a"
+  ],
+  "about": "The card is exiled from the graveyard while the ability that would return it is on the stack. In exile it is a new object the ability does not know, so it stays there.",
+  "setup": {
+    "active": 1,
+    "players": [
+      {
+        "battlefield": [
+          "Young Wolf"
+        ]
+      },
+      {
+        "battlefield": [
+          "Mountain",
+          "Swamp"
+        ],
+        "hand": [
+          "Lightning Bolt",
+          "Cremate"
+        ],
+        "library": [
+          "Forest"
+        ]
+      }
+    ]
+  },
+  "steps": [
+    {
+      "cast": {
+        "player": 1,
+        "card": "Lightning Bolt",
+        "choose": [
+          {
+            "target": "Young Wolf"
+          }
+        ]
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "stack": [
+          "ability of Young Wolf"
+        ]
+      }
+    },
+    {
+      "cast": {
+        "player": 1,
+        "card": "Cremate",
+        "choose": [
+          {
+            "target": "Young Wolf"
+          }
+        ]
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "zones": [
+          {
+            "card": "Young Wolf",
+            "zone": "exile"
+          }
+        ]
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "zones": [
+          {
+            "card": "Young Wolf",
+            "zone": "exile"
+          }
+        ],
+        "absent": [
+          "Young Wolf"
+        ],
+        "stack": []
+      }
+    }
+  ]
+}

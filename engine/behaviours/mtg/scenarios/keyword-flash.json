@@ -1,0 +1,118 @@
+{
+  "name": "keyword-flash",
+  "rules": [
+    "702.8a",
+    "117.1a"
+  ],
+  "about": "A creature with flash may be cast whenever its controller could cast an instant: in an opponent's turn, and while a spell is on the stack. A creature without it may not.",
+  "setup": {
+    "active": 1,
+    "players": [
+      {
+        "battlefield": [
+          "Forest",
+          "Forest"
+        ],
+        "hand": [
+          "Flash Adept",
+          "Grizzly Bears"
+        ]
+      },
+      {
+        "battlefield": [
+          "Mountain"
+        ],
+        "hand": [
+          "Lightning Bolt"
+        ]
+      }
+    ]
+  },
+  "steps": [
+    {
+      "expect": {
+        "can": [
+          {
+            "player": 0,
+            "cast": "Flash Adept"
+          }
+        ],
+        "cannot": [
+          {
+            "player": 0,
+            "cast": "Grizzly Bears"
+          }
+        ]
+      }
+    },
+    {
+      "cast": {
+        "player": 1,
+        "card": "Lightning Bolt",
+        "choose": [
+          {
+            "target": "player 0"
+          }
+        ]
+      }
+    },
+    {
+      "expect": {
+        "can": [
+          {
+            "player": 0,
+            "cast": "Flash Adept"
+          }
+        ],
+        "cannot": [
+          {
+            "player": 0,
+            "cast": "Grizzly Bears"
+          }
+        ]
+      }
+    },
+    {
+      "cast": {
+        "player": 0,
+        "card": "Flash Adept"
+      }
+    },
+    {
+      "expect": {
+        "stack": [
+          "Flash Adept",
+          "Lightning Bolt"
+        ]
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "battlefield": [
+          {
+            "name": "Flash Adept",
+            "controller": 0
+          }
+        ],
+        "stack": [
+          "Lightning Bolt"
+        ]
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "life": [
+          17,
+          20
+        ],
+        "stack": []
+      }
+    }
+  ]
+}

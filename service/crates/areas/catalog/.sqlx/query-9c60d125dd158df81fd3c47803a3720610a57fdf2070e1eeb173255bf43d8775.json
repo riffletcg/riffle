@@ -1,0 +1,76 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT game_id, name, components, markets, finishes FROM games WHERE release = $1 ORDER BY game_id",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "game_id",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "games",
+            "name": "game_id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "name",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "games",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "components",
+        "type_info": "TextArray",
+        "origin": {
+          "Table": {
+            "table": "games",
+            "name": "components"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "markets",
+        "type_info": "TextArray",
+        "origin": {
+          "Table": {
+            "table": "games",
+            "name": "markets"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "finishes",
+        "type_info": "TextArray",
+        "origin": {
+          "Table": {
+            "table": "games",
+            "name": "finishes"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "9c60d125dd158df81fd3c47803a3720610a57fdf2070e1eeb173255bf43d8775"
+}

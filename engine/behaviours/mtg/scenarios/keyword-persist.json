@@ -1,0 +1,168 @@
+{
+  "name": "keyword-persist",
+  "rules": [
+    "702.79a",
+    "704.5q",
+    "603.10a",
+    "400.7"
+  ],
+  "about": "A creature with persist that dies with no -1/-1 counter on it returns with one. A +1/+1 counter put on it then removes the -1/-1 counter and itself, so it returns again the next time it dies; with the -1/-1 counter still on it, it does not.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Persist Adept",
+          "Forest"
+        ],
+        "hand": [
+          "Growth Lesson"
+        ]
+      },
+      {
+        "battlefield": [
+          "Mountain",
+          "Mountain",
+          "Mountain"
+        ],
+        "hand": [
+          "Lightning Bolt",
+          "Lightning Bolt",
+          "Lightning Bolt"
+        ]
+      }
+    ]
+  },
+  "steps": [
+    {
+      "cast": {
+        "player": 1,
+        "card": "Lightning Bolt",
+        "choose": [
+          {
+            "target": "Persist Adept"
+          }
+        ]
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "stack": [
+          "ability of Persist Adept"
+        ],
+        "zones": [
+          {
+            "card": "Persist Adept",
+            "zone": "graveyard"
+          }
+        ]
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "battlefield": [
+          {
+            "name": "Persist Adept",
+            "power": 1,
+            "toughness": 1,
+            "counters": {
+              "-1/-1": 1
+            }
+          }
+        ]
+      }
+    },
+    {
+      "cast": {
+        "player": 0,
+        "card": "Growth Lesson"
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "battlefield": [
+          {
+            "name": "Persist Adept",
+            "power": 2,
+            "toughness": 2,
+            "counters": {}
+          }
+        ]
+      }
+    },
+    {
+      "cast": {
+        "player": 1,
+        "card": "Lightning Bolt",
+        "choose": [
+          {
+            "target": "Persist Adept"
+          }
+        ]
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "stack": [
+          "ability of Persist Adept"
+        ]
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "battlefield": [
+          {
+            "name": "Persist Adept",
+            "power": 1,
+            "toughness": 1,
+            "counters": {
+              "-1/-1": 1
+            }
+          }
+        ]
+      }
+    },
+    {
+      "cast": {
+        "player": 1,
+        "card": "Lightning Bolt",
+        "choose": [
+          {
+            "target": "Persist Adept"
+          }
+        ]
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "stack": [],
+        "absent": [
+          "Persist Adept"
+        ],
+        "zones": [
+          {
+            "card": "Persist Adept",
+            "zone": "graveyard"
+          }
+        ]
+      }
+    }
+  ]
+}

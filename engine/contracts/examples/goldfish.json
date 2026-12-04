@@ -1,0 +1,21 @@
+{
+  "schema_version": "0.2.0",
+  "name": "A red-green deck played out alone",
+  "description": "The turn by which a red-green deck has dealt 10 and 20 damage, cast Guttersnipe, and played its third land, against an opponent who does nothing.",
+  "license": "CC0-1.0",
+  "game": "mtg",
+  "list": "lists/red-green.txt",
+  "releases": {
+    "catalog": {"path": "../fixtures/mtg.json", "dataset": "catalog", "version": "fixture.2"},
+    "behaviours": "../../behaviours/mtg"
+  },
+  "seed": 20261202,
+  "games": 20000,
+  "run": {
+    "kind": "goldfish",
+    "turns": 10,
+    "on_the_play": true,
+    "policy": {"name": "curve", "version": "2", "keep": [[2, 5], [2, 5], [1, 5]]},
+    "outcomes": [{"damage": 10}, {"damage": 20}, {"cast": "Guttersnipe"}, {"lands": 1}, {"lands": 3}]
+  }
+}

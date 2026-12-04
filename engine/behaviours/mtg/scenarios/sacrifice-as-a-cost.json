@@ -1,0 +1,123 @@
+{
+  "name": "sacrifice-as-a-cost",
+  "rules": [
+    "118.3",
+    "602.2b",
+    "701.21a",
+    "113.7a"
+  ],
+  "about": "A permanent sacrificed to pay a cost is gone as soon as the ability is activated, and the ability still resolves without its source. A player sacrifices only permanents that player controls, so with no other creature of the player's own the cost cannot be paid.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Hungry Altar-Keeper",
+          "Bursting Imp",
+          "Bursting Imp"
+        ]
+      },
+      {
+        "battlefield": [
+          "Grizzly Bears"
+        ]
+      }
+    ]
+  },
+  "steps": [
+    {
+      "activate": {
+        "player": 0,
+        "card": "Bursting Imp",
+        "choose": [
+          {
+            "target": "player 1"
+          }
+        ]
+      }
+    },
+    {
+      "expect": {
+        "battlefield": [
+          {
+            "name": "Bursting Imp",
+            "count": 1
+          }
+        ],
+        "stack": [
+          "ability of Bursting Imp"
+        ],
+        "zones": [
+          {
+            "card": "Bursting Imp",
+            "zone": "graveyard"
+          }
+        ],
+        "life": [
+          20,
+          20
+        ]
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "life": [
+          20,
+          18
+        ]
+      }
+    },
+    {
+      "activate": {
+        "player": 0,
+        "card": "Hungry Altar-Keeper"
+      }
+    },
+    {
+      "expect": {
+        "absent": [
+          "Bursting Imp"
+        ],
+        "stack": [
+          "ability of Hungry Altar-Keeper"
+        ],
+        "battlefield": [
+          {
+            "name": "Hungry Altar-Keeper",
+            "power": 2,
+            "toughness": 2
+          },
+          {
+            "name": "Grizzly Bears",
+            "controller": 1
+          }
+        ],
+        "cannot": [
+          {
+            "player": 0,
+            "activate": "Hungry Altar-Keeper"
+          }
+        ]
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "battlefield": [
+          {
+            "name": "Hungry Altar-Keeper",
+            "power": 3,
+            "toughness": 3,
+            "counters": {
+              "+1/+1": 1
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

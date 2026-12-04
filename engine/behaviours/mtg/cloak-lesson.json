@@ -1,0 +1,28 @@
+{
+  "language_version": "0.2.0",
+  "item_id": "cloak-lesson",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "manifest-and-cloak"
+  ],
+  "behaviour": {
+    "name": "Cloak Lesson",
+    "cost": "{1}{U}",
+    "types": [
+      "sorcery"
+    ],
+    "abilities": [
+      {
+        "kind": "spell",
+        "effects": [
+          {
+            "manifest": {
+              "face_down": "ward"
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

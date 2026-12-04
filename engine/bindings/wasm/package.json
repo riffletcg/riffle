@@ -1,0 +1,18 @@
+{
+  "name": "riffle-engine",
+  "version": "0.1.0",
+  "description": "Riffle's rules engine for the browser: what a list's cards can do, experiments, and games one decision at a time",
+  "license": "AGPL-3.0-or-later",
+  "repository": "https://github.com/riffletcg/riffle",
+  "type": "module",
+  "main": "pkg/riffle_engine_bindings.js",
+  "types": "pkg/riffle_engine_bindings.d.ts",
+  "files": [
+    "pkg"
+  ],
+  "sideEffects": false,
+  "scripts": {
+    "generate": "../generate",
+    "test": "node --test tests/"
+  }
+}

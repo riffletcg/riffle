@@ -1,0 +1,36 @@
+{
+  "language_version": "0.2.0",
+  "item_id": "replicate-lesson",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "keyword-replicate"
+  ],
+  "behaviour": {
+    "name": "Replicate Lesson",
+    "cost": "{1}{R}",
+    "types": [
+      "sorcery"
+    ],
+    "abilities": [
+      {
+        "kind": "spell",
+        "effects": [
+          {
+            "lose_life": {
+              "who": "opponents",
+              "amount": 1
+            }
+          }
+        ]
+      },
+      {
+        "kind": "keyword",
+        "keyword": "replicate",
+        "cost": {
+          "mana": "{R}"
+        }
+      }
+    ]
+  }
+}

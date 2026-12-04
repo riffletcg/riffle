@@ -1,0 +1,52 @@
+{
+  "language_version": "0.2.0",
+  "item_id": "young-wolf",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "undying",
+    "undying-card-moved-in-response"
+  ],
+  "behaviour": {
+    "name": "Young Wolf",
+    "cost": "{G}",
+    "types": [
+      "creature"
+    ],
+    "subtypes": [
+      "wolf"
+    ],
+    "power": 1,
+    "toughness": 1,
+    "abilities": [
+      {
+        "kind": "triggered",
+        "when": {
+          "moves": {
+            "what": "this",
+            "from": "battlefield",
+            "to": "graveyard"
+          }
+        },
+        "condition": {
+          "counters": {
+            "of": "this",
+            "counter": "+1/+1",
+            "at_most": 0
+          }
+        },
+        "effects": [
+          {
+            "return": {
+              "what": "this",
+              "to": "battlefield",
+              "counters": {
+                "+1/+1": 1
+              }
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

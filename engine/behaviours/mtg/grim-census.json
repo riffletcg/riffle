@@ -1,0 +1,33 @@
+{
+  "language_version": "0.2.0",
+  "item_id": "grim-census",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "multiplayer-choices-in-turn-order"
+  ],
+  "behaviour": {
+    "name": "Grim Census",
+    "cost": "{B}",
+    "types": [
+      "instant"
+    ],
+    "abilities": [
+      {
+        "kind": "spell",
+        "effects": [
+          {
+            "sacrifice": {
+              "who": "players",
+              "what": {
+                "types": [
+                  "creature"
+                ]
+              }
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

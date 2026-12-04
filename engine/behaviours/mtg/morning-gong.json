@@ -1,0 +1,34 @@
+{
+  "language_version": "0.2.0",
+  "item_id": "morning-gong",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "triggers-active-player-first",
+    "triggers-active-player-first-other-turn"
+  ],
+  "behaviour": {
+    "name": "Morning Gong",
+    "cost": "{1}",
+    "types": [
+      "artifact"
+    ],
+    "abilities": [
+      {
+        "kind": "triggered",
+        "when": {
+          "begins": {
+            "step": "upkeep"
+          }
+        },
+        "effects": [
+          {
+            "gain_life": {
+              "amount": 2
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

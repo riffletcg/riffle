@@ -1,0 +1,40 @@
+{
+  "language_version": "0.2.0",
+  "item_id": "scholar-s-bargain",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "draw-replaced-from-an-empty-library"
+  ],
+  "behaviour": {
+    "name": "Scholar's Bargain",
+    "cost": "{1}{U}",
+    "types": [
+      "enchantment"
+    ],
+    "subtypes": [],
+    "abilities": [
+      {
+        "kind": "static",
+        "effect": {
+          "replacement": {
+            "event": {
+              "draw": {
+                "who": "you"
+              }
+            },
+            "with": {
+              "effects": [
+                {
+                  "gain_life": {
+                    "amount": 3
+                  }
+                }
+              ]
+            }
+          }
+        }
+      }
+    ]
+  }
+}

@@ -1,0 +1,44 @@
+{
+  "language_version": "0.2.0",
+  "item_id": "crystal-vein",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "layer-dependency"
+  ],
+  "behaviour": {
+    "name": "Crystal Vein",
+    "types": [
+      "land"
+    ],
+    "abilities": [
+      {
+        "kind": "activated",
+        "cost": {
+          "tap": true
+        },
+        "effects": [
+          {
+            "add_mana": {
+              "mana": "{C}"
+            }
+          }
+        ]
+      },
+      {
+        "kind": "activated",
+        "cost": {
+          "tap": true,
+          "sacrifice": "this"
+        },
+        "effects": [
+          {
+            "add_mana": {
+              "mana": "{C}{C}"
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

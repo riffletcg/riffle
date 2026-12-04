@@ -1,0 +1,27 @@
+{
+  "language_version": "0.2.0",
+  "item_id": "evolve-adept",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "keyword-evolve"
+  ],
+  "behaviour": {
+    "name": "Evolve Adept",
+    "cost": "{G}",
+    "types": [
+      "creature"
+    ],
+    "subtypes": [
+      "adept"
+    ],
+    "power": 1,
+    "toughness": 1,
+    "abilities": [
+      {
+        "kind": "keyword",
+        "keyword": "evolve"
+      }
+    ]
+  }
+}

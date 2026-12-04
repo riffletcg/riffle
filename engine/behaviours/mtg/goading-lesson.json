@@ -1,0 +1,39 @@
+{
+  "language_version": "0.2.0",
+  "item_id": "goading-lesson",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "goad"
+  ],
+  "behaviour": {
+    "name": "Goading Lesson",
+    "cost": "{R}",
+    "types": [
+      "sorcery"
+    ],
+    "abilities": [
+      {
+        "kind": "spell",
+        "targets": [
+          {
+            "objects": {
+              "types": [
+                "creature"
+              ]
+            }
+          }
+        ],
+        "effects": [
+          {
+            "goad": {
+              "what": {
+                "target": 0
+              }
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

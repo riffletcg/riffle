@@ -1,0 +1,121 @@
+{
+  "name": "declare-attackers",
+  "rules": [
+    "508.1",
+    "302.6",
+    "702.10"
+  ],
+  "about": "Only an untapped creature its controller has controlled since the turn began may attack, unless it has haste. The creatures declared as attackers become tapped and deal their damage to the player they attack.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Line Legionary",
+          {
+            "card": "Tall Legionary",
+            "tapped": true
+          },
+          "Forest",
+          "Forest",
+          "Mountain",
+          "Mountain"
+        ],
+        "hand": [
+          "Grizzly Bears",
+          "Swift Legionary"
+        ]
+      },
+      {}
+    ]
+  },
+  "steps": [
+    {
+      "cast": {
+        "player": 0,
+        "card": "Grizzly Bears"
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "cast": {
+        "player": 0,
+        "card": "Swift Legionary"
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "can_attack": [
+          "Line Legionary",
+          "Swift Legionary"
+        ],
+        "cannot_attack": [
+          "Tall Legionary",
+          "Grizzly Bears"
+        ]
+      }
+    },
+    {
+      "begin": {
+        "step": "declare_attackers",
+        "choose": [
+          {
+            "attack": {
+              "creature": "Line Legionary",
+              "attacks": "player 1"
+            }
+          },
+          {
+            "attack": {
+              "creature": "Swift Legionary",
+              "attacks": "player 1"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "expect": {
+        "battlefield": [
+          {
+            "name": "Line Legionary",
+            "attacking": true,
+            "tapped": true
+          },
+          {
+            "name": "Swift Legionary",
+            "attacking": true,
+            "tapped": true
+          },
+          {
+            "name": "Grizzly Bears",
+            "attacking": false,
+            "tapped": false
+          }
+        ]
+      }
+    },
+    {
+      "begin": {
+        "step": "declare_blockers"
+      }
+    },
+    {
+      "begin": {
+        "step": "combat_damage"
+      }
+    },
+    {
+      "expect": {
+        "life": [
+          20,
+          16
+        ]
+      }
+    }
+  ]
+}

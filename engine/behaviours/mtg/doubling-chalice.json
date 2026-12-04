@@ -1,0 +1,33 @@
+{
+  "language_version": "0.2.0",
+  "item_id": "doubling-chalice",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "life-gain-replaced"
+  ],
+  "behaviour": {
+    "name": "Doubling Chalice",
+    "cost": "{2}",
+    "types": [
+      "artifact"
+    ],
+    "abilities": [
+      {
+        "kind": "static",
+        "effect": {
+          "replacement": {
+            "event": {
+              "gain_life": {
+                "who": "you"
+              }
+            },
+            "with": {
+              "times": 2
+            }
+          }
+        }
+      }
+    ]
+  }
+}

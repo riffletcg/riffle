@@ -1,0 +1,22 @@
+{
+  "names": [
+    {"item_id": "darth-vader", "name": "Darth Vader"},
+    {"item_id": "stormtroopers", "name": "Stormtroopers"},
+    {"item_id": "snowtroopers", "name": "Snowtroopers"},
+    {"item_id": "speeder-bikes", "name": "74-Z Speeder Bikes"},
+    {"item_id": "luke-skywalker", "name": "Luke Skywalker"},
+    {"item_id": "force-choke", "name": "Force Choke"},
+    {"item_id": "rebel-troopers", "name": "Rebel Troopers"}
+  ],
+  "products": [
+  ],
+  "rows": [
+    {"id": "darth-vader", "fields": {"name": "Darth Vader", "rank": "commander", "faction": "empire", "component": "unit", "points": {"2024": "175", "2019": "190"}, "type": "Unit"}},
+    {"id": "stormtroopers", "fields": {"name": "Stormtroopers", "rank": "corps", "faction": "empire", "component": "unit", "points": {"2024": "44", "2019": "44"}, "type": "Unit"}},
+    {"id": "snowtroopers", "fields": {"name": "Snowtroopers", "rank": "corps", "faction": "empire", "component": "unit", "points": {"2024": "44"}, "type": "Unit"}},
+    {"id": "speeder-bikes", "fields": {"name": "74-Z Speeder Bikes", "rank": "support", "faction": "empire", "component": "unit", "points": {"2024": "70"}, "type": "Unit"}},
+    {"id": "luke-skywalker", "fields": {"name": "Luke Skywalker", "rank": "commander", "faction": "rebels", "component": "unit", "points": {"2024": "160"}, "type": "Unit"}},
+    {"id": "force-choke", "fields": {"name": "Force Choke", "rank": "upgrade", "faction": "neutral", "component": "upgrade", "points": {"2024": "5"}, "type": "Force"}},
+    {"id": "rebel-troopers", "fields": {"name": "Rebel Troopers", "rank": "corps", "faction": "rebels", "component": "unit", "points": {"2024": "40"}, "type": "Unit"}}
+  ]
+}

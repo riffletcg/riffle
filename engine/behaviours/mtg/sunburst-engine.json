@@ -1,0 +1,28 @@
+{
+  "language_version": "0.2.0",
+  "item_id": "sunburst-engine",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "keyword-sunburst"
+  ],
+  "behaviour": {
+    "name": "Sunburst Engine",
+    "cost": "{4}",
+    "types": [
+      "artifact",
+      "creature"
+    ],
+    "subtypes": [
+      "construct"
+    ],
+    "power": 0,
+    "toughness": 0,
+    "abilities": [
+      {
+        "kind": "keyword",
+        "keyword": "sunburst"
+      }
+    ]
+  }
+}

@@ -1,0 +1,28 @@
+{
+  "language_version": "0.2.0",
+  "item_id": "legion-rampart",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "illegal-attachments-come-off"
+  ],
+  "behaviour": {
+    "name": "Legion Rampart",
+    "cost": "{1}",
+    "types": [
+      "artifact"
+    ],
+    "subtypes": [
+      "fortification"
+    ],
+    "abilities": [
+      {
+        "kind": "keyword",
+        "keyword": "fortify",
+        "cost": {
+          "mana": "{1}"
+        }
+      }
+    ]
+  }
+}

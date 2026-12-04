@@ -1,0 +1,17 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO public_index (kind, id, user_id, title, body) VALUES ($1, $2, $2, $3, $4) ON CONFLICT (kind, id) DO UPDATE SET title = EXCLUDED.title, body = EXCLUDED.body",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Uuid",
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "d5376a8e79c41a8e3ee8f707d5f1ffad3a93a86a0fdd7b08945e7752a0c011db"
+}

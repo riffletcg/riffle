@@ -1,0 +1,84 @@
+{
+  "name": "keyword-battle-cry",
+  "rules": [
+    "702.91a"
+  ],
+  "about": "When a creature with battle cry attacks, each other attacking creature gets +1/+0 until the end of the turn. The creature itself and a creature that stays back get nothing.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Battle Cry Adept",
+          "Grizzly Bears",
+          "Raging Goblin"
+        ]
+      },
+      {}
+    ]
+  },
+  "steps": [
+    {
+      "begin": {
+        "step": "declare_attackers",
+        "choose": [
+          {
+            "attack": {
+              "creature": "Battle Cry Adept",
+              "attacks": "player 1"
+            }
+          },
+          {
+            "attack": {
+              "creature": "Grizzly Bears",
+              "attacks": "player 1"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "expect": {
+        "stack": [
+          "ability of Battle Cry Adept"
+        ]
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "battlefield": [
+          {
+            "name": "Battle Cry Adept",
+            "power": 2,
+            "toughness": 2
+          },
+          {
+            "name": "Grizzly Bears",
+            "power": 3,
+            "toughness": 2
+          },
+          {
+            "name": "Raging Goblin",
+            "power": 1,
+            "toughness": 1
+          }
+        ]
+      }
+    },
+    {
+      "begin": {
+        "step": "combat_damage"
+      }
+    },
+    {
+      "expect": {
+        "life": [
+          20,
+          15
+        ]
+      }
+    }
+  ]
+}

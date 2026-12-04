@@ -1,0 +1,39 @@
+{
+  "language_version": "0.2.0",
+  "item_id": "discard-adept",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "keyword-cycling",
+    "keyword-discard"
+  ],
+  "behaviour": {
+    "name": "Discard Adept",
+    "cost": "{W}",
+    "types": [
+      "creature"
+    ],
+    "subtypes": [
+      "adept"
+    ],
+    "power": 1,
+    "toughness": 1,
+    "abilities": [
+      {
+        "kind": "triggered",
+        "when": {
+          "discards": {
+            "who": "you"
+          }
+        },
+        "effects": [
+          {
+            "gain_life": {
+              "amount": 1
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

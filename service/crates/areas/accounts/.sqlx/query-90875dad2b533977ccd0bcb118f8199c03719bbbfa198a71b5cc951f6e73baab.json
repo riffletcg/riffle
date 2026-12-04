@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO passkey_wraps (credential_id, user_id, key_id, wrapped_by_prf) SELECT credential_id, user_id, $2, $3 FROM passkeys WHERE credential_id = $1 ON CONFLICT (credential_id) DO UPDATE SET key_id = EXCLUDED.key_id, wrapped_by_prf = EXCLUDED.wrapped_by_prf",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Bytea",
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "90875dad2b533977ccd0bcb118f8199c03719bbbfa198a71b5cc951f6e73baab"
+}

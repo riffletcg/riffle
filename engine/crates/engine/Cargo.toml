@@ -1,0 +1,22 @@
+[package]
+name = "riffle-engine"
+version = "0.1.0"
+description = "Riffle's rules engine: seeded randomness, game state, the behaviour language, and its interpreter"
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+# Pinned exactly: a run names the generator, and its values must never change under a run.
+rand_chacha = { version = "=0.10.0", default-features = false }
+# Only the build that writes the behaviour schema from the language's types needs this.
+schemars = { version = "1", optional = true }
+serde = { version = "1", features = ["derive", "rc"] }
+serde_json = "1"
+
+[features]
+schema = ["dep:schemars"]
+
+[dev-dependencies]
+proptest = "1.12.0"

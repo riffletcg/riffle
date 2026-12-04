@@ -1,0 +1,22 @@
+{
+  "language_version": "0.2.0",
+  "item_id": "twofold-adept",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "hybrid-mana"
+  ],
+  "behaviour": {
+    "name": "Twofold Adept",
+    "cost": "{W/U}{W/U}",
+    "types": [
+      "creature"
+    ],
+    "subtypes": [
+      "human",
+      "wizard"
+    ],
+    "power": 2,
+    "toughness": 2
+  }
+}

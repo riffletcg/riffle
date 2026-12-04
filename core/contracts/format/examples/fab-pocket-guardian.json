@@ -1,0 +1,43 @@
+{
+  "schema": 1,
+  "game": "fab",
+  "format": "pocket-guardian",
+  "name": "Pocket Guardian",
+  "version": "1.0.0",
+  "author": "a player",
+  "kind": "deck",
+  "markets": [
+    "paper"
+  ],
+  "sections": [
+    {
+      "name": "hero",
+      "min": 1,
+      "max": 1,
+      "counts": false
+    },
+    {
+      "name": "weapons",
+      "max": 2,
+      "counts": false
+    },
+    {
+      "name": "equipment",
+      "counts": false
+    },
+    {
+      "name": "main",
+      "min": 4,
+      "max": 6
+    }
+  ],
+  "pool": {
+    "where": "class:generic or class:guardian"
+  },
+  "limits": [
+    {
+      "limit": "copies",
+      "max": 2
+    }
+  ]
+}

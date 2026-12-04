@@ -1,0 +1,52 @@
+# The sellers and price publishers whose prices Riffle keeps, by code: each one's name, the
+# one market it sells in, the currency of its prices, the sources that carry its prices (its
+# own first), the words a price of it is shown with, and whether a link to it pays Riffle.
+version = 1
+
+[vendors.cardkingdom]
+name = "Card Kingdom"
+market = "paper"
+currency = "USD"
+sources = ["cardkingdom", "mtgjson"]
+attribution = "Prices are from Card Kingdom."
+affiliate = false
+
+[vendors.manapool]
+name = "Mana Pool"
+market = "paper"
+currency = "USD"
+sources = ["manapool", "mtgjson"]
+attribution = "Prices are from Mana Pool."
+affiliate = false
+
+[vendors.tcgplayer]
+name = "TCGplayer"
+market = "paper"
+currency = "USD"
+sources = ["tcgcsv", "scryfall", "mtgjson"]
+attribution = "Prices are from TCGplayer."
+affiliate = false
+
+[vendors.cardmarket]
+name = "Cardmarket"
+market = "paper"
+currency = "EUR"
+sources = ["cardmarket", "scryfall", "mtgjson"]
+attribution = "Prices are from Cardmarket."
+affiliate = false
+
+[vendors.cardhoarder]
+name = "Cardhoarder"
+market = "mtgo"
+currency = "TIX"
+sources = ["scryfall", "mtgjson"]
+attribution = "Magic Online prices are from Cardhoarder."
+affiliate = false
+
+[vendors.goatbots]
+name = "GoatBots"
+market = "mtgo"
+currency = "TIX"
+sources = ["goatbots"]
+attribution = "Magic Online prices are from GoatBots."
+affiliate = false

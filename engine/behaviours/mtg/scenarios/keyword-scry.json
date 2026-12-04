@@ -1,0 +1,82 @@
+{
+  "name": "keyword-scry",
+  "rules": [
+    "701.22a"
+  ],
+  "about": "To scry 2 is to look at the top two cards of the library and put any of them on the bottom. The card put on the bottom is drawn last; the card kept on top is drawn next.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Island"
+        ],
+        "hand": [
+          "Scry Lesson"
+        ],
+        "library": [
+          "Grizzly Bears",
+          "Raging Goblin",
+          "Llanowar Elves"
+        ]
+      },
+      {}
+    ]
+  },
+  "steps": [
+    {
+      "cast": {
+        "player": 0,
+        "card": "Scry Lesson"
+      }
+    },
+    {
+      "resolve": {
+        "choose": [
+          "yes",
+          "no"
+        ]
+      }
+    },
+    {
+      "expect": {
+        "hand": [
+          1,
+          0
+        ],
+        "library": [
+          2,
+          0
+        ],
+        "zones": [
+          {
+            "card": "Raging Goblin",
+            "zone": "hand"
+          }
+        ]
+      }
+    },
+    {
+      "begin": {
+        "step": "draw"
+      }
+    },
+    {
+      "expect": {
+        "hand": [
+          2,
+          0
+        ],
+        "zones": [
+          {
+            "card": "Llanowar Elves",
+            "zone": "hand"
+          },
+          {
+            "card": "Grizzly Bears",
+            "zone": "library"
+          }
+        ]
+      }
+    }
+  ]
+}

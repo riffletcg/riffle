@@ -1,0 +1,47 @@
+{
+  "language_version": "0.2.0",
+  "item_id": "guttersnipe",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "copied-spell-with-a-new-target",
+    "split-second"
+  ],
+  "behaviour": {
+    "name": "Guttersnipe",
+    "cost": "{2}{R}",
+    "types": [
+      "creature"
+    ],
+    "subtypes": [
+      "goblin",
+      "shaman"
+    ],
+    "power": 2,
+    "toughness": 2,
+    "abilities": [
+      {
+        "kind": "triggered",
+        "when": {
+          "casts": {
+            "who": "you",
+            "what": {
+              "types": [
+                "instant",
+                "sorcery"
+              ]
+            }
+          }
+        },
+        "effects": [
+          {
+            "damage": {
+              "amount": 2,
+              "to": "opponents"
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

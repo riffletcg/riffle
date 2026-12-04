@@ -1,0 +1,51 @@
+{
+  "language_version": "0.2.0",
+  "item_id": "clone",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "copiable-values-leave-out-status-and-effects",
+    "copy-enters-with-what-it-copies-enters-with",
+    "copy-of-a-transformed-permanent",
+    "copy-with-an-exception-copied-again",
+    "copy-with-characteristic-defining-ability",
+    "flip-card",
+    "token-copy-with-an-exception"
+  ],
+  "behaviour": {
+    "name": "Clone",
+    "cost": "{3}{U}",
+    "types": [
+      "creature"
+    ],
+    "subtypes": [
+      "shapeshifter"
+    ],
+    "power": 0,
+    "toughness": 0,
+    "abilities": [
+      {
+        "kind": "static",
+        "effect": {
+          "replacement": {
+            "event": {
+              "move": {
+                "what": "this",
+                "to": "battlefield"
+              }
+            },
+            "with": {
+              "copy_of": {
+                "filter": {
+                  "types": [
+                    "creature"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    ]
+  }
+}

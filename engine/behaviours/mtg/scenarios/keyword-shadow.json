@@ -1,0 +1,97 @@
+{
+  "name": "keyword-shadow",
+  "rules": [
+    "702.28b"
+  ],
+  "about": "A creature with shadow can be blocked only by creatures with shadow, and can block only creatures with shadow.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Shadow Adept",
+          "Raging Goblin"
+        ]
+      },
+      {
+        "battlefield": [
+          "Shadow Adept",
+          "Grizzly Bears"
+        ]
+      }
+    ]
+  },
+  "steps": [
+    {
+      "expect": {
+        "can_block": [
+          {
+            "creature": "Shadow Adept (player 1)",
+            "blocks": "Shadow Adept (player 0)"
+          },
+          {
+            "creature": "Grizzly Bears",
+            "blocks": "Raging Goblin"
+          }
+        ],
+        "cannot_block": [
+          {
+            "creature": "Grizzly Bears",
+            "blocks": "Shadow Adept (player 0)"
+          },
+          {
+            "creature": "Shadow Adept (player 1)",
+            "blocks": "Raging Goblin"
+          }
+        ]
+      }
+    },
+    {
+      "begin": {
+        "step": "declare_attackers",
+        "choose": [
+          {
+            "attack": {
+              "creature": "Shadow Adept (player 0)",
+              "attacks": "player 1"
+            }
+          },
+          {
+            "attack": {
+              "creature": "Raging Goblin",
+              "attacks": "player 1"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "begin": {
+        "step": "declare_blockers",
+        "choose": [
+          {
+            "block": {
+              "creature": "Shadow Adept (player 1)",
+              "blocks": "Shadow Adept (player 0)"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "begin": {
+        "step": "combat_damage"
+      }
+    },
+    {
+      "expect": {
+        "life": [
+          20,
+          19
+        ],
+        "absent": [
+          "Shadow Adept"
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,85 @@
+{
+  "name": "self-replacement-first",
+  "rules": [
+    "614.15",
+    "614.6",
+    "616.1"
+  ],
+  "about": "A spell's own replacement of what it does applies before any other replacement effect. A creature destroyed by a spell that exiles it instead is exiled, though another effect would return a creature put into a graveyard to its owner's hand; destroyed by another spell, it is returned.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Swamp",
+          "Swamp",
+          "Swamp",
+          "Swamp"
+        ],
+        "hand": [
+          "Destroy Lesson",
+          "Erasing Ruin"
+        ]
+      },
+      {
+        "battlefield": [
+          "Homeward Ward",
+          "Grizzly Bears",
+          "Raging Goblin"
+        ]
+      }
+    ]
+  },
+  "steps": [
+    {
+      "cast": {
+        "player": 0,
+        "card": "Destroy Lesson",
+        "choose": [
+          {
+            "target": "Grizzly Bears"
+          }
+        ]
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "zones": [
+          {
+            "card": "Grizzly Bears",
+            "zone": "hand"
+          }
+        ]
+      }
+    },
+    {
+      "cast": {
+        "player": 0,
+        "card": "Erasing Ruin"
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "zones": [
+          {
+            "card": "Raging Goblin",
+            "zone": "exile"
+          }
+        ],
+        "graveyard": [
+          2,
+          0
+        ],
+        "hand": [
+          0,
+          1
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,21 @@
+{
+  "schema_version": "0.2.0",
+  "name": "A Flesh and Blood deck played out alone",
+  "description": "The turn by which a deck for Brisk Recruit has dealt 10 and 20 damage and played Heavy Blow, against a hero who does nothing.",
+  "license": "CC0-1.0",
+  "game": "fab",
+  "list": "lists/recruit.txt",
+  "releases": {
+    "catalog": {"path": "../fixtures/fab.json", "dataset": "catalog", "version": "fixture.2"},
+    "behaviours": "../../behaviours/fab"
+  },
+  "seed": 20261202,
+  "games": 2000,
+  "run": {
+    "kind": "goldfish",
+    "turns": 10,
+    "on_the_play": true,
+    "policy": {"name": "strike", "version": "1"},
+    "outcomes": [{"damage": 10}, {"damage": 20}, {"cast": "Heavy Blow"}]
+  }
+}

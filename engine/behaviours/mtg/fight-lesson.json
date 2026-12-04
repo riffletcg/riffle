@@ -1,0 +1,51 @@
+{
+  "language_version": "0.2.0",
+  "item_id": "fight-lesson",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "keyword-fight"
+  ],
+  "behaviour": {
+    "name": "Fight Lesson",
+    "cost": "{G}",
+    "types": [
+      "sorcery"
+    ],
+    "abilities": [
+      {
+        "kind": "spell",
+        "targets": [
+          {
+            "objects": {
+              "types": [
+                "creature"
+              ],
+              "controller": "you"
+            }
+          },
+          {
+            "objects": {
+              "types": [
+                "creature"
+              ],
+              "controller": "opponent"
+            }
+          }
+        ],
+        "effects": [
+          {
+            "fight": {
+              "one": {
+                "target": 0
+              },
+              "other": {
+                "target": 1
+              }
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

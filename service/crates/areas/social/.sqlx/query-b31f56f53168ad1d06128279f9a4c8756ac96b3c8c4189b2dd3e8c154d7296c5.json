@@ -1,0 +1,40 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT format, archetypes FROM gauntlets WHERE group_id = $1 ORDER BY format",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "format",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "gauntlets",
+            "name": "format"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "archetypes",
+        "type_info": "Jsonb",
+        "origin": {
+          "Table": {
+            "table": "gauntlets",
+            "name": "archetypes"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false
+    ]
+  },
+  "hash": "b31f56f53168ad1d06128279f9a4c8756ac96b3c8c4189b2dd3e8c154d7296c5"
+}

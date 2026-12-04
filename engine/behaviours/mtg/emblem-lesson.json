@@ -1,0 +1,70 @@
+{
+  "language_version": "0.2.0",
+  "item_id": "emblem-lesson",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "emblem"
+  ],
+  "behaviour": {
+    "name": "Emblem Lesson",
+    "cost": "{1}{W}",
+    "types": [
+      "sorcery"
+    ],
+    "abilities": [
+      {
+        "kind": "spell",
+        "effects": [
+          {
+            "emblem": {
+              "abilities": [
+                {
+                  "kind": "static",
+                  "zone": "command",
+                  "effect": {
+                    "continuous": {
+                      "affects": {
+                        "each": {
+                          "types": [
+                            "creature"
+                          ],
+                          "controller": "you"
+                        }
+                      },
+                      "modify": [
+                        {
+                          "add_power_toughness": [
+                            1,
+                            1
+                          ]
+                        }
+                      ]
+                    }
+                  }
+                },
+                {
+                  "kind": "triggered",
+                  "when": {
+                    "begins": {
+                      "step": "upkeep",
+                      "whose": "you"
+                    }
+                  },
+                  "effects": [
+                    {
+                      "gain_life": {
+                        "amount": 1
+                      }
+                    }
+                  ],
+                  "zone": "command"
+                }
+              ]
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

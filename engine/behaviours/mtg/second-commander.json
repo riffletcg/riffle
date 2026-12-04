@@ -1,0 +1,26 @@
+{
+  "language_version": "0.2.0",
+  "item_id": "second-commander",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "commander-damage",
+    "commander-tax"
+  ],
+  "behaviour": {
+    "name": "Second Commander",
+    "cost": "{W}",
+    "supertypes": [
+      "legendary"
+    ],
+    "types": [
+      "creature"
+    ],
+    "subtypes": [
+      "tester"
+    ],
+    "power": 1,
+    "toughness": 1,
+    "abilities": []
+  }
+}

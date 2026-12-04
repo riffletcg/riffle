@@ -1,0 +1,37 @@
+# Card Kingdom: its price lists for single cards and for sealed product.
+# Limits are in whole seconds and whole bytes. The provider reads [options].
+version = 1
+name = "cardkingdom"
+store = "captures"
+hosts = ["api.cardkingdom.com"]
+attribution = "Prices are from Card Kingdom."
+# Its rows stay in builds and out of every release until permission to publish them is on file.
+internal_only = true
+
+# The feeds the second capture covers while this machine has missed them, by a pattern of
+# their names: each is replaced by its next publish, so a missed one cannot be asked again.
+second_capture = [{ feed = "pricelist" }, { feed = "sealed" }]
+
+[pace]
+requests = 6
+window_seconds = 60
+gap_seconds = 5
+
+[[feeds]]
+name = "pricelist"
+url = "https://api.cardkingdom.com/api/v2/pricelist"
+accept = "application/json"
+max_bytes = 268435456
+
+[[feeds]]
+name = "sealed"
+url = "https://api.cardkingdom.com/api/sealed_pricelist"
+accept = "application/json"
+max_bytes = 67108864
+
+[options]
+# The lists' times name no zone. They are read in this one, where the vendor is.
+zone = "America/Los_Angeles"
+# Clocks disagree a little: a list stamped this far past its fetch is not from the future.
+stamp_slack_seconds = 300
+unpacked_max_bytes = 1073741824

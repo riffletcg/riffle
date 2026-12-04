@@ -1,0 +1,28 @@
+{
+  "language_version": "0.2.0",
+  "item_id": "sphere-of-resistance",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "alternative-cost-with-additional-costs",
+    "cost-increase-and-reduction"
+  ],
+  "behaviour": {
+    "name": "Sphere of Resistance",
+    "cost": "{2}",
+    "types": [
+      "artifact"
+    ],
+    "abilities": [
+      {
+        "kind": "static",
+        "effect": {
+          "cost_increase": {
+            "spells": {},
+            "mana": "{1}"
+          }
+        }
+      }
+    ]
+  }
+}

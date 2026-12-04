@@ -1,0 +1,25 @@
+{
+  "language_version": "0.2.0",
+  "item_id": "tester-commander",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "commander-tax"
+  ],
+  "behaviour": {
+    "name": "Tester Commander",
+    "cost": "{1}{G}",
+    "supertypes": [
+      "legendary"
+    ],
+    "types": [
+      "creature"
+    ],
+    "subtypes": [
+      "tester"
+    ],
+    "power": 2,
+    "toughness": 2,
+    "abilities": []
+  }
+}

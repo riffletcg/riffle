@@ -1,0 +1,37 @@
+{
+  "language_version": "0.2.0",
+  "item_id": "mass-return",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "entering-together-see-each-other-enter"
+  ],
+  "behaviour": {
+    "name": "Mass Return",
+    "cost": "{2}{B}",
+    "types": [
+      "sorcery"
+    ],
+    "abilities": [
+      {
+        "kind": "spell",
+        "effects": [
+          {
+            "return": {
+              "what": {
+                "each": {
+                  "zone": "graveyard",
+                  "types": [
+                    "creature"
+                  ],
+                  "owner": "you"
+                }
+              },
+              "to": "battlefield"
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

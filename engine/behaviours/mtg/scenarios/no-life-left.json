@@ -1,0 +1,50 @@
+{
+  "name": "no-life-left",
+  "rules": [
+    "704.5a"
+  ],
+  "about": "A player with 0 or less life loses the game.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Mountain"
+        ],
+        "hand": [
+          "Lightning Bolt"
+        ]
+      },
+      {
+        "life": 3
+      }
+    ]
+  },
+  "steps": [
+    {
+      "cast": {
+        "player": 0,
+        "card": "Lightning Bolt",
+        "choose": [
+          {
+            "target": "player 1"
+          }
+        ]
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "life": [
+          20,
+          0
+        ],
+        "lost": [
+          false,
+          true
+        ]
+      }
+    }
+  ]
+}

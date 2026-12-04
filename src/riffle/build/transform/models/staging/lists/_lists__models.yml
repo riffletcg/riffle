@@ -1,0 +1,7 @@
+version: 2
+
+models:
+  - name: stg_lists__files__v1
+    description: One version of one of the owner's list files a row.
+    columns:
+      - {name: name, data_tests: [present]}

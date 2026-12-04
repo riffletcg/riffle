@@ -1,0 +1,24 @@
+{
+  "language_version": "0.2.0",
+  "item_id": "black-adept",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "keyword-bolster",
+    "keyword-fear",
+    "keyword-rampage"
+  ],
+  "behaviour": {
+    "name": "Black Adept",
+    "cost": "{B}",
+    "types": [
+      "creature"
+    ],
+    "subtypes": [
+      "adept"
+    ],
+    "power": 1,
+    "toughness": 1,
+    "abilities": []
+  }
+}

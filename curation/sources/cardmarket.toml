@@ -1,0 +1,61 @@
+# Cardmarket: a price guide and two product lists for each game it sells.
+# Limits are in whole seconds and whole bytes. The provider reads [options].
+version = 1
+name = "cardmarket"
+store = "captures"
+hosts = ["downloads.s3.cardmarket.com"]
+attribution = "Prices and products are from Cardmarket."
+# Its rows stay in builds and out of every release until permission to publish them is on file.
+internal_only = true
+
+# The feeds the second capture covers while this machine has missed them, by a pattern of
+# their names: each is replaced by its next publish, so a missed one cannot be asked again.
+second_capture = [
+  { feed = "price-guide/*" },
+  { feed = "products-singles/*" },
+  { feed = "products-nonsingles/*" },
+]
+
+[pace]
+requests = 30
+window_seconds = 60
+gap_seconds = 1
+
+[options]
+# The guide's day is the marketplace's own, where it is.
+zone = "Europe/Berlin"
+file_max_bytes = 268435456
+unpacked_max_bytes = 1073741824
+# The guides of this many numbers after the highest known are asked for, this often, so
+# a game the marketplace adds is noticed.
+look_past = 5
+look_every_seconds = 86400
+
+[options.addresses]
+price-guide = "https://downloads.s3.cardmarket.com/productCatalog/priceGuide/price_guide_{game}.json"
+products-singles = "https://downloads.s3.cardmarket.com/productCatalog/productList/products_singles_{game}.json"
+products-nonsingles = "https://downloads.s3.cardmarket.com/productCatalog/productList/products_nonsingles_{game}.json"
+
+[options.games]
+# Each game by the marketplace's own number, or the name it uses in place of one.
+mtg = 1
+world-of-warcraft = 2
+yugioh = 3
+spoils = 5
+pokemon = 6
+force-of-will = 7
+vanguard = 8
+final-fantasy = 9
+weiss-schwarz = 10
+dragoborne = 11
+my-little-pony = 12
+dragon-ball-super = 13
+star-wars-destiny = 15
+fab = 16
+digimon = 17
+op = 18
+lorcana = 19
+battle-spirits-saga = 20
+star-wars-unlimited = 21
+riftbound = 22
+accessories = "accessories"

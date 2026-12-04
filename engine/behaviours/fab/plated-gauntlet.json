@@ -1,0 +1,28 @@
+{
+  "language_version": "0.2.0",
+  "item_id": "plated-gauntlet",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "fab-a-chain-link-from-attack-to-close",
+    "fab-blade-break",
+    "fab-dominate",
+    "fab-equipment-zones",
+    "fab-overpower",
+    "fab-piercing",
+    "fab-start-of-game"
+  ],
+  "behaviour": {
+    "name": "Plated Gauntlet",
+    "supertypes": [
+      "generic"
+    ],
+    "types": [
+      "equipment"
+    ],
+    "subtypes": [
+      "arms"
+    ],
+    "defense": 1
+  }
+}

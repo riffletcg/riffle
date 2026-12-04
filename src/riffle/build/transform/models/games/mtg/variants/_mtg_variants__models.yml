@@ -1,0 +1,24 @@
+# Magic's own tables: a row for each row of the shared table they extend.
+version: 2
+
+models:
+  - name: mtg_printings
+    description: "Magic's own columns for a printing, a row for each row of printings."
+    config: {contract: {enforced: true}, meta: {dataset: catalog, key: [product_id], schema_version: 1}}
+    data_tests:
+      - key_is_unique
+      - keeps_rows
+      - {"in_order": {"arguments": {"first": "first_seen", "second": "last_seen"}}}
+    columns:
+      - {name: product_id, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, data_tests: [{"resolves": {"arguments": {"to": "ref('printings')", "field": "product_id"}}}]}
+      - {name: game_id, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "The game the row belongs to."}
+      - {name: promo, data_type: boolean, constraints: [{type: not_null}], config: {meta: {origin: scryfall}}}
+      - {name: digital, data_type: boolean, constraints: [{type: not_null}], config: {meta: {origin: scryfall}}}
+      - {name: border, data_type: varchar, config: {meta: {origin: scryfall}}}
+      - {name: frame, data_type: varchar, config: {meta: {origin: scryfall}}}
+      - {name: security_stamp, data_type: varchar, config: {meta: {origin: scryfall}}}
+      - {name: playable, data_type: boolean, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "Whether some format allows the printing."}
+      - {name: first_seen, data_type: timestamp, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "The stamp of the first capture that held the row."}
+      - {name: last_seen, data_type: timestamp, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "The stamp of the last capture that held the row."}
+      - {name: retired_at, data_type: timestamp, config: {meta: {origin: riffle}}, description: "The stamp of the first capture that no longer held the row; empty while it is held."}
+      - {name: updated_at, data_type: timestamp, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "The stamp of the capture where the row last changed."}

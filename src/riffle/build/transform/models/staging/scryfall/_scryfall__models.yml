@@ -1,0 +1,35 @@
+version: 2
+
+models:
+  - name: stg_scryfall__cards__v1
+    description: One printing a row, renamed and typed, for every capture of the bulk file of every printing.
+    columns:
+      - {name: scryfall_id, data_tests: [present]}
+      - {name: scryfall_oracle_id, data_tests: [present]}
+      - {name: scryfall_set_id, data_tests: [present]}
+      - {name: name, data_tests: [present]}
+      - {name: lang, data_tests: [present]}
+      - {name: layout, data_tests: [present]}
+      - {name: collector_number, data_tests: [present]}
+      - {name: set_code, data_tests: [present]}
+      - {name: set_name, data_tests: [present]}
+  - name: stg_scryfall__sets__v1
+    description: One set a row, for every capture of a page of the set list.
+    columns:
+      - {name: scryfall_set_id, data_tests: [present]}
+      - {name: set_code, data_tests: [present]}
+      - {name: set_name, data_tests: [present]}
+  - name: stg_scryfall__migrations__v1
+    description: One change to a printing's id a row, for every capture of a page of the migrations.
+    columns:
+      - {name: old_scryfall_id, data_tests: [present]}
+      - name: strategy
+        data_tests:
+          - present
+          - in_domain: {arguments: {values: [merge, delete]}}
+  - name: stg_scryfall__rulings__v1
+    description: One ruling on a card a row, for every capture of the bulk file of rulings.
+    columns:
+      - {name: scryfall_oracle_id, data_tests: [present]}
+      - {name: published_at, data_tests: [present]}
+      - {name: ruling, data_tests: [present]}

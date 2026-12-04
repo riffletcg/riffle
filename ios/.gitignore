@@ -1,0 +1,9 @@
+.build/
+.swiftpm/
+xcuserdata/
+DerivedData/
+*.xcarchive
+
+# The recognition index is made from photos that are not in this repository.
+App/Riffle/recognition.index
+App/Riffle/printings.json

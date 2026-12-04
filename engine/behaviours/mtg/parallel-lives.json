@@ -1,0 +1,33 @@
+{
+  "language_version": "0.2.0",
+  "item_id": "parallel-lives",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "two-token-doublers"
+  ],
+  "behaviour": {
+    "name": "Parallel Lives",
+    "cost": "{3}{G}",
+    "types": [
+      "enchantment"
+    ],
+    "abilities": [
+      {
+        "kind": "static",
+        "effect": {
+          "replacement": {
+            "event": {
+              "tokens": {
+                "controller": "you"
+              }
+            },
+            "with": {
+              "times": 2
+            }
+          }
+        }
+      }
+    ]
+  }
+}

@@ -404,7 +404,7 @@ class _Trickle:
         if answer.status in (429, 403) or answer.retry_after is not None:
             asked = f", Retry-After {answer.retry_after}" if answer.retry_after is not None else ""
             self.record(url, answer, ms, "throttled", asked.removeprefix(", "))
-            wait = trickle.wait_asked(answer.retry_after, self.clock())
+            wait = net.retry_after(answer.retry_after, self.clock())
             self.throttle(f"mtgo.com answered {answer.status}{asked}", wait)
         if answer.status not in (200, 404):
             self.record(url, answer, ms, "error", f"HTTP {answer.status}")

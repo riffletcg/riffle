@@ -1,0 +1,57 @@
+{
+  "name": "destroy-that-cannot-be-regenerated",
+  "rules": [
+    "701.19",
+    "614.8"
+  ],
+  "about": "An effect that destroys a creature and says it cannot be regenerated destroys it in spite of its regeneration shield.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Grizzly Bears",
+          "Forest"
+        ],
+        "hand": [
+          "Knit Flesh"
+        ]
+      },
+      {
+        "battlefield": [
+          "Swamp",
+          "Swamp"
+        ],
+        "hand": [
+          "Final Ruin"
+        ]
+      }
+    ]
+  },
+  "steps": [
+    {
+      "cast": {
+        "player": 0,
+        "card": "Knit Flesh"
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "cast": {
+        "player": 1,
+        "card": "Final Ruin"
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "absent": [
+          "Grizzly Bears"
+        ]
+      }
+    }
+  ]
+}

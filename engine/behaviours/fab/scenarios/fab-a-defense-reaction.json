@@ -1,0 +1,103 @@
+{
+  "name": "fab-a-defense-reaction",
+  "rules": [
+    "7.4.2b",
+    "7.4.2d",
+    "8.1.3a",
+    "8.1.3b",
+    "7.0.5a",
+    "7.0.5e"
+  ],
+  "about": "A defense reaction is played only in the Reaction Step, by the player whose hero is attacked, and as it resolves it becomes a defending card: 3 defense against 4 power lets 1 through.",
+  "setup": {
+    "players": [
+      {
+        "hero": "aria-edge-of-dawn",
+        "hand": [
+          "ember-strike-red",
+          "ember-strike-blue"
+        ]
+      },
+      {
+        "hero": "aria-edge-of-dawn",
+        "hand": [
+          "steady-guard-blue"
+        ]
+      }
+    ]
+  },
+  "steps": [
+    {
+      "play": {
+        "player": 0,
+        "card": "ember-strike-red"
+      }
+    },
+    {
+      "pass": {}
+    },
+    {
+      "expect": {
+        "step": "attack",
+        "cannot": [
+          {
+            "player": 1,
+            "play": "steady-guard-blue"
+          }
+        ]
+      }
+    },
+    {
+      "pass": {
+        "times": 2
+      }
+    },
+    {
+      "expect": {
+        "step": "reaction",
+        "can": [
+          {
+            "player": 1,
+            "play": "steady-guard-blue"
+          }
+        ]
+      }
+    },
+    {
+      "play": {
+        "player": 1,
+        "card": "steady-guard-blue"
+      }
+    },
+    {
+      "expect": {
+        "stack": [
+          "steady-guard-blue"
+        ]
+      }
+    },
+    {
+      "pass": {}
+    },
+    {
+      "expect": {
+        "defending": [
+          "steady-guard-blue"
+        ],
+        "stack": []
+      }
+    },
+    {
+      "pass": {}
+    },
+    {
+      "expect": {
+        "step": "damage",
+        "life": [
+          40,
+          39
+        ]
+      }
+    }
+  ]
+}

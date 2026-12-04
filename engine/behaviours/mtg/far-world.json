@@ -1,0 +1,19 @@
+{
+  "language_version": "0.2.0",
+  "item_id": "far-world",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "world-rule"
+  ],
+  "behaviour": {
+    "name": "Far World",
+    "cost": "{1}{W}",
+    "supertypes": [
+      "world"
+    ],
+    "types": [
+      "enchantment"
+    ]
+  }
+}

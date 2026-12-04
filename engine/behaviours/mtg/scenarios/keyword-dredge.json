@@ -1,0 +1,94 @@
+{
+  "name": "keyword-dredge",
+  "rules": [
+    "702.52a",
+    "121"
+  ],
+  "about": "A card with dredge 2 in the graveyard lets its owner, about to draw, mill two cards instead and return the card to hand. The owner may decline and draw as usual.",
+  "setup": {
+    "players": [
+      {
+        "graveyard": [
+          "Dredge Adept"
+        ],
+        "library": [
+          "Plains",
+          "Island",
+          "Swamp",
+          "Mountain"
+        ]
+      },
+      {}
+    ]
+  },
+  "steps": [
+    {
+      "begin": {
+        "step": "draw",
+        "choose": [
+          "no"
+        ]
+      }
+    },
+    {
+      "expect": {
+        "hand": [
+          1,
+          0
+        ],
+        "library": [
+          3,
+          0
+        ],
+        "zones": [
+          {
+            "card": "Plains",
+            "zone": "hand"
+          },
+          {
+            "card": "Dredge Adept",
+            "zone": "graveyard"
+          }
+        ]
+      }
+    },
+    {
+      "begin": {
+        "step": "draw",
+        "choose": [
+          "yes"
+        ]
+      }
+    },
+    {
+      "expect": {
+        "hand": [
+          2,
+          0
+        ],
+        "library": [
+          1,
+          0
+        ],
+        "graveyard": [
+          2,
+          0
+        ],
+        "zones": [
+          {
+            "card": "Dredge Adept",
+            "zone": "hand"
+          },
+          {
+            "card": "Island",
+            "zone": "graveyard"
+          },
+          {
+            "card": "Swamp",
+            "zone": "graveyard"
+          }
+        ]
+      }
+    }
+  ]
+}

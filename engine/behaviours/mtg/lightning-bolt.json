@@ -1,0 +1,92 @@
+{
+  "language_version": "0.2.0",
+  "item_id": "lightning-bolt",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "alternative-cost-cannot-be-paid",
+    "alternative-cost-without-mana",
+    "aura-when-its-permanent-leaves",
+    "battle-enters-with-defense",
+    "cast-without-paying-its-mana-cost",
+    "commander-tax",
+    "copied-spell-with-a-new-target",
+    "copy-of-a-spell",
+    "cost-increase-and-reduction",
+    "damage-to-planeswalker",
+    "delayed-trigger-forgotten-at-end-of-turn",
+    "double-faced-card-in-a-graveyard",
+    "doubler-and-preventer-ordered",
+    "equipment-stays-when-its-creature-leaves",
+    "exile-instead-of-graveyard",
+    "keyword-afterlife",
+    "keyword-bloodthirst",
+    "keyword-cascade",
+    "keyword-create",
+    "keyword-delve",
+    "keyword-discard",
+    "keyword-discover",
+    "keyword-fight",
+    "keyword-flash",
+    "keyword-modular",
+    "keyword-persist",
+    "keyword-prowess",
+    "keyword-storm",
+    "keyword-storm-countered",
+    "keyword-undying",
+    "last-in-first-out",
+    "manifest-and-cloak",
+    "manifest-dread",
+    "multiplayer-attackers-of-a-player-who-left",
+    "multiplayer-choices-in-turn-order",
+    "multiplayer-last-player-wins",
+    "multiplayer-player-leaves-the-game",
+    "no-life-left",
+    "prevent-all-damage-this-turn",
+    "prevent-the-next-damage",
+    "regeneration-shield",
+    "replacement-modifies-replacement",
+    "siege-defeated",
+    "spell-copy-leaves-the-stack",
+    "state-based-actions-again",
+    "target-gone-on-resolution",
+    "token-ceases-to-exist",
+    "two-damage-doublers",
+    "undying",
+    "undying-card-moved-in-response"
+  ],
+  "behaviour": {
+    "name": "Lightning Bolt",
+    "cost": "{R}",
+    "types": [
+      "instant"
+    ],
+    "abilities": [
+      {
+        "kind": "spell",
+        "targets": [
+          {
+            "players": true,
+            "objects": {
+              "types": [
+                "creature",
+                "planeswalker",
+                "battle"
+              ]
+            }
+          }
+        ],
+        "effects": [
+          {
+            "damage": {
+              "amount": 3,
+              "to": {
+                "target": 0
+              }
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

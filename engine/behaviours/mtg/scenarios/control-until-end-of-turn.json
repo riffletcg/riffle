@@ -1,0 +1,69 @@
+{
+  "name": "control-until-end-of-turn",
+  "rules": [
+    "613.1b",
+    "613.1f",
+    "514.2"
+  ],
+  "about": "A spell untaps a creature, gives its caster control of it, and gives it haste, until the end of the turn. In the cleanup step the effect ends and the creature goes back.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Mountain",
+          "Mountain",
+          "Mountain"
+        ],
+        "hand": [
+          "Threaten"
+        ]
+      },
+      {
+        "battlefield": [
+          {
+            "card": "Grizzly Bears",
+            "tapped": true
+          }
+        ]
+      }
+    ]
+  },
+  "steps": [
+    {
+      "cast": {
+        "player": 0,
+        "card": "Threaten"
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "battlefield": [
+          {
+            "name": "Grizzly Bears",
+            "controller": 0,
+            "tapped": false,
+            "abilities": 1
+          }
+        ]
+      }
+    },
+    {
+      "end_turn": {}
+    },
+    {
+      "expect": {
+        "battlefield": [
+          {
+            "name": "Grizzly Bears",
+            "controller": 1,
+            "tapped": false,
+            "abilities": 0
+          }
+        ]
+      }
+    }
+  ]
+}

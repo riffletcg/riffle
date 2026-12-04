@@ -1,0 +1,33 @@
+{
+  "language_version": "0.2.0",
+  "item_id": "affinity-adept",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "keyword-affinity"
+  ],
+  "behaviour": {
+    "name": "Affinity Adept",
+    "cost": "{4}",
+    "types": [
+      "artifact",
+      "creature"
+    ],
+    "subtypes": [
+      "adept"
+    ],
+    "power": 2,
+    "toughness": 2,
+    "abilities": [
+      {
+        "kind": "keyword",
+        "keyword": "affinity",
+        "filter": {
+          "types": [
+            "artifact"
+          ]
+        }
+      }
+    ]
+  }
+}

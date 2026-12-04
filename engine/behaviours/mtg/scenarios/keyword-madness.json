@@ -1,0 +1,101 @@
+{
+  "name": "keyword-madness",
+  "rules": [
+    "702.35a",
+    "614.1a",
+    "603.2"
+  ],
+  "about": "A card with madness that is discarded goes to exile instead, and its owner may cast it for its madness cost as the madness ability resolves, then and only then. Cast, it resolves like any spell; it is not castable from exile while the ability waits on the stack.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Mountain",
+          "Mountain"
+        ],
+        "hand": [
+          "Rummage Lesson",
+          "Madness Lesson"
+        ],
+        "library": [
+          "Mountain"
+        ]
+      },
+      {}
+    ]
+  },
+  "steps": [
+    {
+      "cast": {
+        "player": 0,
+        "card": "Rummage Lesson"
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "stack": [
+          "ability of Madness Lesson"
+        ],
+        "zones": [
+          {
+            "card": "Madness Lesson",
+            "zone": "exile"
+          }
+        ],
+        "hand": [
+          1,
+          0
+        ],
+        "cannot": [
+          {
+            "player": 0,
+            "cast": "Madness Lesson"
+          }
+        ]
+      }
+    },
+    {
+      "resolve": {
+        "choose": [
+          "yes",
+          {
+            "target": "player 1"
+          }
+        ]
+      }
+    },
+    {
+      "expect": {
+        "stack": [
+          "Madness Lesson"
+        ],
+        "battlefield": [
+          {
+            "name": "Mountain",
+            "count": 2,
+            "tapped": true
+          }
+        ]
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "stack": [],
+        "life": [
+          20,
+          17
+        ],
+        "graveyard": [
+          2,
+          0
+        ]
+      }
+    }
+  ]
+}

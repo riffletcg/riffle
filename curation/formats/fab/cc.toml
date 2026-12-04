@@ -1,0 +1,36 @@
+# Classic Constructed, a Flesh and Blood format: its definition, as the list evaluator reads it.
+# A deck is an adult hero, its weapons and equipment, and at least sixty cards, three at most
+# of each card; a card's name and pitch are the card, so a red and a blue copy are two cards.
+schema = 1
+game = "fab"
+format = "cc"
+name = "Classic Constructed"
+version = "1.0.0"
+author = "riffle"
+kind = "deck"
+markets = ["paper"]
+aliases = ["classic constructed"]
+banned = "legalities"
+restricted = "legalities"
+
+[[sections]]
+name = "hero"
+min = 1
+max = 1
+counts = false
+
+[[sections]]
+name = "weapons"
+counts = false
+
+[[sections]]
+name = "equipment"
+counts = false
+
+[[sections]]
+name = "main"
+min = 60
+
+[[limits]]
+limit = "copies"
+max = 3

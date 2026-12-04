@@ -1,0 +1,34 @@
+{
+  "name": "fab-a-card-cannot-pay-for-itself",
+  "rules": [
+    "1.14.2b",
+    "5.1.7a",
+    "5.1.2"
+  ],
+  "about": "A card is on the stack while its cost is paid, so as the only card in hand it cannot be pitched to pay for itself, and it cannot be played.",
+  "setup": {
+    "players": [
+      {
+        "hero": "aria-edge-of-dawn",
+        "hand": [
+          "ember-strike-blue"
+        ]
+      },
+      {
+        "hero": "aria-edge-of-dawn"
+      }
+    ]
+  },
+  "steps": [
+    {
+      "expect": {
+        "cannot": [
+          {
+            "player": 0,
+            "play": "ember-strike-blue"
+          }
+        ]
+      }
+    }
+  ]
+}

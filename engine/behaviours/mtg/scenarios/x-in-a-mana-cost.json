@@ -1,0 +1,132 @@
+{
+  "name": "x-in-a-mana-cost",
+  "rules": [
+    "107.3",
+    "202.3e",
+    "601.2b",
+    "601.2f"
+  ],
+  "about": "A player chooses 3 for the X of a spell that costs {X}{R} and pays four mana. On the stack the spell's mana value is 4, which an ability that deals damage equal to it shows, and the spell deals 3 damage. In the graveyard its X is 0 and its mana value is 1.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Mountain",
+          "Mountain",
+          "Mountain",
+          "Mountain",
+          "Plains"
+        ],
+        "hand": [
+          "Scaling Blast",
+          "Graveyard Appraisal"
+        ]
+      },
+      {
+        "battlefield": [
+          "Kaervek the Merciless"
+        ]
+      }
+    ]
+  },
+  "steps": [
+    {
+      "cast": {
+        "player": 0,
+        "card": "Scaling Blast",
+        "choose": [
+          {
+            "number": 3
+          },
+          {
+            "target": "player 1"
+          },
+          {
+            "target": "player 0"
+          }
+        ]
+      }
+    },
+    {
+      "expect": {
+        "stack": [
+          "ability of Kaervek the Merciless",
+          "Scaling Blast"
+        ],
+        "battlefield": [
+          {
+            "name": "Mountain",
+            "count": 4,
+            "tapped": true
+          },
+          {
+            "name": "Plains",
+            "tapped": false
+          }
+        ]
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "life": [
+          16,
+          20
+        ]
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "life": [
+          16,
+          17
+        ],
+        "zones": [
+          {
+            "card": "Scaling Blast",
+            "zone": "graveyard"
+          }
+        ]
+      }
+    },
+    {
+      "cast": {
+        "player": 0,
+        "card": "Graveyard Appraisal",
+        "choose": [
+          {
+            "target": "player 0"
+          }
+        ]
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "life": [
+          15,
+          17
+        ]
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "life": [
+          16,
+          17
+        ],
+        "stack": []
+      }
+    }
+  ]
+}

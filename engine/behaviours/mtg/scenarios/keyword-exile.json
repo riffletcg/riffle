@@ -1,0 +1,54 @@
+{
+  "name": "keyword-exile",
+  "rules": [
+    "701.13a",
+    "702.79a"
+  ],
+  "about": "An exiled creature goes to exile and does not die, so its persist ability does not trigger.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Plains"
+        ],
+        "hand": [
+          "Exile Lesson"
+        ]
+      },
+      {
+        "battlefield": [
+          "Persist Adept"
+        ]
+      }
+    ]
+  },
+  "steps": [
+    {
+      "cast": {
+        "player": 0,
+        "card": "Exile Lesson"
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "stack": [],
+        "absent": [
+          "Persist Adept"
+        ],
+        "zones": [
+          {
+            "card": "Persist Adept",
+            "zone": "exile"
+          }
+        ],
+        "graveyard": [
+          1,
+          0
+        ]
+      }
+    }
+  ]
+}

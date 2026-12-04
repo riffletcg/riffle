@@ -1,0 +1,124 @@
+{
+  "name": "companion",
+  "rules": [
+    "702.139a",
+    "103.2b",
+    "116.2g",
+    "400.11a"
+  ],
+  "about": "Before the game, a player may reveal a card from their sideboard whose companion condition every card of their starting deck meets. Once in the game, while they could cast a sorcery, they may pay {3} to put it into their hand, a special action. A card whose condition is not met cannot be revealed.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Forest",
+          "Forest",
+          "Forest"
+        ],
+        "library": [
+          "Grizzly Bears",
+          "Llanowar Elves",
+          "Forest"
+        ],
+        "sideboard": [
+          "Lesson Companion",
+          "Proud Companion"
+        ]
+      },
+      {
+        "library": [
+          "Forest"
+        ]
+      }
+    ]
+  },
+  "steps": [
+    {
+      "start": {
+        "choose": [
+          {
+            "object": "Lesson Companion"
+          },
+          {
+            "place": 0
+          },
+          {
+            "place": 0
+          }
+        ]
+      }
+    },
+    {
+      "expect": {
+        "hand": [
+          3,
+          1
+        ],
+        "can": [
+          {
+            "player": 0,
+            "activate": "Lesson Companion"
+          }
+        ],
+        "cannot": [
+          {
+            "player": 0,
+            "activate": "Proud Companion"
+          }
+        ]
+      }
+    },
+    {
+      "begin": {
+        "step": "beginning_of_combat"
+      }
+    },
+    {
+      "expect": {
+        "cannot": [
+          {
+            "player": 0,
+            "activate": "Lesson Companion"
+          }
+        ]
+      }
+    },
+    {
+      "begin": {
+        "step": "postcombat_main"
+      }
+    },
+    {
+      "activate": {
+        "player": 0,
+        "card": "Lesson Companion"
+      }
+    },
+    {
+      "expect": {
+        "stack": [],
+        "hand": [
+          4,
+          1
+        ],
+        "zones": [
+          {
+            "card": "Lesson Companion",
+            "zone": "hand"
+          },
+          {
+            "card": "Proud Companion",
+            "zone": "sideboard"
+          }
+        ],
+        "battlefield": [
+          {
+            "name": "Forest",
+            "count": 3,
+            "tapped": true
+          }
+        ]
+      }
+    }
+  ]
+}

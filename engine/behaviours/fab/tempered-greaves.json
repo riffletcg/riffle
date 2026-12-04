@@ -1,0 +1,28 @@
+{
+  "language_version": "0.2.0",
+  "item_id": "tempered-greaves",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "fab-battleworn-and-temper"
+  ],
+  "behaviour": {
+    "name": "Tempered Greaves",
+    "supertypes": [
+      "generic"
+    ],
+    "types": [
+      "equipment"
+    ],
+    "subtypes": [
+      "legs"
+    ],
+    "defense": 1,
+    "abilities": [
+      {
+        "kind": "keyword",
+        "keyword": "temper"
+      }
+    ]
+  }
+}

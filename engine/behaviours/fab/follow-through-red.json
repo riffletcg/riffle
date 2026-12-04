@@ -1,0 +1,58 @@
+{
+  "language_version": "0.2.0",
+  "item_id": "follow-through-red",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "fab-combo"
+  ],
+  "behaviour": {
+    "name": "Follow Through",
+    "cost": "{0}",
+    "supertypes": [
+      "generic"
+    ],
+    "types": [
+      "action"
+    ],
+    "subtypes": [
+      "attack"
+    ],
+    "power": 2,
+    "defense": 2,
+    "pitch": 1,
+    "abilities": [
+      {
+        "kind": "static",
+        "condition": {
+          "last_attack": {
+            "names": [
+              "Quick Jab"
+            ]
+          }
+        },
+        "effect": {
+          "continuous": {
+            "affects": "this",
+            "modify": [
+              {
+                "add_power_toughness": [
+                  3,
+                  0
+                ]
+              },
+              {
+                "gain": [
+                  {
+                    "kind": "keyword",
+                    "keyword": "go again"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      }
+    ]
+  }
+}

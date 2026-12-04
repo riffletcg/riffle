@@ -1,0 +1,147 @@
+{
+  "name": "keyword-evolve",
+  "rules": [
+    "702.100a",
+    "603.4"
+  ],
+  "about": "Evolve triggers when a creature with greater power or greater toughness enters under the same player's control, and puts a +1/+1 counter on the creature that has it. An equal creature does not trigger it. The comparison is made again as the ability resolves: the creature with evolve is made larger in response, and gets no counter.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Evolve Adept",
+          "Forest",
+          "Forest",
+          "Forest",
+          "Forest",
+          "Forest",
+          "Forest"
+        ],
+        "hand": [
+          "Grizzly Bears",
+          "Grizzly Bears",
+          "Guard Adept"
+        ]
+      },
+      {
+        "battlefield": [
+          "Forest"
+        ],
+        "hand": [
+          "Giant Growth"
+        ]
+      }
+    ]
+  },
+  "steps": [
+    {
+      "cast": {
+        "player": 0,
+        "card": "Grizzly Bears"
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "stack": [
+          "ability of Evolve Adept"
+        ]
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "battlefield": [
+          {
+            "name": "Evolve Adept",
+            "power": 2,
+            "toughness": 2,
+            "counters": {
+              "+1/+1": 1
+            }
+          }
+        ]
+      }
+    },
+    {
+      "cast": {
+        "player": 0,
+        "card": "Grizzly Bears"
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "stack": []
+      }
+    },
+    {
+      "cast": {
+        "player": 0,
+        "card": "Guard Adept"
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "stack": [
+          "ability of Evolve Adept"
+        ]
+      }
+    },
+    {
+      "cast": {
+        "player": 1,
+        "card": "Giant Growth",
+        "choose": [
+          {
+            "target": "Evolve Adept"
+          }
+        ]
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "stack": [
+          "ability of Evolve Adept"
+        ],
+        "battlefield": [
+          {
+            "name": "Evolve Adept",
+            "power": 5,
+            "toughness": 5
+          }
+        ]
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "stack": [],
+        "battlefield": [
+          {
+            "name": "Evolve Adept",
+            "power": 5,
+            "toughness": 5,
+            "counters": {
+              "+1/+1": 1
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

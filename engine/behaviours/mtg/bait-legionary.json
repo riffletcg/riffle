@@ -1,0 +1,38 @@
+{
+  "language_version": "0.2.0",
+  "item_id": "bait-legionary",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "block-triggers"
+  ],
+  "behaviour": {
+    "name": "Bait Legionary",
+    "cost": "{1}{W}",
+    "types": [
+      "creature"
+    ],
+    "subtypes": [
+      "soldier"
+    ],
+    "power": 2,
+    "toughness": 2,
+    "abilities": [
+      {
+        "kind": "triggered",
+        "when": {
+          "blocked": {
+            "what": "this"
+          }
+        },
+        "effects": [
+          {
+            "gain_life": {
+              "amount": 2
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

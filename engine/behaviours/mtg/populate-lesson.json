@@ -1,0 +1,36 @@
+{
+  "language_version": "0.2.0",
+  "item_id": "populate-lesson",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "keyword-populate"
+  ],
+  "behaviour": {
+    "name": "Populate Lesson",
+    "cost": "{G}",
+    "types": [
+      "sorcery"
+    ],
+    "abilities": [
+      {
+        "kind": "spell",
+        "effects": [
+          {
+            "copy_tokens": {
+              "of": {
+                "choose": {
+                  "types": [
+                    "creature"
+                  ],
+                  "token": true,
+                  "controller": "you"
+                }
+              }
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

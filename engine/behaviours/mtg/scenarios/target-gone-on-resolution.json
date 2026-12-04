@@ -1,0 +1,78 @@
+{
+  "name": "target-gone-on-resolution",
+  "rules": [
+    "608.2b"
+  ],
+  "about": "A spell whose only target has left the battlefield by the time it resolves does nothing and is put into its owner's graveyard.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Forest",
+          "Grizzly Bears"
+        ],
+        "hand": [
+          "Giant Growth"
+        ]
+      },
+      {
+        "battlefield": [
+          "Mountain"
+        ],
+        "hand": [
+          "Lightning Bolt"
+        ]
+      }
+    ]
+  },
+  "steps": [
+    {
+      "cast": {
+        "player": 0,
+        "card": "Giant Growth"
+      }
+    },
+    {
+      "cast": {
+        "player": 1,
+        "card": "Lightning Bolt",
+        "choose": [
+          {
+            "target": "Grizzly Bears"
+          }
+        ]
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "absent": [
+          "Grizzly Bears"
+        ],
+        "stack": [
+          "Giant Growth"
+        ]
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "stack": [],
+        "zones": [
+          {
+            "card": "Giant Growth",
+            "zone": "graveyard"
+          }
+        ],
+        "life": [
+          20,
+          20
+        ]
+      }
+    }
+  ]
+}

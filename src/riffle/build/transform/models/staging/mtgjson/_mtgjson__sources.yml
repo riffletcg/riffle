@@ -1,0 +1,53 @@
+version: 2
+
+sources:
+  - name: mtgjson
+    description: Magic's sets with their sealed products, pack models, and translations, and the prices of its printings.
+    tables:
+      - name: sets__v1
+        description: One set a row, from the file of every printing; its cards, sealed products, and packs inside.
+        config: {meta: {feed: 'AllPrintings\.json(\.xz|\.gz)?', version: 1, rows: "$.data.*"}}
+        columns:
+          - {name: code, data_type: varchar, config: {meta: {required: true}}}
+          - {name: name, data_type: varchar, config: {meta: {required: true}}}
+          - name: cards
+            data_type: >-
+              struct(uuid varchar, side varchar, identifiers struct(scryfallId varchar),
+              foreignData struct("language" varchar, name varchar, faceName varchar, "type" varchar,
+              "text" varchar)[])[]
+          - name: sealedProduct
+            data_type: >-
+              struct(uuid varchar, name varchar, category varchar, subtype varchar, cardCount bigint,
+              releaseDate date, identifiers struct(tcgplayerProductId varchar, mcmId varchar),
+              contents struct(
+              card struct(uuid varchar, foil boolean, name varchar)[],
+              deck struct(name varchar, "set" varchar)[],
+              other struct(name varchar)[],
+              pack struct(code varchar, "set" varchar)[],
+              sealed struct(uuid varchar, count bigint, name varchar)[],
+              variable struct(configs struct(
+              card struct(uuid varchar, foil boolean, name varchar)[],
+              deck struct(name varchar, "set" varchar)[],
+              other struct(name varchar)[],
+              pack struct(code varchar, "set" varchar)[],
+              sealed struct(uuid varchar, count bigint, name varchar)[])[])[]))[]
+          - name: booster
+            data_type: >-
+              map(varchar, struct(
+              boosters struct(contents map(varchar, bigint), weight bigint)[],
+              sheets map(varchar, struct(cards map(varchar, bigint), foil boolean))))
+      - name: prices__v1
+        description: >-
+          One printing a row by its MTGJSON id: each vendor's prices of it, in paper and on Magic
+          Online, by whether the vendor sells or buys, by finish, and by day.
+        config: {meta: {feed: 'AllPrices(Today)?\.json(\.xz|\.gz)?', version: 1, rows: "$.data.*"}}
+        columns:
+          - {name: key, data_type: varchar}
+          - name: paper
+            data_type: >-
+              map(varchar, struct(buylist map(varchar, map(varchar, varchar)),
+              retail map(varchar, map(varchar, varchar)), currency varchar))
+          - name: mtgo
+            data_type: >-
+              map(varchar, struct(buylist map(varchar, map(varchar, varchar)),
+              retail map(varchar, map(varchar, varchar)), currency varchar))

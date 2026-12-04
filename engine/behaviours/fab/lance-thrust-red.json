@@ -1,0 +1,32 @@
+{
+  "language_version": "0.2.0",
+  "item_id": "lance-thrust-red",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "fab-piercing"
+  ],
+  "behaviour": {
+    "name": "Lance Thrust",
+    "cost": "{1}",
+    "supertypes": [
+      "generic"
+    ],
+    "types": [
+      "action"
+    ],
+    "subtypes": [
+      "attack"
+    ],
+    "power": 3,
+    "defense": 2,
+    "pitch": 1,
+    "abilities": [
+      {
+        "kind": "keyword",
+        "keyword": "piercing",
+        "amount": 1
+      }
+    ]
+  }
+}

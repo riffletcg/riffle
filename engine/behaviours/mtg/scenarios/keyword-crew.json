@@ -1,0 +1,110 @@
+{
+  "name": "keyword-crew",
+  "rules": [
+    "702.122a",
+    "301"
+  ],
+  "about": "A Vehicle is not a creature and cannot attack. Crewing it taps untapped creatures with total power at least its crew number, so a lone 1/1 cannot crew 3, while a 2/2 that came under its controller's control this turn can help. It is an artifact creature until the end of the turn.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Crew Wagon",
+          "Raging Goblin",
+          "Forest",
+          "Forest"
+        ],
+        "hand": [
+          "Grizzly Bears"
+        ]
+      },
+      {}
+    ]
+  },
+  "steps": [
+    {
+      "expect": {
+        "cannot_attack": [
+          "Crew Wagon"
+        ],
+        "battlefield": [
+          {
+            "name": "Crew Wagon",
+            "types": [
+              "artifact"
+            ]
+          }
+        ],
+        "cannot": [
+          {
+            "player": 0,
+            "activate": "Crew Wagon"
+          }
+        ]
+      }
+    },
+    {
+      "cast": {
+        "player": 0,
+        "card": "Grizzly Bears"
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "activate": {
+        "player": 0,
+        "card": "Crew Wagon",
+        "choose": [
+          {
+            "object": "Grizzly Bears"
+          }
+        ]
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "battlefield": [
+          {
+            "name": "Crew Wagon",
+            "types": [
+              "artifact",
+              "creature"
+            ],
+            "power": 4
+          },
+          {
+            "name": "Grizzly Bears",
+            "tapped": true
+          },
+          {
+            "name": "Raging Goblin",
+            "tapped": true
+          }
+        ],
+        "can_attack": [
+          "Crew Wagon"
+        ]
+      }
+    },
+    {
+      "end_turn": {}
+    },
+    {
+      "expect": {
+        "battlefield": [
+          {
+            "name": "Crew Wagon",
+            "types": [
+              "artifact"
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

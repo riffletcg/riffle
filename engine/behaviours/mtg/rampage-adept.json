@@ -1,0 +1,28 @@
+{
+  "language_version": "0.2.0",
+  "item_id": "rampage-adept",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "keyword-rampage"
+  ],
+  "behaviour": {
+    "name": "Rampage Adept",
+    "cost": "{3}{G}",
+    "types": [
+      "creature"
+    ],
+    "subtypes": [
+      "adept"
+    ],
+    "power": 3,
+    "toughness": 3,
+    "abilities": [
+      {
+        "kind": "keyword",
+        "keyword": "rampage",
+        "amount": 2
+      }
+    ]
+  }
+}

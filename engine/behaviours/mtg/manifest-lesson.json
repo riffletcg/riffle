@@ -1,0 +1,26 @@
+{
+  "language_version": "0.2.0",
+  "item_id": "manifest-lesson",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "manifest-and-cloak"
+  ],
+  "behaviour": {
+    "name": "Manifest Lesson",
+    "cost": "{1}{U}",
+    "types": [
+      "sorcery"
+    ],
+    "abilities": [
+      {
+        "kind": "spell",
+        "effects": [
+          {
+            "manifest": {}
+          }
+        ]
+      }
+    ]
+  }
+}

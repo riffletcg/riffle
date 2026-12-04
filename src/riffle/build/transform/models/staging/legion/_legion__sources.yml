@@ -1,0 +1,52 @@
+version: 2
+
+# Star Wars: Legion's feeds, each at one version of its shape: a file of units, of upgrades,
+# of kits, and of the points each dated document gives.
+sources:
+  - name: legion
+    description: Star Wars Legion's units, upgrades, kits, and points.
+    tables:
+      - name: units__v1
+        description: One unit a row, as its card prints it.
+        config: {meta: {feed: units, version: 1, rows: "$[*]"}}
+        columns:
+          - {name: title, data_type: varchar, config: {meta: {required: true}}}
+          - {name: subtitle, data_type: varchar}
+          - {name: faction, data_type: varchar, config: {meta: {required: true}}}
+          - {name: rank, data_type: varchar, config: {meta: {required: true}}}
+          - {name: unique, data_type: boolean}
+          - {name: miniatures, data_type: integer, config: {meta: {required: true}}}
+          - {name: keywords, data_type: "varchar[]"}
+          - {name: upgrade_bar, data_type: "varchar[]"}
+          - name: stats
+            data_type: "struct(wounds integer, courage integer, speed integer, defense varchar, surge_attack varchar, surge_defense boolean)"
+          - name: weapons
+            data_type: "struct(name varchar, range_min integer, range_max integer, red integer, black integer, white integer, keywords varchar[])[]"
+      - name: upgrades__v1
+        description: One upgrade card a row, with the units it is restricted to.
+        config: {meta: {feed: upgrades, version: 1, rows: "$[*]"}}
+        columns:
+          - {name: name, data_type: varchar, config: {meta: {required: true}}}
+          - {name: type, data_type: varchar, config: {meta: {required: true}}}
+          - {name: unique, data_type: boolean}
+          - {name: adds_miniature, data_type: boolean}
+          - {name: restricted_to, data_type: "varchar[]"}
+          - {name: keywords, data_type: "varchar[]"}
+          - name: weapons
+            data_type: "struct(name varchar, range_min integer, range_max integer, red integer, black integer, white integer, keywords varchar[])[]"
+      - name: points__v1
+        description: One points document a row, dated, with the cost of each unit and upgrade.
+        config: {meta: {feed: points, version: 1, rows: "$[*]"}}
+        columns:
+          - {name: document, data_type: date, config: {meta: {required: true}}}
+          - {name: title, data_type: varchar, config: {meta: {required: true}}}
+          - {name: units, data_type: "struct(title varchar, subtitle varchar, points integer)[]"}
+          - {name: upgrades, data_type: "struct(type varchar, name varchar, points integer)[]"}
+      - name: kits__v1
+        description: One boxed product a row, by its product code, with the units it builds.
+        config: {meta: {feed: kits, version: 1, rows: "$[*]"}}
+        columns:
+          - {name: code, data_type: varchar, config: {meta: {required: true}}}
+          - {name: name, data_type: varchar, config: {meta: {required: true}}}
+          - {name: released_at, data_type: date}
+          - {name: units, data_type: "struct(title varchar, subtitle varchar, miniatures integer)[]"}

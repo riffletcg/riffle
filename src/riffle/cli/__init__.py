@@ -2,7 +2,24 @@
 
 import typer
 
-from riffle.cli import check, db, decks, ingest, mtgo, prices, schedule, sync
+from riffle.cli import (
+    analysis,
+    build,
+    captures,
+    check,
+    cutover,
+    db,
+    decks,
+    ingest,
+    jobs,
+    lists,
+    mtgo,
+    notes,
+    prices,
+    release,
+    schedule,
+    sync,
+)
 
 app = typer.Typer(help="Collection, decks, prices, and the Obsidian vault.", no_args_is_help=True)
 
@@ -68,3 +85,41 @@ db_app.command("upgrade")(db.db_upgrade)
 db_app.command("status")(db.db_status)
 db_app.command("backup")(db.db_backup)
 db_app.command("restore")(db.db_restore)
+build_app = typer.Typer(help="The tables built from captures.", no_args_is_help=True)
+
+app.add_typer(build_app, name="build")
+
+build_app.command("parse")(build.build_parse)
+build_app.command("run")(build.build_run)
+build_app.command("list")(build.build_list)
+build_app.command("verify")(build.build_verify)
+build_app.command("step")(build.build_step)
+build_app.command("manifest")(build.build_manifest)
+build_app.command("read")(build.build_read)
+build_app.command("contracts")(build.build_contracts)
+build_app.command("compare")(build.build_compare)
+captures_app = typer.Typer(
+    help="The capture store: what every source served, kept as it came.", no_args_is_help=True
+)
+
+app.add_typer(captures_app, name="captures")
+
+captures_app.command("collect")(captures.captures_collect)
+captures_app.command("list")(captures.captures_list)
+captures_app.command("read")(captures.captures_read)
+captures_app.command("attempts")(captures.captures_attempts)
+captures_app.command("add")(captures.captures_add)
+captures_app.command("fsck")(captures.captures_fsck)
+captures_app.command("digest")(captures.captures_digest)
+captures_app.command("ingest")(captures.captures_ingest)
+captures_app.command("migrate")(captures.captures_migrate)
+jobs.register(app, captures_app)
+app.add_typer(release.app, name="release")
+app.add_typer(analysis.app, name="analysis")
+app.add_typer(lists.app, name="lists")
+notes_app = typer.Typer(help="Notes: the owner's lists, cards, and formats.", no_args_is_help=True)
+
+app.add_typer(notes_app, name="notes")
+
+notes_app.command("write")(notes.notes_write)
+app.add_typer(cutover.app, name="cutover")

@@ -1,0 +1,105 @@
+{
+  "name": "additional-cost-required",
+  "rules": [
+    "118.8",
+    "601.2a",
+    "601.2h",
+    "118.3"
+  ],
+  "about": "A spell costs discarding a card as well as its mana. The spell is on the stack while its costs are paid, so it is not a card in hand that could be discarded: as the only card in hand it cannot be cast, and with one other card it can.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Mountain",
+          "Mountain",
+          "Costly Tome"
+        ],
+        "hand": [
+          "Reckless Study"
+        ],
+        "library": [
+          "Forest",
+          "Island",
+          "Swamp"
+        ]
+      },
+      {}
+    ]
+  },
+  "steps": [
+    {
+      "expect": {
+        "cannot": [
+          {
+            "player": 0,
+            "cast": "Reckless Study"
+          }
+        ]
+      }
+    },
+    {
+      "activate": {
+        "player": 0,
+        "card": "Costly Tome"
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "hand": [
+          2,
+          0
+        ],
+        "can": [
+          {
+            "player": 0,
+            "cast": "Reckless Study"
+          }
+        ]
+      }
+    },
+    {
+      "cast": {
+        "player": 0,
+        "card": "Reckless Study"
+      }
+    },
+    {
+      "expect": {
+        "hand": [
+          0,
+          0
+        ],
+        "stack": [
+          "Reckless Study"
+        ],
+        "zones": [
+          {
+            "card": "Forest",
+            "zone": "graveyard"
+          }
+        ]
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "hand": [
+          2,
+          0
+        ],
+        "zones": [
+          {
+            "card": "Reckless Study",
+            "zone": "graveyard"
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,1 @@
+{{ shared('legality_history') }}

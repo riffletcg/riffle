@@ -1,0 +1,23 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT jsonb_build_object(\n                'subscriptions', (SELECT coalesce(jsonb_agg(jsonb_build_object('kind', kind, 'channel', channel,\n                        'endpoint', endpoint, 'created_at', created_at)), '[]')\n                    FROM subscriptions WHERE user_id = $1),\n                'deliveries', (SELECT coalesce(jsonb_agg(jsonb_build_object('kind', kind, 'payload', payload,\n                        'channel', channel, 'state', state, 'created_at', created_at, 'read_at', read_at)), '[]')\n                    FROM deliveries WHERE user_id = $1)\n            ) AS \"exported!\"",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "exported!",
+        "type_info": "Jsonb",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "58a333ed71e33eb2963c0a463dba4e53966a51c9fc8314dfce721c5239e92123"
+}

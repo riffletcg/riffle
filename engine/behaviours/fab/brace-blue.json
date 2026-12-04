@@ -1,0 +1,46 @@
+{
+  "language_version": "0.2.0",
+  "item_id": "brace-blue",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "fab-modified-defense"
+  ],
+  "behaviour": {
+    "name": "Brace",
+    "cost": "{0}",
+    "supertypes": [
+      "generic"
+    ],
+    "types": [
+      "instant"
+    ],
+    "pitch": 3,
+    "abilities": [
+      {
+        "kind": "spell",
+        "targets": [
+          {
+            "objects": {
+              "blocking": true
+            }
+          }
+        ],
+        "effects": [
+          {
+            "continuous": {
+              "affects": {
+                "target": 0
+              },
+              "modify": [
+                {
+                  "add_defense": 2
+                }
+              ]
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -1,0 +1,60 @@
+{
+  "name": "range-of-influence",
+  "rules": [
+    "801.2",
+    "801.2b",
+    "801.4",
+    "801.10"
+  ],
+  "about": "With a range of influence of one seat, a player can affect only themselves and the players beside them: an effect on each opponent leaves out the player across the table, and nothing of theirs can be targeted.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Swamp",
+          "Swamp",
+          "Swamp"
+        ],
+        "hand": [
+          "Tithe of Blood",
+          "Plain Ruin"
+        ]
+      },
+      {},
+      {
+        "battlefield": [
+          "Grizzly Bears"
+        ]
+      },
+      {}
+    ],
+    "range": 1
+  },
+  "steps": [
+    {
+      "cast": {
+        "player": 0,
+        "card": "Tithe of Blood"
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "life": [
+          22,
+          18,
+          20,
+          18
+        ],
+        "cannot": [
+          {
+            "player": 0,
+            "cast": "Plain Ruin"
+          }
+        ]
+      }
+    }
+  ]
+}

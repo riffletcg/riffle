@@ -1,0 +1,7 @@
+version: 2
+
+models:
+  - name: stg_manabox__collection__v1
+    description: One row of an export of the owner's collection a row, for every export.
+    columns:
+      - {name: name, data_tests: [present]}

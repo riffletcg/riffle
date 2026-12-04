@@ -14,6 +14,7 @@ from riffle import config, vault
 from riffle import sync as syncmod
 from riffle.ingest.local import manabox, precons
 from riffle.models import Deck
+from riffle.ops.schedule import jobs
 from riffle.progress import LogTracker, Tracker, Watched, elapsed, open_tracker
 from riffle.store import Catalog
 
@@ -119,13 +120,16 @@ def _tracked(title: str) -> Iterator[Tracker]:
     """A command's steps. A failed step doesn't stop the command: it finishes its work, then
     names what failed and exits 1, so the scheduled job's last exit shows it. A run written as
     plain lines, a scheduled job's, ends with a closing line saying how it exited, whatever
-    ended it (riffle.ops.joblogs reads it back). Inside the block, print with _echo, not typer.echo."""
+    ended it (riffle.ops.joblogs reads it back), and a failed one tells the owner first
+    (riffle.ops.schedule.jobs.ended). Inside the block, print with _echo, not typer.echo."""
     log: LogTracker | None = None
     code = 1
+    failed: list[str] = []
     try:
         with open_tracker(title) as tracker:
             log = tracker if isinstance(tracker, LogTracker) else None
             watched = Watched(tracker)
+            failed = watched.failed
             yield watched
         if watched.failed:
             n = len(watched.failed)
@@ -137,6 +141,9 @@ def _tracked(title: str) -> Iterator[Tracker]:
         raise
     finally:
         if log is not None:
+            unsent = jobs.ended(title, code, failed)
+            if unsent:
+                log.step("failure notice").warn(f"not sent: {unsent}")
             log.footer(code)
 
 

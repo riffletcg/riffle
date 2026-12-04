@@ -1,0 +1,33 @@
+{
+  "language_version": "0.2.0",
+  "item_id": "noon-herald",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "multiplayer-triggers-in-turn-order"
+  ],
+  "behaviour": {
+    "name": "Noon Herald",
+    "cost": "{1}{W}",
+    "types": [
+      "enchantment"
+    ],
+    "abilities": [
+      {
+        "kind": "triggered",
+        "when": {
+          "begins": {
+            "step": "upkeep"
+          }
+        },
+        "effects": [
+          {
+            "gain_life": {
+              "amount": 1
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

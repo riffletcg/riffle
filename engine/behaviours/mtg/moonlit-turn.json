@@ -1,0 +1,39 @@
+{
+  "language_version": "0.2.0",
+  "item_id": "moonlit-turn",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "flip-card"
+  ],
+  "behaviour": {
+    "name": "Moonlit Turn",
+    "cost": "{U}",
+    "types": [
+      "instant"
+    ],
+    "abilities": [
+      {
+        "kind": "spell",
+        "targets": [
+          {
+            "objects": {
+              "types": [
+                "creature"
+              ]
+            }
+          }
+        ],
+        "effects": [
+          {
+            "transform": {
+              "what": {
+                "target": 0
+              }
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

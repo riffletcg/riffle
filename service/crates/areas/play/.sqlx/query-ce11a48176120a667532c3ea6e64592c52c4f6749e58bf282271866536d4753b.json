@@ -1,0 +1,23 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT drop_late($1)",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "drop_late",
+        "type_info": "Void",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "ce11a48176120a667532c3ea6e64592c52c4f6749e58bf282271866536d4753b"
+}

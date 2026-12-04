@@ -1,0 +1,13 @@
+# How the behaviours dataset is described in each release: its title, summary, makers, and terms.
+version = 1
+title = "Riffle behaviours"
+summary = "Each card's rules as the engine's behaviour language writes them, with the tests that check each one and how far it has climbed from parsed to tested."
+creators = [{ "family-names" = "Keltz", "given-names" = "Brandon M." }]
+licence = "CC-BY-4.0"
+cadence = "with each release of the engine's behaviours, paired with the catalog release they were built from"
+contact = "the issue tracker at https://github.com/riffletcg/riffle/issues"
+keywords = ["trading card games", "rules engine", "card behaviours", "open data", "Magic: The Gathering"]
+caveats = [
+    "A behaviour covers the subset of the game's rules the engine plays; a card outside it has no behaviour.",
+    "Each release names the catalog release its cards' ids come from.",
+]

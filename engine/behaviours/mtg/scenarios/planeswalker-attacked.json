@@ -1,0 +1,87 @@
+{
+  "name": "planeswalker-attacked",
+  "rules": [
+    "306",
+    "508.1",
+    "509.1",
+    "510.1",
+    "120.3c"
+  ],
+  "about": "Creatures attack a planeswalker. Its controller is the defending player and may block them. The attacker that is not blocked deals its combat damage to the planeswalker, which loses that many loyalty counters; the player is dealt none.",
+  "setup": {
+    "active": 1,
+    "players": [
+      {
+        "battlefield": [
+          "Loyal Planeswalker",
+          "Llanowar Elves"
+        ]
+      },
+      {
+        "battlefield": [
+          "Grizzly Bears",
+          "Raging Goblin"
+        ]
+      }
+    ]
+  },
+  "steps": [
+    {
+      "begin": {
+        "step": "declare_attackers",
+        "choose": [
+          {
+            "attack": {
+              "creature": "Grizzly Bears",
+              "attacks": "Loyal Planeswalker"
+            }
+          },
+          {
+            "attack": {
+              "creature": "Raging Goblin",
+              "attacks": "Loyal Planeswalker"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "begin": {
+        "step": "declare_blockers",
+        "choose": [
+          {
+            "block": {
+              "creature": "Llanowar Elves",
+              "blocks": "Raging Goblin"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "begin": {
+        "step": "combat_damage"
+      }
+    },
+    {
+      "expect": {
+        "life": [
+          20,
+          20
+        ],
+        "battlefield": [
+          {
+            "name": "Loyal Planeswalker",
+            "counters": {
+              "loyalty": 1
+            }
+          }
+        ],
+        "absent": [
+          "Llanowar Elves",
+          "Raging Goblin"
+        ]
+      }
+    }
+  ]
+}

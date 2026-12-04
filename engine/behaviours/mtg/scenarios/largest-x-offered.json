@@ -1,0 +1,64 @@
+{
+  "name": "largest-x-offered",
+  "rules": [
+    "107.3",
+    "601.2b"
+  ],
+  "about": "No rule bounds X, but the engine offers values of X only up to 30. A player with 36 mana who takes the largest value offered casts a spell that costs {X}{R} for 31 mana, keeps 5, and deals 30 damage.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Island"
+        ],
+        "hand": [
+          "Scaling Blast"
+        ],
+        "mana": "{C}{C}{C}{C}{C}{C}{C}{C}{C}{C}{C}{C}{C}{C}{C}{C}{C}{C}{C}{C}{C}{C}{C}{C}{C}{C}{C}{C}{C}{C}{C}{C}{C}{C}{C}{R}"
+      },
+      {}
+    ]
+  },
+  "steps": [
+    {
+      "cast": {
+        "player": 0,
+        "card": "Scaling Blast",
+        "choose": [
+          {
+            "place": 0
+          },
+          {
+            "target": "player 1"
+          }
+        ]
+      }
+    },
+    {
+      "expect": {
+        "pool": [
+          5,
+          0
+        ],
+        "stack": [
+          "Scaling Blast"
+        ]
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "life": [
+          20,
+          -10
+        ],
+        "lost": [
+          false,
+          true
+        ]
+      }
+    }
+  ]
+}

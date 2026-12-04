@@ -1,0 +1,26 @@
+[package]
+name = "riffle-service-testing"
+version = "0.1.0"
+description = "What the service's tests share: a scratch database with the service's roles, a made-up data release, and the tool that prepares each area's queries as its own role"
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+
+[dependencies]
+arrow-json = { version = "60.2.0", default-features = false }
+arrow-schema = { version = "60.2.0", default-features = false }
+object_store = { version = "0.14", default-features = false }
+parquet = { version = "60.2.0", default-features = false, features = ["arrow", "snap", "zstd"] }
+riffle-core-names.workspace = true
+riffle-service-idempotency.workspace = true
+riffle-service-kernel.workspace = true
+riffle-service-limits.workspace = true
+riffle-service-outbox.workspace = true
+riffle-service-releases.workspace = true
+riffle-service-changes.workspace = true
+riffle-service-consented.workspace = true
+serde_json = "1"
+sqlx = { version = "0.9", default-features = false, features = ["migrate", "postgres", "runtime-tokio"] }
+tokio = { version = "1", features = ["macros", "process", "rt-multi-thread", "sync"] }

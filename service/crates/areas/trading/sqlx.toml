@@ -1,0 +1,4 @@
+# The area's queries are checked against a database as the role that runs them. The tool
+# `prepare-queries` sets this variable and saves the answers in `.sqlx`.
+[common]
+database-url-var = "RIFFLE_TRADING_DATABASE_URL"

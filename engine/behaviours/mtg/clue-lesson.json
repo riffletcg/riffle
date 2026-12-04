@@ -1,0 +1,50 @@
+{
+  "language_version": "0.2.0",
+  "item_id": "clue-lesson",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "keyword-investigate"
+  ],
+  "behaviour": {
+    "name": "Clue Lesson",
+    "cost": "{U}",
+    "types": [
+      "instant"
+    ],
+    "abilities": [
+      {
+        "kind": "spell",
+        "effects": [
+          {
+            "create_tokens": {
+              "token": {
+                "name": "Clue",
+                "types": [
+                  "artifact"
+                ],
+                "subtypes": [
+                  "clue"
+                ],
+                "abilities": [
+                  {
+                    "kind": "activated",
+                    "cost": {
+                      "mana": "{2}",
+                      "sacrifice": "this"
+                    },
+                    "effects": [
+                      {
+                        "draw": {}
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

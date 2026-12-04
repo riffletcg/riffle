@@ -11,6 +11,7 @@ import riffle.ingest.mtgo.trickle as ingest_mtgo_trickle
 import riffle.models.metagame as models_metagame
 from riffle import times
 from riffle.cli import _common as common
+from riffle.ops import ingest as workflow
 from riffle.progress import failure
 
 KindOpt = typer.Option(
@@ -64,7 +65,13 @@ def mtgo_trickle() -> None:
     every 10 minutes."""
     from riffle import trickle
 
-    with common._tracked("riffle mtgo trickle") as tracker:  # report inside: a failed step exits 1 on leaving
+    # Report inside: a failed step exits 1 on leaving.
+    with (
+        common._tracked("riffle mtgo trickle") as tracker,
+        workflow.job(ingest_mtgo_trickle.SOURCE, tracker, "mtgo.com") as asked,
+    ):
+        if not asked:
+            return
         res = ingest_mtgo_trickle.run_trickle(tracker=tracker)
         if res.busy:
             common._echo("another trickle run is in progress; nothing asked")

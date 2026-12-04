@@ -1,0 +1,37 @@
+{
+  "language_version": "0.2.0",
+  "item_id": "second-wind-blue",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "fab-go-again-on-an-action"
+  ],
+  "behaviour": {
+    "name": "Second Wind",
+    "cost": "{0}",
+    "supertypes": [
+      "generic"
+    ],
+    "types": [
+      "action"
+    ],
+    "defense": 2,
+    "pitch": 3,
+    "abilities": [
+      {
+        "kind": "spell",
+        "effects": [
+          {
+            "gain_life": {
+              "amount": 1
+            }
+          }
+        ]
+      },
+      {
+        "kind": "keyword",
+        "keyword": "go again"
+      }
+    ]
+  }
+}

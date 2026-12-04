@@ -1,0 +1,90 @@
+{
+  "name": "keyword-graft",
+  "rules": [
+    "702.58a"
+  ],
+  "about": "Whenever another creature enters, a permanent with graft that has a +1/+1 counter may move one onto it. With no counter left, the ability does not trigger.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Forest",
+          "Forest",
+          "Mountain",
+          {
+            "card": "Graft Adept",
+            "counters": {
+              "+1/+1": 1
+            }
+          }
+        ],
+        "hand": [
+          "Grizzly Bears",
+          "Raging Goblin"
+        ]
+      },
+      {}
+    ]
+  },
+  "steps": [
+    {
+      "cast": {
+        "player": 0,
+        "card": "Grizzly Bears"
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "stack": [
+          "ability of Graft Adept"
+        ]
+      }
+    },
+    {
+      "resolve": {
+        "choose": [
+          "yes"
+        ]
+      }
+    },
+    {
+      "expect": {
+        "battlefield": [
+          {
+            "name": "Grizzly Bears",
+            "power": 3,
+            "counters": {
+              "+1/+1": 1
+            }
+          }
+        ]
+      }
+    },
+    {
+      "cast": {
+        "player": 0,
+        "card": "Raging Goblin"
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "stack": [],
+        "absent": [
+          "Graft Adept"
+        ],
+        "battlefield": [
+          {
+            "name": "Raging Goblin",
+            "power": 1
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,23 @@
+# Star Wars: Legion, as Riffle covers it: what the game is made of, where a copy exists, what
+# Riffle is declared to do for the game, and the source its catalog rows are created from.
+# A copy is a model or a card, which has no finish that changes its value.
+version = 1
+code = "swl"
+name = "Star Wars: Legion"
+components = ["unit", "upgrade", "command", "mission"]
+markets = ["paper"]
+finishes = []
+capabilities = ["identity", "parts", "list_rules", "resources", "search_fields"]
+creating_source = "legion"
+
+# The identifier scheme each kind of row is seeded from. A unit is its printed title and
+# subtitle, normalised, or none; an upgrade or command card is its card type and printed
+# name; a kit is the publisher's product code; an edition of the rules is the day its points
+# document holds from; and a profile is a unit's statistics, by the unit, or a weapon, by
+# its printed name.
+[seeds]
+unit = "swl_unit"
+card = "swl_card"
+product = "swl_product"
+edition = "swl_edition"
+profile = "swl_profile"

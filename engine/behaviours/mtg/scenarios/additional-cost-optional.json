@@ -1,0 +1,97 @@
+{
+  "name": "additional-cost-optional",
+  "rules": [
+    "118.8",
+    "601.2b",
+    "601.2f",
+    "608.2c"
+  ],
+  "about": "A spell may be cast with an additional cost of {2}, chosen as it is cast. Cast with it, the spell costs three mana and deals 4 damage; cast without, it costs one and deals 2.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Mountain",
+          "Mountain",
+          "Mountain",
+          "Mountain"
+        ],
+        "hand": [
+          "Kindled Bolt",
+          "Kindled Bolt"
+        ]
+      },
+      {}
+    ]
+  },
+  "steps": [
+    {
+      "cast": {
+        "player": 0,
+        "card": "Kindled Bolt",
+        "choose": [
+          "yes",
+          {
+            "target": "player 1"
+          }
+        ]
+      }
+    },
+    {
+      "expect": {
+        "battlefield": [
+          {
+            "name": "Mountain",
+            "count": 3,
+            "tapped": true
+          }
+        ]
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "life": [
+          20,
+          16
+        ]
+      }
+    },
+    {
+      "cast": {
+        "player": 0,
+        "card": "Kindled Bolt",
+        "choose": [
+          "no",
+          {
+            "target": "player 1"
+          }
+        ]
+      }
+    },
+    {
+      "expect": {
+        "battlefield": [
+          {
+            "name": "Mountain",
+            "count": 4,
+            "tapped": true
+          }
+        ]
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "life": [
+          20,
+          14
+        ]
+      }
+    }
+  ]
+}

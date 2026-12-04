@@ -1,0 +1,28 @@
+{
+  "language_version": "0.2.0",
+  "item_id": "trampling-legionary",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "blocker-leaves",
+    "trample-counts-marked-damage"
+  ],
+  "behaviour": {
+    "name": "Trampling Legionary",
+    "cost": "{3}{G}",
+    "types": [
+      "creature"
+    ],
+    "subtypes": [
+      "soldier"
+    ],
+    "power": 4,
+    "toughness": 4,
+    "abilities": [
+      {
+        "kind": "keyword",
+        "keyword": "trample"
+      }
+    ]
+  }
+}

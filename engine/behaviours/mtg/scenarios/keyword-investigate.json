@@ -1,0 +1,92 @@
+{
+  "name": "keyword-investigate",
+  "rules": [
+    "701.16a",
+    "111"
+  ],
+  "about": "To investigate is to create a Clue: a colourless artifact token with \"{2}, sacrifice this: draw a card\". Sacrificing it is part of the cost, so it is gone before the ability resolves.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Island",
+          "Forest",
+          "Forest"
+        ],
+        "hand": [
+          "Clue Lesson"
+        ],
+        "library": [
+          "Grizzly Bears"
+        ]
+      },
+      {}
+    ]
+  },
+  "steps": [
+    {
+      "cast": {
+        "player": 0,
+        "card": "Clue Lesson"
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "battlefield": [
+          {
+            "name": "Clue",
+            "token": true,
+            "types": [
+              "artifact"
+            ],
+            "subtypes": [
+              "clue"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "activate": {
+        "player": 0,
+        "card": "Clue"
+      }
+    },
+    {
+      "expect": {
+        "absent": [
+          "Clue"
+        ],
+        "stack": [
+          "ability of Clue"
+        ],
+        "hand": [
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "hand": [
+          1,
+          0
+        ],
+        "library": [
+          0,
+          0
+        ],
+        "graveyard": [
+          1,
+          0
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,39 @@
+{
+  "language_version": "0.2.0",
+  "item_id": "exile-lesson",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "keyword-exile"
+  ],
+  "behaviour": {
+    "name": "Exile Lesson",
+    "cost": "{W}",
+    "types": [
+      "instant"
+    ],
+    "abilities": [
+      {
+        "kind": "spell",
+        "targets": [
+          {
+            "objects": {
+              "types": [
+                "creature"
+              ]
+            }
+          }
+        ],
+        "effects": [
+          {
+            "exile": {
+              "what": {
+                "target": 0
+              }
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

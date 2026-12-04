@@ -1,0 +1,53 @@
+{
+  "language_version": "0.2.0",
+  "item_id": "vengeful-pact",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "delayed-trigger-forgotten-at-end-of-turn"
+  ],
+  "behaviour": {
+    "name": "Vengeful Pact",
+    "cost": "{B}",
+    "types": [
+      "instant"
+    ],
+    "abilities": [
+      {
+        "kind": "spell",
+        "targets": [
+          {
+            "objects": {
+              "types": [
+                "creature"
+              ]
+            }
+          }
+        ],
+        "effects": [
+          {
+            "delayed": {
+              "when": {
+                "moves": {
+                  "what": {
+                    "target": 0
+                  },
+                  "from": "battlefield",
+                  "to": "graveyard"
+                }
+              },
+              "effects": [
+                {
+                  "draw": {
+                    "count": 2
+                  }
+                }
+              ],
+              "this_turn": true
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

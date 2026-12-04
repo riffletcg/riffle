@@ -1,0 +1,76 @@
+{
+  "name": "zero-toughness",
+  "rules": [
+    "704.5f",
+    "702.12",
+    "701.19"
+  ],
+  "about": "A creature with 0 or less toughness is put into its owner's graveyard. It is not destroyed, so neither indestructible nor a regeneration shield keeps it on the battlefield.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Unyielding Legionary",
+          "Regrowing Legionary",
+          "Forest"
+        ]
+      },
+      {
+        "battlefield": [
+          "Swamp",
+          "Swamp"
+        ],
+        "hand": [
+          "Withering Gaze",
+          "Withering Gaze"
+        ]
+      }
+    ]
+  },
+  "steps": [
+    {
+      "activate": {
+        "player": 0,
+        "card": "Regrowing Legionary"
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "cast": {
+        "player": 1,
+        "card": "Withering Gaze",
+        "choose": [
+          {
+            "target": "Unyielding Legionary"
+          }
+        ]
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "cast": {
+        "player": 1,
+        "card": "Withering Gaze"
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "absent": [
+          "Unyielding Legionary",
+          "Regrowing Legionary"
+        ],
+        "graveyard": [
+          2,
+          2
+        ]
+      }
+    }
+  ]
+}

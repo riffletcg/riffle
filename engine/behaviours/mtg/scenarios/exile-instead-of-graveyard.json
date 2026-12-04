@@ -1,0 +1,63 @@
+{
+  "name": "exile-instead-of-graveyard",
+  "rules": [
+    "614.1a",
+    "614.6"
+  ],
+  "about": "An effect exiles every card that would be put into a graveyard. A creature dealt lethal damage and the spell that dealt it both go to exile, and no graveyard gets a card.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Final Rest",
+          "Grizzly Bears"
+        ]
+      },
+      {
+        "battlefield": [
+          "Mountain"
+        ],
+        "hand": [
+          "Lightning Bolt"
+        ]
+      }
+    ]
+  },
+  "steps": [
+    {
+      "cast": {
+        "player": 1,
+        "card": "Lightning Bolt",
+        "choose": [
+          {
+            "target": "Grizzly Bears"
+          }
+        ]
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "absent": [
+          "Grizzly Bears"
+        ],
+        "graveyard": [
+          0,
+          0
+        ],
+        "zones": [
+          {
+            "card": "Grizzly Bears",
+            "zone": "exile"
+          },
+          {
+            "card": "Lightning Bolt",
+            "zone": "exile"
+          }
+        ]
+      }
+    }
+  ]
+}

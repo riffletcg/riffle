@@ -1,0 +1,10 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "riffle-web",
+  "compatibility_date": "2026-11-01",
+  // Nothing about how the tools are used is sent to Cloudflare.
+  "send_metrics": false,
+  // The site's address is bound here before the first deploy.
+  // The bucket the published datasets are in, which pages are built from.
+  "r2_buckets": [{"binding": "DATA", "bucket_name": "riffle-data"}],
+}

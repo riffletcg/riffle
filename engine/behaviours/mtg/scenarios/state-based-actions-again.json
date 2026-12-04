@@ -1,0 +1,66 @@
+{
+  "name": "state-based-actions-again",
+  "rules": [
+    "704.3"
+  ],
+  "about": "State-based actions are performed together and then checked again. The creature that gives another +0/+1 dies, and only on the second check does the other, with 2 damage, die.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Mountain"
+        ],
+        "hand": [
+          "Lightning Bolt"
+        ]
+      },
+      {
+        "battlefield": [
+          "Standard-Bearer Legionary",
+          {
+            "card": "Line Legionary",
+            "damage": 2
+          }
+        ]
+      }
+    ]
+  },
+  "steps": [
+    {
+      "expect": {
+        "battlefield": [
+          {
+            "name": "Line Legionary",
+            "toughness": 3
+          }
+        ]
+      }
+    },
+    {
+      "cast": {
+        "player": 0,
+        "card": "Lightning Bolt",
+        "choose": [
+          {
+            "target": "Standard-Bearer Legionary"
+          }
+        ]
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "absent": [
+          "Standard-Bearer Legionary",
+          "Line Legionary"
+        ],
+        "graveyard": [
+          1,
+          2
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,66 @@
+{
+  "name": "triggered-mana-ability",
+  "rules": [
+    "605.1b",
+    "605.4a",
+    "605.3b"
+  ],
+  "about": "An Aura's ability adds one more green mana whenever the land it enchants is tapped for mana. It is a mana ability, so it resolves at once without using the stack: the land makes two mana and a spell that costs two is cast with it.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Forest",
+          {
+            "card": "Verdant Bloom",
+            "attached_to": "Forest"
+          }
+        ],
+        "hand": [
+          "Grizzly Bears"
+        ]
+      },
+      {}
+    ]
+  },
+  "steps": [
+    {
+      "activate": {
+        "player": 0,
+        "card": "Forest"
+      }
+    },
+    {
+      "expect": {
+        "pool": [
+          2,
+          0
+        ],
+        "stack": [],
+        "battlefield": [
+          {
+            "name": "Forest",
+            "tapped": true
+          }
+        ]
+      }
+    },
+    {
+      "cast": {
+        "player": 0,
+        "card": "Grizzly Bears"
+      }
+    },
+    {
+      "expect": {
+        "pool": [
+          0,
+          0
+        ],
+        "stack": [
+          "Grizzly Bears"
+        ]
+      }
+    }
+  ]
+}

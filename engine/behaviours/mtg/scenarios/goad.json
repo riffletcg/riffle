@@ -1,0 +1,89 @@
+{
+  "name": "goad",
+  "rules": [
+    "701.15a",
+    "701.15b"
+  ],
+  "about": "A goaded creature attacks each combat if able, and attacks a player other than the one who goaded it if able, until that player's next turn.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Mountain"
+        ],
+        "hand": [
+          "Goading Lesson"
+        ],
+        "library": [
+          "Mountain",
+          "Mountain"
+        ]
+      },
+      {
+        "battlefield": [
+          "Grizzly Bears"
+        ],
+        "library": [
+          "Forest",
+          "Forest",
+          "Forest"
+        ]
+      },
+      {
+        "library": [
+          "Forest",
+          "Forest"
+        ]
+      }
+    ]
+  },
+  "steps": [
+    {
+      "cast": {
+        "player": 0,
+        "card": "Goading Lesson"
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "turn": {
+        "player": 1
+      }
+    },
+    {
+      "expect": {
+        "life": [
+          20,
+          20,
+          18
+        ]
+      }
+    },
+    {
+      "turn": {
+        "player": 2
+      }
+    },
+    {
+      "turn": {
+        "player": 0
+      }
+    },
+    {
+      "turn": {
+        "player": 1
+      }
+    },
+    {
+      "expect": {
+        "life": [
+          20,
+          20,
+          18
+        ]
+      }
+    }
+  ]
+}

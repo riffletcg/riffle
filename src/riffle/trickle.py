@@ -19,7 +19,6 @@ its own name. Every time here is UTC.
 import json
 from dataclasses import asdict, dataclass
 from datetime import UTC, date, datetime, timedelta
-from email.utils import parsedate_to_datetime
 from pathlib import Path
 
 from riffle import files
@@ -149,22 +148,6 @@ class Pace:
         self.paused_until, self.last_throttle, self.why = stamp(until), stamp(at), why
         self.level = max(LEVELS[0], self.level - 1)
         return until
-
-
-def wait_asked(retry_after: str | None, at: datetime) -> timedelta | None:
-    """How long a Retry-After header asks for: seconds, or an HTTP date. None when there's
-    none, or it's neither."""
-    if retry_after is None:
-        return None
-    try:
-        return timedelta(seconds=float(retry_after))
-    except (ValueError, OverflowError):
-        pass
-    try:
-        when = parsedate_to_datetime(retry_after)
-    except (TypeError, ValueError, IndexError):
-        return None
-    return when - at if when.tzinfo is not None else None
 
 
 def pace_path(source: str) -> Path:

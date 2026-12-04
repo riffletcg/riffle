@@ -1,0 +1,22 @@
+{
+  "language_version": "0.2.0",
+  "item_id": "snow-covered-forest",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "snow-mana"
+  ],
+  "behaviour": {
+    "name": "Snow-Covered Forest",
+    "supertypes": [
+      "basic",
+      "snow"
+    ],
+    "types": [
+      "land"
+    ],
+    "subtypes": [
+      "forest"
+    ]
+  }
+}

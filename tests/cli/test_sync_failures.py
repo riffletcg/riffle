@@ -228,6 +228,49 @@ def test_a_run_on_a_terminal_has_no_closing_line(monkeypatch):
     assert "exited" not in sys.stdout.getvalue()
 
 
+def notify_into(told: Path) -> None:
+    """Set the notice command to one that writes what it's told into a file."""
+    code = "import pathlib, sys; pathlib.Path(sys.argv[1]).write_text(sys.argv[2])"
+    with config.config_path().open("a", encoding="utf-8") as f:
+        f.write(f"notify = ['{sys.executable}', '-c', '{code}', '{told}']\n")
+
+
+def test_a_run_written_as_plain_lines_tells_the_owner_what_failed(capsys, tmp_path):
+    notify_into(tmp_path / "told")
+    with pytest.raises(typer.Exit), cli_common._tracked("riffle watch manapool") as tracker:
+        tracker.step("Mana Pool singles").fail("HTTP 503")
+    assert (tmp_path / "told").read_text() == "riffle watch manapool exited 1: Mana Pool singles failed"
+    assert "failure notice" not in capsys.readouterr().out
+
+
+def test_a_run_that_raises_tells_the_owner_too(tmp_path):
+    notify_into(tmp_path / "told")
+    with pytest.raises(ValueError, match="bad"), cli_common._tracked("riffle sync"):
+        raise ValueError("bad")
+    assert (tmp_path / "told").read_text() == "riffle sync exited 1"
+
+
+def test_a_notice_that_can_t_be_sent_is_the_run_s_last_warning(capsys):
+    with config.config_path().open("a", encoding="utf-8") as f:
+        f.write('notify = "no-such-command-riffle-tests"\n')
+    with pytest.raises(typer.Exit), cli_common._tracked("riffle watch manapool") as tracker:
+        tracker.step("Mana Pool singles").fail("HTTP 503")
+    out, err = capsys.readouterr()
+    assert "failure notice: not sent: " in closing(err) and "no-such-command-riffle-tests" in closing(err)
+    assert EXITED.fullmatch(closing(out)).group(1) == "1"
+
+
+def test_a_run_on_a_terminal_or_a_clean_one_tells_no_one(monkeypatch, tmp_path):
+    notify_into(tmp_path / "told")
+    with cli_common._tracked("riffle watch manapool") as tracker:
+        tracker.step("Mana Pool singles").ok("kept")
+    monkeypatch.setenv("TERM", "xterm-256color")
+    monkeypatch.setattr(sys, "stdout", Terminal())
+    with pytest.raises(typer.Exit), cli_common._tracked("riffle watch manapool") as tracker:
+        tracker.step("Mana Pool singles").fail("HTTP 503")
+    assert not (tmp_path / "told").exists()
+
+
 # ---- one source down, one bug: only its own steps fail ---------------------------------------
 
 

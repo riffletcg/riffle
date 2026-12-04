@@ -1,0 +1,53 @@
+{
+  "language_version": "0.2.0",
+  "item_id": "fused-tester",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "keyword-fuse"
+  ],
+  "behaviour": {
+    "name": "Fused Tester",
+    "cost": "{R}",
+    "types": [
+      "sorcery"
+    ],
+    "abilities": [
+      {
+        "kind": "spell",
+        "effects": [
+          {
+            "lose_life": {
+              "who": "opponents",
+              "amount": 2
+            }
+          }
+        ]
+      },
+      {
+        "kind": "keyword",
+        "keyword": "fuse"
+      }
+    ],
+    "back": {
+      "name": "Mended Tester",
+      "cost": "{G}",
+      "types": [
+        "sorcery"
+      ],
+      "abilities": [
+        {
+          "kind": "spell",
+          "effects": [
+            {
+              "gain_life": {
+                "amount": 2
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "back_kind": "split"
+  }
+}

@@ -1,0 +1,97 @@
+{
+  "name": "saga-two-chapters-at-once",
+  "rules": [
+    "715.2",
+    "715.4",
+    "704.5s"
+  ],
+  "about": "Two lore counters put at once on a Saga with one take it past its second chapter to its third, so both trigger, and the first does not trigger again. The Saga has as many counters as chapters from then on, and stays until both abilities have left the stack.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Three Chapter Saga",
+          "Island"
+        ],
+        "hand": [
+          "Lore Lesson"
+        ]
+      },
+      {}
+    ]
+  },
+  "steps": [
+    {
+      "cast": {
+        "player": 0,
+        "card": "Lore Lesson"
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "battlefield": [
+          {
+            "name": "Three Chapter Saga",
+            "counters": {
+              "lore": 3
+            }
+          }
+        ],
+        "stack": [
+          "ability of Three Chapter Saga",
+          "ability of Three Chapter Saga"
+        ],
+        "life": [
+          20,
+          20
+        ]
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "battlefield": [
+          {
+            "name": "Three Chapter Saga",
+            "counters": {
+              "lore": 3
+            }
+          }
+        ],
+        "stack": [
+          "ability of Three Chapter Saga"
+        ],
+        "life": [
+          24,
+          20
+        ]
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "life": [
+          24,
+          18
+        ],
+        "stack": [],
+        "absent": [
+          "Three Chapter Saga"
+        ],
+        "zones": [
+          {
+            "card": "Three Chapter Saga",
+            "zone": "graveyard"
+          }
+        ]
+      }
+    }
+  ]
+}

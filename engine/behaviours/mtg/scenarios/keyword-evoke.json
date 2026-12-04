@@ -1,0 +1,105 @@
+{
+  "name": "keyword-evoke",
+  "rules": [
+    "702.74a",
+    "603.3b"
+  ],
+  "about": "A creature cast for its evoke cost is sacrificed when it enters, but its other ability that triggers on entering still resolves. Cast for its mana cost, it stays.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Plains",
+          "Plains",
+          "Plains",
+          "Plains",
+          "Plains"
+        ],
+        "hand": [
+          "Evoke Adept",
+          "Evoke Adept"
+        ]
+      },
+      {}
+    ]
+  },
+  "steps": [
+    {
+      "cast": {
+        "player": 0,
+        "card": "Evoke Adept",
+        "alternative": "evoke"
+      }
+    },
+    {
+      "expect": {
+        "battlefield": [
+          {
+            "name": "Plains",
+            "count": 1,
+            "tapped": true
+          }
+        ]
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "stack": [
+          "ability of Evoke Adept",
+          "ability of Evoke Adept"
+        ]
+      }
+    },
+    {
+      "resolve": {
+        "times": 2
+      }
+    },
+    {
+      "expect": {
+        "life": [
+          23,
+          20
+        ],
+        "absent": [
+          "Evoke Adept"
+        ],
+        "zones": [
+          {
+            "card": "Evoke Adept",
+            "zone": "graveyard"
+          }
+        ]
+      }
+    },
+    {
+      "cast": {
+        "player": 0,
+        "card": "Evoke Adept"
+      }
+    },
+    {
+      "resolve": {
+        "times": 2
+      }
+    },
+    {
+      "expect": {
+        "life": [
+          26,
+          20
+        ],
+        "stack": [],
+        "battlefield": [
+          {
+            "name": "Evoke Adept",
+            "count": 1
+          }
+        ]
+      }
+    }
+  ]
+}

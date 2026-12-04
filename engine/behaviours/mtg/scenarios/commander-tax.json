@@ -1,0 +1,223 @@
+{
+  "name": "commander-tax",
+  "rules": [
+    "903.7",
+    "903.8",
+    "408",
+    "704.6d"
+  ],
+  "about": "Each player in a Commander game starts at 40 life. A commander is cast from the command zone for 2 more generic mana for each earlier time it was cast from there, and a commander put into a graveyard goes back to the command zone. A cast from a hand costs no more and does not count.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Forest",
+          "Forest",
+          "Forest",
+          "Forest",
+          "Forest",
+          "Forest",
+          "Forest",
+          "Forest",
+          "Forest",
+          "Forest",
+          "Forest",
+          "Forest",
+          "Forest",
+          "Forest"
+        ],
+        "commander": "Tester Commander"
+      },
+      {
+        "battlefield": [
+          "Mountain",
+          "Mountain",
+          "Island"
+        ],
+        "hand": [
+          "Lightning Bolt",
+          "Lightning Bolt",
+          "Recall Tester"
+        ],
+        "commander": "Second Commander"
+      }
+    ]
+  },
+  "steps": [
+    {
+      "expect": {
+        "life": [
+          40,
+          40
+        ],
+        "zones": [
+          {
+            "card": "Tester Commander",
+            "zone": "command"
+          },
+          {
+            "card": "Second Commander",
+            "zone": "command"
+          }
+        ]
+      }
+    },
+    {
+      "cast": {
+        "player": 0,
+        "card": "Tester Commander"
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "battlefield": [
+          {
+            "name": "Forest",
+            "tapped": true,
+            "count": 2
+          }
+        ]
+      }
+    },
+    {
+      "cast": {
+        "player": 1,
+        "card": "Lightning Bolt",
+        "choose": [
+          {
+            "target": "Tester Commander"
+          }
+        ]
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "absent": [
+          "Tester Commander"
+        ],
+        "zones": [
+          {
+            "card": "Tester Commander",
+            "zone": "command"
+          }
+        ],
+        "graveyard": [
+          0,
+          1
+        ]
+      }
+    },
+    {
+      "cast": {
+        "player": 0,
+        "card": "Tester Commander"
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "battlefield": [
+          {
+            "name": "Forest",
+            "tapped": true,
+            "count": 6
+          }
+        ]
+      }
+    },
+    {
+      "cast": {
+        "player": 1,
+        "card": "Recall Tester"
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "zones": [
+          {
+            "card": "Tester Commander",
+            "zone": "hand"
+          }
+        ]
+      }
+    },
+    {
+      "cast": {
+        "player": 0,
+        "card": "Tester Commander"
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "battlefield": [
+          {
+            "name": "Forest",
+            "tapped": true,
+            "count": 8
+          }
+        ]
+      }
+    },
+    {
+      "cast": {
+        "player": 1,
+        "card": "Lightning Bolt",
+        "choose": [
+          {
+            "target": "Tester Commander"
+          }
+        ]
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "zones": [
+          {
+            "card": "Tester Commander",
+            "zone": "command"
+          }
+        ]
+      }
+    },
+    {
+      "cast": {
+        "player": 0,
+        "card": "Tester Commander"
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "battlefield": [
+          {
+            "name": "Tester Commander"
+          },
+          {
+            "name": "Forest",
+            "tapped": false,
+            "count": 0
+          }
+        ]
+      }
+    }
+  ]
+}

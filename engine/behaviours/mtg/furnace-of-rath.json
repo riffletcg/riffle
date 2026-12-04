@@ -1,0 +1,33 @@
+{
+  "language_version": "0.2.0",
+  "item_id": "furnace-of-rath",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "doubler-and-preventer-ordered",
+    "replacement-modifies-replacement",
+    "two-damage-doublers"
+  ],
+  "behaviour": {
+    "name": "Furnace of Rath",
+    "cost": "{1}{R}{R}{R}",
+    "types": [
+      "enchantment"
+    ],
+    "abilities": [
+      {
+        "kind": "static",
+        "effect": {
+          "replacement": {
+            "event": {
+              "damage": {}
+            },
+            "with": {
+              "times": 2
+            }
+          }
+        }
+      }
+    ]
+  }
+}

@@ -1,0 +1,47 @@
+{
+  "language_version": "0.2.0",
+  "item_id": "split-lesson",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "keyword-split-second"
+  ],
+  "behaviour": {
+    "name": "Split Lesson",
+    "cost": "{1}{R}",
+    "types": [
+      "instant"
+    ],
+    "abilities": [
+      {
+        "kind": "spell",
+        "targets": [
+          {
+            "players": true,
+            "objects": {
+              "types": [
+                "creature",
+                "planeswalker",
+                "battle"
+              ]
+            }
+          }
+        ],
+        "effects": [
+          {
+            "damage": {
+              "amount": 2,
+              "to": {
+                "target": 0
+              }
+            }
+          }
+        ]
+      },
+      {
+        "kind": "keyword",
+        "keyword": "split second"
+      }
+    ]
+  }
+}

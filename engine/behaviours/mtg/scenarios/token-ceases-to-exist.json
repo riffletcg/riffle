@@ -1,0 +1,134 @@
+{
+  "name": "token-ceases-to-exist",
+  "rules": [
+    "111",
+    "704.5d",
+    "603.10a"
+  ],
+  "about": "A token that dies is put into the graveyard, so an ability that watches creatures die triggers, but it then ceases to exist and is in no graveyard. A token returned to a hand ceases to exist the same way.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Mourning Tester",
+          "Plains",
+          "Plains",
+          "Mountain",
+          "Island"
+        ],
+        "hand": [
+          "Raise the Alarm",
+          "Lightning Bolt",
+          "Recall Tester"
+        ]
+      },
+      {}
+    ]
+  },
+  "steps": [
+    {
+      "cast": {
+        "player": 0,
+        "card": "Raise the Alarm",
+        "choose": [
+          {
+            "tap": "Plains"
+          },
+          {
+            "tap": "Plains"
+          }
+        ]
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "battlefield": [
+          {
+            "name": "Soldier",
+            "count": 2,
+            "token": true
+          }
+        ]
+      }
+    },
+    {
+      "cast": {
+        "player": 0,
+        "card": "Lightning Bolt",
+        "choose": [
+          {
+            "target": "Soldier"
+          }
+        ]
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "stack": [
+          "ability of Mourning Tester"
+        ],
+        "graveyard": [
+          2,
+          0
+        ],
+        "battlefield": [
+          {
+            "name": "Soldier",
+            "count": 1
+          }
+        ]
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "life": [
+          21,
+          20
+        ],
+        "stack": []
+      }
+    },
+    {
+      "cast": {
+        "player": 0,
+        "card": "Recall Tester",
+        "choose": [
+          {
+            "target": "Soldier"
+          }
+        ]
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "absent": [
+          "Soldier"
+        ],
+        "hand": [
+          0,
+          0
+        ],
+        "graveyard": [
+          3,
+          0
+        ],
+        "life": [
+          21,
+          20
+        ]
+      }
+    }
+  ]
+}

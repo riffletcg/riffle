@@ -1,0 +1,22 @@
+version: 2
+
+sources:
+  - name: manabox
+    description: The owner's collection, as the ManaBox app exports it.
+    tables:
+      - name: collection__v1
+        description: One row of an export a row, its columns named in lower case with underscores.
+        config: {meta: {feed: "collection", version: 1, rows: "$[*]"}}
+        columns:
+          - {name: name, data_type: varchar, config: {meta: {required: true}}}
+          - {name: binder_name, data_type: varchar}
+          - {name: binder_type, data_type: varchar}
+          - {name: set_code, data_type: varchar}
+          - {name: collector_number, data_type: varchar}
+          - {name: foil, data_type: varchar}
+          - {name: quantity, data_type: varchar}
+          - {name: scryfall_id, data_type: varchar}
+          - {name: purchase_price, data_type: varchar}
+          - {name: purchase_price_currency, data_type: varchar}
+          - {name: condition, data_type: varchar}
+          - {name: language, data_type: varchar}

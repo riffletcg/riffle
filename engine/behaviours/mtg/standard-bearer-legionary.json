@@ -1,0 +1,47 @@
+{
+  "language_version": "0.2.0",
+  "item_id": "standard-bearer-legionary",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "state-based-actions-again"
+  ],
+  "behaviour": {
+    "name": "Standard-Bearer Legionary",
+    "cost": "{1}{W}",
+    "types": [
+      "creature"
+    ],
+    "subtypes": [
+      "soldier"
+    ],
+    "power": 1,
+    "toughness": 1,
+    "abilities": [
+      {
+        "kind": "static",
+        "effect": {
+          "continuous": {
+            "affects": {
+              "each": {
+                "types": [
+                  "creature"
+                ],
+                "controller": "you",
+                "other": true
+              }
+            },
+            "modify": [
+              {
+                "add_power_toughness": [
+                  0,
+                  1
+                ]
+              }
+            ]
+          }
+        }
+      }
+    ]
+  }
+}

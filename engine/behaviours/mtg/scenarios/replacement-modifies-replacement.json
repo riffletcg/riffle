@@ -1,0 +1,87 @@
+{
+  "name": "replacement-modifies-replacement",
+  "rules": [
+    "616.1",
+    "616.1e",
+    "616.1f"
+  ],
+  "about": "One effect doubles damage and another takes 1 from a spell's damage. The player being dealt the damage chooses which applies first, and the other then applies to what the first made of it: 3 damage becomes 4 when 1 is taken off first, and 5 when it is doubled first.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Mountain",
+          "Mountain",
+          "Furnace of Rath"
+        ],
+        "hand": [
+          "Lightning Bolt",
+          "Lightning Bolt"
+        ]
+      },
+      {
+        "battlefield": [
+          "Benevolent Unicorn"
+        ]
+      }
+    ]
+  },
+  "steps": [
+    {
+      "cast": {
+        "player": 0,
+        "card": "Lightning Bolt",
+        "choose": [
+          {
+            "target": "player 1"
+          }
+        ]
+      }
+    },
+    {
+      "resolve": {
+        "choose": [
+          {
+            "object": "Benevolent Unicorn"
+          }
+        ]
+      }
+    },
+    {
+      "expect": {
+        "life": [
+          20,
+          16
+        ]
+      }
+    },
+    {
+      "cast": {
+        "player": 0,
+        "card": "Lightning Bolt",
+        "choose": [
+          {
+            "target": "player 1"
+          }
+        ]
+      }
+    },
+    {
+      "resolve": {
+        "choose": [
+          {
+            "object": "Furnace of Rath"
+          }
+        ]
+      }
+    },
+    {
+      "expect": {
+        "life": [
+          20,
+          11
+        ]
+      }
+    }
+  ]
+}

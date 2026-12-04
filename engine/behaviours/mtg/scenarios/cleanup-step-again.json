@@ -1,0 +1,54 @@
+{
+  "name": "cleanup-step-again",
+  "rules": [
+    "514.3a"
+  ],
+  "about": "A discard in the cleanup step triggers an ability, so the players get priority and the ability resolves; another cleanup step follows, in which its effect until the end of the turn ends.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Mourning Legionary"
+        ],
+        "hand": [
+          "Plains",
+          "Plains",
+          "Plains",
+          "Plains",
+          "Plains",
+          "Plains",
+          "Plains",
+          "Plains"
+        ]
+      },
+      {}
+    ]
+  },
+  "steps": [
+    {
+      "end_turn": {
+        "choose": [
+          {
+            "object": "Plains"
+          }
+        ]
+      }
+    },
+    {
+      "expect": {
+        "hand": [
+          7,
+          0
+        ],
+        "stack": [],
+        "battlefield": [
+          {
+            "name": "Mourning Legionary",
+            "power": 1,
+            "toughness": 1
+          }
+        ]
+      }
+    }
+  ]
+}

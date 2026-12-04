@@ -1,0 +1,79 @@
+{
+  "name": "snow-mana",
+  "rules": [
+    "107.4h",
+    "106.3"
+  ],
+  "about": "A {S} is paid only with mana a snow source made. A player with one green mana in the pool, a Forest, and a snow Forest pays it by tapping the snow Forest; the mana in the pool and the other Forest cannot pay for a second.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Forest",
+          "Snow-Covered Forest"
+        ],
+        "hand": [
+          "Rime Shard",
+          "Rime Shard"
+        ],
+        "mana": "{G}"
+      },
+      {}
+    ]
+  },
+  "steps": [
+    {
+      "cast": {
+        "player": 0,
+        "card": "Rime Shard",
+        "choose": [
+          {
+            "target": "player 1"
+          }
+        ]
+      }
+    },
+    {
+      "expect": {
+        "pool": [
+          1,
+          0
+        ],
+        "stack": [
+          "Rime Shard"
+        ],
+        "battlefield": [
+          {
+            "name": "Snow-Covered Forest",
+            "tapped": true,
+            "supertypes": [
+              "basic",
+              "snow"
+            ]
+          },
+          {
+            "name": "Forest",
+            "tapped": false
+          }
+        ],
+        "cannot": [
+          {
+            "player": 0,
+            "cast": "Rime Shard"
+          }
+        ]
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "life": [
+          20,
+          19
+        ]
+      }
+    }
+  ]
+}

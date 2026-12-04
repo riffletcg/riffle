@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE deliveries SET read_at = coalesce(read_at, now()) WHERE delivery_id = $1 AND channel = 'in_app'",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Int8"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "7abd2dde002bc80845c1c2a490789cd83c472e71f1b89cbac625822e5dd0c1c9"
+}

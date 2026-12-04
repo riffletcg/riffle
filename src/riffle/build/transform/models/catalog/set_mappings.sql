@@ -1,0 +1,1 @@
+{{ shared('set_mappings') }}

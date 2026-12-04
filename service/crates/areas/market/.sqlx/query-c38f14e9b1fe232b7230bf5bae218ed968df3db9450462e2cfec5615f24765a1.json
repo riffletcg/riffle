@@ -1,0 +1,152 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT DISTINCT ON (p.vendor, p.finish, p.lang, p.condition, p.kind, p.currency)\n                  p.vendor, v.name AS vendor_name, v.market, p.date::text AS \"date!\", p.finish, p.lang, p.condition, p.kind,\n                  p.currency, p.price::text AS \"price!\", v.attribution, v.affiliate\n           FROM prices p JOIN vendors v ON v.release = p.release AND v.vendor = p.vendor\n           WHERE p.release = $1 AND p.game_id = $2 AND p.product_id = $3\n           ORDER BY p.vendor, p.finish, p.lang, p.condition, p.kind, p.currency, p.date DESC",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "vendor",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "prices",
+            "name": "vendor"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "vendor_name",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "vendors",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "market",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "vendors",
+            "name": "market"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "date!",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 4,
+        "name": "finish",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "prices",
+            "name": "finish"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "lang",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "prices",
+            "name": "lang"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "condition",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "prices",
+            "name": "condition"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "kind",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "prices",
+            "name": "kind"
+          }
+        }
+      },
+      {
+        "ordinal": 8,
+        "name": "currency",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "prices",
+            "name": "currency"
+          }
+        }
+      },
+      {
+        "ordinal": 9,
+        "name": "price!",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 10,
+        "name": "attribution",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "vendors",
+            "name": "attribution"
+          }
+        }
+      },
+      {
+        "ordinal": 11,
+        "name": "affiliate",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "vendors",
+            "name": "affiliate"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      null,
+      false,
+      false,
+      false,
+      false,
+      false,
+      null,
+      false,
+      false
+    ]
+  },
+  "hash": "c38f14e9b1fe232b7230bf5bae218ed968df3db9450462e2cfec5615f24765a1"
+}

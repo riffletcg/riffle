@@ -1,0 +1,73 @@
+{
+  "name": "attack-a-planeswalker",
+  "rules": [
+    "508.1",
+    "306",
+    "120.3",
+    "704.5i"
+  ],
+  "about": "One creature attacks the defending player and another a planeswalker that player controls. The planeswalker's damage removes its loyalty counters, and with none left it is put into its owner's graveyard; the player is dealt only the other creature's damage.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Line Legionary",
+          "Tall Legionary"
+        ]
+      },
+      {
+        "battlefield": [
+          "Legion Strategist"
+        ]
+      }
+    ]
+  },
+  "steps": [
+    {
+      "begin": {
+        "step": "declare_attackers",
+        "choose": [
+          {
+            "attack": {
+              "creature": "Line Legionary",
+              "attacks": "Legion Strategist"
+            }
+          },
+          {
+            "attack": {
+              "creature": "Tall Legionary",
+              "attacks": "player 1"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "begin": {
+        "step": "declare_blockers"
+      }
+    },
+    {
+      "begin": {
+        "step": "combat_damage"
+      }
+    },
+    {
+      "expect": {
+        "life": [
+          20,
+          17
+        ],
+        "absent": [
+          "Legion Strategist"
+        ],
+        "zones": [
+          {
+            "card": "Legion Strategist",
+            "zone": "graveyard"
+          }
+        ]
+      }
+    }
+  ]
+}

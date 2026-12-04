@@ -1,0 +1,54 @@
+version: 2
+
+# The Flesh and Blood card data set's feeds, each at one version of its shape. A feed's last
+# part names the language of its file.
+sources:
+  - name: fabcube
+    description: Flesh and Blood's cards and sets, as the card data set keeps them.
+    tables:
+      - name: cards__v1
+        description: One card a row, each with its printings, from the file of every card.
+        config: {meta: {feed: 'card/\w+', version: 1, rows: "$[*]"}}
+        columns:
+          - {name: unique_id, data_type: varchar, config: {meta: {required: true}}}
+          - {name: name, data_type: varchar, config: {meta: {required: true}}}
+          - {name: pitch, data_type: varchar}
+          - {name: cost, data_type: varchar}
+          - {name: power, data_type: varchar}
+          - {name: defense, data_type: varchar}
+          - {name: health, data_type: varchar}
+          - {name: intelligence, data_type: varchar}
+          - {name: types, data_type: "varchar[]", config: {meta: {required: true}}}
+          - {name: card_keywords, data_type: "varchar[]"}
+          - {name: functional_text_plain, data_type: varchar}
+          - {name: type_text, data_type: varchar}
+          - {name: played_horizontally, data_type: boolean}
+          - {name: cc_legal, data_type: boolean}
+          - {name: cc_banned, data_type: boolean}
+          - {name: cc_suspended, data_type: boolean}
+          - {name: cc_living_legend, data_type: boolean}
+          - {name: blitz_legal, data_type: boolean}
+          - {name: blitz_banned, data_type: boolean}
+          - {name: blitz_suspended, data_type: boolean}
+          - {name: blitz_living_legend, data_type: boolean}
+          - {name: commoner_legal, data_type: boolean}
+          - {name: commoner_banned, data_type: boolean}
+          - {name: commoner_suspended, data_type: boolean}
+          - {name: ll_legal, data_type: boolean}
+          - {name: ll_banned, data_type: boolean}
+          - {name: ll_restricted, data_type: boolean}
+          - name: printings
+            config: {meta: {required: true}}
+            data_type: >-
+              struct(unique_id varchar, id varchar, set_id varchar, edition varchar, foiling varchar,
+              rarity varchar, artists varchar[], art_variations varchar[], flavor_text_plain varchar,
+              image_url varchar, tcgplayer_product_id varchar)[]
+      - name: sets__v1
+        description: One set a row, with when each of its editions came out, from the file of every set.
+        config: {meta: {feed: 'set/\w+', version: 1, rows: "$[*]"}}
+        columns:
+          - {name: unique_id, data_type: varchar, config: {meta: {required: true}}}
+          - {name: id, data_type: varchar, config: {meta: {required: true}}}
+          - {name: name, data_type: varchar, config: {meta: {required: true}}}
+          - name: printings
+            data_type: "struct(unique_id varchar, edition varchar, initial_release_date varchar)[]"

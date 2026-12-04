@@ -1,0 +1,44 @@
+{
+  "language_version": "0.2.0",
+  "item_id": "control-magic",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "control-by-timestamp"
+  ],
+  "behaviour": {
+    "name": "Control Magic",
+    "cost": "{2}{U}{U}",
+    "types": [
+      "enchantment"
+    ],
+    "subtypes": [
+      "aura"
+    ],
+    "abilities": [
+      {
+        "kind": "enchant",
+        "target": {
+          "objects": {
+            "types": [
+              "creature"
+            ]
+          }
+        }
+      },
+      {
+        "kind": "static",
+        "effect": {
+          "continuous": {
+            "affects": "attached",
+            "modify": [
+              {
+                "control": "you"
+              }
+            ]
+          }
+        }
+      }
+    ]
+  }
+}

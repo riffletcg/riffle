@@ -1,0 +1,43 @@
+{
+  "language_version": "0.2.0",
+  "item_id": "urborg-tomb-of-yawgmoth",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "layer-dependency",
+    "layer-dependency-newer-first",
+    "text-change-of-a-land-type"
+  ],
+  "behaviour": {
+    "name": "Urborg, Tomb of Yawgmoth",
+    "supertypes": [
+      "legendary"
+    ],
+    "types": [
+      "land"
+    ],
+    "abilities": [
+      {
+        "kind": "static",
+        "effect": {
+          "continuous": {
+            "affects": {
+              "each": {
+                "types": [
+                  "land"
+                ]
+              }
+            },
+            "modify": [
+              {
+                "add_subtypes": [
+                  "swamp"
+                ]
+              }
+            ]
+          }
+        }
+      }
+    ]
+  }
+}

@@ -1,0 +1,97 @@
+{
+  "name": "keyword-landwalk",
+  "rules": [
+    "702.14c"
+  ],
+  "about": "A creature with a landwalk ability cannot be blocked while the defending player controls a land of that kind. The attacking player's own lands do not matter.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Swampwalk Adept",
+          "Forestwalk Adept",
+          "Swamp"
+        ]
+      },
+      {
+        "battlefield": [
+          "Forest",
+          "Grizzly Bears"
+        ]
+      }
+    ]
+  },
+  "steps": [
+    {
+      "expect": {
+        "can_block": [
+          {
+            "creature": "Grizzly Bears",
+            "blocks": "Swampwalk Adept"
+          }
+        ],
+        "cannot_block": [
+          {
+            "creature": "Grizzly Bears",
+            "blocks": "Forestwalk Adept"
+          }
+        ]
+      }
+    },
+    {
+      "begin": {
+        "step": "declare_attackers",
+        "choose": [
+          {
+            "attack": {
+              "creature": "Swampwalk Adept",
+              "attacks": "player 1"
+            }
+          },
+          {
+            "attack": {
+              "creature": "Forestwalk Adept",
+              "attacks": "player 1"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "begin": {
+        "step": "declare_blockers",
+        "choose": [
+          {
+            "block": {
+              "creature": "Grizzly Bears",
+              "blocks": "Swampwalk Adept"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "begin": {
+        "step": "combat_damage"
+      }
+    },
+    {
+      "expect": {
+        "life": [
+          20,
+          18
+        ],
+        "absent": [
+          "Swampwalk Adept",
+          "Grizzly Bears"
+        ],
+        "battlefield": [
+          {
+            "name": "Forestwalk Adept",
+            "damage": 0
+          }
+        ]
+      }
+    }
+  ]
+}

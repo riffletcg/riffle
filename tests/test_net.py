@@ -1,19 +1,23 @@
-"""riffle.net against a fake urlopen: retries, rate limits, 404s, and streamed downloads."""
+"""riffle.net against a fake urlopen: retries, rate limits, 404s, streamed downloads, and the
+bounds on a fetch's time and size."""
 
 import gzip
 import http.client
+import inspect
 import io
 import urllib.error
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 
 import pytest
 
 from riffle import net
 from tests.conftest import network
 
+NOW = datetime(2026, 9, 21, 12, 0, tzinfo=UTC)
+
 
 class Resp(io.BytesIO):
-    """A response: readable in chunks, usable in `with`, with headers."""
+    """A response: readable as its bytes arrive (read1), usable in `with`, with headers."""
 
     def __init__(self, body: bytes, length: bool = True):
         super().__init__(body)
@@ -39,6 +43,7 @@ def server(monkeypatch):
 
     monkeypatch.setattr(net.urllib.request, "urlopen", urlopen)
     monkeypatch.setattr(net.time, "sleep", state["sleeps"].append)
+    monkeypatch.setattr(net.times, "now", lambda: NOW)
     return state
 
 
@@ -78,10 +83,75 @@ def test_rate_limit_waits_for_retry_after(server):
     assert server["sleeps"] == [7.0]
 
 
+def test_rate_limit_waits_until_the_date_retry_after_names(server):
+    server["answers"] = [http_error(429, retry_after="Mon, 21 Sep 2026 12:01:30 GMT"), Resp(b"ok")]
+    assert net.get("https://example.test") == b"ok"
+    assert server["sleeps"] == [90.0]
+
+
 def test_rate_limit_without_retry_after_uses_the_backoff(server):
-    server["answers"] = [http_error(429, retry_after="Wed, 21 Oct 2026 07:28:00 GMT"), Resp(b"ok")]
+    server["answers"] = [http_error(429), Resp(b"ok")]
     assert net.get("https://example.test") == b"ok"
     assert server["sleeps"] == [2.0]
+
+
+@pytest.mark.parametrize(
+    ("value", "until"),
+    [
+        ("301", "2026-09-21 12:05 UTC"),
+        ("Mon, 21 Sep 2026 14:00:00 GMT", "2026-09-21 14:00 UTC"),
+        ("80000000000000", "9999-12-31 23:59 UTC"),
+    ],
+    ids=["seconds", "a date", "seconds past the last year there is"],
+)
+def test_a_wait_longer_than_a_fetch_has_patience_for_fails_naming_the_time(server, value, until):
+    server["answers"] = [http_error(503, retry_after=value), Resp(b"ok")]
+    with pytest.raises(net.FetchError, match=f"HTTP 503, and asked to wait until {until}"):
+        net.get("https://example.test")
+    assert server["sleeps"] == [] and len(server["requests"]) == 1
+
+
+def test_a_host_that_asked_for_a_long_wait_is_asked_nothing_until_it_is_over(server, monkeypatch, tmp_path):
+    server["answers"] = [
+        http_error(429, retry_after="Mon, 21 Sep 2026 14:00:00 GMT"),
+        Resp(b"ok"),
+        Resp(b"ok"),
+    ]
+    with pytest.raises(net.FetchError, match="HTTP 429"):
+        net.get("https://example.test/a")
+    kept = net.not_before_path("https://example.test/b")
+    assert kept.read_text() == "2026-09-21T14:00:00+00:00\n" and kept.name == "example.test"
+    for fetch in (
+        lambda: net.get("https://example.test/b"),
+        lambda: net.download("https://example.test/c", tmp_path / "c"),
+        lambda: net.fetch_new("https://example.test/d", tmp_path / "d", never_kept),
+    ):
+        with pytest.raises(
+            net.FetchError, match="not asked: example.test asked to wait until 2026-09-21 14:00"
+        ):
+            fetch()
+    assert len(server["requests"]) == 1 and list(tmp_path.iterdir()) == []
+    # Another host is asked as ever, and this one again once the time has come.
+    assert net.get("https://other.test/a") == b"ok"
+    monkeypatch.setattr(net.times, "now", lambda: NOW + timedelta(hours=2))
+    assert net.get("https://example.test/b") == b"ok" and not kept.exists()
+
+
+def test_a_wait_that_can_t_be_read_back_holds_nothing_up(server):
+    kept = net.not_before_path("https://example.test")
+    kept.parent.mkdir(parents=True)
+    for written in ("soon", "2026-09-21T14:00:00"):
+        kept.write_text(written)
+        server["answers"] = [Resp(b"ok")]
+        assert net.get("https://example.test") == b"ok"
+
+
+def test_how_long_a_retry_after_asks_for():
+    assert net.retry_after("120", NOW) == timedelta(minutes=2)
+    assert net.retry_after("Mon, 21 Sep 2026 14:00:00 GMT", NOW) == timedelta(hours=2)
+    # The last is a date with no zone.
+    for value in (None, "soon", "inf", "Mon, 21 Sep 2026 14:00:00 -0000"):
+        assert net.retry_after(value, NOW) is None
 
 
 def test_404_is_an_answer_not_a_failure(server):
@@ -129,7 +199,7 @@ def test_download_without_content_length_reports_unknown_total(server, tmp_path)
 
 def test_interrupted_download_leaves_no_file(server, tmp_path):
     class Dropped(Resp):
-        def read(self, n=-1):
+        def read1(self, n=-1):
             raise ConnectionResetError("reset")
 
     server["answers"] = [Dropped(b"")]
@@ -156,7 +226,7 @@ def test_cancelled_download_preserves_the_old_file_and_removes_the_partial(serve
 
 def test_a_chunked_download_cut_off_is_a_fetch_error(server, tmp_path):
     class CutOff(Resp):
-        def read(self, n=-1):
+        def read1(self, n=-1):
             raise http.client.IncompleteRead(b"par", 10)
 
     server["answers"] = [CutOff(b"", length=False)]
@@ -176,7 +246,7 @@ def test_a_download_short_of_its_content_length_is_kept_nowhere(server, tmp_path
 
 def test_an_answer_cut_off_mid_read_is_a_fetch_error(server):
     class CutOff(Resp):
-        def read(self, n=-1):
+        def read1(self, n=-1):
             raise http.client.IncompleteRead(b"{", 100)
 
     server["answers"] = [CutOff(b"")]
@@ -186,7 +256,7 @@ def test_an_answer_cut_off_mid_read_is_a_fetch_error(server):
 
 def test_a_timeout_mid_read_is_a_fetch_error(server):
     class Stalled(Resp):
-        def read(self, n=-1):
+        def read1(self, n=-1):
             raise TimeoutError("timed out")
 
     server["answers"] = [Stalled(b"")]
@@ -252,8 +322,8 @@ def test_get_once_with_no_answer_is_a_fetch_error(server):
         net.get_once("https://example.test")
 
 
-@pytest.mark.parametrize("value", ["-5", "nan", "inf", "Wed, 21 Oct 2026 07:28:00 GMT"])
-def test_a_retry_after_that_isnt_a_wait_in_seconds_gets_the_backoff(server, value):
+@pytest.mark.parametrize("value", ["-5", "0", "nan", "inf", "soon", "Mon, 21 Sep 2026 11:59:00 GMT"])
+def test_a_retry_after_that_asks_for_no_wait_gets_the_backoff(server, value):
     server["answers"] = [http_error(503, retry_after=value), Resp(b"ok")]
     assert net.get("https://example.test") == b"ok"  # time.sleep would raise on -5 or nan
     assert server["sleeps"] == [2.0]
@@ -280,8 +350,11 @@ class Answer(Resp):
         self.headers = {**self.headers, **(headers or {})}
         self.sent = 0
 
-    def read(self, size=-1):
-        chunk = super().read(size)
+    def geturl(self) -> str:
+        return URL
+
+    def read1(self, size=-1):
+        chunk = super().read1(size)
         self.sent += len(chunk)
         return chunk
 
@@ -293,11 +366,11 @@ class Dropping(Answer):
         super().__init__(body)
         self.error, self.reads = error, 0
 
-    def read(self, size=-1):
+    def read1(self, size=-1):
         self.reads += 1
         if self.reads > 1:
             raise self.error
-        return super().read(size)
+        return super().read1(size)
 
 
 def never_kept(head: bytes) -> bool:
@@ -413,3 +486,103 @@ def test_ctrl_c_partway_through_a_list_leaves_nothing(server, tmp_path):
 def test_fetch_new_404_is_none(server, tmp_path):
     server["answers"] = [http_error(404)]
     assert net.fetch_new(URL, tmp_path / "list", never_kept) is None
+
+
+# ---- the bounds on a fetch: its size and its time ----------------------------------------------
+
+
+def test_an_answer_that_says_it_is_over_the_size_a_fetch_takes_is_refused_unread(server):
+    answer = Answer(b"x" * 100)
+    server["answers"] = [answer]
+    with pytest.raises(net.FetchError, match="an answer of 100 bytes, over the 99 a fetch takes"):
+        net.get(URL, limit=99)
+    assert answer.sent == 0 and answer.closed and server["sleeps"] == []
+
+
+@pytest.mark.parametrize("fetch", [net.get, net.get_reply, net.get_once])
+def test_an_answer_that_runs_over_the_size_a_fetch_takes_is_given_up_on(server, monkeypatch, fetch):
+    monkeypatch.setattr(net, "CHUNK", 40)
+    answer = Answer(b"x" * 1000, length=False)
+    server["answers"] = [answer]
+    with pytest.raises(net.FetchError, match="an answer over the 99 bytes a fetch takes"):
+        fetch(URL, limit=99)
+    assert answer.sent == 120 and answer.closed
+
+
+def test_an_answer_can_be_as_large_as_a_fetch_takes(server):
+    server["answers"] = [Answer(b"x" * 99)]
+    assert net.get(URL, limit=99) == b"x" * 99
+
+
+def test_a_download_over_the_size_a_fetch_takes_leaves_nothing(server, tmp_path, monkeypatch):
+    monkeypatch.setattr(net, "CHUNK", 40)
+    server["answers"] = [Answer(b"x" * 1000, length=False)]
+    with pytest.raises(net.FetchError, match="an answer over the 99 bytes a fetch takes"):
+        net.download(URL, tmp_path / "f", limit=99)
+    assert list(tmp_path.iterdir()) == []
+
+
+def test_a_list_that_unpacks_to_over_the_size_a_fetch_takes_leaves_nothing(server, tmp_path):
+    packed = gzip.compress(LIST)
+    assert len(packed) < 1000 < len(LIST)
+    server["answers"] = [Answer(packed, {"Content-Encoding": "gzip"})]
+    with pytest.raises(net.FetchError, match="a list that unpacks to over the 1,000 bytes a fetch takes"):
+        net.fetch_new(URL, tmp_path / "list", never_kept, limit=1000)
+    assert list(tmp_path.iterdir()) == []
+
+
+def test_every_fetch_has_a_size_it_takes_at_most_and_a_time_it_waits():
+    def default(fetch, name: str):
+        return inspect.signature(fetch).parameters[name].default
+
+    held, kept = (net.get, net.get_reply, net.get_once), (net.download, net.fetch_new)
+    assert {default(fetch, "limit") for fetch in held} == {net.HELD}
+    assert {default(fetch, "limit") for fetch in kept} == {net.KEPT}
+    assert {default(fetch, "timeout") for fetch in held + kept} == {60}
+
+
+class Trickling(Answer):
+    """An answer that sends a piece every half minute, by a clock it winds itself."""
+
+    def __init__(self, body: bytes, piece: int, clock: list[float]):
+        super().__init__(body)
+        self.piece, self.clock = piece, clock
+
+    def read1(self, size=-1):
+        self.clock[0] += 30
+        return super().read1(self.piece)
+
+
+@pytest.fixture
+def clock(monkeypatch) -> list[float]:
+    now = [0.0]
+    monkeypatch.setattr(net.time, "monotonic", lambda: now[0])
+    return now
+
+
+def test_an_answer_that_trickles_in_is_given_up_on_once_its_time_is_spent(server, clock):
+    answer = Trickling(b"x" * 1000, 10, clock)
+    server["answers"] = [answer]
+    with pytest.raises(net.FetchError, match="too slow: 30 bytes in 90 seconds"):
+        net.get(URL, timeout=60)
+    assert answer.closed and server["sleeps"] == []
+
+
+def test_a_slow_download_leaves_nothing(server, clock, tmp_path):
+    server["answers"] = [Trickling(b"x" * 1000, 10, clock)]
+    with pytest.raises(net.FetchError, match="too slow"):
+        net.download(URL, tmp_path / "f")
+    assert list(tmp_path.iterdir()) == []
+
+
+def test_a_large_answer_that_keeps_coming_has_longer_than_the_timeout(server, clock):
+    body = b"x" * (4 << 20)
+    server["answers"] = [Trickling(body, 1 << 20, clock)]
+    assert net.get(URL, timeout=60) == body and clock[0] == 150
+
+
+def test_an_answer_short_of_its_content_length_is_a_fetch_error(server):
+    server["answers"] = [Answer(b"01234", {"Content-Length": "10"}) for _v in range(2)]
+    for fetch in (net.get, net.get_once):
+        with pytest.raises(net.FetchError, match="answer cut off after 5 of 10 bytes"):
+            fetch(URL)

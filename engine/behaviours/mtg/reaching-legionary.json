@@ -1,0 +1,27 @@
+{
+  "language_version": "0.2.0",
+  "item_id": "reaching-legionary",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "flying-and-reach"
+  ],
+  "behaviour": {
+    "name": "Reaching Legionary",
+    "cost": "{1}{G}",
+    "types": [
+      "creature"
+    ],
+    "subtypes": [
+      "soldier"
+    ],
+    "power": 1,
+    "toughness": 3,
+    "abilities": [
+      {
+        "kind": "keyword",
+        "keyword": "reach"
+      }
+    ]
+  }
+}

@@ -1,0 +1,119 @@
+{
+  "name": "copied-spell-with-a-new-target",
+  "rules": [
+    "707.10",
+    "704.5e",
+    "603.2"
+  ],
+  "about": "A spell copies a spell that deals 3 damage to a player, and its controller chooses a creature as the copy's new target. The copy is not cast, so an ability that triggers on casting triggers for the two spells cast and not for the copy. The copy resolves first and kills the creature; it then ceases to exist and goes to no graveyard.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Mountain",
+          "Island",
+          "Island",
+          "Guttersnipe"
+        ],
+        "hand": [
+          "Lightning Bolt",
+          "Doubling Refrain"
+        ]
+      },
+      {
+        "battlefield": [
+          "Grizzly Bears"
+        ]
+      }
+    ]
+  },
+  "steps": [
+    {
+      "cast": {
+        "player": 0,
+        "card": "Lightning Bolt",
+        "choose": [
+          {
+            "target": "player 1"
+          }
+        ]
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "cast": {
+        "player": 0,
+        "card": "Doubling Refrain"
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "life": [
+          20,
+          16
+        ],
+        "stack": [
+          "Doubling Refrain",
+          "Lightning Bolt"
+        ]
+      }
+    },
+    {
+      "resolve": {
+        "choose": [
+          "yes",
+          {
+            "target": "Grizzly Bears"
+          }
+        ]
+      }
+    },
+    {
+      "expect": {
+        "stack": [
+          "Lightning Bolt",
+          "Lightning Bolt"
+        ],
+        "graveyard": [
+          1,
+          0
+        ]
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "absent": [
+          "Grizzly Bears"
+        ],
+        "life": [
+          20,
+          16
+        ]
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "life": [
+          20,
+          13
+        ],
+        "stack": [],
+        "graveyard": [
+          2,
+          1
+        ]
+      }
+    }
+  ]
+}

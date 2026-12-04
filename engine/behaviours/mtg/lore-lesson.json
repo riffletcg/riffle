@@ -1,0 +1,41 @@
+{
+  "language_version": "0.2.0",
+  "item_id": "lore-lesson",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "saga-two-chapters-at-once"
+  ],
+  "behaviour": {
+    "name": "Lore Lesson",
+    "cost": "{U}",
+    "types": [
+      "instant"
+    ],
+    "abilities": [
+      {
+        "kind": "spell",
+        "targets": [
+          {
+            "objects": {
+              "subtypes": [
+                "saga"
+              ]
+            }
+          }
+        ],
+        "effects": [
+          {
+            "put_counters": {
+              "what": {
+                "target": 0
+              },
+              "counter": "lore",
+              "count": 2
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

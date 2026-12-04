@@ -1,0 +1,31 @@
+{
+  "language_version": "0.2.0",
+  "item_id": "bull-rush-red",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "fab-overpower"
+  ],
+  "behaviour": {
+    "name": "Bull Rush",
+    "cost": "{2}",
+    "supertypes": [
+      "generic"
+    ],
+    "types": [
+      "action"
+    ],
+    "subtypes": [
+      "attack"
+    ],
+    "power": 5,
+    "defense": 2,
+    "pitch": 1,
+    "abilities": [
+      {
+        "kind": "keyword",
+        "keyword": "overpower"
+      }
+    ]
+  }
+}

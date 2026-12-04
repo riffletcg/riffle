@@ -1,0 +1,22 @@
+#!/bin/sh
+# Build the engine for the browser and generate its JavaScript and TypeScript into
+# engine/bindings/wasm/pkg. The generated files are not kept in git; this script makes them.
+set -eu
+
+cd "$(dirname "$0")/../.."
+
+step() {
+    printf '\n==> %s\n' "$1"
+}
+
+run() {
+    printf '    %s\n' "$*"
+    "$@"
+}
+
+step "Build the engine for WebAssembly"
+run cargo build --profile wasm --package riffle-engine-bindings --features wasm --target wasm32-unknown-unknown
+step "Generate the JavaScript and TypeScript around it"
+run rm -rf engine/bindings/wasm/pkg
+run wasm-bindgen --target web --remove-name-section --remove-producers-section \
+    --out-dir engine/bindings/wasm/pkg target/wasm32-unknown-unknown/wasm/riffle_engine_bindings.wasm

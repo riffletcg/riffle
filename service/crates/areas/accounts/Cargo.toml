@@ -1,0 +1,31 @@
+[package]
+name = "riffle-service-accounts"
+version = "0.1.0"
+description = "The accounts area of Riffle's service: sign-in by passkeys and emailed links, sessions, tokens, consents, wrapped keys, export, and erasure"
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+async-trait = "0.1"
+axum = { version = "0.8", default-features = false, features = ["json", "query", "tokio"] }
+base64 = "0.23"
+futures-util = { version = "0.3", default-features = false }
+object_store = { version = "0.14", default-features = false }
+riffle-service-consented.workspace = true
+riffle-service-kernel.workspace = true
+riffle-service-limits.workspace = true
+riffle-service-mail.workspace = true
+riffle-service-outbox.workspace = true
+riffle-service-payments.workspace = true
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sqlx = { version = "0.9", default-features = false, features = ["json", "macros", "migrate", "postgres", "runtime-tokio", "sqlx-toml", "time", "uuid"] }
+time = { version = "0.3", features = ["serde-well-known"] }
+tracing = "0.1"
+url = "2"
+utoipa = { version = "6", features = ["axum_extras", "time", "uuid"] }
+utoipa-axum = "0.3"
+uuid = { version = "1", features = ["serde", "v7"] }
+webauthn-rs = { version = "0.6", features = ["conditional-ui", "danger-allow-state-serialisation"] }

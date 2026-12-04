@@ -1,0 +1,75 @@
+{
+  "name": "summoning-sickness-wears-off",
+  "rules": [
+    "302.6"
+  ],
+  "about": "A creature that came under its controller's control this turn cannot attack. From that player's next turn it may.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Forest",
+          "Forest"
+        ],
+        "hand": [
+          "Grizzly Bears"
+        ],
+        "library": [
+          "Plains",
+          "Plains",
+          "Plains"
+        ]
+      },
+      {
+        "library": [
+          "Plains",
+          "Plains",
+          "Plains"
+        ]
+      }
+    ]
+  },
+  "steps": [
+    {
+      "cast": {
+        "player": 0,
+        "card": "Grizzly Bears"
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "cannot_attack": [
+          "Grizzly Bears"
+        ]
+      }
+    },
+    {
+      "turn": {
+        "player": 1
+      }
+    },
+    {
+      "expect": {
+        "cannot_attack": [
+          "Grizzly Bears"
+        ]
+      }
+    },
+    {
+      "turn": {
+        "player": 0,
+        "until": "beginning_of_combat"
+      }
+    },
+    {
+      "expect": {
+        "can_attack": [
+          "Grizzly Bears"
+        ]
+      }
+    }
+  ]
+}

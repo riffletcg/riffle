@@ -1,0 +1,12 @@
+version: 2
+
+sources:
+  - name: lists
+    description: The owner's own list files, each kept under its name every time it changes.
+    tables:
+      - name: files__v1
+        description: One list file a row, with its name and its text.
+        config: {meta: {feed: ".+", version: 1, rows: "$[*]"}}
+        columns:
+          - {name: name, data_type: varchar, config: {meta: {required: true}}}
+          - {name: text, data_type: varchar, config: {meta: {required: true}}}

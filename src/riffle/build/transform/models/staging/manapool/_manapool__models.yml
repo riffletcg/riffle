@@ -1,0 +1,7 @@
+version: 2
+
+models:
+  - name: stg_manapool__singles__v1
+    description: One Mana Pool near mint price a row, of a printing in one finish.
+    columns:
+      - {name: scryfall_id, data_tests: [present]}

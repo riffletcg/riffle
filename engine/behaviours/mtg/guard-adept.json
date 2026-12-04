@@ -1,0 +1,23 @@
+{
+  "language_version": "0.2.0",
+  "item_id": "guard-adept",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "keyword-evolve",
+    "keyword-fight"
+  ],
+  "behaviour": {
+    "name": "Guard Adept",
+    "cost": "{1}{G}",
+    "types": [
+      "creature"
+    ],
+    "subtypes": [
+      "adept"
+    ],
+    "power": 0,
+    "toughness": 3,
+    "abilities": []
+  }
+}

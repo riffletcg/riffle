@@ -1,0 +1,131 @@
+{
+  "name": "manifest-and-cloak",
+  "rules": [
+    "701.40a",
+    "701.40b",
+    "701.58a",
+    "708.2"
+  ],
+  "about": "To manifest is to put the top card of the library onto the battlefield face down as a 2/2 creature, and to cloak is the same with ward {2}. A face-down creature card so put may be turned face up for its mana cost; a card that is not a creature may not.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Island",
+          "Island",
+          "Island",
+          "Island",
+          "Forest",
+          "Forest"
+        ],
+        "hand": [
+          "Manifest Lesson",
+          "Cloak Lesson"
+        ],
+        "library": [
+          "Grizzly Bears",
+          "Lightning Bolt"
+        ]
+      },
+      {}
+    ]
+  },
+  "steps": [
+    {
+      "cast": {
+        "player": 0,
+        "card": "Manifest Lesson"
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "cast": {
+        "player": 0,
+        "card": "Cloak Lesson"
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "library": [
+          0,
+          0
+        ],
+        "battlefield": [
+          {
+            "name": "",
+            "power": 2,
+            "toughness": 2,
+            "types": [
+              "creature"
+            ],
+            "subtypes": [],
+            "count": 2
+          },
+          {
+            "name": "",
+            "power": 2,
+            "toughness": 2,
+            "types": [
+              "creature"
+            ],
+            "subtypes": [],
+            "count": 1,
+            "keywords": [
+              "ward"
+            ]
+          }
+        ],
+        "cannot": [
+          {
+            "player": 0,
+            "turn_face_up": "Lightning Bolt"
+          }
+        ],
+        "can": [
+          {
+            "player": 0,
+            "turn_face_up": "Grizzly Bears"
+          }
+        ]
+      }
+    },
+    {
+      "turn_face_up": {
+        "player": 0,
+        "card": "Grizzly Bears",
+        "mana_cost": true
+      }
+    },
+    {
+      "expect": {
+        "battlefield": [
+          {
+            "name": "Grizzly Bears",
+            "power": 2,
+            "tapped": false
+          },
+          {
+            "name": "Forest",
+            "count": 2,
+            "tapped": true
+          },
+          {
+            "name": "",
+            "power": 2,
+            "toughness": 2,
+            "types": [
+              "creature"
+            ],
+            "subtypes": [],
+            "count": 1
+          }
+        ]
+      }
+    }
+  ]
+}

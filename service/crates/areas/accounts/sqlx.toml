@@ -1,0 +1,4 @@
+# The area's queries are prepared as the area's own database role, named here by the
+# variable that holds its connection address. See `crates/testing/src/bin/prepare-queries.rs`.
+[common]
+database-url-var = "RIFFLE_ACCOUNTS_DATABASE_URL"

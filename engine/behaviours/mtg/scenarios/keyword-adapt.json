@@ -1,0 +1,69 @@
+{
+  "name": "keyword-adapt",
+  "rules": [
+    "701.46a"
+  ],
+  "about": "To adapt 2 is to put two +1/+1 counters on the creature if it has none. Adapting a second time, with the counters still on it, does nothing.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Adapt Adept",
+          "Forest",
+          "Forest",
+          "Forest",
+          "Forest"
+        ]
+      },
+      {}
+    ]
+  },
+  "steps": [
+    {
+      "activate": {
+        "player": 0,
+        "card": "Adapt Adept"
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "battlefield": [
+          {
+            "name": "Adapt Adept",
+            "power": 4,
+            "toughness": 4,
+            "counters": {
+              "+1/+1": 2
+            }
+          }
+        ]
+      }
+    },
+    {
+      "activate": {
+        "player": 0,
+        "card": "Adapt Adept"
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "battlefield": [
+          {
+            "name": "Adapt Adept",
+            "power": 4,
+            "toughness": 4,
+            "counters": {
+              "+1/+1": 2
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,44 @@
+{
+  "language_version": "0.2.0",
+  "item_id": "shifting-map",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "text-change-of-a-land-type"
+  ],
+  "behaviour": {
+    "name": "Shifting Map",
+    "cost": "{U}",
+    "types": [
+      "instant"
+    ],
+    "abilities": [
+      {
+        "kind": "spell",
+        "targets": [
+          {
+            "objects": {}
+          }
+        ],
+        "effects": [
+          {
+            "continuous": {
+              "affects": {
+                "target": 0
+              },
+              "modify": [
+                {
+                  "change_text": {
+                    "from": "swamp",
+                    "to": "island"
+                  }
+                }
+              ],
+              "duration": "forever"
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

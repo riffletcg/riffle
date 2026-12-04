@@ -1,0 +1,40 @@
+{
+  "language_version": "0.2.0",
+  "item_id": "last-stand-planeswalker",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "loyalty-ability-timing",
+    "loyalty-cost-must-be-payable"
+  ],
+  "behaviour": {
+    "name": "Last Stand Planeswalker",
+    "cost": "{2}{W}",
+    "supertypes": [
+      "legendary"
+    ],
+    "types": [
+      "planeswalker"
+    ],
+    "subtypes": [
+      "tester"
+    ],
+    "loyalty": 3,
+    "abilities": [
+      {
+        "kind": "activated",
+        "cost": {
+          "loyalty": -4
+        },
+        "effects": [
+          {
+            "lose_life": {
+              "who": "opponents",
+              "amount": 4
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

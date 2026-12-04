@@ -1,0 +1,184 @@
+//! A catalog file: the name and the set of each of a client's cards.
+//!
+//! A log names a card by the client's own number for it. With a catalog file beside the
+//! companion's data the numbers are shown as names, and the collection is counted against
+//! each set. Without one, everything still works and cards are shown by number.
+//!
+//! The file is JSON: `playset`, the most copies of a card worth owning; `cards`, each with
+//! its `card` number, `name`, and `set`; and, when it was made from one, the `release` it
+//! came from.
+
+use std::collections::BTreeMap;
+use std::fs;
+use std::io::ErrorKind;
+use std::path::Path;
+
+use riffle_core_api::CardCount;
+use serde::{Deserialize, Serialize};
+
+use crate::{Error, Result};
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Card {
+    card: u32,
+    name: String,
+    set: String,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct File {
+    #[serde(default)]
+    release: Option<String>,
+    playset: u32,
+    cards: Vec<Card>,
+}
+
+/// A client's cards by number.
+pub struct Catalog {
+    pub release: Option<String>,
+    playset: u32,
+    cards: BTreeMap<u32, Card>,
+}
+
+/// A card as it is shown: by its name where the catalog has it, and by its number.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+pub struct Named {
+    pub card: u32,
+    pub name: Option<String>,
+}
+
+/// How much of one set a person owns.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+pub struct Completion {
+    pub set: String,
+    /// The set's cards, and how many of them the person owns at least one copy of.
+    pub cards: u32,
+    pub owned: u32,
+    /// The copies that make a playset of every card, and how many of them the person owns.
+    pub copies: u32,
+    pub copies_owned: u32,
+}
+
+impl Catalog {
+    /// Read the catalog file at a path. No file is no catalog.
+    pub fn load(path: &Path) -> Result<Option<Self>> {
+        let text = match fs::read_to_string(path) {
+            Ok(text) => text,
+            Err(error) if error.kind() == ErrorKind::NotFound => return Ok(None),
+            Err(error) => return Err(Error::file(path, error)),
+        };
+        let file: File = serde_json::from_str(&text).map_err(|error| Error::file(path, error))?;
+        Ok(Some(Self {
+            release: file.release,
+            playset: file.playset,
+            cards: file
+                .cards
+                .into_iter()
+                .map(|card| (card.card, card))
+                .collect(),
+        }))
+    }
+
+    pub fn len(&self) -> usize {
+        self.cards.len()
+    }
+
+    pub fn is_empty(&self) -> bool {
+        self.cards.is_empty()
+    }
+
+    /// How much of each set a collection holds, in the order of the sets' names.
+    pub fn completion(&self, owned: &[CardCount]) -> Vec<Completion> {
+        let owned: BTreeMap<u32, u32> = owned.iter().map(|held| (held.card, held.count)).collect();
+        let mut sets: BTreeMap<&str, Completion> = BTreeMap::new();
+        for card in self.cards.values() {
+            let held = owned.get(&card.card).copied().unwrap_or(0);
+            let set = sets.entry(&card.set).or_insert_with(|| Completion {
+                set: card.set.clone(),
+                cards: 0,
+                owned: 0,
+                copies: 0,
+                copies_owned: 0,
+            });
+            set.cards += 1;
+            set.owned += u32::from(held > 0);
+            set.copies += self.playset;
+            set.copies_owned += held.min(self.playset);
+        }
+        sets.into_values().collect()
+    }
+}
+
+/// A card with its name, when there is a catalog and it has the card.
+pub fn named(catalog: Option<&Catalog>, card: u32) -> Named {
+    let name = catalog.and_then(|catalog| Some(catalog.cards.get(&card)?.name.clone()));
+    Named { card, name }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const CATALOG: &str = r#"{
+        "release": "made-up",
+        "playset": 4,
+        "cards": [
+            {"card": 70001, "name": "First", "set": "ABC"},
+            {"card": 70002, "name": "Second", "set": "ABC"},
+            {"card": 70003, "name": "Third", "set": "ABC"},
+            {"card": 80001, "name": "Other", "set": "XYZ"}
+        ]
+    }"#;
+
+    fn catalog() -> Catalog {
+        let folder = tempfile::tempdir().expect("a folder for the test");
+        let path = folder.path().join("arena.json");
+        assert!(
+            Catalog::load(&path)
+                .expect("no file is no catalog")
+                .is_none()
+        );
+        fs::write(&path, CATALOG).expect("the catalog is written");
+        Catalog::load(&path)
+            .expect("the catalog is read")
+            .expect("a catalog")
+    }
+
+    #[test]
+    fn a_card_is_named_where_the_catalog_has_it() {
+        let catalog = catalog();
+        assert_eq!(named(Some(&catalog), 70002).name.as_deref(), Some("Second"));
+        assert_eq!(named(Some(&catalog), 99999).name, None);
+        assert_eq!(
+            named(None, 70002),
+            Named {
+                card: 70002,
+                name: None
+            }
+        );
+    }
+
+    #[test]
+    fn a_collection_is_counted_against_each_set_by_card_and_by_playset() {
+        let held = |card, count| CardCount { card, count };
+        // Six copies count as a playset and no more; a card outside the catalog counts
+        // for no set.
+        let owned = [held(70001, 6), held(70002, 1), held(12345, 4)];
+        let sets = catalog().completion(&owned);
+        let counts: Vec<_> = sets
+            .iter()
+            .map(|set| {
+                (
+                    set.set.as_str(),
+                    set.owned,
+                    set.cards,
+                    set.copies_owned,
+                    set.copies,
+                )
+            })
+            .collect();
+        assert_eq!(counts, [("ABC", 2, 3, 5, 12), ("XYZ", 0, 1, 0, 4)]);
+    }
+}

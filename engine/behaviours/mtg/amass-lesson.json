@@ -1,0 +1,73 @@
+{
+  "language_version": "0.2.0",
+  "item_id": "amass-lesson",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "keyword-amass"
+  ],
+  "behaviour": {
+    "name": "Amass Lesson",
+    "cost": "{B}",
+    "types": [
+      "sorcery"
+    ],
+    "abilities": [
+      {
+        "kind": "spell",
+        "effects": [
+          {
+            "if": {
+              "condition": {
+                "not": {
+                  "controls": {
+                    "filter": {
+                      "subtypes": [
+                        "army"
+                      ]
+                    }
+                  }
+                }
+              },
+              "then": [
+                {
+                  "create_tokens": {
+                    "token": {
+                      "name": "Orc Army",
+                      "colours": [
+                        "black"
+                      ],
+                      "types": [
+                        "creature"
+                      ],
+                      "subtypes": [
+                        "orc",
+                        "army"
+                      ],
+                      "power": 0,
+                      "toughness": 0
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "put_counters": {
+              "what": {
+                "choose": {
+                  "subtypes": [
+                    "army"
+                  ],
+                  "controller": "you"
+                }
+              },
+              "counter": "+1/+1",
+              "count": 2
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

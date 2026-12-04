@@ -1,0 +1,24 @@
+{
+  "language_version": "0.2.0",
+  "item_id": "steel-saber",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "fab-equipment-zones",
+    "fab-start-of-game"
+  ],
+  "behaviour": {
+    "name": "Steel Saber",
+    "supertypes": [
+      "warrior"
+    ],
+    "types": [
+      "weapon"
+    ],
+    "subtypes": [
+      "sword",
+      "1h"
+    ],
+    "power": 2
+  }
+}

@@ -1,0 +1,50 @@
+{
+  "name": "fab-a-hero-with-no-life-loses",
+  "rules": [
+    "4.5.3a",
+    "4.5.2a",
+    "1.10.2a",
+    "2.5.3e",
+    "2.5.3f"
+  ],
+  "about": "A hit for more than the hero's life leaves it at 0, never below, and its player loses as a game state action, so the other player wins.",
+  "setup": {
+    "players": [
+      {
+        "hero": "aria-edge-of-dawn",
+        "hand": [
+          "ember-strike-red",
+          "ember-strike-blue"
+        ]
+      },
+      {
+        "hero": "aria-edge-of-dawn",
+        "life": 3
+      }
+    ]
+  },
+  "steps": [
+    {
+      "play": {
+        "player": 0,
+        "card": "ember-strike-red"
+      }
+    },
+    {
+      "pass": {
+        "times": 4
+      }
+    },
+    {
+      "expect": {
+        "life": [
+          40,
+          0
+        ],
+        "lost": [
+          1
+        ]
+      }
+    }
+  ]
+}

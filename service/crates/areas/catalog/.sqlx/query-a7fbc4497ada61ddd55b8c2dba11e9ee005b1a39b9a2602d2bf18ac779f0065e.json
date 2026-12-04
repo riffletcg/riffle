@@ -1,0 +1,129 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT p.product_id, p.item_id, d.set_id, p.collector_number, p.lang, p.rarity, p.finishes, p.illustration_id, p.image_url FROM printings p JOIN products d USING (release, game_id, product_id) WHERE p.release = $1 AND p.game_id = $2 AND d.set_id = $3 AND (p.collector_number, p.product_id) > ($4, $5) ORDER BY p.collector_number, p.product_id LIMIT $6",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "product_id",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "printings",
+            "name": "product_id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "item_id",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "printings",
+            "name": "item_id"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "set_id",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "products",
+            "name": "set_id"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "collector_number",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "printings",
+            "name": "collector_number"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "lang",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "printings",
+            "name": "lang"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "rarity",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "printings",
+            "name": "rarity"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "finishes",
+        "type_info": "TextArray",
+        "origin": {
+          "Table": {
+            "table": "printings",
+            "name": "finishes"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "illustration_id",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "printings",
+            "name": "illustration_id"
+          }
+        }
+      },
+      {
+        "ordinal": 8,
+        "name": "image_url",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "printings",
+            "name": "image_url"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      true,
+      false,
+      false,
+      true,
+      false,
+      true,
+      true
+    ]
+  },
+  "hash": "a7fbc4497ada61ddd55b8c2dba11e9ee005b1a39b9a2602d2bf18ac779f0065e"
+}

@@ -1,0 +1,48 @@
+{
+  "language_version": "0.2.0",
+  "item_id": "storm-lesson",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "keyword-storm",
+    "keyword-storm-countered"
+  ],
+  "behaviour": {
+    "name": "Storm Lesson",
+    "cost": "{1}{R}",
+    "types": [
+      "instant"
+    ],
+    "abilities": [
+      {
+        "kind": "spell",
+        "targets": [
+          {
+            "players": true,
+            "objects": {
+              "types": [
+                "creature",
+                "planeswalker",
+                "battle"
+              ]
+            }
+          }
+        ],
+        "effects": [
+          {
+            "damage": {
+              "amount": 1,
+              "to": {
+                "target": 0
+              }
+            }
+          }
+        ]
+      },
+      {
+        "kind": "keyword",
+        "keyword": "storm"
+      }
+    ]
+  }
+}

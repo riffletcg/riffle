@@ -1,0 +1,74 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT release, created, loaded_at,\n                  coalesce(manifest->'license', '{}') AS \"license!\",\n                  coalesce(manifest->'attributions', '{}') AS \"attributions!\",\n                  coalesce(manifest->'permissions', '{}') AS \"permissions!\"\n           FROM releases WHERE dataset = $1 AND release = $2",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "release",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "releases",
+            "name": "release"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "created",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "releases",
+            "name": "created"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "loaded_at",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "releases",
+            "name": "loaded_at"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "license!",
+        "type_info": "Jsonb",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 4,
+        "name": "attributions!",
+        "type_info": "Jsonb",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 5,
+        "name": "permissions!",
+        "type_info": "Jsonb",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": [
+      false,
+      true,
+      false,
+      null,
+      null,
+      null
+    ]
+  },
+  "hash": "6784c53c7eb10f1f48598c9ad612b0578c33126ddb1fb552ff01dc3005f0b4de"
+}

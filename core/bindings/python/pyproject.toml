@@ -1,0 +1,29 @@
+[build-system]
+requires = ["maturin>=1.16,<2"]
+build-backend = "maturin"
+
+[project]
+name = "riffle-core"
+description = "Riffle's core for Python"
+requires-python = ">=3.12"
+license = "AGPL-3.0-or-later"
+dynamic = ["version"]
+
+[tool.maturin]
+manifest-path = "../Cargo.toml"
+module-name = "riffle_core"
+features = ["python"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+# Rebuild when the Rust behind the package changes, not only when this folder does.
+[tool.uv]
+cache-keys = [
+    { file = "pyproject.toml" },
+    { file = "../Cargo.toml" },
+    { file = "../src/**/*.rs" },
+    { file = "../../crates/**/*.rs" },
+    { file = "../../crates/*/Cargo.toml" },
+    { file = "../../../Cargo.lock" },
+]

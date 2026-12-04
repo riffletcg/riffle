@@ -1,0 +1,34 @@
+/*
+ * The design tokens: every colour, typeface, size, and space the site uses.
+ * The site has one light theme. Spaces follow a grid of half a rem.
+ */
+:root {
+  color-scheme: light;
+
+  --color-surface: #fbfaf8;
+  --color-text: #222024;
+  --color-text-muted: #6b6670;
+  --color-link: #7e22ce;
+  --color-line: #e7e3ea;
+  /* The brand's purple is for marks. As text on the surface it is too faint to read. */
+  --color-brand: #a855f7;
+
+  --font-text: Charter, 'Iowan Old Style', Georgia, serif;
+  --font-small: system-ui, -apple-system, sans-serif;
+
+  --size-text: 1.125rem;
+  --size-lead: 1.45rem;
+  --size-heading: 1.3rem;
+  --size-small: 0.875rem;
+  --leading-text: 1.65;
+  --leading-heading: 1.3;
+
+  --space-1: 0.5rem;
+  --space-2: 1rem;
+  --space-3: 1.5rem;
+  --space-5: 2.5rem;
+  --space-7: 3.5rem;
+
+  --measure: 36rem;
+  --focus-ring: 0.125rem solid var(--color-link);
+}

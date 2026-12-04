@@ -1,0 +1,30 @@
+{
+  "language_version": "0.2.0",
+  "item_id": "megamorph-adept",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "keyword-megamorph"
+  ],
+  "behaviour": {
+    "name": "Megamorph Adept",
+    "cost": "{3}{G}",
+    "types": [
+      "creature"
+    ],
+    "subtypes": [
+      "shapeshifter"
+    ],
+    "power": 3,
+    "toughness": 3,
+    "abilities": [
+      {
+        "kind": "keyword",
+        "keyword": "megamorph",
+        "cost": {
+          "mana": "{1}{G}"
+        }
+      }
+    ]
+  }
+}

@@ -1,0 +1,19 @@
+version: 2
+
+models:
+  - name: int_private__lots
+    description: How many copies of each lot each export of the owner's collection held, and the change since the export before.
+    columns:
+      - {name: lot, data_tests: [present]}
+  - name: int_private__products
+    description: The product of the served catalog each lot is a copy of, where it knows one.
+  - name: int_private__changes
+    description: Each change to a lot between two exports, with the transaction it belongs to and its kind.
+  - name: int_private__names
+    description: Every name a card of the served catalog goes by.
+  - name: int_private__printings
+    description: Every English printing of the served catalog a list line may pin, by its set and number.
+  - name: int_private__lines
+    description: The lines of every version of the owner's list files, as the core's list reader resolves them.
+  - name: int_private__versions
+    description: Every version of each of the owner's list files, numbered from the first.

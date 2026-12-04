@@ -1,0 +1,215 @@
+{
+  "name": "dungeon-completed",
+  "rules": [
+    "309.3",
+    "309.5a",
+    "309.6",
+    "309.7",
+    "701.49b"
+  ],
+  "about": "Each venture moves the marker along an arrow to the next room, whose ability triggers. Once the marker is in the bottommost room and its ability has resolved, the dungeon is completed and removed from the game.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Plains",
+          "Plains",
+          "Plains",
+          "Plains",
+          "Plains",
+          "Grizzly Bears"
+        ],
+        "hand": [
+          "Undercity Lesson",
+          "Undercity Lesson",
+          "Undercity Lesson",
+          "Undercity Lesson",
+          "Undercity Lesson"
+        ],
+        "library": [
+          "Plains",
+          "Plains",
+          "Echo Colossus"
+        ]
+      },
+      {
+        "battlefield": [
+          "Gate Sentry"
+        ]
+      }
+    ]
+  },
+  "steps": [
+    {
+      "cast": {
+        "player": 0,
+        "card": "Undercity Lesson"
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "resolve": {
+        "choose": [
+          {
+            "object": "Plains"
+          }
+        ]
+      }
+    },
+    {
+      "cast": {
+        "player": 0,
+        "card": "Undercity Lesson"
+      }
+    },
+    {
+      "resolve": {
+        "choose": [
+          {
+            "number": 1
+          },
+          {
+            "target": "Grizzly Bears"
+          }
+        ]
+      }
+    },
+    {
+      "expect": {
+        "zones": [
+          {
+            "card": "Undercity",
+            "zone": "command",
+            "room": 1
+          }
+        ]
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "cast": {
+        "player": 0,
+        "card": "Undercity Lesson"
+      }
+    },
+    {
+      "resolve": {
+        "choose": [
+          {
+            "number": 3
+          },
+          {
+            "target": "player 1"
+          }
+        ]
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "life": [
+          20,
+          15
+        ]
+      }
+    },
+    {
+      "cast": {
+        "player": 0,
+        "card": "Undercity Lesson"
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "hand": [
+          3,
+          0
+        ],
+        "library": [
+          1,
+          0
+        ],
+        "zones": [
+          {
+            "card": "Undercity",
+            "zone": "command",
+            "room": 6
+          }
+        ]
+      }
+    },
+    {
+      "cast": {
+        "player": 0,
+        "card": "Undercity Lesson"
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "stack": [
+          "ability of Undercity"
+        ],
+        "zones": [
+          {
+            "card": "Undercity",
+            "zone": "command",
+            "room": 8
+          }
+        ]
+      }
+    },
+    {
+      "resolve": {
+        "choose": [
+          {
+            "object": "Echo Colossus"
+          }
+        ]
+      }
+    },
+    {
+      "expect": {
+        "stack": [],
+        "hand": [
+          2,
+          0
+        ],
+        "nowhere": [
+          "Undercity"
+        ],
+        "battlefield": [
+          {
+            "name": "Echo Colossus",
+            "counters": {
+              "+1/+1": 3
+            },
+            "keywords": [
+              "hexproof"
+            ]
+          },
+          {
+            "name": "Grizzly Bears",
+            "counters": {
+              "+1/+1": 2
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

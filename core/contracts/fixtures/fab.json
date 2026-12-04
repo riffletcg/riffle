@@ -1,0 +1,24 @@
+{
+  "names": [
+    {"item_id": "bravo", "name": "Bravo, Showstopper"},
+    {"item_id": "anothos", "name": "Anothos"},
+    {"item_id": "crippling-crush-red", "name": "Crippling Crush", "qualifier": "red"},
+    {"item_id": "enlightened-strike-red", "name": "Enlightened Strike", "qualifier": "red"},
+    {"item_id": "sink-below-red", "name": "Sink Below", "qualifier": "red"},
+    {"item_id": "sink-below-blue", "name": "Sink Below", "qualifier": "blue"},
+    {"item_id": "snatch-red", "name": "Snatch", "qualifier": "red"},
+    {"item_id": "leg-tap-red", "name": "Leg Tap", "qualifier": "red"}
+  ],
+  "products": [
+  ],
+  "rows": [
+    {"id": "bravo", "fields": {"name": "Bravo, Showstopper", "type": "Guardian Hero", "classes": ["guardian"], "component": "card"}},
+    {"id": "anothos", "fields": {"name": "Anothos", "type": "Guardian Weapon — Hammer (2H)", "classes": ["guardian"], "component": "card"}},
+    {"id": "crippling-crush-red", "fields": {"name": "Crippling Crush", "type": "Guardian Action — Attack", "classes": ["guardian"], "pitch": 1, "component": "card"}},
+    {"id": "enlightened-strike-red", "fields": {"name": "Enlightened Strike", "type": "Generic Action — Attack", "classes": ["generic"], "pitch": 1, "component": "card"}},
+    {"id": "sink-below-red", "fields": {"name": "Sink Below", "type": "Generic Defense Reaction", "classes": ["generic"], "pitch": 1, "component": "card"}},
+    {"id": "sink-below-blue", "fields": {"name": "Sink Below", "type": "Generic Defense Reaction", "classes": ["generic"], "pitch": 3, "component": "card"}},
+    {"id": "snatch-red", "fields": {"name": "Snatch", "type": "Generic Action — Attack", "classes": ["generic"], "pitch": 1, "component": "card"}},
+    {"id": "leg-tap-red", "fields": {"name": "Leg Tap", "type": "Ninja Action — Attack", "classes": ["ninja"], "pitch": 1, "component": "card"}}
+  ]
+}

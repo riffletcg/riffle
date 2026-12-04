@@ -1,0 +1,1 @@
+{{ shared('authenticity_notes') }}

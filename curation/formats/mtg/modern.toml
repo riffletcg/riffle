@@ -1,0 +1,35 @@
+# Modern, a Magic format: its definition, as the list evaluator reads it.
+schema = 1
+game = "mtg"
+format = "modern"
+name = "Modern"
+version = "1.0.0"
+author = "riffle"
+kind = "deck"
+banned = "legalities"
+restricted = "legalities"
+
+[[sections]]
+name = "main"
+min = 60
+
+[[sections]]
+name = "sideboard"
+max = 15
+
+# A card's own text can raise its limit: any number of a basic land or of a card that says
+# so, and up to seven or nine of a card that names that number.
+[[limits]]
+limit = "copies"
+max = 4
+where = '-t:basic -o:"a deck can have any number of cards named" -o:"a deck can have up to"'
+
+[[limits]]
+limit = "copies"
+max = 7
+where = 'o:"a deck can have up to seven cards named"'
+
+[[limits]]
+limit = "copies"
+max = 9
+where = 'o:"a deck can have up to nine cards named"'

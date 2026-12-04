@@ -1,0 +1,107 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT side, product_id, qty, finish, condition, grade, cash_amount::text, currency FROM trade_lines WHERE trade_id = $1 ORDER BY line",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "side",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "trade_lines",
+            "name": "side"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "product_id",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "trade_lines",
+            "name": "product_id"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "qty",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "trade_lines",
+            "name": "qty"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "finish",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "trade_lines",
+            "name": "finish"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "condition",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "trade_lines",
+            "name": "condition"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "grade",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "trade_lines",
+            "name": "grade"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "cash_amount",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 7,
+        "name": "currency",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "trade_lines",
+            "name": "currency"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      true,
+      true,
+      true,
+      true,
+      true,
+      null,
+      true
+    ]
+  },
+  "hash": "3484f3e6255be2b8da8204053f931b8a594198c6024adfc7c112723fa434fb76"
+}

@@ -1,0 +1,23 @@
+{
+  "language_version": "0.2.0",
+  "item_id": "echo-colossus",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "dungeon-completed",
+    "triggered-mana-counts-toward-casting",
+    "triggered-mana-of-a-counted-amount"
+  ],
+  "behaviour": {
+    "name": "Echo Colossus",
+    "cost": "{3}{G}",
+    "types": [
+      "creature"
+    ],
+    "subtypes": [
+      "giant"
+    ],
+    "power": 4,
+    "toughness": 4
+  }
+}

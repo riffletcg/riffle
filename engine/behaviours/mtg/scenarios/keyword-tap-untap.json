@@ -1,0 +1,126 @@
+{
+  "name": "keyword-tap-untap",
+  "rules": [
+    "701.26a",
+    "701.26b",
+    "508.1a"
+  ],
+  "about": "A tapped creature cannot be declared as an attacker, and untapping it lets it attack again. Only an untapped permanent can become tapped, so an effect that taps one already tapped does not trigger what watches for a permanent becoming tapped.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Grizzly Bears",
+          "Island"
+        ],
+        "hand": [
+          "Untap Lesson"
+        ]
+      },
+      {
+        "battlefield": [
+          "Watchful Adept",
+          "Plains",
+          "Plains"
+        ],
+        "hand": [
+          "Tap Lesson",
+          "Tap Lesson"
+        ]
+      }
+    ]
+  },
+  "steps": [
+    {
+      "cast": {
+        "player": 1,
+        "card": "Tap Lesson",
+        "choose": [
+          {
+            "target": "Grizzly Bears"
+          }
+        ]
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "stack": [
+          "ability of Watchful Adept"
+        ],
+        "battlefield": [
+          {
+            "name": "Grizzly Bears",
+            "tapped": true
+          }
+        ],
+        "cannot_attack": [
+          "Grizzly Bears"
+        ]
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "life": [
+          20,
+          21
+        ]
+      }
+    },
+    {
+      "cast": {
+        "player": 1,
+        "card": "Tap Lesson",
+        "choose": [
+          {
+            "target": "Grizzly Bears"
+          }
+        ]
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "stack": [],
+        "life": [
+          20,
+          21
+        ]
+      }
+    },
+    {
+      "cast": {
+        "player": 0,
+        "card": "Untap Lesson",
+        "choose": [
+          {
+            "target": "Grizzly Bears"
+          }
+        ]
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "battlefield": [
+          {
+            "name": "Grizzly Bears",
+            "tapped": false
+          }
+        ],
+        "can_attack": [
+          "Grizzly Bears"
+        ]
+      }
+    }
+  ]
+}

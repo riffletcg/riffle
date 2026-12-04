@@ -1,0 +1,72 @@
+{
+  "name": "counters-replaced",
+  "rules": [
+    "614.1a",
+    "122.6"
+  ],
+  "about": "An effect puts one more +1/+1 counter on its controller's creatures whenever such counters would be put on them. A spell that puts one puts two. A creature that enters with two counters is given them as it enters, which counts as putting them, so it enters with three.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Thickening Scales",
+          "Grizzly Bears",
+          "Forest",
+          "Forest",
+          "Forest"
+        ],
+        "hand": [
+          "Small Blessing",
+          "Gilded Hatchling"
+        ]
+      },
+      {}
+    ]
+  },
+  "steps": [
+    {
+      "cast": {
+        "player": 0,
+        "card": "Small Blessing"
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "battlefield": [
+          {
+            "name": "Grizzly Bears",
+            "power": 4,
+            "counters": {
+              "+1/+1": 2
+            }
+          }
+        ]
+      }
+    },
+    {
+      "cast": {
+        "player": 0,
+        "card": "Gilded Hatchling"
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "battlefield": [
+          {
+            "name": "Gilded Hatchling",
+            "power": 3,
+            "counters": {
+              "+1/+1": 3
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,61 @@
+{
+  "language_version": "0.2.0",
+  "item_id": "fire-tester",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "split-card"
+  ],
+  "behaviour": {
+    "name": "Fire Tester",
+    "cost": "{1}{R}",
+    "types": [
+      "instant"
+    ],
+    "abilities": [
+      {
+        "kind": "spell",
+        "targets": [
+          {
+            "players": true,
+            "objects": {
+              "types": [
+                "creature",
+                "planeswalker",
+                "battle"
+              ]
+            }
+          }
+        ],
+        "effects": [
+          {
+            "damage": {
+              "amount": 2,
+              "to": {
+                "target": 0
+              }
+            }
+          }
+        ]
+      }
+    ],
+    "back": {
+      "name": "Ice Tester",
+      "cost": "{1}{U}",
+      "types": [
+        "instant"
+      ],
+      "abilities": [
+        {
+          "kind": "spell",
+          "effects": [
+            {
+              "draw": {}
+            }
+          ]
+        }
+      ]
+    },
+    "back_kind": "split"
+  }
+}

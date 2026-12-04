@@ -1,0 +1,67 @@
+{
+  "language_version": "0.2.0",
+  "item_id": "daybreak-tester",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "copy-of-a-transformed-permanent",
+    "double-faced-card-in-a-graveyard",
+    "double-faced-card-transforms"
+  ],
+  "behaviour": {
+    "name": "Daybreak Tester",
+    "cost": "{1}{G}",
+    "types": [
+      "creature"
+    ],
+    "subtypes": [
+      "tester"
+    ],
+    "power": 1,
+    "toughness": 1,
+    "abilities": [
+      {
+        "kind": "activated",
+        "cost": {
+          "mana": "{2}"
+        },
+        "effects": [
+          {
+            "transform": {
+              "what": "this"
+            }
+          }
+        ]
+      }
+    ],
+    "back": {
+      "name": "Nightfall Tester",
+      "colours": [
+        "green"
+      ],
+      "types": [
+        "creature"
+      ],
+      "subtypes": [
+        "tester"
+      ],
+      "power": 3,
+      "toughness": 3,
+      "abilities": [
+        {
+          "kind": "activated",
+          "cost": {
+            "mana": "{2}"
+          },
+          "effects": [
+            {
+              "transform": {
+                "what": "this"
+              }
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

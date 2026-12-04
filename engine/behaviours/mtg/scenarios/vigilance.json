@@ -1,0 +1,69 @@
+{
+  "name": "vigilance",
+  "rules": [
+    "702.20",
+    "508.1f"
+  ],
+  "about": "A creature with vigilance does not become tapped when it attacks; one without it does.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Watchful Legionary",
+          "Line Legionary"
+        ]
+      },
+      {}
+    ]
+  },
+  "steps": [
+    {
+      "begin": {
+        "step": "declare_attackers",
+        "choose": [
+          {
+            "attack": {
+              "creature": "Watchful Legionary",
+              "attacks": "player 1"
+            }
+          },
+          {
+            "attack": {
+              "creature": "Line Legionary",
+              "attacks": "player 1"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "expect": {
+        "battlefield": [
+          {
+            "name": "Watchful Legionary",
+            "attacking": true,
+            "tapped": false
+          },
+          {
+            "name": "Line Legionary",
+            "attacking": true,
+            "tapped": true
+          }
+        ]
+      }
+    },
+    {
+      "begin": {
+        "step": "combat_damage"
+      }
+    },
+    {
+      "expect": {
+        "life": [
+          20,
+          16
+        ]
+      }
+    }
+  ]
+}

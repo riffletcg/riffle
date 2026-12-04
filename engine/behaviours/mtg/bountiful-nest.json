@@ -1,0 +1,34 @@
+{
+  "language_version": "0.2.0",
+  "item_id": "bountiful-nest",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "token-creation-replaced"
+  ],
+  "behaviour": {
+    "name": "Bountiful Nest",
+    "cost": "{2}{G}",
+    "types": [
+      "enchantment"
+    ],
+    "subtypes": [],
+    "abilities": [
+      {
+        "kind": "static",
+        "effect": {
+          "replacement": {
+            "event": {
+              "tokens": {
+                "controller": "you"
+              }
+            },
+            "with": {
+              "plus": 1
+            }
+          }
+        }
+      }
+    ]
+  }
+}

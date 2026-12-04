@@ -1,0 +1,19 @@
+# Legion's own table of units: a row for each Legion unit of the shared units table.
+version: 2
+
+models:
+  - name: swl_units
+    description: "Star Wars Legion's own columns for a unit, a row for each of its rows of units."
+    config: {contract: {enforced: true}, meta: {dataset: catalog, key: [item_id], schema_version: 0}}
+    data_tests:
+      - key_is_unique
+      - keeps_rows
+      - {"in_order": {"arguments": {"first": "first_seen", "second": "last_seen"}}}
+    columns:
+      - {name: item_id, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, data_tests: [{"resolves": {"arguments": {"to": "ref('units')", "field": "item_id"}}}]}
+      - {name: game_id, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "The game the row belongs to."}
+      - {name: one_per_army, data_type: boolean, constraints: [{type: not_null}], config: {meta: {origin: legion}}, description: "Whether an army may hold only one of it."}
+      - {name: first_seen, data_type: timestamp, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "The stamp of the first capture that held the row."}
+      - {name: last_seen, data_type: timestamp, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "The stamp of the last capture that held the row."}
+      - {name: retired_at, data_type: timestamp, config: {meta: {origin: riffle}}, description: "The stamp of the first capture that no longer held the row; empty while it is held."}
+      - {name: updated_at, data_type: timestamp, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "The stamp of the capture where the row last changed."}

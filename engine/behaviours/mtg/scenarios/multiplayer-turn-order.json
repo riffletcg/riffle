@@ -1,0 +1,137 @@
+{
+  "name": "multiplayer-turn-order",
+  "rules": [
+    "101.4",
+    "103.8",
+    "800.4",
+    "800.4a"
+  ],
+  "about": "Three players take turns in seat order, and in a game of more than two no player skips the draw of their first turn. When a player leaves the game, their cards leave with them and the turn that would have been theirs goes to the next player still in the game.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Swamp",
+          "Upkeep Tithe"
+        ],
+        "hand": [
+          "Doom Writ"
+        ],
+        "library": [
+          "Grizzly Bears",
+          "Grizzly Bears",
+          "Grizzly Bears"
+        ]
+      },
+      {
+        "battlefield": [
+          "Upkeep Tithe"
+        ],
+        "library": [
+          "Grizzly Bears",
+          "Grizzly Bears",
+          "Grizzly Bears"
+        ]
+      },
+      {
+        "battlefield": [
+          "Upkeep Tithe"
+        ],
+        "library": [
+          "Grizzly Bears",
+          "Grizzly Bears",
+          "Grizzly Bears",
+          "Grizzly Bears"
+        ]
+      }
+    ]
+  },
+  "steps": [
+    {
+      "turns": {
+        "count": 2
+      }
+    },
+    {
+      "expect": {
+        "life": [
+          21,
+          21,
+          20
+        ],
+        "hand": [
+          2,
+          1,
+          0
+        ],
+        "library": [
+          2,
+          2,
+          4
+        ]
+      }
+    },
+    {
+      "cast": {
+        "player": 0,
+        "card": "Doom Writ",
+        "choose": [
+          {
+            "target": "player 1"
+          }
+        ]
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "lost": [
+          false,
+          true,
+          false
+        ],
+        "hand": [
+          1,
+          0,
+          0
+        ],
+        "library": [
+          2,
+          0,
+          4
+        ],
+        "graveyard": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "turns": {
+        "count": 3
+      }
+    },
+    {
+      "expect": {
+        "life": [
+          22,
+          21,
+          22
+        ],
+        "hand": [
+          2,
+          0,
+          2
+        ],
+        "library": [
+          1,
+          0,
+          2
+        ]
+      }
+    }
+  ]
+}

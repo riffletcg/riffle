@@ -1,0 +1,41 @@
+{
+  "language_version": "0.2.0",
+  "item_id": "raiding-brute",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "multiplayer-attack-several-players"
+  ],
+  "behaviour": {
+    "name": "Raiding Brute",
+    "cost": "{2}",
+    "types": [
+      "creature"
+    ],
+    "subtypes": [
+      "tester"
+    ],
+    "power": 3,
+    "toughness": 3,
+    "abilities": [
+      {
+        "kind": "triggered",
+        "when": {
+          "attacks": {
+            "what": "this"
+          }
+        },
+        "effects": [
+          {
+            "lose_life": {
+              "who": {
+                "controller_of": "defending"
+              },
+              "amount": 1
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

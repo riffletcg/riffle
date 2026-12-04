@@ -1,0 +1,22 @@
+{
+  "language_version": "0.2.0",
+  "item_id": "permanent-ogre",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "aura-with-nothing-to-enchant-stays",
+    "enchant-restricts-the-target"
+  ],
+  "behaviour": {
+    "name": "Permanent Ogre",
+    "cost": "{2}{R}",
+    "types": [
+      "creature"
+    ],
+    "subtypes": [
+      "tester"
+    ],
+    "power": 3,
+    "toughness": 3
+  }
+}

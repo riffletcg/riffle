@@ -1,0 +1,54 @@
+{
+  "language_version": "0.2.0",
+  "item_id": "reflection-rite",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "token-copy-with-an-exception"
+  ],
+  "behaviour": {
+    "name": "Reflection Rite",
+    "cost": "{1}{U}",
+    "types": [
+      "sorcery"
+    ],
+    "abilities": [
+      {
+        "kind": "spell",
+        "targets": [
+          {
+            "objects": {
+              "types": [
+                "creature"
+              ]
+            }
+          }
+        ],
+        "effects": [
+          {
+            "copy_tokens": {
+              "of": {
+                "target": 0
+              },
+              "except": [
+                {
+                  "add_types": [
+                    "artifact"
+                  ]
+                },
+                {
+                  "gain": [
+                    {
+                      "kind": "keyword",
+                      "keyword": "haste"
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

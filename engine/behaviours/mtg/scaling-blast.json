@@ -1,0 +1,44 @@
+{
+  "language_version": "0.2.0",
+  "item_id": "scaling-blast",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "largest-x-offered",
+    "x-in-a-mana-cost"
+  ],
+  "behaviour": {
+    "name": "Scaling Blast",
+    "cost": "{X}{R}",
+    "types": [
+      "instant"
+    ],
+    "abilities": [
+      {
+        "kind": "spell",
+        "targets": [
+          {
+            "players": true,
+            "objects": {
+              "types": [
+                "creature",
+                "planeswalker",
+                "battle"
+              ]
+            }
+          }
+        ],
+        "effects": [
+          {
+            "damage": {
+              "amount": "x",
+              "to": {
+                "target": 0
+              }
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

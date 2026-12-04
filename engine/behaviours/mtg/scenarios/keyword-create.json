@@ -1,0 +1,93 @@
+{
+  "name": "keyword-create",
+  "rules": [
+    "701.7a",
+    "111.1",
+    "704.5d"
+  ],
+  "about": "A spell that creates tokens puts them onto the battlefield under its controller's control. A token that dies is put into the graveyard and then ceases to exist, so no card is left there.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Plains",
+          "Plains"
+        ],
+        "hand": [
+          "Token Lesson"
+        ]
+      },
+      {
+        "battlefield": [
+          "Mountain"
+        ],
+        "hand": [
+          "Lightning Bolt"
+        ]
+      }
+    ]
+  },
+  "steps": [
+    {
+      "cast": {
+        "player": 0,
+        "card": "Token Lesson"
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "battlefield": [
+          {
+            "name": "Recruit",
+            "count": 2,
+            "controller": 0,
+            "token": true,
+            "power": 1,
+            "toughness": 1,
+            "subtypes": [
+              "soldier"
+            ],
+            "colours": [
+              "white"
+            ]
+          }
+        ],
+        "graveyard": [
+          1,
+          0
+        ]
+      }
+    },
+    {
+      "cast": {
+        "player": 1,
+        "card": "Lightning Bolt",
+        "choose": [
+          {
+            "target": "Recruit"
+          }
+        ]
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "battlefield": [
+          {
+            "name": "Recruit",
+            "count": 1
+          }
+        ],
+        "graveyard": [
+          1,
+          1
+        ]
+      }
+    }
+  ]
+}

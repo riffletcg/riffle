@@ -1,0 +1,113 @@
+{
+  "name": "keyword-infect",
+  "rules": [
+    "702.90b",
+    "702.90c",
+    "120.3",
+    "514.2"
+  ],
+  "about": "Damage from a source with infect gives a player that many poison counters and takes no life, and puts that many -1/-1 counters on a creature and marks no damage. The counters stay when the turn ends.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Infect Adept",
+          "Infect Adept"
+        ]
+      },
+      {
+        "battlefield": [
+          "Stout Adept"
+        ]
+      }
+    ]
+  },
+  "steps": [
+    {
+      "begin": {
+        "step": "declare_attackers",
+        "choose": [
+          {
+            "attack": {
+              "creature": "Infect Adept",
+              "attacks": "player 1"
+            }
+          },
+          {
+            "attack": {
+              "creature": "Infect Adept",
+              "attacks": "player 1"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "begin": {
+        "step": "declare_blockers",
+        "choose": [
+          {
+            "block": {
+              "creature": "Stout Adept",
+              "blocks": "Infect Adept"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "begin": {
+        "step": "combat_damage"
+      }
+    },
+    {
+      "expect": {
+        "life": [
+          20,
+          20
+        ],
+        "counters": [
+          {},
+          {
+            "poison": 2
+          }
+        ],
+        "battlefield": [
+          {
+            "name": "Stout Adept",
+            "power": 1,
+            "toughness": 1,
+            "damage": 0,
+            "counters": {
+              "-1/-1": 2
+            }
+          },
+          {
+            "name": "Infect Adept",
+            "count": 1
+          }
+        ]
+      }
+    },
+    {
+      "end_combat": {}
+    },
+    {
+      "end_turn": {}
+    },
+    {
+      "expect": {
+        "battlefield": [
+          {
+            "name": "Stout Adept",
+            "power": 1,
+            "toughness": 1,
+            "counters": {
+              "-1/-1": 2
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

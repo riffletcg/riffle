@@ -1,0 +1,93 @@
+name: Release
+
+# Publishes a release staged on the build machine: `riffle release publish` signs its files
+# keylessly with cosign, deposits it at Zenodo if it is a deposit, uploads it, and lists it in
+# the bucket's index last. Readers accept only signatures made by this workflow run from main
+# (TRUST in src/riffle/releases/signing.py), so it runs by hand from main and on nothing else.
+#
+# Before a run, copy the staged release from the build machine's data directory to the
+# staging bucket at the same path, then start the workflow with the release's name:
+#
+#   rclone copy ~/.local/share/riffle/releases/catalog/0.20261202.0 \
+#     r2:riffle-staging/releases/catalog/0.20261202.0
+#   gh workflow run release.yml -f release=catalog/0.20261202.0
+#
+# The repository's secrets hold the Zenodo token (RIFFLE_ZENODO_TOKEN) and the R2 API token
+# rclone reaches the buckets with (R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, and R2_ENDPOINT).
+
+on:
+  workflow_dispatch:
+    inputs:
+      release:
+        description: The staged release, as catalog/0.20261202.0, or private/catalog/0.20261202.0
+        required: true
+        type: string
+
+permissions: {}
+
+# One publish at a time, since each replaces the bucket's index; a second waits.
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    # The environment's protection rules (a required reviewer) are set in the repository's
+    # settings, and hold every publish until they pass.
+    environment: release
+    permissions:
+      contents: read
+      # cosign asks GitHub for this run's identity token, which Sigstore certifies.
+      id-token: write
+    env:
+      RELEASE: ${{ inputs.release }}
+      RIFFLE_ZENODO_TOKEN: ${{ secrets.RIFFLE_ZENODO_TOKEN }}
+      RCLONE_CONFIG_R2_TYPE: s3
+      RCLONE_CONFIG_R2_PROVIDER: Cloudflare
+      RCLONE_CONFIG_R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+      RCLONE_CONFIG_R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+      RCLONE_CONFIG_R2_ENDPOINT: ${{ secrets.R2_ENDPOINT }}
+      # The token reaches objects only, so rclone must not ask to list or make a bucket.
+      RCLONE_CONFIG_R2_NO_CHECK_BUCKET: "true"
+    steps:
+      - name: The release is named as dataset/version
+        run: |
+          [[ "$RELEASE" =~ ^(private/)?[a-z][a-z0-9-]*/[0-9]+\.[0-9]+\.[0-9]+$ ]] \
+            || { echo "not a staged release's name: $RELEASE" >&2; exit 2; }
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: rustup toolchain install
+      - uses: astral-sh/setup-uv@c18668ad3cf93ea998bef934396af7bb5c839dc7 # v10.2.0
+        with:
+          enable-cache: false
+      - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
+      - name: Install rclone
+        run: sudo apt-get update && sudo apt-get install -y rclone
+      # Staging needs the build extra (its tables are Parquet), and nothing of the dev group.
+      - run: uv sync --locked --no-dev --extra build
+      - name: Write the release settings
+        run: |
+          mkdir -p "$RUNNER_TEMP/config/riffle"
+          cat > "$RUNNER_TEMP/config/riffle/config.toml" <<'EOF'
+          [release]
+          public = "r2:riffle-data"
+          private = "r2:riffle-private"
+          zenodo = "https://zenodo.org/api"
+          signer = "cosign"
+          url = "https://data.riffletcg.gg"
+          EOF
+          echo "XDG_CONFIG_HOME=$RUNNER_TEMP/config" >> "$GITHUB_ENV"
+      - name: Fetch the staged release
+        run: rclone copy --checksum "r2:riffle-staging/releases/$RELEASE" "$RUNNER_TEMP/data/releases/$RELEASE"
+      - run: uv run --no-sync riffle release publish "$RELEASE" --data-dir "$RUNNER_TEMP/data"
+      # What the publish left in the staged folder, its bundles among them, for the build
+      # machine to take back whether or not it finished.
+      - if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: published
+          path: ${{ runner.temp }}/data/releases
+          if-no-files-found: ignore

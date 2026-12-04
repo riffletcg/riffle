@@ -1,0 +1,43 @@
+{
+  "language_version": "0.2.0",
+  "item_id": "mending-salve",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "prevent-the-next-damage"
+  ],
+  "behaviour": {
+    "name": "Mending Salve",
+    "cost": "{W}",
+    "types": [
+      "instant"
+    ],
+    "abilities": [
+      {
+        "kind": "spell",
+        "targets": [
+          {
+            "players": true,
+            "objects": {
+              "types": [
+                "creature",
+                "planeswalker",
+                "battle"
+              ]
+            }
+          }
+        ],
+        "effects": [
+          {
+            "prevent": {
+              "to": {
+                "target": 0
+              },
+              "amount": 4
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

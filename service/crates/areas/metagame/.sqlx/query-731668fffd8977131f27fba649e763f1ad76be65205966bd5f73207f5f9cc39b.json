@@ -1,0 +1,115 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT l.list_id, l.event_id, l.kind, l.player_id, l.rank, l.wins, l.losses, l.draws FROM lists l JOIN events e ON e.release = l.release AND e.event_id = l.event_id WHERE l.release = $1 AND l.game_id = $2 AND ($3::text IS NULL OR l.event_id = $3) AND ($4::text IS NULL OR l.player_id = $4) ORDER BY e.date DESC, l.event_id, l.rank NULLS LAST, l.list_id",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "list_id",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "lists",
+            "name": "list_id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "event_id",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "lists",
+            "name": "event_id"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "kind",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "lists",
+            "name": "kind"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "player_id",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "lists",
+            "name": "player_id"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "rank",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "lists",
+            "name": "rank"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "wins",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "lists",
+            "name": "wins"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "losses",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "lists",
+            "name": "losses"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "draws",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "lists",
+            "name": "draws"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      true,
+      true,
+      true,
+      true,
+      true
+    ]
+  },
+  "hash": "731668fffd8977131f27fba649e763f1ad76be65205966bd5f73207f5f9cc39b"
+}

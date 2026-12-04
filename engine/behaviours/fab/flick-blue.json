@@ -1,0 +1,41 @@
+{
+  "language_version": "0.2.0",
+  "item_id": "flick-blue",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "fab-an-instant-at-any-priority"
+  ],
+  "behaviour": {
+    "name": "Flick",
+    "cost": "{1}",
+    "supertypes": [
+      "generic"
+    ],
+    "types": [
+      "instant"
+    ],
+    "defense": 2,
+    "pitch": 3,
+    "abilities": [
+      {
+        "kind": "spell",
+        "targets": [
+          {
+            "players": true
+          }
+        ],
+        "effects": [
+          {
+            "damage": {
+              "amount": 1,
+              "to": {
+                "target": 0
+              }
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

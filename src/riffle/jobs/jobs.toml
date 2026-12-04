@@ -1,0 +1,174 @@
+# The timer jobs. `riffle jobs install` writes one unit for each row, and every unit runs its
+# row through `riffle jobs run <name>`. Times of day are UTC. Limits are in whole seconds.
+# A job with an account runs as that system account where the scheduler has accounts, and is
+# handed only the secrets its row names. A secret is named as the job reads it; "a=b" hands
+# the job the file b of the secrets folder under the name a, so two jobs can each be handed
+# a secret of their own under one name.
+version = 1
+
+# One collector for each source, each with its own time limit, so a source that hangs holds up
+# no other. A collector is started every five minutes and asks only the feeds that are due.
+
+[[jobs]]
+name = "collect-cardkingdom"
+command = ["riffle", "captures", "collect", "cardkingdom", "--every", "5"]
+every_seconds = 300
+timeout_seconds = 1800
+account = "riffle-collect"
+credentials = ["monitor=monitor-collect-cardkingdom"]
+runbook = "a feed is late or failing"
+
+[[jobs]]
+name = "collect-cardmarket"
+command = ["riffle", "captures", "collect", "cardmarket", "--every", "5"]
+every_seconds = 300
+timeout_seconds = 1800
+account = "riffle-collect"
+credentials = ["monitor=monitor-collect-cardmarket"]
+runbook = "a feed is late or failing"
+
+[[jobs]]
+name = "collect-goatbots"
+command = ["riffle", "captures", "collect", "goatbots", "--every", "5"]
+every_seconds = 300
+timeout_seconds = 1800
+account = "riffle-collect"
+credentials = ["monitor=monitor-collect-goatbots"]
+runbook = "a feed is late or failing"
+
+[[jobs]]
+name = "collect-manapool"
+command = ["riffle", "captures", "collect", "manapool", "--every", "5"]
+every_seconds = 300
+timeout_seconds = 1800
+account = "riffle-collect"
+credentials = ["monitor=monitor-collect-manapool"]
+runbook = "a feed is late or failing"
+
+[[jobs]]
+name = "collect-mtgjson"
+command = ["riffle", "captures", "collect", "mtgjson", "--every", "5"]
+every_seconds = 300
+timeout_seconds = 7200
+account = "riffle-collect"
+credentials = ["monitor=monitor-collect-mtgjson"]
+runbook = "a feed is late or failing"
+
+[[jobs]]
+name = "collect-mtgo"
+command = ["riffle", "captures", "collect", "mtgo", "--every", "5"]
+every_seconds = 300
+timeout_seconds = 1800
+account = "riffle-collect"
+credentials = ["monitor=monitor-collect-mtgo"]
+runbook = "a feed is late or failing"
+
+[[jobs]]
+name = "collect-scryfall"
+command = ["riffle", "captures", "collect", "scryfall", "--every", "5"]
+every_seconds = 300
+timeout_seconds = 3600
+account = "riffle-collect"
+credentials = ["monitor=monitor-collect-scryfall"]
+runbook = "a feed is late or failing"
+
+[[jobs]]
+name = "collect-tcgcsv"
+command = ["riffle", "captures", "collect", "tcgcsv", "--every", "5"]
+every_seconds = 300
+timeout_seconds = 7200
+account = "riffle-collect"
+credentials = ["monitor=monitor-collect-tcgcsv"]
+runbook = "a feed is late or failing"
+
+# After a collector ends well, the heartbeat says so outside the house and the backup copies
+# what was kept. Runs asked for while one is going are followed by exactly one more.
+
+[[jobs]]
+name = "heartbeat"
+command = ["riffle", "jobs", "heartbeat"]
+every_seconds = 900
+after = ["collect-*"]
+timeout_seconds = 300
+account = "riffle-heartbeat"
+credentials = ["monitor=monitor-heartbeat", "rclone.conf=rclone-heartbeat.conf"]
+runbook = "the heartbeat stopped"
+
+[[jobs]]
+name = "backup"
+command = ["riffle", "jobs", "backup"]
+after = ["collect-*", "reconcile", "shadow"]
+timeout_seconds = 21600
+retries = 2
+retry_seconds = 300
+account = "riffle-backup"
+credentials = ["monitor=monitor-backup", "restic-repository-pcloud", "restic-password-pcloud", "restic-repository-b2", "restic-password-b2"]
+runbook = "a backup failed"
+
+[[jobs]]
+name = "backup-nightly"
+command = ["riffle", "jobs", "backup", "--all"]
+at = ["03:40"]
+timeout_seconds = 21600
+retries = 2
+retry_seconds = 300
+account = "riffle-backup"
+credentials = ["monitor=monitor-backup-nightly", "restic-repository-pcloud", "restic-password-pcloud", "restic-repository-b2", "restic-password-b2"]
+runbook = "a backup failed"
+
+[[jobs]]
+name = "backup-read"
+command = ["riffle", "jobs", "backup", "--read"]
+at = ["Sun 05:30"]
+timeout_seconds = 43200
+account = "riffle-backup"
+credentials = ["monitor=monitor-backup-read", "restic-repository-pcloud", "restic-password-pcloud", "restic-repository-b2", "restic-password-b2"]
+runbook = "a backup failed"
+
+[[jobs]]
+name = "snapshot"
+command = ["riffle", "jobs", "snapshot"]
+at = ["00:00"]
+timeout_seconds = 600
+account = "riffle-backup"
+credentials = ["monitor=monitor-snapshot"]
+runbook = "a backup failed"
+
+[[jobs]]
+name = "reconcile"
+command = ["riffle", "captures", "reconcile"]
+at = ["02:00"]
+timeout_seconds = 14400
+account = "riffle-reconcile"
+credentials = ["monitor=monitor-reconcile", "rclone.conf=rclone-reconcile.conf"]
+runbook = "the second capture disagrees"
+
+[[jobs]]
+name = "digest"
+command = ["riffle", "captures", "digest"]
+at = ["00:10"]
+timeout_seconds = 1800
+account = "riffle-digest"
+credentials = ["monitor=monitor-digest"]
+runbook = "a feed is late or failing"
+
+# While the earlier system still collects, the shadow reads in the exchanges its collectors
+# recorded the day before and compares every feed with what the earlier system kept.
+
+[[jobs]]
+name = "shadow"
+command = ["riffle", "cutover", "shadow"]
+at = ["00:40"]
+timeout_seconds = 14400
+account = "riffle-shadow"
+credentials = ["monitor=monitor-shadow"]
+runbook = "the shadow found a difference"
+
+[[jobs]]
+name = "status-digest"
+command = ["riffle", "jobs", "status"]
+at = ["07:00"]
+timeout_seconds = 1800
+account = "riffle-status"
+credentials = ["monitor=monitor-status-digest", "notify"]
+runbook = "a feed is late or failing"

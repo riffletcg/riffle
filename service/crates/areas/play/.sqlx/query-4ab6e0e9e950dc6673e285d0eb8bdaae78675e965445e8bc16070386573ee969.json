@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO players (table_id, seat) SELECT $1, seat FROM generate_series(0, $2 - 1) AS seat ON CONFLICT DO NOTHING",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Int4"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "4ab6e0e9e950dc6673e285d0eb8bdaae78675e965445e8bc16070386573ee969"
+}

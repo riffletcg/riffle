@@ -1,0 +1,30 @@
+{
+  "language_version": "0.2.0",
+  "item_id": "stout-cuirass",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "fab-arcane-barrier",
+    "fab-equipment-zones"
+  ],
+  "behaviour": {
+    "name": "Stout Cuirass",
+    "supertypes": [
+      "generic"
+    ],
+    "types": [
+      "equipment"
+    ],
+    "subtypes": [
+      "chest"
+    ],
+    "defense": 1,
+    "abilities": [
+      {
+        "kind": "keyword",
+        "keyword": "arcane barrier",
+        "amount": 1
+      }
+    ]
+  }
+}

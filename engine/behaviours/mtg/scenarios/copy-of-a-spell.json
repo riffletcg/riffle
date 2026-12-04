@@ -1,0 +1,95 @@
+{
+  "name": "copy-of-a-spell",
+  "rules": [
+    "707.10",
+    "704.5e"
+  ],
+  "about": "A copy of a spell is put on the stack, not cast, and resolves like the spell. Once it has resolved it ceases to exist: it is put into no graveyard.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Mountain",
+          "Island"
+        ],
+        "hand": [
+          "Lightning Bolt",
+          "Twin Tester"
+        ]
+      },
+      {}
+    ]
+  },
+  "steps": [
+    {
+      "cast": {
+        "player": 0,
+        "card": "Lightning Bolt",
+        "choose": [
+          {
+            "target": "player 1"
+          }
+        ]
+      }
+    },
+    {
+      "cast": {
+        "player": 0,
+        "card": "Twin Tester"
+      }
+    },
+    {
+      "resolve": {
+        "choose": [
+          "no"
+        ]
+      }
+    },
+    {
+      "expect": {
+        "stack": [
+          "Lightning Bolt",
+          "Lightning Bolt"
+        ],
+        "graveyard": [
+          1,
+          0
+        ]
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "life": [
+          20,
+          17
+        ],
+        "stack": [
+          "Lightning Bolt"
+        ],
+        "graveyard": [
+          1,
+          0
+        ]
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "life": [
+          20,
+          14
+        ],
+        "stack": [],
+        "graveyard": [
+          2,
+          0
+        ]
+      }
+    }
+  ]
+}

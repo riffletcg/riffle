@@ -1,0 +1,91 @@
+{
+  "name": "regeneration-shield",
+  "rules": [
+    "701.19",
+    "614.8",
+    "704.5g"
+  ],
+  "about": "A creature with a regeneration shield is dealt lethal damage. In place of being destroyed it is tapped and its damage is removed. The shield is then used up, so the next effect that destroys the creature does.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Grizzly Bears",
+          "Forest"
+        ],
+        "hand": [
+          "Knit Flesh"
+        ]
+      },
+      {
+        "battlefield": [
+          "Mountain",
+          "Swamp",
+          "Swamp"
+        ],
+        "hand": [
+          "Lightning Bolt",
+          "Plain Ruin"
+        ]
+      }
+    ]
+  },
+  "steps": [
+    {
+      "cast": {
+        "player": 0,
+        "card": "Knit Flesh"
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "cast": {
+        "player": 1,
+        "card": "Lightning Bolt",
+        "choose": [
+          {
+            "target": "Grizzly Bears"
+          }
+        ]
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "battlefield": [
+          {
+            "name": "Grizzly Bears",
+            "tapped": true,
+            "damage": 0
+          }
+        ]
+      }
+    },
+    {
+      "cast": {
+        "player": 1,
+        "card": "Plain Ruin"
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "absent": [
+          "Grizzly Bears"
+        ],
+        "zones": [
+          {
+            "card": "Grizzly Bears",
+            "zone": "graveyard"
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,110 @@
+{
+  "name": "exile-as-a-cost",
+  "rules": [
+    "118.3",
+    "602.2b"
+  ],
+  "about": "A card in a graveyard has an ability that costs exiling that card; a permanent's ability costs exiling two cards from its controller's graveyard. An opponent's graveyard does not pay it.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Bone Ledger"
+        ],
+        "graveyard": [
+          "Ashen Remnant",
+          "Grizzly Bears",
+          "Forest"
+        ],
+        "library": [
+          "Forest"
+        ]
+      },
+      {
+        "graveyard": [
+          "Mountain",
+          "Mountain"
+        ]
+      }
+    ]
+  },
+  "steps": [
+    {
+      "activate": {
+        "player": 0,
+        "card": "Ashen Remnant",
+        "choose": [
+          {
+            "target": "player 1"
+          }
+        ]
+      }
+    },
+    {
+      "expect": {
+        "zones": [
+          {
+            "card": "Ashen Remnant",
+            "zone": "exile"
+          }
+        ],
+        "stack": [
+          "ability of Ashen Remnant"
+        ]
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "life": [
+          20,
+          19
+        ]
+      }
+    },
+    {
+      "activate": {
+        "player": 0,
+        "card": "Bone Ledger",
+        "choose": [
+          {
+            "object": "Grizzly Bears"
+          }
+        ]
+      }
+    },
+    {
+      "expect": {
+        "zones": [
+          {
+            "card": "Grizzly Bears",
+            "zone": "exile"
+          },
+          {
+            "card": "Mountain",
+            "zone": "graveyard"
+          }
+        ],
+        "cannot": [
+          {
+            "player": 0,
+            "activate": "Bone Ledger"
+          }
+        ]
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "hand": [
+          1,
+          0
+        ]
+      }
+    }
+  ]
+}

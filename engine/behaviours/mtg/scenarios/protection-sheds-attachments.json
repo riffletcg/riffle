@@ -1,0 +1,101 @@
+{
+  "name": "protection-sheds-attachments",
+  "rules": [
+    "702.16",
+    "704.5m",
+    "704.5n"
+  ],
+  "about": "A creature that gains protection from red can no longer be enchanted by a red Aura, which is put into its owner's graveyard. One that gains protection from artifacts can no longer be equipped by an Equipment, which comes off and stays on the battlefield.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Line Legionary",
+          {
+            "card": "Red Blessing",
+            "attached_to": "Line Legionary"
+          },
+          {
+            "card": "Legion Blade",
+            "attached_to": "Line Legionary"
+          },
+          "Plains",
+          "Plains"
+        ],
+        "hand": [
+          "White Shield",
+          "Iron Ward"
+        ]
+      },
+      {}
+    ]
+  },
+  "steps": [
+    {
+      "expect": {
+        "battlefield": [
+          {
+            "name": "Line Legionary",
+            "power": 5,
+            "toughness": 2
+          }
+        ]
+      }
+    },
+    {
+      "cast": {
+        "player": 0,
+        "card": "White Shield"
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "absent": [
+          "Red Blessing"
+        ],
+        "zones": [
+          {
+            "card": "Red Blessing",
+            "zone": "graveyard"
+          }
+        ],
+        "battlefield": [
+          {
+            "name": "Line Legionary",
+            "power": 4
+          },
+          {
+            "name": "Legion Blade",
+            "attached_to": "Line Legionary"
+          }
+        ]
+      }
+    },
+    {
+      "cast": {
+        "player": 0,
+        "card": "Iron Ward"
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "battlefield": [
+          {
+            "name": "Line Legionary",
+            "power": 2
+          },
+          {
+            "name": "Legion Blade",
+            "attached_to": ""
+          }
+        ]
+      }
+    }
+  ]
+}

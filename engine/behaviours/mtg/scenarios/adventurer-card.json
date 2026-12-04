@@ -1,0 +1,87 @@
+{
+  "name": "adventurer-card",
+  "rules": [
+    "716",
+    "608.2"
+  ],
+  "about": "An Adventurer card cast as its Adventure is only the Adventure on the stack. As it resolves it is exiled, not put into the graveyard, and its owner may then cast it from exile as the creature.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Forest",
+          "Forest",
+          "Forest",
+          "Forest"
+        ],
+        "hand": [
+          "Questing Tester"
+        ]
+      },
+      {}
+    ]
+  },
+  "steps": [
+    {
+      "cast": {
+        "player": 0,
+        "card": "Questing Tester",
+        "back": true
+      }
+    },
+    {
+      "expect": {
+        "stack": [
+          "Tester's Errand"
+        ]
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "life": [
+          22,
+          20
+        ],
+        "zones": [
+          {
+            "card": "Questing Tester",
+            "zone": "exile"
+          }
+        ],
+        "graveyard": [
+          0,
+          0
+        ],
+        "can": [
+          {
+            "player": 0,
+            "cast": "Questing Tester"
+          }
+        ]
+      }
+    },
+    {
+      "cast": {
+        "player": 0,
+        "card": "Questing Tester"
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "battlefield": [
+          {
+            "name": "Questing Tester",
+            "power": 3,
+            "toughness": 3
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,58 @@
+{
+  "name": "fab-a-card-into-the-arsenal",
+  "rules": [
+    "4.4.3b",
+    "3.3.1",
+    "3.3.2"
+  ],
+  "about": "At the end of the turn the turn-player puts a card from hand into the empty arsenal, face down.",
+  "setup": {
+    "players": [
+      {
+        "hero": "aria-edge-of-dawn",
+        "hand": [
+          "ember-strike-red",
+          "ember-strike-yellow"
+        ],
+        "deck": [
+          "ember-strike-blue",
+          "ember-strike-blue",
+          "ember-strike-blue",
+          "ember-strike-blue"
+        ]
+      },
+      {
+        "hero": "aria-edge-of-dawn"
+      }
+    ]
+  },
+  "steps": [
+    {
+      "end_turn": {
+        "choose": [
+          {
+            "arsenal": "ember-strike-red"
+          }
+        ]
+      }
+    },
+    {
+      "expect": {
+        "arsenal": [
+          1,
+          0
+        ],
+        "hand": [
+          4,
+          0
+        ],
+        "zones": [
+          {
+            "card": "ember-strike-red",
+            "zone": "arsenal"
+          }
+        ]
+      }
+    }
+  ]
+}

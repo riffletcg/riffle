@@ -1,0 +1,93 @@
+{
+  "name": "planeswalker-enters-with-loyalty",
+  "rules": [
+    "209",
+    "306.5b",
+    "606.4"
+  ],
+  "about": "A planeswalker enters with as many loyalty counters as its printed loyalty. The cost of a loyalty ability is paid as the ability is activated: the counters are gone before the ability resolves. It may be activated the turn the planeswalker enters.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Plains",
+          "Plains",
+          "Plains"
+        ],
+        "hand": [
+          "Loyal Planeswalker"
+        ]
+      },
+      {}
+    ]
+  },
+  "steps": [
+    {
+      "cast": {
+        "player": 0,
+        "card": "Loyal Planeswalker"
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "battlefield": [
+          {
+            "name": "Loyal Planeswalker",
+            "types": [
+              "planeswalker"
+            ],
+            "counters": {
+              "loyalty": 3
+            }
+          }
+        ]
+      }
+    },
+    {
+      "activate": {
+        "player": 0,
+        "card": "Loyal Planeswalker",
+        "choose": [
+          {
+            "target": "player 1"
+          }
+        ],
+        "ability": 1
+      }
+    },
+    {
+      "expect": {
+        "battlefield": [
+          {
+            "name": "Loyal Planeswalker",
+            "counters": {
+              "loyalty": 1
+            }
+          }
+        ],
+        "stack": [
+          "ability of Loyal Planeswalker"
+        ],
+        "life": [
+          20,
+          20
+        ]
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "life": [
+          20,
+          18
+        ],
+        "stack": []
+      }
+    }
+  ]
+}

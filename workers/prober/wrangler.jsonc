@@ -1,0 +1,17 @@
+{
+  "$schema": "../node_modules/wrangler/config-schema.json",
+  "name": "riffle-prober",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-11-01",
+  // Nothing about how the tools are used is sent to Cloudflare.
+  "send_metrics": false,
+  // Every five minutes.
+  "triggers": {"crons": ["*/5 * * * *"]},
+  "observability": {"enabled": true},
+  // How long the service, and then the monitor, is given to answer.
+  // HEALTH_URL, the service's health address, is added here once there is a
+  // service. CHECK_URL, the address of the prober's check on the hosted
+  // monitor, is a secret and is never written in this file. Until both are
+  // set the prober asks nothing.
+  "vars": {"ANSWER_SECONDS": 10},
+}

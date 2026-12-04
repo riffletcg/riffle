@@ -1,0 +1,44 @@
+{
+  "language_version": "0.2.0",
+  "item_id": "gilded-hatchling",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "copy-enters-with-what-it-copies-enters-with",
+    "counters-replaced"
+  ],
+  "behaviour": {
+    "name": "Gilded Hatchling",
+    "cost": "{2}",
+    "types": [
+      "artifact",
+      "creature"
+    ],
+    "subtypes": [
+      "bird"
+    ],
+    "power": 0,
+    "toughness": 0,
+    "abilities": [
+      {
+        "kind": "static",
+        "effect": {
+          "replacement": {
+            "event": {
+              "move": {
+                "what": "this",
+                "to": "battlefield"
+              }
+            },
+            "with": {
+              "counters": {
+                "kind": "+1/+1",
+                "count": 2
+              }
+            }
+          }
+        }
+      }
+    ]
+  }
+}

@@ -1,0 +1,45 @@
+{
+  "language_version": "0.2.0",
+  "item_id": "watchful-adept",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "keyword-tap-untap"
+  ],
+  "behaviour": {
+    "name": "Watchful Adept",
+    "cost": "{W}",
+    "types": [
+      "creature"
+    ],
+    "subtypes": [
+      "adept"
+    ],
+    "power": 1,
+    "toughness": 1,
+    "abilities": [
+      {
+        "kind": "triggered",
+        "when": {
+          "tapped": {
+            "what": {
+              "each": {
+                "types": [
+                  "creature"
+                ],
+                "controller": "opponent"
+              }
+            }
+          }
+        },
+        "effects": [
+          {
+            "gain_life": {
+              "amount": 1
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

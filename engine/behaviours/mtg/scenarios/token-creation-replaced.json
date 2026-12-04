@@ -1,0 +1,67 @@
+{
+  "name": "token-creation-replaced",
+  "rules": [
+    "614.1a",
+    "111.1"
+  ],
+  "about": "An effect makes its controller create one more token whenever that player would create tokens. A spell that creates two creates three; the same spell cast by the opponent creates two.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Plains",
+          "Plains",
+          "Bountiful Nest"
+        ],
+        "hand": [
+          "Raise the Alarm"
+        ]
+      },
+      {
+        "battlefield": [
+          "Plains",
+          "Plains"
+        ],
+        "hand": [
+          "Raise the Alarm"
+        ]
+      }
+    ]
+  },
+  "steps": [
+    {
+      "cast": {
+        "player": 0,
+        "card": "Raise the Alarm"
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "cast": {
+        "player": 1,
+        "card": "Raise the Alarm"
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "battlefield": [
+          {
+            "name": "Soldier",
+            "controller": 0,
+            "count": 3
+          },
+          {
+            "name": "Soldier",
+            "controller": 1,
+            "count": 2
+          }
+        ]
+      }
+    }
+  ]
+}

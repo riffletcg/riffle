@@ -1,0 +1,118 @@
+{
+  "name": "leveler-card",
+  "rules": [
+    "711",
+    "613.4b"
+  ],
+  "about": "A leveler's level counters are put on at the time a sorcery could be cast, and each range of levels sets its base power and toughness and gives its abilities while the counters are in that range.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Leveling Tester",
+          "Plains",
+          "Plains",
+          "Plains"
+        ]
+      },
+      {}
+    ]
+  },
+  "steps": [
+    {
+      "expect": {
+        "battlefield": [
+          {
+            "name": "Leveling Tester",
+            "power": 1,
+            "toughness": 1
+          }
+        ]
+      }
+    },
+    {
+      "activate": {
+        "player": 0,
+        "card": "Leveling Tester"
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "battlefield": [
+          {
+            "name": "Leveling Tester",
+            "power": 2,
+            "toughness": 2,
+            "not_keywords": [
+              "flying"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "activate": {
+        "player": 0,
+        "card": "Leveling Tester"
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "battlefield": [
+          {
+            "name": "Leveling Tester",
+            "power": 2,
+            "toughness": 2
+          }
+        ]
+      }
+    },
+    {
+      "activate": {
+        "player": 0,
+        "card": "Leveling Tester"
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "battlefield": [
+          {
+            "name": "Leveling Tester",
+            "power": 4,
+            "toughness": 4,
+            "keywords": [
+              "flying"
+            ],
+            "counters": {
+              "level": 3
+            }
+          }
+        ]
+      }
+    },
+    {
+      "begin": {
+        "step": "beginning_of_combat"
+      }
+    },
+    {
+      "expect": {
+        "cannot": [
+          {
+            "player": 0,
+            "activate": "Leveling Tester"
+          }
+        ]
+      }
+    }
+  ]
+}

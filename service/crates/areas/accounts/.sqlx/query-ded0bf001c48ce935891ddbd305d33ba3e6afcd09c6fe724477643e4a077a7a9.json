@@ -1,0 +1,88 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT request_id, new_device_public_key, sealed_master_key, state, created_at, expires_at FROM device_approvals WHERE request_id = $1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "request_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "device_approvals",
+            "name": "request_id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "new_device_public_key",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "device_approvals",
+            "name": "new_device_public_key"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "sealed_master_key",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "device_approvals",
+            "name": "sealed_master_key"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "state",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "device_approvals",
+            "name": "state"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "created_at",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "device_approvals",
+            "name": "created_at"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "expires_at",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "device_approvals",
+            "name": "expires_at"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      true,
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "ded0bf001c48ce935891ddbd305d33ba3e6afcd09c6fe724477643e4a077a7a9"
+}

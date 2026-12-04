@@ -1,0 +1,69 @@
+{
+  "name": "triggered-mana-counts-toward-casting",
+  "rules": [
+    "605.1b",
+    "601.2g"
+  ],
+  "about": "Mana that a triggered mana ability adds as a land is tapped for mana counts towards what its controller can pay: two Forests, each adding a second {G} as it is tapped, pay for a spell of four.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Forest",
+          "Forest",
+          "Verdant Echo"
+        ],
+        "hand": [
+          "Echo Colossus"
+        ]
+      },
+      {}
+    ]
+  },
+  "steps": [
+    {
+      "expect": {
+        "can": [
+          {
+            "player": 0,
+            "cast": "Echo Colossus"
+          }
+        ]
+      }
+    },
+    {
+      "cast": {
+        "player": 0,
+        "card": "Echo Colossus"
+      }
+    },
+    {
+      "expect": {
+        "pool": [
+          0,
+          0
+        ],
+        "battlefield": [
+          {
+            "name": "Forest",
+            "count": 2,
+            "tapped": true
+          }
+        ]
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "battlefield": [
+          {
+            "name": "Echo Colossus",
+            "power": 4
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,21 @@
+version: 2
+
+sources:
+  - name: mtgo
+    description: Magic Online's published events and their deck lists.
+    tables:
+      - name: events__v1
+        description: One event a row, from its page, with its deck lists and its standings.
+        config: {meta: {feed: 'events/.+', version: 1, rows: "$[*]"}}
+        columns:
+          - {name: slug, data_type: varchar, config: {meta: {required: true}}}
+          - {name: description, data_type: varchar}
+          - name: decklists
+            data_type: >-
+              struct(player varchar, loginid varchar,
+              main_deck struct(qty varchar, quantity varchar, sideboard varchar, card_name varchar,
+              card_attributes struct(card_name varchar))[],
+              sideboard_deck struct(qty varchar, quantity varchar, sideboard varchar, card_name varchar,
+              card_attributes struct(card_name varchar))[],
+              wins struct(wins varchar, losses varchar))[]
+          - {name: standings, data_type: "struct(loginid varchar, login_name varchar, rank bigint)[]"}

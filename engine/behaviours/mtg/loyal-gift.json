@@ -1,0 +1,40 @@
+{
+  "language_version": "0.2.0",
+  "item_id": "loyal-gift",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "loyalty-cost-must-be-payable"
+  ],
+  "behaviour": {
+    "name": "Loyal Gift",
+    "cost": "{G}",
+    "types": [
+      "instant"
+    ],
+    "abilities": [
+      {
+        "kind": "spell",
+        "targets": [
+          {
+            "objects": {
+              "types": [
+                "planeswalker"
+              ]
+            }
+          }
+        ],
+        "effects": [
+          {
+            "put_counters": {
+              "what": {
+                "target": 0
+              },
+              "counter": "loyalty"
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

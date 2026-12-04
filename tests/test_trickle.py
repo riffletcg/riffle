@@ -62,13 +62,6 @@ def test_a_pause_lasts_as_long_as_the_source_asks():
     assert pace.level == 1
 
 
-def test_how_long_a_retry_after_asks_for():
-    assert trickle.wait_asked("120", NOW) == timedelta(minutes=2)
-    assert trickle.wait_asked("Mon, 21 Sep 2026 14:00:00 GMT", NOW) == timedelta(hours=2)
-    for value in (None, "soon", "inf", "Mon, 21 Sep 2026 14:00:00 -0000"):  # the last: a date with no zone
-        assert trickle.wait_asked(value, NOW) is None
-
-
 def test_a_run_whose_every_answer_was_whole_adds_a_page_up_to_the_ceiling():
     pace = trickle.Pace()
     assert pace.level == 1  # learned, not assumed: it starts at one

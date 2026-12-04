@@ -1,0 +1,38 @@
+{
+  "language_version": "0.2.0",
+  "item_id": "chorus-banner",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "tapping-other-permanents-as-a-cost"
+  ],
+  "behaviour": {
+    "name": "Chorus Banner",
+    "cost": "{1}{W}",
+    "types": [
+      "enchantment"
+    ],
+    "abilities": [
+      {
+        "kind": "activated",
+        "cost": {
+          "tap_others": {
+            "count": 2,
+            "filter": {
+              "types": [
+                "creature"
+              ]
+            }
+          }
+        },
+        "effects": [
+          {
+            "gain_life": {
+              "amount": 3
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

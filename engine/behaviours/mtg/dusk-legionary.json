@@ -1,0 +1,39 @@
+{
+  "language_version": "0.2.0",
+  "item_id": "dusk-legionary",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "end-step-trigger"
+  ],
+  "behaviour": {
+    "name": "Dusk Legionary",
+    "cost": "{1}{W}",
+    "types": [
+      "creature"
+    ],
+    "subtypes": [
+      "soldier"
+    ],
+    "power": 1,
+    "toughness": 1,
+    "abilities": [
+      {
+        "kind": "triggered",
+        "when": {
+          "begins": {
+            "step": "end",
+            "whose": "you"
+          }
+        },
+        "effects": [
+          {
+            "gain_life": {
+              "amount": 1
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

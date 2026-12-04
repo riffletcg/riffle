@@ -1,0 +1,95 @@
+{
+  "name": "keyword-exalted",
+  "rules": [
+    "702.83a",
+    "702.83b",
+    "514.2"
+  ],
+  "about": "Each instance of exalted triggers when a creature its controller controls attacks alone, and gives that creature +1/+1 until the end of the turn. Two instances make a 2/2 that attacks alone a 4/4.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Exalted Adept",
+          "Exalted Adept",
+          "Grizzly Bears",
+          "Raging Goblin"
+        ]
+      },
+      {}
+    ]
+  },
+  "steps": [
+    {
+      "begin": {
+        "step": "declare_attackers",
+        "choose": [
+          {
+            "attack": {
+              "creature": "Grizzly Bears",
+              "attacks": "player 1"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "expect": {
+        "stack": [
+          "ability of Exalted Adept",
+          "ability of Exalted Adept"
+        ]
+      }
+    },
+    {
+      "resolve": {
+        "times": 2
+      }
+    },
+    {
+      "expect": {
+        "battlefield": [
+          {
+            "name": "Grizzly Bears",
+            "power": 4,
+            "toughness": 4,
+            "attacking": true
+          },
+          {
+            "name": "Exalted Adept",
+            "count": 2,
+            "power": 1,
+            "toughness": 1
+          }
+        ]
+      }
+    },
+    {
+      "begin": {
+        "step": "combat_damage"
+      }
+    },
+    {
+      "expect": {
+        "life": [
+          20,
+          16
+        ]
+      }
+    },
+    {
+      "end_turn": {}
+    },
+    {
+      "expect": {
+        "battlefield": [
+          {
+            "name": "Grizzly Bears",
+            "power": 2,
+            "toughness": 2
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,22 @@
+version: 2
+
+models:
+  - name: stg_legion__units__v1
+    description: One unit a row, as its card prints it, for every capture of the units file.
+    columns:
+      - {name: title, data_tests: [present]}
+      - {name: faction, data_tests: [present]}
+  - name: stg_legion__upgrades__v1
+    description: One upgrade card a row, for every capture of the upgrades file.
+    columns:
+      - {name: name, data_tests: [present]}
+      - {name: upgrade_type, data_tests: [present]}
+  - name: stg_legion__points__v1
+    description: One cost a row, of a unit or an upgrade in one dated document, for every capture of the points file.
+    columns:
+      - {name: document, data_tests: [present]}
+      - {name: amount, data_tests: [present]}
+  - name: stg_legion__kits__v1
+    description: One unit a kit builds a row, for every capture of the kits file.
+    columns:
+      - {name: code, data_tests: [present]}

@@ -1,0 +1,15 @@
+version: 2
+
+models:
+  - name: int_metagame__lists
+    description: One deck list a row, from the newest capture of each event's page, with the handle its source shows.
+    columns:
+      - {name: list_id, data_tests: [present]}
+  - name: int_metagame__entries
+    description: One line a row of each deck list, by the name its source gives the card.
+  - name: int_metagame__catalog_names
+    description: Every name a card of the catalog goes by.
+  - name: int_metagame__names
+    description: Each card name the deck lists give, with the item the core's list reader resolved it to.
+  - name: int_metagame__players
+    description: Each player a source names, with the handle and the keyed pseudonym. Never released.

@@ -1,0 +1,18 @@
+{
+  "language_version": "0.2.0",
+  "item_id": "overreach-blue",
+  "source": "hand-written",
+  "status": "executes",
+  "tests": [],
+  "behaviour": {
+    "name": "Overreach",
+    "cost": "{1}",
+    "supertypes": [
+      "generic"
+    ],
+    "types": [
+      "instant"
+    ],
+    "pitch": 3
+  }
+}

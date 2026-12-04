@@ -1,0 +1,10 @@
+crates/
+node_modules/
+pnpm-lock.yaml
+ui/dist/
+test-results/
+playwright-report/
+# Written by the library's tests from what it gives for a made-up log.
+tests/fixtures/
+# Markdown follows the repository's own style, with tables left unpadded.
+*.md

@@ -1,0 +1,58 @@
+{
+  "name": "keyword-exalted-not-alone",
+  "rules": [
+    "702.83b"
+  ],
+  "about": "A creature attacks alone only if it is the one creature declared as an attacker. When two attack, exalted does not trigger.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Exalted Adept",
+          "Grizzly Bears",
+          "Raging Goblin"
+        ]
+      },
+      {}
+    ]
+  },
+  "steps": [
+    {
+      "begin": {
+        "step": "declare_attackers",
+        "choose": [
+          {
+            "attack": {
+              "creature": "Grizzly Bears",
+              "attacks": "player 1"
+            }
+          },
+          {
+            "attack": {
+              "creature": "Raging Goblin",
+              "attacks": "player 1"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "expect": {
+        "stack": []
+      }
+    },
+    {
+      "begin": {
+        "step": "combat_damage"
+      }
+    },
+    {
+      "expect": {
+        "life": [
+          20,
+          17
+        ]
+      }
+    }
+  ]
+}

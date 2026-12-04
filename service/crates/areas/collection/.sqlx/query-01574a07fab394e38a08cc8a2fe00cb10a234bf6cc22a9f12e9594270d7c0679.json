@@ -1,0 +1,25 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "WITH written AS (\n                INSERT INTO ledger_entries (space_id, transaction_id, line, account_id, amount, currency, holding_id,\n                    qty, unit_cost, cost_currency, acquired_on)\n                SELECT $1, $2, line::smallint, account_id, amount, currency, holding_id, qty, unit_cost,\n                    cost_currency, acquired_on\n                FROM ROWS FROM (jsonb_to_recordset($3) AS (account_id text, amount numeric, currency text,\n                    holding_id text, qty integer, unit_cost numeric, cost_currency text, acquired_on date))\n                    WITH ORDINALITY AS l(account_id, amount, currency, holding_id, qty, unit_cost, cost_currency,\n                    acquired_on, line)\n                RETURNING account_id, qty\n            )\n            SELECT bool_and(account_id IS NOT NULL) AND coalesce(sum(qty), 0) <> 0 AS \"unbalanced!\"\n            FROM written",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "unbalanced!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text",
+        "Jsonb"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "01574a07fab394e38a08cc8a2fe00cb10a234bf6cc22a9f12e9594270d7c0679"
+}

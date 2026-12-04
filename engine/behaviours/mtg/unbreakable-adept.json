@@ -1,0 +1,27 @@
+{
+  "language_version": "0.2.0",
+  "item_id": "unbreakable-adept",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "keyword-sacrifice"
+  ],
+  "behaviour": {
+    "name": "Unbreakable Adept",
+    "cost": "{3}",
+    "types": [
+      "creature"
+    ],
+    "subtypes": [
+      "adept"
+    ],
+    "power": 2,
+    "toughness": 2,
+    "abilities": [
+      {
+        "kind": "keyword",
+        "keyword": "indestructible"
+      }
+    ]
+  }
+}

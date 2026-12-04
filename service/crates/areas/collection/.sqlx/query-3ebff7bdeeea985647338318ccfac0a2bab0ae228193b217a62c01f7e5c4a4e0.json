@@ -1,0 +1,96 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT h.row_id AS holding_id, h.product_id, h.market AS \"market!\", h.finish, h.condition, h.location_id,\n                  q.quantity AS \"quantity!\"\n           FROM holdings h\n           JOIN (SELECT holding_id, sum(qty)::bigint AS quantity FROM ledger_entries GROUP BY holding_id) q\n             ON q.holding_id = h.row_id\n           WHERE h.key_id IS NULL AND q.quantity > 0 AND ($1::text IS NULL OR h.row_id > $1)\n           ORDER BY h.row_id LIMIT $2",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "holding_id",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "holdings",
+            "name": "row_id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "product_id",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "holdings",
+            "name": "product_id"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "market!",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "holdings",
+            "name": "market"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "finish",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "holdings",
+            "name": "finish"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "condition",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "holdings",
+            "name": "condition"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "location_id",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "holdings",
+            "name": "location_id"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "quantity!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false,
+      true,
+      true,
+      true,
+      true,
+      true,
+      null
+    ]
+  },
+  "hash": "3ebff7bdeeea985647338318ccfac0a2bab0ae228193b217a62c01f7e5c4a4e0"
+}

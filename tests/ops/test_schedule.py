@@ -1,14 +1,16 @@
 """The launchd schedule, tested without launchd: a fake `launchctl` records calls."""
 
 import plistlib
+import subprocess
 import sys
 from datetime import UTC, datetime
 from pathlib import Path
 
 import pytest
 
-from riffle import times
+from riffle import config, times
 from riffle.ops import schedule as sched
+from riffle.ops.schedule import jobs
 from tests.conftest import PRINT, FakeLaunchctl, invoke
 from tests.ops.conftest import POSTGRES, job_log, sync_run
 
@@ -338,3 +340,73 @@ def test_schedule_show_says_what_the_log_says_of_a_job_launchd_hasn_t_loaded(lau
         "  loaded     NO — reload with: riffle schedule watch\n"
         "  failing    the last run, Sat 2026-10-17 16:02 MDT\n"
     ) in shown
+
+
+# ---- telling the owner a run failed ----------------------------------------------------
+
+
+def notify(command: str = '["tell-me", "--now"]') -> None:
+    with config.config_path().open("a", encoding="utf-8") as f:
+        f.write(f"notify = {command}\n")
+
+
+class Teller:
+    """The notice command: records each call, and exits as told."""
+
+    def __init__(self, code: int = 0, stderr: str = ""):
+        self.calls: list[list[str]] = []
+        self.code, self.stderr = code, stderr
+
+    def __call__(self, args: list[str]) -> subprocess.CompletedProcess:
+        self.calls.append(args)
+        return subprocess.CompletedProcess(args, self.code, "", self.stderr)
+
+
+def test_a_failed_run_tells_the_owner_once_and_again_only_after_a_clean_run(data_dir):
+    notify()
+    tell, watch = Teller(), "riffle watch manapool"
+    assert jobs.ended(watch, 1, ["Mana Pool singles", "Mana Pool sealed"], tell) is None
+    assert jobs.ended(watch, 1, ["Mana Pool singles"], tell) is None
+    assert jobs.ended("riffle sync", 2, [], tell) is None
+    # The second failed watch said nothing; the sync's failure is its own.
+    assert tell.calls == [
+        ["tell-me", "--now", "riffle watch manapool exited 1: Mana Pool singles, Mana Pool sealed failed"],
+        ["tell-me", "--now", "riffle sync exited 2"],
+    ]
+    assert sorted(path.name for path in (data_dir / "failing").iterdir()) == [
+        "riffle-sync",
+        "riffle-watch-manapool",
+    ]
+    assert jobs.ended(watch, 0, [], tell) is None
+    assert jobs.ended(watch, 1, ["Mana Pool singles"], tell) is None
+    assert tell.calls[2:] == [["tell-me", "--now", f"{watch} exited 1: Mana Pool singles failed"]]
+
+
+def test_a_failed_run_tells_no_one_when_no_command_is_set(data_dir):
+    tell = Teller()
+    assert jobs.ended("riffle sync", 1, ["network"], tell) is None
+    assert tell.calls == [] and not (data_dir / "failing").exists()
+
+
+def raising(error: Exception):
+    def run(args):
+        raise error
+
+    return run
+
+
+@pytest.mark.parametrize(
+    ("run", "why"),
+    [
+        (Teller(3, "no route to host\n"), "tell-me exited 3: no route to host"),
+        (raising(FileNotFoundError(2, "No such file or directory", "tell-me")), "No such file or directory"),
+        (raising(subprocess.TimeoutExpired(["tell-me"], 60)), "timed out after 60 seconds"),
+    ],
+    ids=["it exits 3", "no such command", "it never ends"],
+)
+def test_a_notice_that_can_t_be_sent_says_why_and_is_sent_by_the_next_failed_run(run, why):
+    notify()
+    unsent = jobs.ended("riffle sync", 1, ["network"], run)
+    assert unsent is not None and why in unsent
+    tell = Teller()
+    assert jobs.ended("riffle sync", 1, ["network"], tell) is None and len(tell.calls) == 1

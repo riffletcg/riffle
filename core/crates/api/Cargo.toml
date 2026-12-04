@@ -1,0 +1,22 @@
+[package]
+name = "riffle-core-api"
+version = "0.1.0"
+description = "The plain-data types that cross from Riffle's core into every host language"
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[features]
+python = ["dep:pyo3"]
+uniffi = ["dep:uniffi"]
+wasm = ["dep:tsify", "dep:wasm-bindgen"]
+
+[dependencies]
+base64 = "0.23"
+pyo3 = { version = "0.30", optional = true, features = ["abi3-py312", "experimental-inspect"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tsify = { version = "0.5", optional = true, default-features = false, features = ["js"] }
+uniffi = { version = "0.33", optional = true }
+wasm-bindgen = { version = "0.2", optional = true }

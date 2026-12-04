@@ -1,0 +1,23 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT finish($1)",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "finish",
+        "type_info": "Void",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "d4ffffac9deee2bb06430e6c44b39b88145f479d1ad43ef8d2df41beb375c933"
+}

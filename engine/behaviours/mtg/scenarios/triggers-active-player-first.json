@@ -1,0 +1,68 @@
+{
+  "name": "triggers-active-player-first",
+  "rules": [
+    "603.3b"
+  ],
+  "about": "Three abilities trigger as an upkeep begins, two of the active player's and one of the other player's. The active player puts theirs on the stack first, in the order they choose, and the other player's goes on above them, so it resolves first.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Morning Bell",
+          "Morning Gong"
+        ]
+      },
+      {
+        "battlefield": [
+          "Rival's Horn"
+        ]
+      }
+    ]
+  },
+  "steps": [
+    {
+      "begin": {
+        "step": "upkeep",
+        "choose": [
+          {
+            "order": "Morning Gong"
+          }
+        ]
+      }
+    },
+    {
+      "expect": {
+        "stack": [
+          "ability of Rival's Horn",
+          "ability of Morning Bell",
+          "ability of Morning Gong"
+        ]
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "life": [
+          19,
+          20
+        ]
+      }
+    },
+    {
+      "resolve": {
+        "times": 2
+      }
+    },
+    {
+      "expect": {
+        "life": [
+          22,
+          20
+        ],
+        "stack": []
+      }
+    }
+  ]
+}

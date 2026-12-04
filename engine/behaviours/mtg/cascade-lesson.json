@@ -1,0 +1,32 @@
+{
+  "language_version": "0.2.0",
+  "item_id": "cascade-lesson",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "keyword-cascade"
+  ],
+  "behaviour": {
+    "name": "Cascade Lesson",
+    "cost": "{2}{R}",
+    "types": [
+      "sorcery"
+    ],
+    "abilities": [
+      {
+        "kind": "spell",
+        "effects": [
+          {
+            "gain_life": {
+              "amount": 2
+            }
+          }
+        ]
+      },
+      {
+        "kind": "keyword",
+        "keyword": "cascade"
+      }
+    ]
+  }
+}

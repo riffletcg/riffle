@@ -1,0 +1,69 @@
+{
+  "name": "triggers-active-player-first-other-turn",
+  "rules": [
+    "603.3b"
+  ],
+  "about": "The same abilities trigger in the other player's upkeep. That player is now active, so their ability goes on the stack first and resolves last; the other player orders their own two above it.",
+  "setup": {
+    "active": 1,
+    "players": [
+      {
+        "battlefield": [
+          "Morning Bell",
+          "Morning Gong"
+        ]
+      },
+      {
+        "battlefield": [
+          "Rival's Horn"
+        ]
+      }
+    ]
+  },
+  "steps": [
+    {
+      "begin": {
+        "step": "upkeep",
+        "choose": [
+          {
+            "order": "Morning Bell"
+          }
+        ]
+      }
+    },
+    {
+      "expect": {
+        "stack": [
+          "ability of Morning Gong",
+          "ability of Morning Bell",
+          "ability of Rival's Horn"
+        ]
+      }
+    },
+    {
+      "resolve": {
+        "times": 2
+      }
+    },
+    {
+      "expect": {
+        "life": [
+          23,
+          20
+        ]
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "life": [
+          22,
+          20
+        ],
+        "stack": []
+      }
+    }
+  ]
+}

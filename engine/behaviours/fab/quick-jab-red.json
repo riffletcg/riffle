@@ -1,0 +1,32 @@
+{
+  "language_version": "0.2.0",
+  "item_id": "quick-jab-red",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "fab-combo",
+    "fab-go-again-on-an-attack"
+  ],
+  "behaviour": {
+    "name": "Quick Jab",
+    "cost": "{0}",
+    "supertypes": [
+      "generic"
+    ],
+    "types": [
+      "action"
+    ],
+    "subtypes": [
+      "attack"
+    ],
+    "power": 3,
+    "defense": 2,
+    "pitch": 1,
+    "abilities": [
+      {
+        "kind": "keyword",
+        "keyword": "go again"
+      }
+    ]
+  }
+}

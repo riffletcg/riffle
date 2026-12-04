@@ -1,0 +1,131 @@
+{
+  "name": "keyword-explore",
+  "rules": [
+    "701.44a"
+  ],
+  "about": "A creature that explores reveals the top card of its controller's library. A land is put into the hand and the creature gets nothing; any other card earns the creature a +1/+1 counter, and its controller may put that card into the graveyard.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Forest",
+          "Forest",
+          "Forest",
+          "Forest"
+        ],
+        "hand": [
+          "Explore Adept",
+          "Explore Adept"
+        ],
+        "library": [
+          "Island",
+          "Grizzly Bears",
+          "Raging Goblin"
+        ]
+      },
+      {}
+    ]
+  },
+  "steps": [
+    {
+      "cast": {
+        "player": 0,
+        "card": "Explore Adept"
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "stack": [
+          "ability of Explore Adept"
+        ]
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "hand": [
+          2,
+          0
+        ],
+        "library": [
+          2,
+          0
+        ],
+        "zones": [
+          {
+            "card": "Island",
+            "zone": "hand"
+          }
+        ],
+        "battlefield": [
+          {
+            "name": "Explore Adept",
+            "power": 2,
+            "toughness": 2,
+            "counters": {}
+          }
+        ]
+      }
+    },
+    {
+      "cast": {
+        "player": 0,
+        "card": "Explore Adept"
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "resolve": {
+        "choose": [
+          "yes"
+        ]
+      }
+    },
+    {
+      "expect": {
+        "hand": [
+          1,
+          0
+        ],
+        "library": [
+          1,
+          0
+        ],
+        "graveyard": [
+          1,
+          0
+        ],
+        "zones": [
+          {
+            "card": "Grizzly Bears",
+            "zone": "graveyard"
+          }
+        ],
+        "battlefield": [
+          {
+            "name": "Explore Adept",
+            "count": 1,
+            "power": 3,
+            "toughness": 3,
+            "counters": {
+              "+1/+1": 1
+            }
+          },
+          {
+            "name": "Explore Adept",
+            "count": 1,
+            "power": 2,
+            "toughness": 2
+          }
+        ]
+      }
+    }
+  ]
+}

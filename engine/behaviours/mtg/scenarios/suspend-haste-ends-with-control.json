@@ -1,0 +1,125 @@
+{
+  "name": "suspend-haste-ends-with-control",
+  "rules": [
+    "702.62a"
+  ],
+  "about": "A creature cast with suspend has haste only until its owner loses control of it. Once another player has controlled it, it does not have haste again when control returns.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Forest"
+        ],
+        "hand": [
+          "Suspended Wurm"
+        ],
+        "library": [
+          "Forest",
+          "Forest",
+          "Forest"
+        ]
+      },
+      {
+        "battlefield": [
+          "Mountain",
+          "Mountain",
+          "Mountain"
+        ],
+        "hand": [
+          "Threaten"
+        ],
+        "library": [
+          "Forest",
+          "Forest",
+          "Forest"
+        ]
+      }
+    ]
+  },
+  "steps": [
+    {
+      "activate": {
+        "player": 0,
+        "card": "Suspended Wurm"
+      }
+    },
+    {
+      "turn": {
+        "player": 1
+      }
+    },
+    {
+      "turn": {
+        "player": 0,
+        "until": "precombat_main"
+      }
+    },
+    {
+      "turn": {
+        "player": 1
+      }
+    },
+    {
+      "turn": {
+        "player": 0,
+        "until": "precombat_main",
+        "choose": [
+          "yes"
+        ]
+      }
+    },
+    {
+      "expect": {
+        "battlefield": [
+          {
+            "name": "Suspended Wurm",
+            "keywords": [
+              "haste"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "turn": {
+        "player": 1,
+        "until": "precombat_main"
+      }
+    },
+    {
+      "cast": {
+        "player": 1,
+        "card": "Threaten"
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "battlefield": [
+          {
+            "name": "Suspended Wurm",
+            "controller": 1
+          }
+        ]
+      }
+    },
+    {
+      "end_turn": {}
+    },
+    {
+      "expect": {
+        "battlefield": [
+          {
+            "name": "Suspended Wurm",
+            "controller": 0,
+            "not_keywords": [
+              "haste"
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

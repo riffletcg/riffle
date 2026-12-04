@@ -1,0 +1,25 @@
+# mtgo.com: Magic Online's published deck lists, one page for each event.
+# Limits are in whole seconds and whole bytes. The provider reads [options].
+version = 1
+name = "mtgo"
+store = "captures"
+hosts = ["www.mtgo.com"]
+attribution = "Deck lists are from mtgo.com, published by Daybreak Games and Wizards of the Coast."
+# Its rows stay in builds and out of every release until permission to publish them is on file.
+internal_only = true
+
+[pace]
+requests = 5
+window_seconds = 900
+gap_seconds = 5
+# How long to pause when the site asks for one without saying how long: longer each time
+# it asks again within recent_seconds.
+pause_seconds = [10800, 21600, 43200]
+recent_seconds = 86400
+# The most event pages one run may ask. A run starts at one and earns more.
+levels = 5
+
+[options]
+base = "https://www.mtgo.com"
+page_max_bytes = 16777216
+unpacked_max_bytes = 67108864

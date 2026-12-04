@@ -1,0 +1,7 @@
+{
+  "clients": {
+    "arena": {
+      "read_log": true
+    }
+  }
+}

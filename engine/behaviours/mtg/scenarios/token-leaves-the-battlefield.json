@@ -1,0 +1,67 @@
+{
+  "name": "token-leaves-the-battlefield",
+  "rules": [
+    "704.5d",
+    "111"
+  ],
+  "about": "A token returned to its owner's hand ceases to exist: the hand gains no card.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Plains",
+          "Plains",
+          "Island"
+        ],
+        "hand": [
+          "Raise the Alarm",
+          "Recall Order"
+        ]
+      },
+      {}
+    ]
+  },
+  "steps": [
+    {
+      "cast": {
+        "player": 0,
+        "card": "Raise the Alarm"
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "cast": {
+        "player": 0,
+        "card": "Recall Order",
+        "choose": [
+          {
+            "target": "Soldier"
+          }
+        ]
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "hand": [
+          0,
+          0
+        ],
+        "graveyard": [
+          2,
+          0
+        ],
+        "battlefield": [
+          {
+            "name": "Soldier",
+            "count": 1
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,61 @@
+{
+  "name": "keyword-infect-tenth-counter",
+  "rules": [
+    "702.90b",
+    "704.5c",
+    "104.3d"
+  ],
+  "about": "A player with ten poison counters loses the game.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Infect Adept"
+        ]
+      },
+      {
+        "counters": {
+          "poison": 8
+        }
+      }
+    ]
+  },
+  "steps": [
+    {
+      "begin": {
+        "step": "declare_attackers",
+        "choose": [
+          {
+            "attack": {
+              "creature": "Infect Adept",
+              "attacks": "player 1"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "begin": {
+        "step": "combat_damage"
+      }
+    },
+    {
+      "expect": {
+        "life": [
+          20,
+          20
+        ],
+        "counters": [
+          {},
+          {
+            "poison": 10
+          }
+        ],
+        "lost": [
+          false,
+          true
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,63 @@
+{
+  "name": "layer-dependency-newer-first",
+  "rules": [
+    "613.8a",
+    "613.8b",
+    "305.7"
+  ],
+  "about": "The same two effects with their ages the other way round come to the same game: the land that would make every land a Swamp enters as a Mountain without that ability.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Blood Moon",
+          "Forest"
+        ],
+        "hand": [
+          "Urborg, Tomb of Yawgmoth"
+        ]
+      },
+      {
+        "battlefield": [
+          "Island"
+        ]
+      }
+    ]
+  },
+  "steps": [
+    {
+      "play": {
+        "player": 0,
+        "card": "Urborg, Tomb of Yawgmoth"
+      }
+    },
+    {
+      "expect": {
+        "battlefield": [
+          {
+            "name": "Urborg, Tomb of Yawgmoth",
+            "subtypes": [
+              "mountain"
+            ],
+            "abilities": 1
+          },
+          {
+            "name": "Forest",
+            "subtypes": [
+              "forest"
+            ],
+            "abilities": 1
+          },
+          {
+            "name": "Island",
+            "controller": 1,
+            "subtypes": [
+              "island"
+            ],
+            "abilities": 1
+          }
+        ]
+      }
+    }
+  ]
+}

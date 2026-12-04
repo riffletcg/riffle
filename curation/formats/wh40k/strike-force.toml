@@ -1,0 +1,45 @@
+# Strike Force, a Warhammer 40,000 battle size: its definition, as the list evaluator reads
+# it. An army costs at most 2,000 points and holds at most three of any datasheet, six of a
+# Battleline or Dedicated Transport one, and one of an Epic Hero.
+schema = 1
+game = "wh40k"
+format = "strike-force"
+name = "Strike Force"
+version = "1.0.0"
+author = "riffle"
+kind = "army"
+markets = ["paper"]
+
+[pool]
+where = "component:unit"
+
+[[sections]]
+name = "characters"
+
+[[sections]]
+name = "battleline"
+
+[[sections]]
+name = "dedicated transports"
+
+[[sections]]
+name = "other datasheets"
+
+[[limits]]
+limit = "points"
+max = 2000
+
+[[limits]]
+limit = "copies"
+max = 3
+where = '-t:battleline -t:"dedicated transport" -t:"epic hero"'
+
+[[limits]]
+limit = "copies"
+max = 6
+where = 't:battleline or t:"dedicated transport"'
+
+[[limits]]
+limit = "copies"
+max = 1
+where = 't:"epic hero"'

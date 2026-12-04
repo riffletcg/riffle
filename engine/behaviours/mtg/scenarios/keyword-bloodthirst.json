@@ -1,0 +1,112 @@
+{
+  "name": "keyword-bloodthirst",
+  "rules": [
+    "702.54a"
+  ],
+  "about": "A creature with bloodthirst 2 enters with two +1/+1 counters if an opponent of its controller was dealt damage this turn. Damage to its controller does not count.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Mountain",
+          "Mountain",
+          "Mountain",
+          "Mountain",
+          "Mountain",
+          "Mountain"
+        ],
+        "hand": [
+          "Lightning Bolt",
+          "Lightning Bolt",
+          "Bloodthirst Adept",
+          "Bloodthirst Adept"
+        ]
+      },
+      {}
+    ]
+  },
+  "steps": [
+    {
+      "cast": {
+        "player": 0,
+        "card": "Lightning Bolt",
+        "choose": [
+          {
+            "target": "player 0"
+          }
+        ]
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "cast": {
+        "player": 0,
+        "card": "Bloodthirst Adept"
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "battlefield": [
+          {
+            "name": "Bloodthirst Adept",
+            "count": 1,
+            "power": 2,
+            "counters": {}
+          }
+        ]
+      }
+    },
+    {
+      "cast": {
+        "player": 0,
+        "card": "Lightning Bolt",
+        "choose": [
+          {
+            "target": "player 1"
+          }
+        ]
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "cast": {
+        "player": 0,
+        "card": "Bloodthirst Adept"
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "life": [
+          17,
+          17
+        ],
+        "battlefield": [
+          {
+            "name": "Bloodthirst Adept",
+            "count": 1,
+            "power": 2,
+            "counters": {}
+          },
+          {
+            "name": "Bloodthirst Adept",
+            "count": 1,
+            "power": 4,
+            "counters": {
+              "+1/+1": 2
+            }
+          }
+        ]
+      }
+    }
+  ]
+}
