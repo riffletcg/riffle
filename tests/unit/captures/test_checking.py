@@ -110,7 +110,7 @@ def test_a_record_that_fails_its_digest_is_found_and_never_repaired(store):
     assert kinds(found) == [checking.DAMAGED], "the capture after the damaged one is still read and sound"
     assert (
         found.findings[0].detail
-        == f"bytes {capture.offset:,} to {capture.end:,} cannot be read: it is not a record"
+        == f"bytes {capture.offset:,} to {capture.end:,} cannot be read: it does not unpack"
     )
     assert not any(finding.repaired for finding in found.findings)
     assert bytes(damaged) == file.read_bytes()

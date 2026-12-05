@@ -137,6 +137,7 @@ Work in progress goes under **Unreleased** and moves into a version heading at r
 ### Fixed
 - A backup's snapshot carries the job's clock (`restic backup --time`), so a drill picks the snapshot from before the time it names by the time the job ran.
 - The tests pass from the pre-push hook: git's hook variables (`GIT_DIR` and the rest) no longer aim the tests' own repositories at the checkout's.
+- fsck reports a record whose gzip member does not unpack as damaged; warcio had read such bytes as an uncompressed record, so now and then it reported the record lost.
 - Empty-answer counts are no longer lost when two jobs record at once. Every store's watch and the sync share `empty-answers.json`, each under a lock of its own, so two could read the file, each add its count, and the second to write would drop the first's. A change is now read, made, and written back under the file's own lock, `empty-answers.lock` beside it, which a job waits for.
 - The core's Kotlin binding compiles and passes every contract test the other bindings run, and `Value.Map` is `Value.TextMap` in Kotlin.
 - A format with no pool of its own sends the core none, so a check no longer finds every card outside it.

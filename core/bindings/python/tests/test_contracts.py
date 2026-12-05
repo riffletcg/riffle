@@ -273,7 +273,9 @@ def test_operations_are_applied_all_or_none_as_the_vectors_say(tmp_path):
         database = str(tmp_path / f"apply-all-{number}.db")
         riffle_core.sync_begin(database, vector["space_id"])
         operations = [
-            riffle_core.Operation(each["entity"], each["row_id"], each["operation"], json.dumps(each["fields"]))
+            riffle_core.Operation(
+                each["entity"], each["row_id"], each["operation"], json.dumps(each["fields"])
+            )
             for each in vector["operations"]
         ]
         applied = riffle_core.sync_apply_all(database, operations)
@@ -281,6 +283,8 @@ def test_operations_are_applied_all_or_none_as_the_vectors_say(tmp_path):
         expected = vector["expected"]["applied"]
         assert applied.row_ids == expected.get("row_ids", []), vector["name"]
         assert applied.failed_at == expected.get("failed_at"), vector["name"]
-        assert [each.code for each in applied.problems] == [each["code"] for each in expected.get("problems", [])]
+        assert [each.code for each in applied.problems] == [
+            each["code"] for each in expected.get("problems", [])
+        ]
         assert held == vector["expected"]["held"], vector["name"]
         assert riffle_core.sync_status(database).queued == len(held)

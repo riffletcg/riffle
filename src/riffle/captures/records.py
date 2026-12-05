@@ -239,7 +239,14 @@ class Seen:
 
 
 def scan(path: Path, start: int = 0, end: int | None = None) -> Iterator[Seen]:
-    """Read every record of a file from an offset, checking each against its digests."""
+    """Read every record of a file from an offset, checking each against its digests.
+
+    Raises:
+        zlib.error: The bytes are not whole gzip members, which warcio would otherwise read
+            as uncompressed records.
+    """
+    if members(path, start, end)[1] is not None:
+        raise zlib.error("not whole gzip members")
     with path.open("rb") as f:
         f.seek(start)
         records = ArchiveIterator(_Upto(f, end), check_digests=True)
@@ -256,22 +263,23 @@ def scan(path: Path, start: int = 0, end: int | None = None) -> Iterator[Seen]:
             )
 
 
-def members(path: Path, start: int = 0) -> tuple[list[tuple[int, int]], int | None]:
-    """Find the whole gzip members of a file from an offset, and where a broken one begins.
+def members(path: Path, start: int = 0, end: int | None = None) -> tuple[list[tuple[int, int]], int | None]:
+    """Find the whole gzip members of a file between two offsets, and where a broken one begins.
 
     Returns:
         Each whole member as (offset, length), and the offset of what follows the last of
-        them when that is not the end of the file: a record cut off as it was written.
+        them when that is not the end (the file's, by default): a record cut off as it was written.
     """
     whole: list[tuple[int, int]] = []
     with path.open("rb") as f:
         f.seek(start)
+        reading = _Upto(f, end)
         offset = start
         unpack: Any = None
         taken = 0
         rest = b""
         while True:
-            data = rest or f.read(CHUNK)
+            data = rest or reading.read(CHUNK)
             rest = b""
             if not data:
                 break
