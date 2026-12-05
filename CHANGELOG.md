@@ -135,6 +135,8 @@ Work in progress goes under **Unreleased** and moves into a version heading at r
 - Tell the owner when a scheduled job fails. `notify = ["<command>", "<word>"]` in the config names a command. A run whose output is not a terminal and that exits with a failure runs it with one more word, such as `riffle watch manapool exited 1: Mana Pool singles failed`. The notice is sent once for each run of failures: a job that keeps failing says nothing more until it has run clean. The run itself sends it, so launchd's jobs and systemd's are told of alike, and the installed jobs don't change. A notice that can't be sent is a `failure notice` warning in the job's log, and the next failed run tries again; the command gets 60 seconds. A run killed outright sends nothing.
 
 ### Fixed
+- A backup's snapshot carries the job's clock (`restic backup --time`), so a drill picks the snapshot from before the time it names by the time the job ran.
+- The tests pass from the pre-push hook: git's hook variables (`GIT_DIR` and the rest) no longer aim the tests' own repositories at the checkout's.
 - Empty-answer counts are no longer lost when two jobs record at once. Every store's watch and the sync share `empty-answers.json`, each under a lock of its own, so two could read the file, each add its count, and the second to write would drop the first's. A change is now read, made, and written back under the file's own lock, `empty-answers.lock` beside it, which a job waits for.
 - The core's Kotlin binding compiles and passes every contract test the other bindings run, and `Value.Map` is `Value.TextMap` in Kotlin.
 - A format with no pool of its own sends the core none, so a check no longer finds every card outside it.

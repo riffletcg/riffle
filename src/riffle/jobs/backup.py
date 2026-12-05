@@ -216,9 +216,11 @@ def backup(
         else:
             paths = [name for name in SET if (view / name).exists()]
         tag = NIGHTLY if everything else COLLECT
+        # restic reads --time as local time; its snapshots then carry the job's clock.
+        taking = ("backup", "--json", "--time", now.astimezone().strftime("%Y-%m-%d %H:%M:%S"), "--tag", tag)
         done, failed = [], []
         for copy in copies:
-            ran = runner(_restic(copy, "backup", "--json", "--tag", tag, *paths), view, _env(settings))
+            ran = runner(_restic(copy, *taking, *paths), view, _env(settings))
             try:
                 if ran.code != 0:
                     said = (ran.err.strip() or ran.out.strip()).splitlines()

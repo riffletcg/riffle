@@ -250,6 +250,20 @@ def opened(cat, monkeypatch):
     return events
 
 
+# What git sets for a hook (GIT_DIR and the rest), which would aim a test's own repositories at
+# this checkout's when the suite runs from the pre-push hook.
+GIT_REPOSITORY_VARIABLES = subprocess.run(
+    ["git", "rev-parse", "--local-env-vars"], capture_output=True, text=True, check=False
+).stdout.split()
+
+
+@pytest.fixture(autouse=True)
+def own_repositories(monkeypatch):
+    """Let git find each test's repository from its folder, as it does outside a hook."""
+    for name in GIT_REPOSITORY_VARIABLES:
+        monkeypatch.delenv(name, raising=False)
+
+
 @pytest.fixture(autouse=True)
 def isolated(tmp_path_factory, monkeypatch):
     """Every test gets its own home, config and data directories, a vault at ~/vault, and a

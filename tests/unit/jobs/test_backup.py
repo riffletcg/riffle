@@ -56,6 +56,8 @@ def test_a_backup_copies_the_stores_the_state_and_the_digests_to_every_copy(tmp_
         str(tmp_path / "first-password"),
         "backup",
         "--json",
+        "--time",
+        NOW.astimezone().strftime("%Y-%m-%d %H:%M:%S"),
         "--tag",
         "collect",
         "captures",
