@@ -1,0 +1,26 @@
+{
+  "language_version": "0.2.0",
+  "item_id": "proliferate-lesson",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "keyword-proliferate"
+  ],
+  "behaviour": {
+    "name": "Proliferate Lesson",
+    "cost": "{1}{U}",
+    "types": [
+      "sorcery"
+    ],
+    "abilities": [
+      {
+        "kind": "spell",
+        "effects": [
+          {
+            "proliferate": {}
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -1,0 +1,36 @@
+# The Flesh and Blood card data set a volunteer keeps in a repository, one file per kind of
+# row and language. Flesh and Blood's catalog is created from it. Limits are in whole
+# seconds and whole bytes.
+version = 1
+name = "fabcube"
+store = "captures"
+hosts = ["raw.githubusercontent.com"]
+attribution = "Flesh and Blood card data is from the Flesh and Blood Cards data set. © Legend Story Studios."
+# The data set's own terms are not read and dated in the rights register yet, and the
+# addresses below are confirmed when they are.
+held = "the data set's terms are not yet read and recorded in the rights register"
+
+[pace]
+requests = 4
+window_seconds = 60
+gap_seconds = 5
+
+[[feeds]]
+name = "card/english"
+url = "https://raw.githubusercontent.com/the-fab-cube/flesh-and-blood-cards/main/json/english/card.json"
+accept = "application/json"
+max_bytes = 268435456
+
+[[feeds]]
+name = "set/english"
+url = "https://raw.githubusercontent.com/the-fab-cube/flesh-and-blood-cards/main/json/english/set.json"
+accept = "application/json"
+max_bytes = 16777216
+
+[[terms]]
+name = "terms/readme"
+url = "https://raw.githubusercontent.com/the-fab-cube/flesh-and-blood-cards/main/README.md"
+
+# The language each file is in, named by the last part of its feed, with its BCP 47 tag.
+[languages]
+english = "en"

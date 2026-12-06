@@ -1,0 +1,124 @@
+{
+ "fields": [
+  {
+   "children": [],
+   "metadata": [
+    {
+     "key": "origin",
+     "value": "riffle"
+    }
+   ],
+   "name": "date",
+   "nullable": false,
+   "type": {
+    "name": "date",
+    "unit": "DAY"
+   }
+  },
+  {
+   "children": [],
+   "metadata": [
+    {
+     "key": "origin",
+     "value": "riffle"
+    }
+   ],
+   "name": "from_currency",
+   "nullable": false,
+   "type": {
+    "name": "utf8"
+   }
+  },
+  {
+   "children": [],
+   "metadata": [
+    {
+     "key": "origin",
+     "value": "riffle"
+    }
+   ],
+   "name": "to_currency",
+   "nullable": false,
+   "type": {
+    "name": "utf8"
+   }
+  },
+  {
+   "children": [],
+   "metadata": [
+    {
+     "key": "description",
+     "value": "Taken from the source the row names in its source column."
+    },
+    {
+     "key": "origin",
+     "value": "source"
+    }
+   ],
+   "name": "rate",
+   "nullable": false,
+   "type": {
+    "bitWidth": 128,
+    "name": "decimal",
+    "precision": 18,
+    "scale": 8
+   }
+  },
+  {
+   "children": [],
+   "metadata": [
+    {
+     "key": "origin",
+     "value": "riffle"
+    }
+   ],
+   "name": "source",
+   "nullable": false,
+   "type": {
+    "name": "utf8"
+   }
+  },
+  {
+   "children": [],
+   "metadata": [
+    {
+     "key": "description",
+     "value": "The stamp of the capture where the row last changed."
+    },
+    {
+     "key": "origin",
+     "value": "riffle"
+    }
+   ],
+   "name": "updated_at",
+   "nullable": false,
+   "type": {
+    "name": "timestamp",
+    "timezone": "UTC",
+    "unit": "MICROSECOND"
+   }
+  }
+ ],
+ "metadata": [
+  {
+   "key": "dataset",
+   "value": "market"
+  },
+  {
+   "key": "description",
+   "value": "Exchange rates, each as its publisher gives it on its own day. A price is never converted with them in a build."
+  },
+  {
+   "key": "key",
+   "value": "[\"date\", \"from_currency\", \"to_currency\", \"source\"]"
+  },
+  {
+   "key": "schema_version",
+   "value": "0"
+  },
+  {
+   "key": "table",
+   "value": "rates"
+  }
+ ]
+}

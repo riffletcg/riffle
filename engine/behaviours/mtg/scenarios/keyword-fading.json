@@ -1,0 +1,99 @@
+{
+  "name": "keyword-fading",
+  "rules": [
+    "702.32a"
+  ],
+  "about": "A permanent with fading 2 enters with two fade counters. At the beginning of each of its controller's upkeeps one is removed; when none can be removed, it is sacrificed.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Forest",
+          "Forest",
+          "Forest"
+        ],
+        "hand": [
+          "Fading Adept"
+        ]
+      },
+      {}
+    ]
+  },
+  "steps": [
+    {
+      "cast": {
+        "player": 0,
+        "card": "Fading Adept"
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "battlefield": [
+          {
+            "name": "Fading Adept",
+            "counters": {
+              "fade": 2
+            }
+          }
+        ]
+      }
+    },
+    {
+      "begin": {
+        "step": "upkeep"
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "begin": {
+        "step": "upkeep"
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "battlefield": [
+          {
+            "name": "Fading Adept",
+            "counters": {}
+          }
+        ]
+      }
+    },
+    {
+      "begin": {
+        "step": "upkeep"
+      }
+    },
+    {
+      "expect": {
+        "stack": [
+          "ability of Fading Adept"
+        ]
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "absent": [
+          "Fading Adept"
+        ],
+        "zones": [
+          {
+            "card": "Fading Adept",
+            "zone": "graveyard"
+          }
+        ]
+      }
+    }
+  ]
+}

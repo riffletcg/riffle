@@ -1,0 +1,53 @@
+{
+  "name": "multiplayer-all-lose-at-once",
+  "rules": [
+    "104.4a",
+    "704.5a"
+  ],
+  "about": "Three players at 1 life are each dealt 1 damage by one spell. They lose at the same moment, and since that is every player left in the game, the game is a draw and no one has lost.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Mountain"
+        ],
+        "hand": [
+          "Rolling Tremor"
+        ],
+        "life": 1
+      },
+      {
+        "life": 1
+      },
+      {
+        "life": 1
+      }
+    ]
+  },
+  "steps": [
+    {
+      "cast": {
+        "player": 0,
+        "card": "Rolling Tremor"
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "life": [
+          0,
+          0,
+          0
+        ],
+        "drawn": true,
+        "lost": [
+          false,
+          false,
+          false
+        ]
+      }
+    }
+  ]
+}

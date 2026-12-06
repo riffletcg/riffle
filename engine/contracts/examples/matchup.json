@@ -1,0 +1,23 @@
+{
+  "schema_version": "0.2.0",
+  "name": "A red-green deck against a red deck",
+  "description": "The share of games a red-green deck wins against a red deck when a search plays the red-green deck and the red deck chooses at random.",
+  "license": "CC0-1.0",
+  "game": "mtg",
+  "list": "lists/red-green.txt",
+  "releases": {
+    "catalog": {"path": "../fixtures/mtg.json", "dataset": "catalog", "version": "fixture.2"},
+    "behaviours": "../../behaviours/mtg"
+  },
+  "seed": 20261202,
+  "games": 40,
+  "run": {
+    "kind": "matchup",
+    "opponent": "lists/mono-red.txt",
+    "turns": 30,
+    "policies": [
+      {"name": "search", "version": "1", "playouts": 32},
+      {"name": "random", "version": "1"}
+    ]
+  }
+}

@@ -1,0 +1,36 @@
+{
+  "language_version": "0.2.0",
+  "item_id": "venom-drop",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "ten-poison-counters"
+  ],
+  "behaviour": {
+    "name": "Venom Drop",
+    "cost": "{B}",
+    "types": [
+      "sorcery"
+    ],
+    "abilities": [
+      {
+        "kind": "spell",
+        "targets": [
+          {
+            "players": true
+          }
+        ],
+        "effects": [
+          {
+            "put_counters": {
+              "what": {
+                "target": 0
+              },
+              "counter": "poison"
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

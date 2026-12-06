@@ -1,0 +1,40 @@
+{
+  "language_version": "0.2.0",
+  "item_id": "twofold-study",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "replacement-applies-once"
+  ],
+  "behaviour": {
+    "name": "Twofold Study",
+    "cost": "{2}{U}",
+    "types": [
+      "enchantment"
+    ],
+    "subtypes": [],
+    "abilities": [
+      {
+        "kind": "static",
+        "effect": {
+          "replacement": {
+            "event": {
+              "draw": {
+                "who": "you"
+              }
+            },
+            "with": {
+              "effects": [
+                {
+                  "draw": {
+                    "count": 2
+                  }
+                }
+              ]
+            }
+          }
+        }
+      }
+    ]
+  }
+}

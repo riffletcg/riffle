@@ -1,0 +1,138 @@
+{
+ "fields": [
+  {
+   "children": [],
+   "metadata": [
+    {
+     "key": "origin",
+     "value": "riffle"
+    }
+   ],
+   "name": "list_id",
+   "nullable": false,
+   "type": {
+    "name": "utf8"
+   }
+  },
+  {
+   "children": [],
+   "metadata": [
+    {
+     "key": "description",
+     "value": "The event the list was played in."
+    },
+    {
+     "key": "origin",
+     "value": "riffle"
+    }
+   ],
+   "name": "event_id",
+   "nullable": false,
+   "type": {
+    "name": "utf8"
+   }
+  },
+  {
+   "children": [],
+   "metadata": [
+    {
+     "key": "origin",
+     "value": "riffle"
+    }
+   ],
+   "name": "archetype",
+   "nullable": false,
+   "type": {
+    "name": "utf8"
+   }
+  },
+  {
+   "children": [],
+   "metadata": [
+    {
+     "key": "origin",
+     "value": "riffle"
+    }
+   ],
+   "name": "method",
+   "nullable": false,
+   "type": {
+    "name": "utf8"
+   }
+  },
+  {
+   "children": [],
+   "metadata": [
+    {
+     "key": "origin",
+     "value": "riffle"
+    }
+   ],
+   "name": "method_version",
+   "nullable": false,
+   "type": {
+    "name": "utf8"
+   }
+  },
+  {
+   "children": [],
+   "metadata": [
+    {
+     "key": "description",
+     "value": "The game the row belongs to."
+    },
+    {
+     "key": "origin",
+     "value": "riffle"
+    }
+   ],
+   "name": "game_id",
+   "nullable": false,
+   "type": {
+    "name": "utf8"
+   }
+  },
+  {
+   "children": [],
+   "metadata": [
+    {
+     "key": "description",
+     "value": "The stamp of the capture where the row last changed."
+    },
+    {
+     "key": "origin",
+     "value": "riffle"
+    }
+   ],
+   "name": "updated_at",
+   "nullable": false,
+   "type": {
+    "name": "timestamp",
+    "timezone": "UTC",
+    "unit": "MICROSECOND"
+   }
+  }
+ ],
+ "metadata": [
+  {
+   "key": "dataset",
+   "value": "metagame"
+  },
+  {
+   "key": "description",
+   "value": "Each deck list's archetype, by the method that labelled it."
+  },
+  {
+   "key": "key",
+   "value": "[\"list_id\"]"
+  },
+  {
+   "key": "schema_version",
+   "value": "1"
+  },
+  {
+   "key": "table",
+   "value": "archetypes"
+  }
+ ]
+}

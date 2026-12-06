@@ -1,0 +1,21 @@
+{
+  "language_version": "0.2.0",
+  "item_id": "bristling-boar",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "for-each-works-out-each-amount"
+  ],
+  "behaviour": {
+    "name": "Bristling Boar",
+    "cost": "{2}{R}",
+    "types": [
+      "creature"
+    ],
+    "subtypes": [
+      "boar"
+    ],
+    "power": 3,
+    "toughness": 2
+  }
+}

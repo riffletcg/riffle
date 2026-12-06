@@ -1,0 +1,40 @@
+{
+  "language_version": "0.2.0",
+  "item_id": "glower-red",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "fab-intimidate"
+  ],
+  "behaviour": {
+    "name": "Glower",
+    "cost": "{1}",
+    "supertypes": [
+      "generic"
+    ],
+    "types": [
+      "action"
+    ],
+    "subtypes": [
+      "attack"
+    ],
+    "power": 3,
+    "defense": 2,
+    "pitch": 1,
+    "abilities": [
+      {
+        "kind": "triggered",
+        "when": {
+          "attacks": {
+            "what": "this"
+          }
+        },
+        "effects": [
+          {
+            "intimidate": {}
+          }
+        ]
+      }
+    ]
+  }
+}

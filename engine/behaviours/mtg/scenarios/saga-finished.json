@@ -1,0 +1,62 @@
+{
+  "name": "saga-finished",
+  "rules": [
+    "704.5s",
+    "715"
+  ],
+  "about": "A Saga whose lore counters reach its last chapter stays on the battlefield while that chapter's ability is on the stack, and is sacrificed once it has left.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          {
+            "card": "Legion Chronicle",
+            "counters": {
+              "lore": 1
+            }
+          }
+        ]
+      },
+      {}
+    ]
+  },
+  "steps": [
+    {
+      "begin": {
+        "step": "precombat_main"
+      }
+    },
+    {
+      "expect": {
+        "stack": [
+          "ability of Legion Chronicle"
+        ],
+        "battlefield": [
+          {
+            "name": "Legion Chronicle"
+          }
+        ]
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "life": [
+          22,
+          20
+        ],
+        "absent": [
+          "Legion Chronicle"
+        ],
+        "zones": [
+          {
+            "card": "Legion Chronicle",
+            "zone": "graveyard"
+          }
+        ]
+      }
+    }
+  ]
+}

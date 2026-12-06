@@ -1,0 +1,51 @@
+{
+  "name": "cleanup-discard",
+  "rules": [
+    "514.1"
+  ],
+  "about": "In the cleanup step the active player discards down to seven cards.",
+  "setup": {
+    "players": [
+      {
+        "hand": [
+          "Plains",
+          "Plains",
+          "Plains",
+          "Plains",
+          "Plains",
+          "Plains",
+          "Island",
+          "Island",
+          "Island"
+        ]
+      },
+      {}
+    ]
+  },
+  "steps": [
+    {
+      "end_turn": {
+        "choose": [
+          {
+            "object": "Island"
+          },
+          {
+            "object": "Island"
+          }
+        ]
+      }
+    },
+    {
+      "expect": {
+        "hand": [
+          7,
+          0
+        ],
+        "graveyard": [
+          2,
+          0
+        ]
+      }
+    }
+  ]
+}

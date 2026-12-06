@@ -8,14 +8,19 @@ been empty, so one a source stops publishing turns into a warning instead of pas
 
 Every run asks again however long it's been: a price day can't be fetched later, so nothing
 backs off. An answer with data clears the entry. An unreadable file starts the counts again.
+
+Every store's watch and the sync share the file, each under a lock of its own, so a change is
+read, made, and written back under the file's lock (empty-answers.lock, beside it): two jobs
+at once each wait a moment for the other, and neither's count is lost.
 """
 
 import json
+from contextlib import AbstractContextManager
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
 
-from riffle import files, times
+from riffle import files, locks, times
 from riffle.config import data_dir
 from riffle.progress import Step
 
@@ -33,6 +38,15 @@ def path() -> Path:
     return data_dir() / "empty-answers.json"
 
 
+def lock_path() -> Path:
+    return path().with_suffix(".lock")
+
+
+def _turn() -> AbstractContextManager[bool]:
+    """This run's turn at the file, waited for."""
+    return locks.held(lock_path(), wait=True)
+
+
 def _load() -> dict[str, dict]:
     return files.read_json_object(path())
 
@@ -46,25 +60,32 @@ def _save(entries: dict[str, dict]) -> None:
 def record(key: str, what: str, at: datetime | None = None) -> Empty:
     """One more empty answer for key. The count starts again when what came back changes."""
     at = (at or times.now()).astimezone(UTC)
-    entries = _load()
-    seen = entries.get(key)
-    try:
-        if not isinstance(seen, dict) or seen.get("what") != what:
-            raise ValueError
-        first, runs = datetime.fromisoformat(seen["first"]), int(seen["runs"]) + 1
-    except (KeyError, TypeError, ValueError):
-        first, runs = at, 1
-    stamp = at.astimezone(UTC).isoformat(timespec="seconds")
-    entries[key] = {"what": what, "first": first.isoformat(timespec="seconds"), "last": stamp, "runs": runs}
-    _save(entries)
+    with _turn():
+        entries = _load()
+        seen = entries.get(key)
+        try:
+            if not isinstance(seen, dict) or seen.get("what") != what:
+                raise ValueError
+            first, runs = datetime.fromisoformat(seen["first"]), int(seen["runs"]) + 1
+        except (KeyError, TypeError, ValueError):
+            first, runs = at, 1
+        stamp = at.astimezone(UTC).isoformat(timespec="seconds")
+        entries[key] = {
+            "what": what,
+            "first": first.isoformat(timespec="seconds"),
+            "last": stamp,
+            "runs": runs,
+        }
+        _save(entries)
     return Empty(what, first, runs)
 
 
 def clear(key: str) -> None:
     """key answered with data: forget its empty answers."""
-    entries = _load()
-    if entries.pop(key, None) is not None:
-        _save(entries)
+    with _turn():
+        entries = _load()
+        if entries.pop(key, None) is not None:
+            _save(entries)
 
 
 def report(step: Step, key: str, what: str, at: datetime | None = None) -> Empty:

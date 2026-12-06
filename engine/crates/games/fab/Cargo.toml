@@ -1,0 +1,18 @@
+[package]
+name = "riffle-engine-fab"
+version = "0.1.0"
+description = "Flesh and Blood for Riffle's rules engine: the turn, the combat chain, pitching, action points, formats, a goldfish pilot, and scenarios"
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+riffle-engine.workspace = true
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+[dev-dependencies]
+proptest = "1.12.0"
+# The deck test reads the format documents in `curation/formats/fab/`.
+toml = "1"

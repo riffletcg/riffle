@@ -1,0 +1,100 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT user_id, registered_at, list_id, list_version, list_text, submitted_at, locked_at FROM registrations WHERE event_id = $1 ORDER BY registered_at",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "user_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "registrations",
+            "name": "user_id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "registered_at",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "registrations",
+            "name": "registered_at"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "list_id",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "registrations",
+            "name": "list_id"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "list_version",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "registrations",
+            "name": "list_version"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "list_text",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "registrations",
+            "name": "list_text"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "submitted_at",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "registrations",
+            "name": "submitted_at"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "locked_at",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "registrations",
+            "name": "locked_at"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      true,
+      true,
+      true,
+      true,
+      true
+    ]
+  },
+  "hash": "45f12311680cda393c845d5d86e1622f068668e22647a23993a69a8939127df9"
+}

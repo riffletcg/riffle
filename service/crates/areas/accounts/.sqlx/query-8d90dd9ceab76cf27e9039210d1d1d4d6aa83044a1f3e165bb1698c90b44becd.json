@@ -1,0 +1,19 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO email_links (link_sha256, binder_sha256, email, purpose, user_id, expires_at) VALUES ($1, $2, $3, $4, $5, now() + make_interval(secs => $6))",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Uuid",
+        "Float8"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "8d90dd9ceab76cf27e9039210d1d1d4d6aa83044a1f3e165bb1698c90b44becd"
+}

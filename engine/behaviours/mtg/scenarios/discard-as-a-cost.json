@@ -1,0 +1,131 @@
+{
+  "name": "discard-as-a-cost",
+  "rules": [
+    "118.3",
+    "602.2b",
+    "701.9a"
+  ],
+  "about": "A card in hand has an ability that costs {U} and discarding that card; another permanent's ability costs discarding any card. Each cost is paid as the ability is activated, and with no card in hand the second cannot be paid.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Scrap Sifter",
+          "Island"
+        ],
+        "hand": [
+          "Shoreline Drifter",
+          "Grizzly Bears"
+        ],
+        "library": [
+          "Forest"
+        ]
+      },
+      {}
+    ]
+  },
+  "steps": [
+    {
+      "activate": {
+        "player": 0,
+        "card": "Shoreline Drifter"
+      }
+    },
+    {
+      "expect": {
+        "stack": [
+          "ability of Shoreline Drifter"
+        ],
+        "hand": [
+          1,
+          0
+        ],
+        "zones": [
+          {
+            "card": "Shoreline Drifter",
+            "zone": "graveyard"
+          }
+        ],
+        "battlefield": [
+          {
+            "name": "Island",
+            "tapped": true
+          }
+        ]
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "hand": [
+          2,
+          0
+        ]
+      }
+    },
+    {
+      "activate": {
+        "player": 0,
+        "card": "Scrap Sifter",
+        "choose": [
+          {
+            "object": "Grizzly Bears"
+          }
+        ]
+      }
+    },
+    {
+      "expect": {
+        "hand": [
+          1,
+          0
+        ],
+        "zones": [
+          {
+            "card": "Grizzly Bears",
+            "zone": "graveyard"
+          }
+        ]
+      }
+    },
+    {
+      "activate": {
+        "player": 0,
+        "card": "Scrap Sifter"
+      }
+    },
+    {
+      "expect": {
+        "hand": [
+          0,
+          0
+        ],
+        "cannot": [
+          {
+            "player": 0,
+            "activate": "Scrap Sifter"
+          }
+        ],
+        "stack": [
+          "ability of Scrap Sifter",
+          "ability of Scrap Sifter"
+        ]
+      }
+    },
+    {
+      "resolve": {
+        "times": 2
+      }
+    },
+    {
+      "expect": {
+        "life": [
+          24,
+          20
+        ]
+      }
+    }
+  ]
+}

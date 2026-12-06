@@ -1,0 +1,25 @@
+version: 2
+
+models:
+  - name: observed
+    description: Every price of every capture, in cents.
+    config: {contract: {enforced: false}}
+
+  - name: names
+    description: Each name a capture has priced.
+    config: {meta: {dataset: catalog, key: [name], schema_version: 1}}
+    columns:
+      - {name: name, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: example}}, description: "The name, as the list gives it."}
+      - {name: first_seen, data_type: timestamp, constraints: [{type: not_null}]}
+
+  - name: prices
+    description: Each name's newest price.
+    config: {meta: {dataset: market, key: [name], schema_version: 2}}
+    columns:
+      - {name: name, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: example}}}
+      - {name: cents, data_type: bigint, config: {meta: {origin: example}}, data_tests: [not_negative, modest]}
+      - {name: day, data_type: date, constraints: [{type: not_null}]}
+      - {name: tags, data_type: "varchar[]", constraints: [{type: not_null}]}
+
+  - name: matching
+    config: {contract: {enforced: false}}

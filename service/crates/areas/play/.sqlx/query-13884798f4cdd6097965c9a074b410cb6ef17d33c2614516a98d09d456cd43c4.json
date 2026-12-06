@@ -1,0 +1,64 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT seat, round, pick, item FROM picks WHERE table_id = $1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "seat",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "picks",
+            "name": "seat"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "round",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "picks",
+            "name": "round"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "pick",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "picks",
+            "name": "pick"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "item",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "picks",
+            "name": "item"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "13884798f4cdd6097965c9a074b410cb6ef17d33c2614516a98d09d456cd43c4"
+}

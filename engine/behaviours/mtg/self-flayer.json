@@ -1,0 +1,38 @@
+{
+  "language_version": "0.2.0",
+  "item_id": "self-flayer",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "counters-as-a-cost"
+  ],
+  "behaviour": {
+    "name": "Self-Flayer",
+    "cost": "{1}{B}",
+    "types": [
+      "creature"
+    ],
+    "subtypes": [
+      "horror"
+    ],
+    "power": 2,
+    "toughness": 2,
+    "abilities": [
+      {
+        "kind": "activated",
+        "cost": {
+          "put_counters": {
+            "counter": "-1/-1"
+          }
+        },
+        "effects": [
+          {
+            "gain_life": {
+              "amount": 2
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

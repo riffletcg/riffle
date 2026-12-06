@@ -1,0 +1,52 @@
+{
+  "language_version": "0.2.0",
+  "item_id": "kicker-adept",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "keyword-kicker"
+  ],
+  "behaviour": {
+    "name": "Kicker Adept",
+    "cost": "{1}{G}",
+    "types": [
+      "creature"
+    ],
+    "subtypes": [
+      "adept"
+    ],
+    "power": 2,
+    "toughness": 2,
+    "abilities": [
+      {
+        "kind": "keyword",
+        "keyword": "kicker",
+        "cost": {
+          "mana": "{2}"
+        }
+      },
+      {
+        "kind": "static",
+        "condition": {
+          "cast_with": "kicker"
+        },
+        "effect": {
+          "replacement": {
+            "event": {
+              "move": {
+                "what": "this",
+                "to": "battlefield"
+              }
+            },
+            "with": {
+              "counters": {
+                "kind": "+1/+1",
+                "count": 2
+              }
+            }
+          }
+        }
+      }
+    ]
+  }
+}

@@ -1,0 +1,61 @@
+{
+  "name": "fab-arcane-barrier",
+  "rules": [
+    "8.3.8"
+  ],
+  "about": "A hero with arcane barrier 1 who would be dealt 2 arcane damage may pay 1 to prevent 1 of it, pitching their only card to pay.",
+  "setup": {
+    "players": [
+      {
+        "hero": "aria-edge-of-dawn",
+        "hand": [
+          "arcane-bolt-blue",
+          "ember-strike-blue"
+        ]
+      },
+      {
+        "hero": "aria-edge-of-dawn",
+        "arena": [
+          "stout-cuirass"
+        ],
+        "hand": [
+          "ember-strike-blue"
+        ]
+      }
+    ]
+  },
+  "steps": [
+    {
+      "play": {
+        "player": 0,
+        "card": "arcane-bolt-blue",
+        "choose": [
+          {
+            "target": "player 1"
+          }
+        ]
+      }
+    },
+    {
+      "pass": {
+        "choose": [
+          {
+            "yes": {}
+          }
+        ]
+      }
+    },
+    {
+      "expect": {
+        "life": [
+          40,
+          39
+        ],
+        "pitch": [
+          1,
+          1
+        ]
+      }
+    }
+  ]
+}

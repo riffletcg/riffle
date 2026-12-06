@@ -1,0 +1,95 @@
+{
+  "name": "keyword-cascade",
+  "rules": [
+    "702.85a",
+    "118.9"
+  ],
+  "about": "When a spell with cascade is cast, cards are exiled from the top of its controller's library until a nonland card with a lesser mana value is exiled. That card may be cast without paying its mana cost, ahead of the spell, and the other exiled cards go on the bottom of the library.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Mountain",
+          "Mountain",
+          "Mountain"
+        ],
+        "hand": [
+          "Cascade Lesson"
+        ],
+        "library": [
+          "Cascade Lesson",
+          "Mountain",
+          "Lightning Bolt",
+          "Grizzly Bears"
+        ]
+      },
+      {}
+    ]
+  },
+  "steps": [
+    {
+      "cast": {
+        "player": 0,
+        "card": "Cascade Lesson"
+      }
+    },
+    {
+      "expect": {
+        "stack": [
+          "ability of Cascade Lesson",
+          "Cascade Lesson"
+        ]
+      }
+    },
+    {
+      "resolve": {
+        "choose": [
+          "yes",
+          {
+            "target": "player 1"
+          }
+        ]
+      }
+    },
+    {
+      "expect": {
+        "stack": [
+          "Lightning Bolt",
+          "Cascade Lesson"
+        ],
+        "library": [
+          3,
+          0
+        ],
+        "zones": [
+          {
+            "card": "Cascade Lesson",
+            "zone": "library"
+          },
+          {
+            "card": "Mountain",
+            "zone": "library"
+          }
+        ]
+      }
+    },
+    {
+      "resolve": {
+        "times": 2
+      }
+    },
+    {
+      "expect": {
+        "stack": [],
+        "life": [
+          22,
+          17
+        ],
+        "graveyard": [
+          2,
+          0
+        ]
+      }
+    }
+  ]
+}

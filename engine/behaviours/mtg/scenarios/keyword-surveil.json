@@ -1,0 +1,67 @@
+{
+  "name": "keyword-surveil",
+  "rules": [
+    "701.25a"
+  ],
+  "about": "To surveil 2 is to look at the top two cards of the library and put any of them into the graveyard. The card kept on top is the one drawn next.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Island"
+        ],
+        "hand": [
+          "Surveil Lesson"
+        ],
+        "library": [
+          "Grizzly Bears",
+          "Raging Goblin",
+          "Llanowar Elves"
+        ]
+      },
+      {}
+    ]
+  },
+  "steps": [
+    {
+      "cast": {
+        "player": 0,
+        "card": "Surveil Lesson"
+      }
+    },
+    {
+      "resolve": {
+        "choose": [
+          "yes",
+          "no"
+        ]
+      }
+    },
+    {
+      "expect": {
+        "hand": [
+          1,
+          0
+        ],
+        "library": [
+          1,
+          0
+        ],
+        "graveyard": [
+          2,
+          0
+        ],
+        "zones": [
+          {
+            "card": "Raging Goblin",
+            "zone": "hand"
+          },
+          {
+            "card": "Grizzly Bears",
+            "zone": "graveyard"
+          }
+        ]
+      }
+    }
+  ]
+}

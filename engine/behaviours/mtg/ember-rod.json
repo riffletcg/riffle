@@ -1,0 +1,48 @@
+{
+  "language_version": "0.2.0",
+  "item_id": "ember-rod",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "modal-choose-two",
+    "tap-cost-and-summoning-sickness",
+    "two-links-kept-apart"
+  ],
+  "behaviour": {
+    "name": "Ember Rod",
+    "cost": "{1}",
+    "types": [
+      "artifact"
+    ],
+    "abilities": [
+      {
+        "kind": "activated",
+        "cost": {
+          "tap": true
+        },
+        "effects": [
+          {
+            "damage": {
+              "amount": 1,
+              "to": {
+                "target": 0
+              }
+            }
+          }
+        ],
+        "targets": [
+          {
+            "players": true,
+            "objects": {
+              "types": [
+                "creature",
+                "planeswalker",
+                "battle"
+              ]
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

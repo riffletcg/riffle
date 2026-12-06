@@ -1,0 +1,93 @@
+{
+  "name": "keyword-fear",
+  "rules": [
+    "702.36b"
+  ],
+  "about": "A creature with fear can be blocked only by artifact creatures and black creatures.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Fear Adept"
+        ]
+      },
+      {
+        "battlefield": [
+          "Grizzly Bears",
+          "Artifact Adept",
+          "Black Adept"
+        ]
+      }
+    ]
+  },
+  "steps": [
+    {
+      "expect": {
+        "can_block": [
+          {
+            "creature": "Artifact Adept",
+            "blocks": "Fear Adept"
+          },
+          {
+            "creature": "Black Adept",
+            "blocks": "Fear Adept"
+          }
+        ],
+        "cannot_block": [
+          {
+            "creature": "Grizzly Bears",
+            "blocks": "Fear Adept"
+          }
+        ]
+      }
+    },
+    {
+      "begin": {
+        "step": "declare_attackers",
+        "choose": [
+          {
+            "attack": {
+              "creature": "Fear Adept",
+              "attacks": "player 1"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "begin": {
+        "step": "declare_blockers",
+        "choose": [
+          {
+            "block": {
+              "creature": "Artifact Adept",
+              "blocks": "Fear Adept"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "begin": {
+        "step": "combat_damage"
+      }
+    },
+    {
+      "expect": {
+        "life": [
+          20,
+          20
+        ],
+        "absent": [
+          "Artifact Adept"
+        ],
+        "battlefield": [
+          {
+            "name": "Fear Adept",
+            "damage": 1
+          }
+        ]
+      }
+    }
+  ]
+}

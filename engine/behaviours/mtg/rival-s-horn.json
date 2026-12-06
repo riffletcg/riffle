@@ -1,0 +1,35 @@
+{
+  "language_version": "0.2.0",
+  "item_id": "rival-s-horn",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "triggers-active-player-first",
+    "triggers-active-player-first-other-turn"
+  ],
+  "behaviour": {
+    "name": "Rival's Horn",
+    "cost": "{1}",
+    "types": [
+      "artifact"
+    ],
+    "abilities": [
+      {
+        "kind": "triggered",
+        "when": {
+          "begins": {
+            "step": "upkeep"
+          }
+        },
+        "effects": [
+          {
+            "lose_life": {
+              "who": "opponents",
+              "amount": 1
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -1,0 +1,5 @@
+allowBuilds:
+  esbuild: true
+  workerd: true
+# A new version of a dependency is installed only once it has been public for seven days.
+minimumReleaseAge: 10080

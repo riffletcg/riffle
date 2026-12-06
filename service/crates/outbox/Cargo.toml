@@ -1,0 +1,19 @@
+[package]
+name = "riffle-service-outbox"
+version = "0.1.0"
+description = "The service's outbox: what an area's change asks of the rest, committed with the change and delivered at least once"
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+async-trait = "0.1"
+riffle-service-kernel.workspace = true
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sqlx = { version = "0.9", default-features = false, features = ["json", "postgres", "runtime-tokio", "time", "uuid"] }
+time = "0.3"
+tokio = { version = "1", features = ["time"] }
+tracing = "0.1"
+uuid = { version = "1", features = ["v7"] }

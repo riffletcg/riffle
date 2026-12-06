@@ -1,0 +1,54 @@
+{
+  "name": "ten-poison-counters",
+  "rules": [
+    "704.5c"
+  ],
+  "about": "A player with ten or more poison counters loses the game.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Swamp"
+        ],
+        "hand": [
+          "Venom Drop"
+        ]
+      },
+      {
+        "counters": {
+          "poison": 9
+        }
+      }
+    ]
+  },
+  "steps": [
+    {
+      "cast": {
+        "player": 0,
+        "card": "Venom Drop",
+        "choose": [
+          {
+            "target": "player 1"
+          }
+        ]
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "counters": [
+          {},
+          {
+            "poison": 10
+          }
+        ],
+        "lost": [
+          false,
+          true
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,17 @@
+[package]
+name = "riffle-core-math"
+version = "0.1.0"
+description = "Exact probability for draws, opening hands, and paying costs from a deck's resources"
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+num-bigint = "0.5"
+num-integer = "0.1"
+num-traits = "0.2"
+riffle-core-api.workspace = true
+
+[dev-dependencies]
+proptest = "1.12.0"

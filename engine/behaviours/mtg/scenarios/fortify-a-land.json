@@ -1,0 +1,53 @@
+{
+  "name": "fortify-a-land",
+  "rules": [
+    "301.6",
+    "702.67a"
+  ],
+  "about": "Fortify attaches a Fortification to a land its controller controls, as equip does an Equipment to a creature. It may not be put on a creature.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Tester's Rampart",
+          "Forest",
+          "Grizzly Bears"
+        ]
+      },
+      {}
+    ]
+  },
+  "steps": [
+    {
+      "activate": {
+        "player": 0,
+        "card": "Tester's Rampart"
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "battlefield": [
+          {
+            "name": "Tester's Rampart",
+            "attached_to": "Forest"
+          },
+          {
+            "name": "Forest",
+            "keywords": [
+              "indestructible"
+            ]
+          },
+          {
+            "name": "Grizzly Bears",
+            "not_keywords": [
+              "indestructible"
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

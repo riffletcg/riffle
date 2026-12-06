@@ -1,0 +1,89 @@
+{
+  "name": "keyword-destroy",
+  "rules": [
+    "701.8a",
+    "603.3a",
+    "702.135a"
+  ],
+  "about": "A destroyed permanent goes to its owner's graveyard, even while another player controls it. Its ability that triggers on dying is controlled by the player who controlled it as it died.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Mountain",
+          "Mountain",
+          "Mountain",
+          "Swamp",
+          "Swamp"
+        ],
+        "hand": [
+          "Threaten",
+          "Destroy Lesson"
+        ]
+      },
+      {
+        "battlefield": [
+          "Afterlife Adept"
+        ]
+      }
+    ]
+  },
+  "steps": [
+    {
+      "cast": {
+        "player": 0,
+        "card": "Threaten"
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "battlefield": [
+          {
+            "name": "Afterlife Adept",
+            "controller": 0
+          }
+        ]
+      }
+    },
+    {
+      "cast": {
+        "player": 0,
+        "card": "Destroy Lesson"
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "absent": [
+          "Afterlife Adept"
+        ],
+        "graveyard": [
+          2,
+          1
+        ],
+        "stack": [
+          "ability of Afterlife Adept"
+        ]
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "battlefield": [
+          {
+            "name": "Spirit",
+            "count": 2,
+            "controller": 0
+          }
+        ]
+      }
+    }
+  ]
+}

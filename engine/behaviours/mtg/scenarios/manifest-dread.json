@@ -1,0 +1,81 @@
+{
+  "name": "manifest-dread",
+  "rules": [
+    "701.62a"
+  ],
+  "about": "To manifest dread is to look at the top two cards of the library, manifest one of them, and put the other into the graveyard.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Swamp",
+          "Swamp",
+          "Forest",
+          "Forest"
+        ],
+        "hand": [
+          "Dread Lesson"
+        ],
+        "library": [
+          "Lightning Bolt",
+          "Grizzly Bears",
+          "Forest"
+        ]
+      },
+      {}
+    ]
+  },
+  "steps": [
+    {
+      "cast": {
+        "player": 0,
+        "card": "Dread Lesson"
+      }
+    },
+    {
+      "resolve": {
+        "choose": [
+          {
+            "object": "Grizzly Bears"
+          }
+        ]
+      }
+    },
+    {
+      "expect": {
+        "library": [
+          1,
+          0
+        ],
+        "graveyard": [
+          2,
+          0
+        ],
+        "battlefield": [
+          {
+            "name": "",
+            "power": 2,
+            "toughness": 2,
+            "types": [
+              "creature"
+            ],
+            "subtypes": [],
+            "count": 1
+          }
+        ],
+        "zones": [
+          {
+            "card": "Lightning Bolt",
+            "zone": "graveyard"
+          }
+        ],
+        "can": [
+          {
+            "player": 0,
+            "turn_face_up": "Grizzly Bears"
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,75 @@
+{
+  "name": "spell-copy-leaves-the-stack",
+  "rules": [
+    "704.5e",
+    "707"
+  ],
+  "about": "A copy of a spell deals its damage and then ceases to exist instead of going to a graveyard.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Mountain",
+          "Island"
+        ],
+        "hand": [
+          "Lightning Bolt",
+          "Twin Echo"
+        ]
+      },
+      {}
+    ]
+  },
+  "steps": [
+    {
+      "cast": {
+        "player": 0,
+        "card": "Lightning Bolt",
+        "choose": [
+          {
+            "target": "player 1"
+          }
+        ]
+      }
+    },
+    {
+      "cast": {
+        "player": 0,
+        "card": "Twin Echo"
+      }
+    },
+    {
+      "resolve": {
+        "choose": [
+          "no"
+        ]
+      }
+    },
+    {
+      "expect": {
+        "stack": [
+          "Lightning Bolt",
+          "Lightning Bolt"
+        ]
+      }
+    },
+    {
+      "resolve": {
+        "times": 2
+      }
+    },
+    {
+      "expect": {
+        "life": [
+          20,
+          14
+        ],
+        "stack": [],
+        "graveyard": [
+          2,
+          0
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,42 @@
+{
+  "language_version": "0.2.0",
+  "item_id": "cremate",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "multiplayer-choices-in-turn-order",
+    "multiplayer-player-leaves-the-game",
+    "undying-card-moved-in-response"
+  ],
+  "behaviour": {
+    "name": "Cremate",
+    "cost": "{B}",
+    "types": [
+      "instant"
+    ],
+    "abilities": [
+      {
+        "kind": "spell",
+        "targets": [
+          {
+            "objects": {
+              "zone": "graveyard"
+            }
+          }
+        ],
+        "effects": [
+          {
+            "exile": {
+              "what": {
+                "target": 0
+              }
+            }
+          },
+          {
+            "draw": {}
+          }
+        ]
+      }
+    ]
+  }
+}

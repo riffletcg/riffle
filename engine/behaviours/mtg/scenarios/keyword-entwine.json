@@ -1,0 +1,86 @@
+{
+  "name": "keyword-entwine",
+  "rules": [
+    "702.42a",
+    "700"
+  ],
+  "about": "A modal spell whose controller chooses one mode does only that. Cast with its entwine cost paid, every mode is chosen, and the spell does all of them.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Mountain",
+          "Mountain",
+          "Mountain",
+          "Mountain",
+          "Mountain",
+          "Mountain"
+        ],
+        "hand": [
+          "Entwine Lesson",
+          "Entwine Lesson"
+        ]
+      },
+      {}
+    ]
+  },
+  "steps": [
+    {
+      "cast": {
+        "player": 0,
+        "card": "Entwine Lesson",
+        "choose": [
+          "no",
+          {
+            "number": 1
+          }
+        ]
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "life": [
+          22,
+          20
+        ]
+      }
+    },
+    {
+      "cast": {
+        "player": 0,
+        "card": "Entwine Lesson",
+        "choose": [
+          "yes",
+          {
+            "target": "player 1"
+          }
+        ]
+      }
+    },
+    {
+      "expect": {
+        "battlefield": [
+          {
+            "name": "Mountain",
+            "count": 6,
+            "tapped": true
+          }
+        ]
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "life": [
+          24,
+          18
+        ]
+      }
+    }
+  ]
+}

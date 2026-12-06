@@ -1,0 +1,113 @@
+{
+  "name": "loyalty-cost-must-be-payable",
+  "rules": [
+    "606",
+    "704.5i",
+    "113.7a"
+  ],
+  "about": "An ability that costs four loyalty may not be activated with three counters. With a fourth it may, though on another player's turn it still may not. Paying leaves the planeswalker with no loyalty, so it is put into its owner's graveyard while its ability is on the stack, and the ability resolves all the same.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Last Stand Planeswalker",
+          "Forest"
+        ],
+        "hand": [
+          "Loyal Gift"
+        ]
+      },
+      {
+        "battlefield": [
+          "Second Planeswalker"
+        ]
+      }
+    ]
+  },
+  "steps": [
+    {
+      "expect": {
+        "cannot": [
+          {
+            "player": 0,
+            "activate": "Last Stand Planeswalker"
+          },
+          {
+            "player": 1,
+            "activate": "Second Planeswalker"
+          }
+        ]
+      }
+    },
+    {
+      "cast": {
+        "player": 0,
+        "card": "Loyal Gift",
+        "choose": [
+          {
+            "target": "Last Stand Planeswalker"
+          }
+        ]
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "battlefield": [
+          {
+            "name": "Last Stand Planeswalker",
+            "counters": {
+              "loyalty": 4
+            }
+          }
+        ],
+        "can": [
+          {
+            "player": 0,
+            "activate": "Last Stand Planeswalker"
+          }
+        ]
+      }
+    },
+    {
+      "activate": {
+        "player": 0,
+        "card": "Last Stand Planeswalker"
+      }
+    },
+    {
+      "expect": {
+        "stack": [
+          "ability of Last Stand Planeswalker"
+        ],
+        "absent": [
+          "Last Stand Planeswalker"
+        ],
+        "zones": [
+          {
+            "card": "Last Stand Planeswalker",
+            "zone": "graveyard"
+          }
+        ],
+        "life": [
+          20,
+          20
+        ]
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "life": [
+          20,
+          16
+        ],
+        "stack": []
+      }
+    }
+  ]
+}

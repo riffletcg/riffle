@@ -1,0 +1,79 @@
+{
+  "name": "multiplayer-attackers-of-a-player-who-left",
+  "rules": [
+    "800.4a",
+    "506.4"
+  ],
+  "about": "A creature attacking a player who leaves the game is removed from combat.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Grizzly Bears",
+          "Mountain"
+        ],
+        "hand": [
+          "Lightning Bolt"
+        ]
+      },
+      {
+        "life": 3
+      },
+      {}
+    ]
+  },
+  "steps": [
+    {
+      "begin": {
+        "step": "declare_attackers",
+        "choose": [
+          {
+            "attack": {
+              "creature": "Grizzly Bears",
+              "attacks": "player 1"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "expect": {
+        "battlefield": [
+          {
+            "name": "Grizzly Bears",
+            "attacking": true
+          }
+        ]
+      }
+    },
+    {
+      "cast": {
+        "player": 0,
+        "card": "Lightning Bolt",
+        "choose": [
+          {
+            "target": "player 1"
+          }
+        ]
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "lost": [
+          false,
+          true,
+          false
+        ],
+        "battlefield": [
+          {
+            "name": "Grizzly Bears",
+            "attacking": false
+          }
+        ]
+      }
+    }
+  ]
+}

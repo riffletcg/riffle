@@ -1,0 +1,112 @@
+{
+  "name": "keyword-annihilator",
+  "rules": [
+    "702.86a",
+    "701.21a",
+    "508.1"
+  ],
+  "about": "When a creature with annihilator 2 attacks, the defending player sacrifices two permanents of that player's choice. The ability resolves before blockers are declared, so a creature sacrificed to it does not block.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Annihilator Adept"
+        ]
+      },
+      {
+        "battlefield": [
+          "Forest",
+          "Grizzly Bears",
+          "Raging Goblin"
+        ]
+      }
+    ]
+  },
+  "steps": [
+    {
+      "begin": {
+        "step": "declare_attackers",
+        "choose": [
+          {
+            "attack": {
+              "creature": "Annihilator Adept",
+              "attacks": "player 1"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "expect": {
+        "stack": [
+          "ability of Annihilator Adept"
+        ]
+      }
+    },
+    {
+      "resolve": {
+        "choose": [
+          {
+            "object": "Forest"
+          },
+          {
+            "object": "Grizzly Bears"
+          }
+        ]
+      }
+    },
+    {
+      "expect": {
+        "absent": [
+          "Forest",
+          "Grizzly Bears"
+        ],
+        "zones": [
+          {
+            "card": "Forest",
+            "zone": "graveyard"
+          },
+          {
+            "card": "Grizzly Bears",
+            "zone": "graveyard"
+          }
+        ]
+      }
+    },
+    {
+      "begin": {
+        "step": "declare_blockers",
+        "choose": [
+          {
+            "block": {
+              "creature": "Raging Goblin",
+              "blocks": "Annihilator Adept"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "begin": {
+        "step": "combat_damage"
+      }
+    },
+    {
+      "expect": {
+        "life": [
+          20,
+          20
+        ],
+        "absent": [
+          "Raging Goblin"
+        ],
+        "battlefield": [
+          {
+            "name": "Annihilator Adept",
+            "damage": 1
+          }
+        ]
+      }
+    }
+  ]
+}

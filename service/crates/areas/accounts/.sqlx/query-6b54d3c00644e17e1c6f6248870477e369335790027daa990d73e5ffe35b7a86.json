@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE tokens SET last_used_at = now() WHERE token_id = $1 AND coalesce(last_used_at, '-infinity') < now() - interval '1 minute'",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "6b54d3c00644e17e1c6f6248870477e369335790027daa990d73e5ffe35b7a86"
+}

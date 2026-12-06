@@ -1,0 +1,43 @@
+{
+  "name": "counters-cancel",
+  "rules": [
+    "704.5q",
+    "122.3"
+  ],
+  "about": "A permanent with both +1/+1 and -1/-1 counters has as many of each removed as the smaller number.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          {
+            "card": "Line Legionary",
+            "counters": {
+              "+1/+1": 2,
+              "-1/-1": 1
+            }
+          }
+        ]
+      },
+      {}
+    ]
+  },
+  "steps": [
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "battlefield": [
+          {
+            "name": "Line Legionary",
+            "counters": {
+              "+1/+1": 1
+            },
+            "power": 3,
+            "toughness": 3
+          }
+        ]
+      }
+    }
+  ]
+}

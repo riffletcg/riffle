@@ -1,0 +1,52 @@
+{
+  "language_version": "0.2.0",
+  "item_id": "ember-strike-blue",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "fab-a-card-cannot-pay-for-itself",
+    "fab-a-card-into-the-arsenal",
+    "fab-a-chain-link-from-attack-to-close",
+    "fab-a-counter-changes-power",
+    "fab-a-defense-reaction",
+    "fab-a-hero-with-no-life-loses",
+    "fab-a-weapon-attacks-once-a-turn",
+    "fab-an-action-costs-an-action-point",
+    "fab-an-attack-played-as-an-instant",
+    "fab-an-attack-reaction",
+    "fab-an-instant-at-any-priority",
+    "fab-arcane-barrier",
+    "fab-battleworn-and-temper",
+    "fab-blade-break",
+    "fab-both-heroes-at-zero-draw",
+    "fab-dominate",
+    "fab-go-again-on-an-action",
+    "fab-go-again-on-an-attack",
+    "fab-intimidate",
+    "fab-modified-defense",
+    "fab-nothing-is-pitched-that-is-not-needed",
+    "fab-overpower",
+    "fab-piercing",
+    "fab-pitching-pays-a-cost",
+    "fab-playing-from-the-arsenal",
+    "fab-start-of-game",
+    "fab-the-end-phase",
+    "fab-three-players"
+  ],
+  "behaviour": {
+    "name": "Ember Strike",
+    "cost": "{1}",
+    "supertypes": [
+      "generic"
+    ],
+    "types": [
+      "action"
+    ],
+    "subtypes": [
+      "attack"
+    ],
+    "power": 2,
+    "defense": 2,
+    "pitch": 3
+  }
+}

@@ -1,0 +1,42 @@
+{
+  "language_version": "0.2.0",
+  "item_id": "heavy-memory",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "split-card"
+  ],
+  "behaviour": {
+    "name": "Heavy Memory",
+    "cost": "{B}",
+    "types": [
+      "sorcery"
+    ],
+    "abilities": [
+      {
+        "kind": "spell",
+        "targets": [
+          {
+            "objects": {
+              "zone": "graveyard",
+              "owner": "you",
+              "mana_value": {
+                "at_least": 4
+              }
+            }
+          }
+        ],
+        "effects": [
+          {
+            "return": {
+              "what": {
+                "target": 0
+              },
+              "to": "hand"
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

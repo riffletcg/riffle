@@ -4,16 +4,19 @@ and kept whole or as a difference (riffle.runs), with every check logged."""
 import gzip
 import hashlib
 import json
+import threading
+import time
 from datetime import UTC, datetime, timedelta
+from pathlib import Path
 
 import pytest
 
-from riffle import locks, net, runs
+from riffle import exchanges, locks, net, runs
 from riffle.cli._common import _complete_store
 from riffle.ingest.remote import _empties as empties
 from riffle.ingest.remote import pricelists
 from riffle.watch import watching
-from tests.conftest import invoke
+from tests.conftest import Served, invoke, serve
 from tests.ingest.remote.conftest import Source
 
 AT = datetime(2026, 9, 27, 20, 51, 50, tzinfo=UTC)  # 13:51 in Seattle
@@ -208,6 +211,46 @@ def test_a_list_empty_seven_runs_in_a_row_is_a_warning_and_still_asked(tracker):
     )
     run(Store(answers()))
     assert "cardkingdom/singles" not in json.loads(empties.path().read_text())  # rows again: forgotten
+
+
+def test_an_empty_answer_is_counted_and_forgotten_under_the_file_s_lock(monkeypatch):
+    held = []
+
+    def probing(real):
+        def probed(*args):
+            with locks.held(empties.lock_path()) as free:
+                held.append(not free)
+            return real(*args)
+
+        return probed
+
+    monkeypatch.setattr(empties, "_load", probing(empties._load))
+    monkeypatch.setattr(empties, "_save", probing(empties._save))
+    assert empties.record("cardkingdom/singles", "empty list", AT).runs == 1
+    empties.clear("cardkingdom/singles")
+    # Read and written back, twice over, and the lock let go after.
+    assert held == [True] * 4
+    with locks.held(empties.lock_path()) as free:
+        assert free
+
+
+def test_an_empty_answer_waits_its_turn_at_the_file_another_job_holds():
+    order = []
+    taken = threading.Event()
+
+    def another_job():
+        with locks.held(empties.lock_path()):
+            taken.set()
+            time.sleep(0.2)
+            order.append("the other job is done")
+
+    job = threading.Thread(target=another_job)
+    job.start()
+    taken.wait()
+    empties.record("cardkingdom/singles", "empty list", AT)
+    order.append("counted")
+    job.join()
+    assert order == ["the other job is done", "counted"]
 
 
 def test_a_list_with_no_stamp_is_set_aside_once_and_fails(data_dir, tracker):
@@ -459,3 +502,58 @@ def test_a_list_already_kept_under_a_new_etag_keeps_the_new_etag():
     again = Store({url: mp()}, {url: '"2"'})
     run(again, lists=pricelists.MANA_POOL[:1])
     assert moved.sent == [(url, '"1"')] and again.sent == [(url, '"2"')]
+
+
+def tree(folder: Path) -> dict[str, bytes]:
+    return {
+        path.relative_to(folder).as_posix(): path.read_bytes()
+        for path in sorted(folder.rglob("*"))
+        if path.is_file()
+    }
+
+
+def watched(monkeypatch, kept: Path | None) -> list[tuple[str, str, list[tuple[str, str]]]]:
+    """Two runs of Card Kingdom's watch through the real net.fetch_new, against a store that
+    serves singles gzipped under an ETag and sealed plain: every request they sent."""
+    packed = gzip.compress(ck(), mtime=0)
+
+    def store(req) -> Served:
+        if req.get_header("If-none-match") == '"singles-1"':
+            return Served(304, "Not Modified", [("ETag", '"singles-1"')])
+        if req.full_url == SEALED.url:
+            return Served(200, "OK", [("Content-Length", str(len(ck(5))))], ck(5))
+        said = [("Content-Encoding", "gzip"), ("Content-Length", str(len(packed))), ("ETag", '"singles-1"')]
+        return Served(200, "OK", said, packed)
+
+    # No check takes any time, so the log's seconds are the same each run.
+    monkeypatch.setattr(time, "monotonic", lambda: 0.0)
+    requests = serve(monkeypatch, store)
+    with exchanges.recording(kept, "cardkingdom"):
+        for at in (AT, AT + timedelta(minutes=10)):
+            res = pricelists.watch(pricelists.CARD_KINGDOM, clock=lambda at=at: at)
+            assert not res.failed
+    return [(req.get_method(), req.full_url, req.header_items()) for req in requests]
+
+
+def test_keeping_its_exchanges_changes_nothing_the_watch_asks_or_keeps(data_dir, monkeypatch, tmp_path):
+    asked = watched(monkeypatch, None)
+    data_dir.rename(tmp_path / "unrecorded")
+    assert watched(monkeypatch, tmp_path / "kept") == asked
+    files = tree(data_dir)
+    assert files == tree(tmp_path / "unrecorded")
+    # Each list kept twice, the log of the four checks, and the ETag for the next run.
+    assert len([name for name in files if "/lists/" in name]) == 4
+    assert {"cardkingdom/watch/2026-09.jsonl", "cardkingdom/watch-etags.json"} < set(files)
+    sent = [("User-agent", net.USER_AGENT), ("Accept", "application/json"), ("Accept-encoding", "gzip")]
+    assert asked == [
+        ("GET", SINGLES.url, sent),
+        ("GET", SEALED.url, sent),
+        ("GET", SINGLES.url, [*sent, ("If-none-match", '"singles-1"')]),
+        ("GET", SEALED.url, sent),
+    ]
+    assert [(e.status, e.whole) for e in exchanges.read(tmp_path / "kept" / "cardkingdom")] == [
+        (200, True),
+        (200, True),
+        (304, True),
+        (200, True),
+    ]

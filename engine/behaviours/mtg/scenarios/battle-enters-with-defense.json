@@ -1,0 +1,111 @@
+{
+  "name": "battle-enters-with-defense",
+  "rules": [
+    "210",
+    "310",
+    "120.3",
+    "704.5v"
+  ],
+  "about": "A battle enters with as many defense counters as its printed defense. Damage dealt to it removes that many, and a battle with none is put into its owner's graveyard.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Mountain",
+          "Mountain",
+          "Mountain",
+          "Mountain"
+        ],
+        "hand": [
+          "Plain Battle",
+          "Lightning Bolt"
+        ]
+      },
+      {
+        "battlefield": [
+          "Prodigal Pyromancer"
+        ]
+      }
+    ]
+  },
+  "steps": [
+    {
+      "cast": {
+        "player": 0,
+        "card": "Plain Battle"
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "battlefield": [
+          {
+            "name": "Plain Battle",
+            "types": [
+              "battle"
+            ],
+            "counters": {
+              "defense": 3
+            }
+          }
+        ]
+      }
+    },
+    {
+      "activate": {
+        "player": 1,
+        "card": "Prodigal Pyromancer",
+        "choose": [
+          {
+            "target": "Plain Battle"
+          }
+        ]
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "battlefield": [
+          {
+            "name": "Plain Battle",
+            "counters": {
+              "defense": 2
+            },
+            "damage": 0
+          }
+        ]
+      }
+    },
+    {
+      "cast": {
+        "player": 0,
+        "card": "Lightning Bolt",
+        "choose": [
+          {
+            "target": "Plain Battle"
+          }
+        ]
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "absent": [
+          "Plain Battle"
+        ],
+        "zones": [
+          {
+            "card": "Plain Battle",
+            "zone": "graveyard"
+          }
+        ]
+      }
+    }
+  ]
+}

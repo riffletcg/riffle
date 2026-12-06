@@ -1,0 +1,72 @@
+# Standard, a Star Wars: Legion format: its definition, as the list evaluator reads it. An
+# army of one faction is led by one or two commanders, holds its corps, special forces,
+# support, heavy, and operative units in their bounds, and costs at most 1,000 points.
+schema = 1
+game = "swl"
+format = "standard"
+name = "Standard"
+version = "1.0.0"
+author = "riffle"
+kind = "army"
+markets = ["paper"]
+
+[pool]
+where = "component:unit"
+
+[[sections]]
+name = "commanders"
+
+[[sections]]
+name = "operatives"
+
+[[sections]]
+name = "corps"
+
+[[sections]]
+name = "special forces"
+
+[[sections]]
+name = "support"
+
+[[sections]]
+name = "heavy"
+
+[[limits]]
+limit = "points"
+max = 1000
+
+[[limits]]
+limit = "count"
+where = "rank:commander"
+min = 1
+max = 2
+
+[[limits]]
+limit = "count"
+where = "rank:operative"
+max = 2
+
+[[limits]]
+limit = "count"
+where = "rank:corps"
+min = 3
+max = 6
+
+[[limits]]
+limit = "count"
+where = "rank:special_forces"
+max = 3
+
+[[limits]]
+limit = "count"
+where = "rank:support"
+max = 3
+
+[[limits]]
+limit = "count"
+where = "rank:heavy"
+max = 2
+
+[[requires]]
+rule = "identity"
+params = { section = "commanders", field = "faction" }

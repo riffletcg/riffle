@@ -1,0 +1,61 @@
+{
+  "name": "alternative-cost-cannot-be-paid",
+  "rules": [
+    "118.9",
+    "118.3",
+    "601.2a"
+  ],
+  "about": "The same spell with only a green card beside it in hand cannot be cast for its alternative cost: the green card is not blue, and the spell cannot be exiled to pay for itself.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Mountain"
+        ],
+        "hand": [
+          "Lightning Bolt"
+        ]
+      },
+      {
+        "hand": [
+          "Force of Denial",
+          "Grizzly Bears"
+        ]
+      }
+    ]
+  },
+  "steps": [
+    {
+      "cast": {
+        "player": 0,
+        "card": "Lightning Bolt",
+        "choose": [
+          {
+            "target": "player 1"
+          }
+        ]
+      }
+    },
+    {
+      "expect": {
+        "cannot": [
+          {
+            "player": 1,
+            "cast": "Force of Denial"
+          }
+        ]
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "life": [
+          20,
+          17
+        ]
+      }
+    }
+  ]
+}

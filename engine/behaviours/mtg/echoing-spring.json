@@ -1,0 +1,34 @@
+{
+  "language_version": "0.2.0",
+  "item_id": "echoing-spring",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "mandatory-loop-is-a-draw"
+  ],
+  "behaviour": {
+    "name": "Echoing Spring",
+    "cost": "{1}{W}",
+    "types": [
+      "enchantment"
+    ],
+    "subtypes": [],
+    "abilities": [
+      {
+        "kind": "triggered",
+        "when": {
+          "gains_life": {
+            "who": "you"
+          }
+        },
+        "effects": [
+          {
+            "gain_life": {
+              "amount": 1
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

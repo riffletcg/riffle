@@ -1,0 +1,14 @@
+# How the catalog dataset is described in each release: its title, summary, makers, and terms.
+version = 1
+title = "Riffle catalog"
+summary = "Every card, printing, product, set, and format of the games Riffle covers, each with one permanent id, the ids other sources give it, and the history of its text and legality."
+creators = [{ "family-names" = "Keltz", "given-names" = "Brandon M." }]
+# Riffle licenses only its own contribution; every column taken from a source names it as its origin.
+licence = "CC-BY-4.0"
+cadence = "after every nightly build that passes its gates, and quarterly as a deposit"
+contact = "the issue tracker at https://github.com/riffletcg/riffle/issues"
+keywords = ["trading card games", "card catalog", "open data", "Magic: The Gathering"]
+caveats = [
+    "Retired rows are kept, with the time each was retired.",
+    "A table no source of a game fills is published empty.",
+]

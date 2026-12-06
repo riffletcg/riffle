@@ -1,0 +1,91 @@
+{
+  "name": "equipment-on-what-stops-being-a-creature",
+  "rules": [
+    "301.5",
+    "704.5n"
+  ],
+  "about": "An Equipment is attached to an artifact that is a creature only until the end of the turn. When the artifact stops being a creature, the Equipment comes off it.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Tester's Sword",
+          "Lotus Petal",
+          "Island",
+          "Forest"
+        ],
+        "hand": [
+          "Animate Tool"
+        ]
+      },
+      {}
+    ]
+  },
+  "steps": [
+    {
+      "cast": {
+        "player": 0,
+        "card": "Animate Tool",
+        "choose": [
+          {
+            "target": "Lotus Petal"
+          },
+          {
+            "tap": "Island"
+          }
+        ]
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "activate": {
+        "player": 0,
+        "card": "Tester's Sword",
+        "choose": [
+          {
+            "tap": "Forest"
+          }
+        ]
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "battlefield": [
+          {
+            "name": "Tester's Sword",
+            "attached_to": "Lotus Petal"
+          },
+          {
+            "name": "Lotus Petal",
+            "power": 4,
+            "toughness": 3
+          }
+        ]
+      }
+    },
+    {
+      "end_turn": {}
+    },
+    {
+      "expect": {
+        "battlefield": [
+          {
+            "name": "Tester's Sword",
+            "attached_to": ""
+          },
+          {
+            "name": "Lotus Petal",
+            "types": [
+              "artifact"
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

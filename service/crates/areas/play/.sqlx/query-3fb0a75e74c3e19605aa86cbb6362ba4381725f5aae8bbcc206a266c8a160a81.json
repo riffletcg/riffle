@@ -1,0 +1,23 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT jsonb_build_object(\n                'hosted', (SELECT coalesce(jsonb_agg(to_jsonb(t) - 'host_id' ORDER BY created_at), '[]')\n                    FROM play_tables t WHERE host_id = $1),\n                'seats', (SELECT coalesce(jsonb_agg(jsonb_build_object('table_id', table_id, 'seat', seat,\n                    'joined_at', joined_at) ORDER BY joined_at), '[]') FROM players WHERE user_id = $1),\n                'invitations', (SELECT coalesce(jsonb_agg(jsonb_build_object('table_id', table_id,\n                    'invited_at', invited_at) ORDER BY invited_at), '[]') FROM invitations WHERE invitee_id = $1),\n                'results', (SELECT coalesce(jsonb_agg(to_jsonb(r) - 'user_id' ORDER BY reported_at), '[]')\n                    FROM results r WHERE user_id = $1),\n                'rank_readings', (SELECT coalesce(jsonb_agg(to_jsonb(r) - 'space_id' ORDER BY number), '[]')\n                    FROM rank_readings r WHERE space_id = $1),\n                'game_logs', (SELECT coalesce(jsonb_agg(to_jsonb(r) - 'space_id' ORDER BY number), '[]')\n                    FROM game_logs r WHERE space_id = $1)\n            ) AS \"exported!\"",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "exported!",
+        "type_info": "Jsonb",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "3fb0a75e74c3e19605aa86cbb6362ba4381725f5aae8bbcc206a266c8a160a81"
+}

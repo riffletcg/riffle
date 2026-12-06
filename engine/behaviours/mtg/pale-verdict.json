@@ -1,0 +1,29 @@
+{
+  "language_version": "0.2.0",
+  "item_id": "pale-verdict",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "life-gain-replaced",
+    "monocoloured-hybrid-mana"
+  ],
+  "behaviour": {
+    "name": "Pale Verdict",
+    "cost": "{2/W}",
+    "types": [
+      "instant"
+    ],
+    "abilities": [
+      {
+        "kind": "spell",
+        "effects": [
+          {
+            "gain_life": {
+              "amount": 3
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

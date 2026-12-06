@@ -1,0 +1,27 @@
+{
+  "language_version": "0.2.0",
+  "item_id": "lethal-legionary",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "deathtouch"
+  ],
+  "behaviour": {
+    "name": "Lethal Legionary",
+    "cost": "{B}",
+    "types": [
+      "creature"
+    ],
+    "subtypes": [
+      "soldier"
+    ],
+    "power": 1,
+    "toughness": 1,
+    "abilities": [
+      {
+        "kind": "keyword",
+        "keyword": "deathtouch"
+      }
+    ]
+  }
+}

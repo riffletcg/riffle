@@ -1,0 +1,114 @@
+{
+  "name": "keyword-suspend",
+  "rules": [
+    "702.62a",
+    "702.62b",
+    "116.2f"
+  ],
+  "about": "A card with suspend may be exiled from the hand with time counters for its suspend cost when it could be cast. At the beginning of each of its owner's upkeeps a time counter is removed; when the last is removed, its owner may cast it without paying its mana cost, and a creature cast so has haste.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Forest"
+        ],
+        "hand": [
+          "Suspended Wurm"
+        ],
+        "library": [
+          "Forest",
+          "Forest",
+          "Forest"
+        ]
+      },
+      {
+        "library": [
+          "Forest",
+          "Forest"
+        ]
+      }
+    ]
+  },
+  "steps": [
+    {
+      "activate": {
+        "player": 0,
+        "card": "Suspended Wurm"
+      }
+    },
+    {
+      "expect": {
+        "stack": [],
+        "hand": [
+          0,
+          0
+        ],
+        "zones": [
+          {
+            "card": "Suspended Wurm",
+            "zone": "exile",
+            "counters": {
+              "time": 2
+            }
+          }
+        ]
+      }
+    },
+    {
+      "turn": {
+        "player": 1
+      }
+    },
+    {
+      "turn": {
+        "player": 0,
+        "until": "precombat_main"
+      }
+    },
+    {
+      "expect": {
+        "stack": [],
+        "zones": [
+          {
+            "card": "Suspended Wurm",
+            "zone": "exile",
+            "counters": {
+              "time": 1
+            }
+          }
+        ]
+      }
+    },
+    {
+      "turn": {
+        "player": 1
+      }
+    },
+    {
+      "turn": {
+        "player": 0,
+        "until": "precombat_main",
+        "choose": [
+          "yes"
+        ]
+      }
+    },
+    {
+      "expect": {
+        "stack": [],
+        "battlefield": [
+          {
+            "name": "Suspended Wurm",
+            "power": 5,
+            "keywords": [
+              "haste"
+            ]
+          }
+        ],
+        "can_attack": [
+          "Suspended Wurm"
+        ]
+      }
+    }
+  ]
+}

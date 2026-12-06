@@ -1,0 +1,100 @@
+{
+  "name": "tap-cost-and-summoning-sickness",
+  "rules": [
+    "302.6",
+    "602.5a",
+    "118.3"
+  ],
+  "about": "A creature that came under its controller's control this turn cannot pay a cost that taps it; an artifact that is not a creature can. Once tapped, the artifact cannot pay the cost again.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Mountain",
+          "Mountain",
+          "Mountain",
+          "Mountain"
+        ],
+        "hand": [
+          "Prodigal Pyromancer",
+          "Ember Rod"
+        ]
+      },
+      {}
+    ]
+  },
+  "steps": [
+    {
+      "cast": {
+        "player": 0,
+        "card": "Prodigal Pyromancer"
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "cast": {
+        "player": 0,
+        "card": "Ember Rod"
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "cannot": [
+          {
+            "player": 0,
+            "activate": "Prodigal Pyromancer"
+          }
+        ],
+        "can": [
+          {
+            "player": 0,
+            "activate": "Ember Rod"
+          }
+        ]
+      }
+    },
+    {
+      "activate": {
+        "player": 0,
+        "card": "Ember Rod",
+        "choose": [
+          {
+            "target": "player 1"
+          }
+        ]
+      }
+    },
+    {
+      "expect": {
+        "battlefield": [
+          {
+            "name": "Ember Rod",
+            "tapped": true
+          }
+        ],
+        "cannot": [
+          {
+            "player": 0,
+            "activate": "Ember Rod"
+          }
+        ]
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "life": [
+          20,
+          19
+        ]
+      }
+    }
+  ]
+}

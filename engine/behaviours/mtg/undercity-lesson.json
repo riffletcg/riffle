@@ -1,0 +1,30 @@
+{
+  "language_version": "0.2.0",
+  "item_id": "undercity-lesson",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "dungeon-completed"
+  ],
+  "behaviour": {
+    "name": "Undercity Lesson",
+    "cost": "{W}",
+    "types": [
+      "sorcery"
+    ],
+    "abilities": [
+      {
+        "kind": "spell",
+        "effects": [
+          {
+            "venture": {
+              "dungeons": [
+                "Undercity"
+              ]
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

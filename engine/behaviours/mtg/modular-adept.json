@@ -1,0 +1,29 @@
+{
+  "language_version": "0.2.0",
+  "item_id": "modular-adept",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "keyword-modular"
+  ],
+  "behaviour": {
+    "name": "Modular Adept",
+    "cost": "{2}",
+    "types": [
+      "artifact",
+      "creature"
+    ],
+    "subtypes": [
+      "adept"
+    ],
+    "power": 0,
+    "toughness": 0,
+    "abilities": [
+      {
+        "kind": "keyword",
+        "keyword": "modular",
+        "amount": 2
+      }
+    ]
+  }
+}

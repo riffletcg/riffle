@@ -1,0 +1,103 @@
+{
+  "name": "keyword-skulk",
+  "rules": [
+    "702.118b"
+  ],
+  "about": "A creature with skulk cannot be blocked by a creature with greater power. The powers are compared as they are when blockers are declared, so a creature made larger can no longer block it.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Skulk Adept"
+        ]
+      },
+      {
+        "battlefield": [
+          "Grizzly Bears",
+          "Stout Adept",
+          "Forest"
+        ],
+        "hand": [
+          "Giant Growth"
+        ]
+      }
+    ]
+  },
+  "steps": [
+    {
+      "expect": {
+        "can_block": [
+          {
+            "creature": "Grizzly Bears",
+            "blocks": "Skulk Adept"
+          }
+        ],
+        "cannot_block": [
+          {
+            "creature": "Stout Adept",
+            "blocks": "Skulk Adept"
+          }
+        ]
+      }
+    },
+    {
+      "begin": {
+        "step": "declare_attackers",
+        "choose": [
+          {
+            "attack": {
+              "creature": "Skulk Adept",
+              "attacks": "player 1"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "cast": {
+        "player": 1,
+        "card": "Giant Growth",
+        "choose": [
+          {
+            "target": "Grizzly Bears"
+          }
+        ]
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "cannot_block": [
+          {
+            "creature": "Grizzly Bears",
+            "blocks": "Skulk Adept"
+          },
+          {
+            "creature": "Stout Adept",
+            "blocks": "Skulk Adept"
+          }
+        ]
+      }
+    },
+    {
+      "begin": {
+        "step": "declare_blockers"
+      }
+    },
+    {
+      "begin": {
+        "step": "combat_damage"
+      }
+    },
+    {
+      "expect": {
+        "life": [
+          20,
+          18
+        ]
+      }
+    }
+  ]
+}

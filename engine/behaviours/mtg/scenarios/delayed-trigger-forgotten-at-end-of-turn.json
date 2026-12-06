@@ -1,0 +1,133 @@
+{
+  "name": "delayed-trigger-forgotten-at-end-of-turn",
+  "rules": [
+    "603.7",
+    "603.7b",
+    "603.10a"
+  ],
+  "about": "A spell makes an ability that triggers when a creature dies this turn. When that creature dies the same turn, its controller draws two cards. A second such ability, for another creature, is forgotten when the turn ends, so that creature dying in the next turn draws nothing.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Swamp",
+          "Swamp",
+          "Mountain",
+          "Mountain"
+        ],
+        "hand": [
+          "Vengeful Pact",
+          "Vengeful Pact",
+          "Lightning Bolt",
+          "Lightning Bolt"
+        ],
+        "library": [
+          "Forest",
+          "Forest",
+          "Forest"
+        ]
+      },
+      {
+        "battlefield": [
+          "Grizzly Bears",
+          "Raging Goblin"
+        ]
+      }
+    ]
+  },
+  "steps": [
+    {
+      "cast": {
+        "player": 0,
+        "card": "Vengeful Pact",
+        "choose": [
+          {
+            "target": "Raging Goblin"
+          }
+        ]
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "cast": {
+        "player": 0,
+        "card": "Vengeful Pact",
+        "choose": [
+          {
+            "target": "Grizzly Bears"
+          }
+        ]
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "cast": {
+        "player": 0,
+        "card": "Lightning Bolt",
+        "choose": [
+          {
+            "target": "Raging Goblin"
+          }
+        ]
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "stack": [
+          "ability of Vengeful Pact"
+        ],
+        "hand": [
+          1,
+          0
+        ]
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "hand": [
+          3,
+          0
+        ]
+      }
+    },
+    {
+      "end_turn": {}
+    },
+    {
+      "cast": {
+        "player": 0,
+        "card": "Lightning Bolt",
+        "choose": [
+          {
+            "target": "Grizzly Bears"
+          }
+        ]
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "absent": [
+          "Grizzly Bears"
+        ],
+        "stack": [],
+        "hand": [
+          2,
+          0
+        ]
+      }
+    }
+  ]
+}

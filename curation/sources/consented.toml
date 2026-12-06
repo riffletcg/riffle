@@ -1,0 +1,21 @@
+# The service's consented feed: the rows people chose to share with Riffle's database,
+# de-identified, served to this machine alone. A shared row cannot be asked for again once
+# its contributor stops sharing, and it may be published only as part of a cell that enough
+# contributors make up, so its captures are kept privately. Limits are in whole seconds and
+# whole bytes.
+version = 1
+name = "consented"
+store = "captures-private"
+hosts = ["api.riffletcg.gg"]
+held = "the service does not serve the feed yet, and asking it needs a read-only token no collector holds"
+
+[pace]
+requests = 6
+window_seconds = 60
+gap_seconds = 5
+
+[[feeds]]
+name = "games"
+url = "https://api.riffletcg.gg/v1/consented/games"
+accept = "application/json"
+max_bytes = 268435456

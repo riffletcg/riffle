@@ -1,0 +1,104 @@
+{
+  "name": "returning-a-permanent-as-a-cost",
+  "rules": [
+    "118.3",
+    "400.7"
+  ],
+  "about": "A cost of returning a creature the player controls to its owner's hand is paid as the ability is activated. The card in hand is a new object without the counter it had.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Ferry Bell",
+          {
+            "card": "Grizzly Bears",
+            "counters": {
+              "+1/+1": 1
+            }
+          },
+          "Forest",
+          "Forest"
+        ],
+        "library": [
+          "Forest"
+        ]
+      },
+      {
+        "battlefield": [
+          "Grizzly Bears"
+        ]
+      }
+    ]
+  },
+  "steps": [
+    {
+      "activate": {
+        "player": 0,
+        "card": "Ferry Bell"
+      }
+    },
+    {
+      "expect": {
+        "hand": [
+          1,
+          0
+        ],
+        "stack": [
+          "ability of Ferry Bell"
+        ],
+        "zones": [
+          {
+            "card": "Grizzly Bears",
+            "zone": "hand"
+          }
+        ],
+        "battlefield": [
+          {
+            "name": "Grizzly Bears",
+            "count": 1,
+            "controller": 1
+          }
+        ],
+        "cannot": [
+          {
+            "player": 0,
+            "activate": "Ferry Bell"
+          }
+        ]
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "hand": [
+          2,
+          0
+        ]
+      }
+    },
+    {
+      "cast": {
+        "player": 0,
+        "card": "Grizzly Bears"
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "battlefield": [
+          {
+            "name": "Grizzly Bears",
+            "controller": 0,
+            "power": 2,
+            "toughness": 2,
+            "counters": {}
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,30 @@
+{
+  "language_version": "0.2.0",
+  "item_id": "colourless-delve",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "convoke-and-delve-pay-no-colourless"
+  ],
+  "behaviour": {
+    "name": "Colourless Delve",
+    "cost": "{1}{C}",
+    "types": [
+      "sorcery"
+    ],
+    "abilities": [
+      {
+        "kind": "spell",
+        "effects": [
+          {
+            "draw": {}
+          }
+        ]
+      },
+      {
+        "kind": "keyword",
+        "keyword": "delve"
+      }
+    ]
+  }
+}

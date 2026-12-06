@@ -1,0 +1,42 @@
+{
+  "language_version": "0.2.0",
+  "item_id": "homeward-ward",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "self-replacement-first"
+  ],
+  "behaviour": {
+    "name": "Homeward Ward",
+    "cost": "{2}{U}",
+    "types": [
+      "enchantment"
+    ],
+    "subtypes": [],
+    "abilities": [
+      {
+        "kind": "static",
+        "effect": {
+          "replacement": {
+            "event": {
+              "move": {
+                "what": {
+                  "each": {
+                    "types": [
+                      "creature"
+                    ]
+                  }
+                },
+                "from": "battlefield",
+                "to": "graveyard"
+              }
+            },
+            "with": {
+              "zone": "hand"
+            }
+          }
+        }
+      }
+    ]
+  }
+}

@@ -1,0 +1,72 @@
+{
+  "language_version": "0.2.0",
+  "item_id": "bolstered-recruit",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "additional-cost-remembered-by-a-permanent"
+  ],
+  "behaviour": {
+    "name": "Bolstered Recruit",
+    "cost": "{W}",
+    "types": [
+      "creature"
+    ],
+    "subtypes": [
+      "soldier"
+    ],
+    "power": 1,
+    "toughness": 1,
+    "abilities": [
+      {
+        "kind": "additional_cost",
+        "name": "bolstered",
+        "cost": {
+          "mana": "{1}{W}"
+        },
+        "optional": true
+      },
+      {
+        "kind": "static",
+        "condition": {
+          "cast_with": "bolstered"
+        },
+        "effect": {
+          "replacement": {
+            "event": {
+              "move": {
+                "what": "this",
+                "to": "battlefield"
+              }
+            },
+            "with": {
+              "counters": {
+                "kind": "+1/+1",
+                "count": 2
+              }
+            }
+          }
+        }
+      },
+      {
+        "kind": "triggered",
+        "when": {
+          "moves": {
+            "what": "this",
+            "to": "battlefield"
+          }
+        },
+        "effects": [
+          {
+            "gain_life": {
+              "amount": 3
+            }
+          }
+        ],
+        "condition": {
+          "cast_with": "bolstered"
+        }
+      }
+    ]
+  }
+}

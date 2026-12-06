@@ -1,0 +1,42 @@
+{
+  "name": "enters-tapped",
+  "rules": [
+    "614.1c",
+    "614.12"
+  ],
+  "about": "A land that enters tapped is tapped as it is put onto the battlefield, so it cannot be tapped for mana that turn.",
+  "setup": {
+    "players": [
+      {
+        "hand": [
+          "Sluggish Gate"
+        ]
+      },
+      {}
+    ]
+  },
+  "steps": [
+    {
+      "play": {
+        "player": 0,
+        "card": "Sluggish Gate"
+      }
+    },
+    {
+      "expect": {
+        "battlefield": [
+          {
+            "name": "Sluggish Gate",
+            "tapped": true
+          }
+        ],
+        "cannot": [
+          {
+            "player": 0,
+            "activate": "Sluggish Gate"
+          }
+        ]
+      }
+    }
+  ]
+}

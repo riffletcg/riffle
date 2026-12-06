@@ -1,21 +1,77 @@
 """Coordinate source refreshes, price snapshots, and collection pickup."""
 
 import os
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
+from contextlib import contextmanager
 from functools import partial
 from pathlib import Path
 
-from riffle import config, runs, times
+from riffle import config, exchanges, runs, times
 from riffle.ingest.local import manabox
+from riffle.ingest.mtgo import trickle as mtgo
 from riffle.ingest.remote import tcgcsv
 from riffle.progress import Tracker, contained, failure
+from riffle.watch import watching
+
+# Every source a job collects, by the name the config's skip list takes.
+SOURCES = (*watching.STORES, mtgo.SOURCE)
+
+
+def settings(cfg: config.Config, tracker: Tracker) -> None:
+    """Warn of each setting that can't be used as written, once a job.
+
+    A skip list that names something that is no source is one of them: the
+    source it was meant for is still fetched.
+    """
+    said = list(cfg.unread)
+    unknown = sorted(set(cfg.skip) - set(SOURCES))
+    if unknown:
+        said.append(
+            f"skip in {config.tilde(config.config_path())} names {', '.join(unknown)}, "
+            f"not one of {', '.join(SOURCES)}; nothing is skipped for it"
+        )
+    for why in said:
+        tracker.step("setting").warn(why)
+
+
+@contextmanager
+def collecting(source: str, tracker: Tracker, label: str) -> Iterator[bool]:
+    """Say whether a source may be asked, and keep its exchanges while it is.
+
+    A source on the config's skip list is not asked: a step named label says so.
+    While the block asks the source, its exchanges are kept in the config's
+    exchanges folder, and any that could not be kept fail a step when the block
+    ends.
+    """
+    cfg = config.load()
+    if source in cfg.skip:
+        where = config.tilde(config.config_path())
+        tracker.step(label).ok(f"skipped, nothing asked: {source} is on the skip list in {where}")
+        yield False
+        return
+    with exchanges.recording(cfg.exchanges, source) as lost:
+        try:
+            yield True
+        finally:
+            if lost:
+                tracker.step(f"{source} exchanges").fail(f"{len(lost)} not kept: {lost[0]}")
+
+
+@contextmanager
+def job(source: str, tracker: Tracker, label: str) -> Iterator[bool]:
+    """Collect one source as a job of its own: warn of the settings, then as collecting."""
+    settings(config.load(), tracker)
+    with collecting(source, tracker, label) as asked:
+        yield asked
 
 
 def refresh(tracker: Tracker, force: bool = False) -> None:
     """Refresh Scryfall bulk data and sets, then load the card catalog."""
     from riffle.ingest.remote import scryfall, scryfall_catalog
 
-    scryfall.refresh(force=force, tracker=tracker)
+    with collecting(scryfall.STORE, tracker, "Scryfall") as asked:
+        if asked:
+            scryfall.refresh(force=force, tracker=tracker)
     scryfall_catalog.update(tracker=tracker, force=force)
 
 
@@ -58,20 +114,28 @@ def snapshot_prices(tracker: Tracker, online: bool, delay: float = 0.1) -> tcgcs
     if not online:
         return None
     # Each source in turn; whatever one raises fails only its own steps (see failure).
-    sources: list[tuple[str, Callable[..., object]]] = [
-        ("MTGJSON prices", partial(mtgjson.watch, always=True)),
-        ("MTGJSON 90 days", mtgjson.snapshot),
-        ("GoatBots prices", partial(goatbots.watch, always=True)),
-        ("GoatBots years", goatbots.snapshot),
-        ("Cardmarket prices", partial(cardmarket.watch, always=True)),
-        ("Card Kingdom prices", partial(pricelists.watch, pricelists.CARD_KINGDOM)),
-        ("Mana Pool prices", partial(pricelists.watch, pricelists.MANA_POOL)),
+    sources: list[tuple[str, str, Callable[..., object]]] = [
+        ("MTGJSON prices", mtgjson.STORE, partial(mtgjson.watch, always=True)),
+        ("MTGJSON 90 days", mtgjson.STORE, mtgjson.snapshot),
+        ("GoatBots prices", goatbots.STORE, partial(goatbots.watch, always=True)),
+        ("GoatBots years", goatbots.STORE, goatbots.snapshot),
+        ("Cardmarket prices", cardmarket.STORE, partial(cardmarket.watch, always=True)),
+        *(
+            (f"{name} prices", lists[0].store, partial(pricelists.watch, lists))
+            for name, lists in (
+                ("Card Kingdom", pricelists.CARD_KINGDOM),
+                ("Mana Pool", pricelists.MANA_POOL),
+            )
+        ),
     ]
-    for label, snapshot in sources:
-        with contained(tracker, label, failure) as scope:
-            snapshot(tracker=scope)
-    with contained(tracker, "tcgcsv prices", failure) as scope:
-        return tcgcsv.watch(delay=delay, tracker=scope, always=True).snap
+    for label, source, snapshot in sources:
+        with contained(tracker, label, failure) as scope, collecting(source, scope, label) as asked:
+            if asked:
+                snapshot(tracker=scope)
+    label = "tcgcsv prices"
+    with contained(tracker, label, failure) as scope, collecting(tcgcsv.STORE, scope, label) as asked:
+        if asked:
+            return tcgcsv.watch(delay=delay, tracker=scope, always=True).snap
     return None
 
 

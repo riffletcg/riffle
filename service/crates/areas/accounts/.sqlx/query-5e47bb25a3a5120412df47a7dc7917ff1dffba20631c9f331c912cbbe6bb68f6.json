@@ -1,0 +1,88 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT key_id, wrapped_by_recovery, recovery_wrapped_by_master, public_key, wrapped_by_passphrase, kdf_params FROM account_keys WHERE user_id = $1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "key_id",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "account_keys",
+            "name": "key_id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "wrapped_by_recovery",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "account_keys",
+            "name": "wrapped_by_recovery"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "recovery_wrapped_by_master",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "account_keys",
+            "name": "recovery_wrapped_by_master"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "public_key",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "account_keys",
+            "name": "public_key"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "wrapped_by_passphrase",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "account_keys",
+            "name": "wrapped_by_passphrase"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "kdf_params",
+        "type_info": "Jsonb",
+        "origin": {
+          "Table": {
+            "table": "account_keys",
+            "name": "kdf_params"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      true,
+      true
+    ]
+  },
+  "hash": "5e47bb25a3a5120412df47a7dc7917ff1dffba20631c9f331c912cbbe6bb68f6"
+}

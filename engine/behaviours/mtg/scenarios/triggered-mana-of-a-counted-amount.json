@@ -1,0 +1,79 @@
+{
+  "name": "triggered-mana-of-a-counted-amount",
+  "rules": [
+    "605.1b",
+    "601.2g"
+  ],
+  "about": "Mana a triggered mana ability adds counts towards what its controller can pay, whatever amount it adds: a Forest whose tapping adds a further {G} for each creature its controller controls pays for a spell of four with three creatures out.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Forest",
+          "Verdant Chorus",
+          {
+            "card": "Llanowar Elves",
+            "tapped": true
+          },
+          {
+            "card": "Llanowar Elves",
+            "tapped": true
+          },
+          {
+            "card": "Llanowar Elves",
+            "tapped": true
+          }
+        ],
+        "hand": [
+          "Echo Colossus"
+        ]
+      },
+      {}
+    ]
+  },
+  "steps": [
+    {
+      "expect": {
+        "can": [
+          {
+            "player": 0,
+            "cast": "Echo Colossus"
+          }
+        ]
+      }
+    },
+    {
+      "cast": {
+        "player": 0,
+        "card": "Echo Colossus"
+      }
+    },
+    {
+      "expect": {
+        "pool": [
+          0,
+          0
+        ],
+        "battlefield": [
+          {
+            "name": "Forest",
+            "tapped": true
+          }
+        ]
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "battlefield": [
+          {
+            "name": "Echo Colossus",
+            "power": 4
+          }
+        ]
+      }
+    }
+  ]
+}

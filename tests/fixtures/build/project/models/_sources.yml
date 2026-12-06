@@ -1,0 +1,16 @@
+version: 2
+
+sources:
+  - name: example
+    tables:
+      # The newer shape gives a price in cents; the older one gave it in whole units.
+      - name: prices__v2
+        config: {meta: {feed: 'prices', version: 2, rows: "$.prices[*]"}}
+        columns:
+          - {name: name, data_type: varchar, config: {meta: {required: true}}}
+          - {name: cents, data_type: bigint, config: {meta: {required: true}}}
+      - name: prices__v1
+        config: {meta: {feed: 'prices', version: 1, rows: "$.prices[*]"}}
+        columns:
+          - {name: name, data_type: varchar, config: {meta: {required: true}}}
+          - {name: units, data_type: bigint, config: {meta: {required: true}}}

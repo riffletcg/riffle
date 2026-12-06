@@ -1,0 +1,83 @@
+{
+  "name": "mana-ability-during-payment",
+  "rules": [
+    "601.2g",
+    "601.2h",
+    "605.3a",
+    "605.3b"
+  ],
+  "about": "A player with no mana in the pool casts a spell and, while paying for it, activates two mana abilities, one of them by sacrificing its source. Mana abilities do not use the stack: the spell is the only thing on it.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Llanowar Elves",
+          "Lotus Petal"
+        ],
+        "hand": [
+          "Grizzly Bears"
+        ]
+      },
+      {}
+    ]
+  },
+  "steps": [
+    {
+      "expect": {
+        "can": [
+          {
+            "player": 0,
+            "cast": "Grizzly Bears"
+          }
+        ],
+        "pool": [
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "cast": {
+        "player": 0,
+        "card": "Grizzly Bears",
+        "choose": [
+          {
+            "tap": "Llanowar Elves"
+          },
+          {
+            "tap": "Lotus Petal"
+          },
+          {
+            "colour": "R"
+          }
+        ]
+      }
+    },
+    {
+      "expect": {
+        "stack": [
+          "Grizzly Bears"
+        ],
+        "pool": [
+          0,
+          0
+        ],
+        "battlefield": [
+          {
+            "name": "Llanowar Elves",
+            "tapped": true
+          }
+        ],
+        "zones": [
+          {
+            "card": "Lotus Petal",
+            "zone": "graveyard"
+          }
+        ],
+        "absent": [
+          "Lotus Petal"
+        ]
+      }
+    }
+  ]
+}

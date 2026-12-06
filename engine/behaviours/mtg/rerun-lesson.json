@@ -1,0 +1,40 @@
+{
+  "language_version": "0.2.0",
+  "item_id": "rerun-lesson",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "cast-without-paying-its-mana-cost"
+  ],
+  "behaviour": {
+    "name": "Rerun Lesson",
+    "cost": "{1}{U}",
+    "types": [
+      "sorcery"
+    ],
+    "abilities": [
+      {
+        "kind": "spell",
+        "targets": [
+          {
+            "objects": {
+              "zone": "graveyard",
+              "types": [
+                "instant"
+              ]
+            }
+          }
+        ],
+        "effects": [
+          {
+            "cast_free": {
+              "what": {
+                "target": 0
+              }
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

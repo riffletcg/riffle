@@ -1,0 +1,207 @@
+@import './tokens.css';
+
+*,
+::before,
+::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: var(--size-text) / var(--leading-text) var(--font-text);
+  overflow-wrap: break-word;
+}
+
+.app {
+  display: contents;
+}
+
+h1,
+h2 {
+  line-height: var(--leading-heading);
+  text-wrap: balance;
+}
+
+h1 {
+  margin-block: 0 var(--space-3);
+  font-size: var(--size-lead);
+}
+
+h2 {
+  margin-block: var(--space-5) var(--space-1);
+  font-size: var(--size-heading);
+}
+
+p,
+ul {
+  margin-block: 0 var(--space-2);
+}
+
+ul {
+  padding-inline-start: var(--space-3);
+}
+
+a {
+  color: var(--color-link);
+  text-underline-offset: 0.15em;
+}
+
+label {
+  display: block;
+  margin-block-end: var(--space-1);
+  font-weight: bold;
+}
+
+h3 {
+  margin-block: var(--space-3) var(--space-1);
+  font-size: var(--size-text);
+}
+
+/* A field and a button are each tall enough to be an easy target for a finger. */
+input,
+select,
+textarea,
+button {
+  min-block-size: 2.75rem;
+  padding: var(--space-1) var(--space-2);
+  border: 0.0625rem solid var(--color-text-muted);
+  border-radius: 0.25rem;
+  font: inherit;
+}
+
+input,
+select,
+textarea {
+  display: block;
+  inline-size: 100%;
+  margin-block-end: var(--space-2);
+  background: var(--color-surface);
+  color: var(--color-text);
+}
+
+button {
+  border-color: var(--color-link);
+  background: var(--color-link);
+  color: var(--color-surface);
+  cursor: pointer;
+}
+
+textarea {
+  min-block-size: 12rem;
+  font:
+    var(--size-small) / var(--leading-text) ui-monospace,
+    monospace;
+}
+
+input[type='checkbox'],
+input[type='radio'] {
+  display: inline-block;
+  inline-size: auto;
+  min-block-size: 1.5rem;
+  margin: 0 var(--space-1) 0 0;
+}
+
+input[type='file'] {
+  border-style: dashed;
+}
+
+/* A table wider than the page scrolls on its own, and the keyboard can reach it. */
+.table {
+  margin-block-end: var(--space-2);
+  overflow-x: auto;
+}
+
+table {
+  border-collapse: collapse;
+  font: var(--size-small) / var(--leading-text) var(--font-small);
+}
+
+th,
+td {
+  padding: 0.25rem var(--space-1);
+  border-block-end: 0.0625rem solid var(--color-line);
+  text-align: start;
+  vertical-align: top;
+}
+
+td.number,
+th.number {
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+}
+
+caption {
+  text-align: start;
+  font-weight: bold;
+  padding-block-end: var(--space-1);
+}
+
+dl {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 0.25rem var(--space-2);
+  margin-block: 0 var(--space-2);
+}
+
+dt {
+  color: var(--color-text-muted);
+}
+
+dd {
+  margin: 0;
+}
+
+/* Text a person wrote, such as a card's rules, keeps its own line breaks. */
+.written {
+  white-space: pre-line;
+}
+
+.small {
+  color: var(--color-text-muted);
+  font: var(--size-small) / var(--leading-text) var(--font-small);
+}
+
+/* Words for a screen reader alone, such as what an edit just did. */
+.visually-hidden {
+  position: absolute;
+  clip-path: inset(50%);
+  block-size: 1px;
+  inline-size: 1px;
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+button.quiet {
+  border-color: var(--color-link);
+  background: var(--color-surface);
+  color: var(--color-link);
+}
+
+button:disabled {
+  border-color: var(--color-text-muted);
+  background: var(--color-text-muted);
+  cursor: default;
+}
+
+:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: 0.2rem;
+}
+
+/* The page's content takes focus from the skip link without drawing a ring around all of it. */
+main:focus {
+  outline: none;
+}
+
+/* A reader who asks for less motion gets none, whatever a later page adds. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+}

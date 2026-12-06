@@ -1,0 +1,83 @@
+{
+  "name": "keyword-proliferate",
+  "rules": [
+    "701.34a"
+  ],
+  "about": "To proliferate is to choose any number of permanents and players that have counters and give each one more counter of each kind it already has. A permanent with two kinds gets one of each, a player gets another poison counter, and what is not chosen gets nothing.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Island",
+          "Island",
+          {
+            "card": "Grizzly Bears",
+            "counters": {
+              "+1/+1": 1,
+              "charge": 2
+            }
+          }
+        ],
+        "hand": [
+          "Proliferate Lesson"
+        ]
+      },
+      {
+        "battlefield": [
+          "Adept Walker"
+        ],
+        "counters": {
+          "poison": 2
+        }
+      }
+    ]
+  },
+  "steps": [
+    {
+      "cast": {
+        "player": 0,
+        "card": "Proliferate Lesson"
+      }
+    },
+    {
+      "resolve": {
+        "choose": [
+          {
+            "target": "Grizzly Bears"
+          },
+          {
+            "target": "player 1"
+          },
+          "no"
+        ]
+      }
+    },
+    {
+      "expect": {
+        "counters": [
+          {},
+          {
+            "poison": 3
+          }
+        ],
+        "battlefield": [
+          {
+            "name": "Grizzly Bears",
+            "power": 4,
+            "toughness": 4,
+            "counters": {
+              "+1/+1": 2,
+              "charge": 3
+            }
+          },
+          {
+            "name": "Adept Walker",
+            "counters": {
+              "loyalty": 3
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

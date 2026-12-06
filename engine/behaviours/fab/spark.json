@@ -1,0 +1,21 @@
+{
+  "language_version": "0.2.0",
+  "item_id": "spark",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "fab-a-token-aura"
+  ],
+  "behaviour": {
+    "name": "Spark",
+    "supertypes": [
+      "generic"
+    ],
+    "types": [
+      "token"
+    ],
+    "subtypes": [
+      "aura"
+    ]
+  }
+}

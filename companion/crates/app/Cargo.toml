@@ -1,0 +1,26 @@
+[package]
+name = "riffle-companion-app"
+version = "0.1.0"
+description = "The window of Riffle's desktop companion: it shows what the library gives and holds no logic of its own"
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[[bin]]
+name = "riffle-companion"
+path = "src/main.rs"
+
+[features]
+# Build the pages into the program. Without it the program is the one for working on the
+# pages, which loads them from the development server on the same computer.
+custom-protocol = ["tauri/custom-protocol"]
+
+[build-dependencies]
+tauri-build = { version = "2.7", features = [] }
+
+[dependencies]
+riffle-companion.workspace = true
+serde_json = "1"
+# A window that lets the game show through needs the feature on a Mac.
+tauri = { version = "2.12", features = ["macos-private-api"] }

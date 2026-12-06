@@ -1,0 +1,19 @@
+[package]
+name = "riffle-core-store"
+version = "0.1.0"
+description = "The local database a signed-in device keeps: the person's rows, the changes not yet accepted, and what was derived from them"
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+riffle-core-api.workspace = true
+rusqlite = { version = "0.43", features = ["bundled"] }
+
+# In a browser SQLite is the same C code compiled to WebAssembly, and it reaches the
+# browser's storage through JavaScript: memory by default, or the origin's private file
+# system once a page asks for it.
+[target.'cfg(all(target_family = "wasm", target_os = "unknown"))'.dependencies]
+sqlite-wasm-rs = { version = "0.6", default-features = false, features = ["wasm-bindgen"] }
+sqlite-wasm-vfs = { version = "0.3", features = ["sahpool"] }

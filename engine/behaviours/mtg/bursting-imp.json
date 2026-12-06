@@ -1,0 +1,44 @@
+{
+  "language_version": "0.2.0",
+  "item_id": "bursting-imp",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "sacrifice-as-a-cost"
+  ],
+  "behaviour": {
+    "name": "Bursting Imp",
+    "cost": "{B}",
+    "types": [
+      "creature"
+    ],
+    "subtypes": [
+      "imp"
+    ],
+    "power": 1,
+    "toughness": 1,
+    "abilities": [
+      {
+        "kind": "activated",
+        "cost": {
+          "sacrifice": "this"
+        },
+        "effects": [
+          {
+            "lose_life": {
+              "who": {
+                "target": 0
+              },
+              "amount": 2
+            }
+          }
+        ],
+        "targets": [
+          {
+            "players": true
+          }
+        ]
+      }
+    ]
+  }
+}

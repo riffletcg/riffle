@@ -1,0 +1,31 @@
+{
+  "language_version": "0.2.0",
+  "item_id": "winding-clock",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "untap-cost"
+  ],
+  "behaviour": {
+    "name": "Winding Clock",
+    "cost": "{1}",
+    "types": [
+      "artifact"
+    ],
+    "abilities": [
+      {
+        "kind": "activated",
+        "cost": {
+          "untap": true
+        },
+        "effects": [
+          {
+            "gain_life": {
+              "amount": 1
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

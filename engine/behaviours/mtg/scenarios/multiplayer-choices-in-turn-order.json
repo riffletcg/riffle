@@ -1,0 +1,144 @@
+{
+  "name": "multiplayer-choices-in-turn-order",
+  "rules": [
+    "101.4"
+  ],
+  "about": "A spell has each player sacrifice a creature, and another has each player discard a card. The players choose in turn order from the active player, the second player, whatever player controls the spell, and then the sacrifices and the discards are made.",
+  "setup": {
+    "active": 1,
+    "players": [
+      {
+        "battlefield": [
+          "Swamp",
+          "Swamp",
+          "Grizzly Bears",
+          "Raging Goblin"
+        ],
+        "hand": [
+          "Grim Census",
+          "Mind Tithe",
+          "Lightning Bolt",
+          "Raise the Alarm"
+        ]
+      },
+      {
+        "battlefield": [
+          "Grizzly Bears",
+          "Raging Goblin"
+        ],
+        "hand": [
+          "Giant Growth",
+          "Cremate"
+        ]
+      },
+      {
+        "battlefield": [
+          "Grizzly Bears",
+          "Raging Goblin"
+        ],
+        "hand": [
+          "Disenchant",
+          "Threaten"
+        ]
+      }
+    ]
+  },
+  "steps": [
+    {
+      "cast": {
+        "player": 0,
+        "card": "Grim Census"
+      }
+    },
+    {
+      "resolve": {
+        "choose": [
+          {
+            "object": "Raging Goblin (player 1)"
+          },
+          {
+            "object": "Grizzly Bears (player 2)"
+          },
+          {
+            "object": "Raging Goblin (player 0)"
+          }
+        ]
+      }
+    },
+    {
+      "expect": {
+        "battlefield": [
+          {
+            "name": "Grizzly Bears",
+            "controller": 0,
+            "count": 1
+          },
+          {
+            "name": "Grizzly Bears",
+            "controller": 1,
+            "count": 1
+          },
+          {
+            "name": "Raging Goblin",
+            "controller": 2,
+            "count": 1
+          }
+        ],
+        "graveyard": [
+          2,
+          1,
+          1
+        ]
+      }
+    },
+    {
+      "cast": {
+        "player": 0,
+        "card": "Mind Tithe"
+      }
+    },
+    {
+      "resolve": {
+        "choose": [
+          {
+            "object": "Cremate"
+          },
+          {
+            "object": "Threaten"
+          },
+          {
+            "object": "Lightning Bolt"
+          }
+        ]
+      }
+    },
+    {
+      "expect": {
+        "hand": [
+          1,
+          1,
+          1
+        ],
+        "graveyard": [
+          4,
+          2,
+          2
+        ],
+        "zones": [
+          {
+            "card": "Raise the Alarm",
+            "zone": "hand"
+          },
+          {
+            "card": "Giant Growth",
+            "zone": "hand"
+          },
+          {
+            "card": "Disenchant",
+            "zone": "hand"
+          }
+        ]
+      }
+    }
+  ]
+}

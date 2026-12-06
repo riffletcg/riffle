@@ -1,0 +1,93 @@
+{
+  "name": "fab-dominate",
+  "rules": [
+    "8.3.4",
+    "8.3.4a",
+    "8.3.4b",
+    "7.4.2c",
+    "7.3.2b"
+  ],
+  "about": "An attack with dominate is defended by at most one card from hand: an equipment may join it, but no defense reaction may be played. 6 power against 3 defense hits for 3.",
+  "setup": {
+    "players": [
+      {
+        "hero": "aria-edge-of-dawn",
+        "hand": [
+          "heavy-blow-red",
+          "ember-strike-blue"
+        ]
+      },
+      {
+        "hero": "aria-edge-of-dawn",
+        "hand": [
+          "ember-strike-red",
+          "ember-strike-yellow",
+          "steady-guard-blue"
+        ],
+        "arena": [
+          "plated-gauntlet"
+        ]
+      }
+    ]
+  },
+  "steps": [
+    {
+      "play": {
+        "player": 0,
+        "card": "heavy-blow-red"
+      }
+    },
+    {
+      "pass": {}
+    },
+    {
+      "pass": {
+        "choose": [
+          {
+            "defend": "ember-strike-red"
+          },
+          {
+            "defend": "plated-gauntlet"
+          }
+        ]
+      }
+    },
+    {
+      "expect": {
+        "defending": [
+          "plated-gauntlet",
+          "ember-strike-red"
+        ]
+      }
+    },
+    {
+      "pass": {}
+    },
+    {
+      "expect": {
+        "step": "reaction",
+        "cannot": [
+          {
+            "player": 1,
+            "play": "steady-guard-blue"
+          }
+        ]
+      }
+    },
+    {
+      "pass": {}
+    },
+    {
+      "expect": {
+        "life": [
+          40,
+          37
+        ],
+        "hand": [
+          0,
+          2
+        ]
+      }
+    }
+  ]
+}

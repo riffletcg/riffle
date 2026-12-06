@@ -1,0 +1,24 @@
+# Magic's own tables: a row for each row of the shared table they extend.
+version: 2
+
+models:
+  - name: mtg_cards
+    description: "Magic's own columns for a card, a row for each row of cards."
+    config: {contract: {enforced: true}, meta: {dataset: catalog, key: [item_id], schema_version: 1}}
+    data_tests:
+      - key_is_unique
+      - keeps_rows
+      - {"in_order": {"arguments": {"first": "first_seen", "second": "last_seen"}}}
+    columns:
+      - {name: item_id, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, data_tests: [{"resolves": {"arguments": {"to": "ref('cards')", "field": "item_id"}}}]}
+      - {name: game_id, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "The game the row belongs to."}
+      - {name: mana_cost, data_type: varchar, config: {meta: {origin: scryfall}}}
+      - {name: mana_value, data_type: double, config: {meta: {origin: scryfall}}, data_tests: ["not_negative"]}
+      - {name: colors, data_type: "varchar[]", constraints: [{type: not_null}], config: {meta: {origin: scryfall}}, description: "In the game's own order: W, U, B, R, G.", data_tests: [{"in_domain": {"arguments": {"values": ["W", "U", "B", "R", "G"], "each": true}}}]}
+      - {name: color_identity, data_type: "varchar[]", constraints: [{type: not_null}], config: {meta: {origin: scryfall}}, data_tests: [{"in_domain": {"arguments": {"values": ["W", "U", "B", "R", "G"], "each": true}}}]}
+      - {name: keywords, data_type: "varchar[]", constraints: [{type: not_null}], config: {meta: {origin: scryfall}}}
+      - {name: layout, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: scryfall}}}
+      - {name: first_seen, data_type: timestamp, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "The stamp of the first capture that held the row."}
+      - {name: last_seen, data_type: timestamp, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "The stamp of the last capture that held the row."}
+      - {name: retired_at, data_type: timestamp, config: {meta: {origin: riffle}}, description: "The stamp of the first capture that no longer held the row; empty while it is held."}
+      - {name: updated_at, data_type: timestamp, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "The stamp of the capture where the row last changed."}

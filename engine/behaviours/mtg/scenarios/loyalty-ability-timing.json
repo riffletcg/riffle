@@ -1,0 +1,128 @@
+{
+  "name": "loyalty-ability-timing",
+  "rules": [
+    "606.3",
+    "606.4"
+  ],
+  "about": "A loyalty ability is activated only by the planeswalker's controller, in a main phase of that player's turn, with the stack empty, and only if no loyalty ability of that permanent has been activated this turn. A second planeswalker's ability is its own: it may be activated once the stack is empty again.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Loyal Planeswalker",
+          "Second Planeswalker"
+        ]
+      },
+      {
+        "battlefield": [
+          "Last Stand Planeswalker"
+        ]
+      }
+    ]
+  },
+  "steps": [
+    {
+      "expect": {
+        "can": [
+          {
+            "player": 0,
+            "activate": "Loyal Planeswalker"
+          },
+          {
+            "player": 0,
+            "activate": "Second Planeswalker"
+          }
+        ]
+      }
+    },
+    {
+      "activate": {
+        "player": 0,
+        "card": "Loyal Planeswalker"
+      }
+    },
+    {
+      "expect": {
+        "battlefield": [
+          {
+            "name": "Loyal Planeswalker",
+            "counters": {
+              "loyalty": 4
+            }
+          }
+        ],
+        "stack": [
+          "ability of Loyal Planeswalker"
+        ],
+        "life": [
+          20,
+          20
+        ],
+        "cannot": [
+          {
+            "player": 0,
+            "activate": "Loyal Planeswalker"
+          },
+          {
+            "player": 0,
+            "activate": "Second Planeswalker"
+          }
+        ]
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "life": [
+          22,
+          20
+        ],
+        "cannot": [
+          {
+            "player": 0,
+            "activate": "Loyal Planeswalker"
+          }
+        ],
+        "can": [
+          {
+            "player": 0,
+            "activate": "Second Planeswalker"
+          }
+        ]
+      }
+    },
+    {
+      "activate": {
+        "player": 0,
+        "card": "Second Planeswalker"
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "life": [
+          22,
+          19
+        ],
+        "battlefield": [
+          {
+            "name": "Second Planeswalker",
+            "counters": {
+              "loyalty": 3
+            }
+          }
+        ],
+        "cannot": [
+          {
+            "player": 0,
+            "activate": "Second Planeswalker"
+          }
+        ]
+      }
+    }
+  ]
+}

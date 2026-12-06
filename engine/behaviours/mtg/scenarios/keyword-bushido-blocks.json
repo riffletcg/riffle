@@ -1,0 +1,78 @@
+{
+  "name": "keyword-bushido-blocks",
+  "rules": [
+    "702.45a"
+  ],
+  "about": "Bushido also triggers when the creature blocks.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Stout Adept"
+        ]
+      },
+      {
+        "battlefield": [
+          "Bushido Adept"
+        ]
+      }
+    ]
+  },
+  "steps": [
+    {
+      "begin": {
+        "step": "declare_attackers",
+        "choose": [
+          {
+            "attack": {
+              "creature": "Stout Adept",
+              "attacks": "player 1"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "begin": {
+        "step": "declare_blockers",
+        "choose": [
+          {
+            "block": {
+              "creature": "Bushido Adept",
+              "blocks": "Stout Adept"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "expect": {
+        "stack": [
+          "ability of Bushido Adept"
+        ]
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "begin": {
+        "step": "combat_damage"
+      }
+    },
+    {
+      "expect": {
+        "absent": [
+          "Stout Adept"
+        ],
+        "battlefield": [
+          {
+            "name": "Bushido Adept",
+            "power": 4,
+            "damage": 3
+          }
+        ]
+      }
+    }
+  ]
+}

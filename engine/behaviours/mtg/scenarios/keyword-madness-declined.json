@@ -1,0 +1,57 @@
+{
+  "name": "keyword-madness-declined",
+  "rules": [
+    "702.35a"
+  ],
+  "about": "When the owner of a card exiled by madness does not cast it as the madness ability resolves, the card is put into their graveyard.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Mountain"
+        ],
+        "hand": [
+          "Rummage Lesson",
+          "Madness Lesson"
+        ],
+        "library": [
+          "Mountain"
+        ]
+      },
+      {}
+    ]
+  },
+  "steps": [
+    {
+      "cast": {
+        "player": 0,
+        "card": "Rummage Lesson"
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "resolve": {
+        "choose": [
+          "no"
+        ]
+      }
+    },
+    {
+      "expect": {
+        "stack": [],
+        "zones": [
+          {
+            "card": "Madness Lesson",
+            "zone": "graveyard"
+          }
+        ],
+        "graveyard": [
+          2,
+          0
+        ]
+      }
+    }
+  ]
+}

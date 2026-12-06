@@ -1,0 +1,105 @@
+{
+  "name": "additional-cost-remembered-by-a-permanent",
+  "rules": [
+    "118.8",
+    "601.2b",
+    "614.1c",
+    "603.4"
+  ],
+  "about": "A creature spell is cast with an optional additional cost. The permanent it becomes knows the cost was paid: it enters with two +1/+1 counters, and its ability that triggers only if the cost was paid triggers. Cast without the cost, it has neither.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Plains",
+          "Plains",
+          "Plains",
+          "Plains"
+        ],
+        "hand": [
+          "Bolstered Recruit",
+          "Bolstered Recruit"
+        ]
+      },
+      {}
+    ]
+  },
+  "steps": [
+    {
+      "cast": {
+        "player": 0,
+        "card": "Bolstered Recruit",
+        "choose": [
+          "no"
+        ]
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "battlefield": [
+          {
+            "name": "Bolstered Recruit",
+            "count": 1,
+            "power": 1,
+            "toughness": 1,
+            "counters": {}
+          }
+        ],
+        "stack": [],
+        "life": [
+          20,
+          20
+        ]
+      }
+    },
+    {
+      "cast": {
+        "player": 0,
+        "card": "Bolstered Recruit",
+        "choose": [
+          "yes"
+        ]
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "battlefield": [
+          {
+            "name": "Bolstered Recruit",
+            "count": 1,
+            "power": 3,
+            "toughness": 3,
+            "counters": {
+              "+1/+1": 2
+            }
+          },
+          {
+            "name": "Plains",
+            "count": 4,
+            "tapped": true
+          }
+        ],
+        "stack": [
+          "ability of Bolstered Recruit"
+        ]
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "life": [
+          23,
+          20
+        ]
+      }
+    }
+  ]
+}

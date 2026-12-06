@@ -1,0 +1,16 @@
+# The currencies a price or an amount can be in, by code. A kind is money, in_game (a game's
+# own currency, which names its game), or crafting (what a digital card is made with).
+version = 1
+
+[currencies.USD]
+name = "United States dollar"
+kind = "money"
+
+[currencies.EUR]
+name = "Euro"
+kind = "money"
+
+[currencies.TIX]
+name = "Magic Online event ticket"
+kind = "in_game"
+game = "mtg"

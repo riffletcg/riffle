@@ -1,0 +1,118 @@
+{
+  "name": "keyword-counter",
+  "rules": [
+    "701.6a"
+  ],
+  "about": "A countered spell is removed from the stack and put into its owner's graveyard, and does nothing. A spell that cannot be countered may still be targeted by a spell that counters, which then does nothing to it, and it resolves.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Forest",
+          "Forest",
+          "Forest",
+          "Forest"
+        ],
+        "hand": [
+          "Grizzly Bears",
+          "Steadfast Adept"
+        ]
+      },
+      {
+        "battlefield": [
+          "Island",
+          "Island",
+          "Island",
+          "Island"
+        ],
+        "hand": [
+          "Counter Lesson",
+          "Counter Lesson"
+        ]
+      }
+    ]
+  },
+  "steps": [
+    {
+      "cast": {
+        "player": 0,
+        "card": "Grizzly Bears"
+      }
+    },
+    {
+      "cast": {
+        "player": 1,
+        "card": "Counter Lesson"
+      }
+    },
+    {
+      "expect": {
+        "stack": [
+          "Counter Lesson",
+          "Grizzly Bears"
+        ]
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "stack": [],
+        "graveyard": [
+          1,
+          1
+        ],
+        "zones": [
+          {
+            "card": "Grizzly Bears",
+            "zone": "graveyard"
+          }
+        ],
+        "absent": [
+          "Grizzly Bears"
+        ]
+      }
+    },
+    {
+      "cast": {
+        "player": 0,
+        "card": "Steadfast Adept"
+      }
+    },
+    {
+      "cast": {
+        "player": 1,
+        "card": "Counter Lesson"
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "stack": [
+          "Steadfast Adept"
+        ],
+        "graveyard": [
+          1,
+          2
+        ]
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "stack": [],
+        "battlefield": [
+          {
+            "name": "Steadfast Adept",
+            "controller": 0
+          }
+        ]
+      }
+    }
+  ]
+}

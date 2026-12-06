@@ -1,0 +1,8 @@
+version: 2
+
+models:
+  - name: stg_mtgo__events__v1
+    description: One Magic Online event a row, for every capture of its page that held deck lists.
+    columns:
+      - {name: slug, data_tests: [present]}
+      - {name: day, data_tests: [present]}

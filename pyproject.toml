@@ -12,6 +12,33 @@ dependencies = [
     "alembic>=1.13",
     "rich>=13.7",
     "backports-zstd>=1.7.0 ; python_full_version < '3.14'",
+    "httpx>=0.28",
+    "opentelemetry-api>=1.30",
+    "opentelemetry-sdk>=1.30",
+    "opentelemetry-exporter-otlp-proto-http>=1.30",
+    "warcio>=1.8",
+    "cdxj-indexer>=1.5",
+]
+
+[project.optional-dependencies]
+# What building the tables and reading a build needs: the core reads lists and names as a device does.
+build = [
+    "duckdb>=2.0",
+    "pyarrow>=26.0",
+    "dbt-core>=1.12,<1.13",
+    "dbt-duckdb>=1.11",
+    "riffle-core",
+]
+# What lists and analyses need: the shared core, built from this repository's Rust, and
+# HiGHS, which solves the merge's set cover exactly.
+analysis = [
+    "riffle-core",
+    "pyarrow>=26.0",
+    "highspy>=1.16",
+]
+# What runs the build, its verification, and the sync under the orchestrator, on reef only.
+pipeline = [
+    "dagster>=1.13.31",
 ]
 
 
@@ -25,19 +52,38 @@ build-backend = "hatchling.build"
 [tool.hatch.build.targets.wheel]
 packages = ["src/riffle"]
 
+# The table and release contracts, which the build and the release reader load as schemas, and the
+# core's words for the codes its results carry.
+[tool.hatch.build.targets.wheel.force-include]
+"contracts" = "riffle/contracts"
+"core/messages" = "riffle/messages"
+
+[tool.uv]
+config-settings-package = { riffle-core = { build-args = "--generate-stubs" } }
+
+[tool.uv.sources]
+riffle-core = { path = "core/bindings/python" }
+
 [tool.ruff]
 line-length = 110
 target-version = "py312"
 
 [tool.ruff.lint]
-select = ["E", "F", "I", "UP", "B", "SIM"]
+select = ["E", "F", "I", "UP", "B", "SIM", "TC004"]
 
 [tool.ruff.lint.flake8-bugbear]
 extend-immutable-calls = ["typer.Argument", "typer.Option"]
 
+[[tool.mypy.overrides]]
+# These ship no type information.
+module = ["warcio.*", "cdxj_indexer.*", "pyarrow.*"]
+ignore_missing_imports = true
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["src"]
+# pytest skips any folder named build unless told otherwise, and two test folders are.
+norecursedirs = [".*", "*.egg", "dist", "node_modules", "venv"]
 markers = ["postgres: needs a running Postgres; skipped when none is reachable"]
 # Every run measures coverage and lists the files with untested lines or branches.
 # CI adds --cov-fail-under; locally a single test file can still run on its own.
@@ -49,6 +95,9 @@ branch = true
 
 [dependency-groups]
 dev = [
+    "riffle[build,analysis,pipeline]",
+    "fastwarc>=2.1",
+    "jsonschema>=4.23",
     "mypy>=2.4.0",
     "pytest>=9.1.1",
     "pytest-cov>=7.1.0",

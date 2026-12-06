@@ -1,0 +1,64 @@
+{
+  "name": "unblocked-double-strike",
+  "rules": [
+    "702.4",
+    "510.4"
+  ],
+  "about": "An unblocked creature with double strike deals its damage to the player twice.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Twin Legionary"
+        ]
+      },
+      {}
+    ]
+  },
+  "steps": [
+    {
+      "begin": {
+        "step": "declare_attackers",
+        "choose": [
+          {
+            "attack": {
+              "creature": "Twin Legionary",
+              "attacks": "player 1"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "begin": {
+        "step": "declare_blockers"
+      }
+    },
+    {
+      "begin": {
+        "step": "combat_damage"
+      }
+    },
+    {
+      "expect": {
+        "life": [
+          20,
+          18
+        ]
+      }
+    },
+    {
+      "begin": {
+        "step": "combat_damage"
+      }
+    },
+    {
+      "expect": {
+        "life": [
+          20,
+          16
+        ]
+      }
+    }
+  ]
+}

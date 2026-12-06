@@ -1,0 +1,98 @@
+{
+  "name": "delayed-trigger-at-the-next-end-step",
+  "rules": [
+    "603.7",
+    "603.7a",
+    "603.7b"
+  ],
+  "about": "A spell makes an ability that triggers at the beginning of the next end step. It does nothing as the spell resolves, triggers once when the end step begins, and remembers the player the spell targeted. At the end step of a later turn it does not trigger again.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Swamp",
+          "Swamp"
+        ],
+        "hand": [
+          "Lingering Hex"
+        ]
+      },
+      {}
+    ]
+  },
+  "steps": [
+    {
+      "cast": {
+        "player": 0,
+        "card": "Lingering Hex",
+        "choose": [
+          {
+            "target": "player 1"
+          }
+        ]
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "life": [
+          20,
+          20
+        ],
+        "stack": []
+      }
+    },
+    {
+      "begin": {
+        "step": "upkeep"
+      }
+    },
+    {
+      "expect": {
+        "stack": []
+      }
+    },
+    {
+      "begin": {
+        "step": "end"
+      }
+    },
+    {
+      "expect": {
+        "stack": [
+          "ability of Lingering Hex"
+        ]
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "life": [
+          20,
+          17
+        ]
+      }
+    },
+    {
+      "end_turn": {}
+    },
+    {
+      "begin": {
+        "step": "end"
+      }
+    },
+    {
+      "expect": {
+        "stack": [],
+        "life": [
+          20,
+          17
+        ]
+      }
+    }
+  ]
+}

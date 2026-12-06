@@ -1,0 +1,350 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://riffletcg.gg/contracts/format/format.schema.json",
+  "title": "A format definition",
+  "description": "What a list must be to be legal in a format: its sections, its pool, its limits, and the named rules it requires. A format is data; it can ask for a rule of the core by name and cannot add one.",
+  "type": "object",
+  "properties": {
+    "schema": {
+      "description": "The version of this schema the document is written in.",
+      "const": 1
+    },
+    "game": {
+      "type": "string"
+    },
+    "format": {
+      "description": "The format's code, which is the key of an item's legality.",
+      "type": "string"
+    },
+    "name": {
+      "type": "string"
+    },
+    "version": {
+      "type": "string"
+    },
+    "author": {
+      "type": "string"
+    },
+    "kind": {
+      "enum": [
+        "deck",
+        "army",
+        "cube"
+      ]
+    },
+    "sections": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/section"
+      }
+    },
+    "markets": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "edition": {
+      "description": "The edition of the rules whose points the format uses.",
+      "type": "string"
+    },
+    "pool": {
+      "$ref": "#/$defs/pool"
+    },
+    "limits": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/limit"
+      }
+    },
+    "banned": {
+      "description": "Items that may not be played: a list of items, or \"legalities\" to take each item's status in this format and market from the release.",
+      "anyOf": [
+        {
+          "const": "legalities"
+        },
+        {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      ]
+    },
+    "restricted": {
+      "description": "Items held to one copy: a list of items, or \"legalities\".",
+      "anyOf": [
+        {
+          "const": "legalities"
+        },
+        {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      ]
+    },
+    "requires": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/requirement"
+      }
+    },
+    "packs": {
+      "$ref": "#/$defs/packs"
+    }
+  },
+  "required": [
+    "schema",
+    "game",
+    "format",
+    "name",
+    "version",
+    "author",
+    "kind",
+    "sections"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "section": {
+      "description": "A section of a list the format knows. Entries in sections it does not define are not judged.",
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "min": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "max": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "counts": {
+          "description": "Whether the section's entries count toward the limits. Defaults to true.",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "name"
+      ],
+      "additionalProperties": false
+    },
+    "pool": {
+      "description": "What may be played: what the expression matches and what is added, less what is removed. With no expression, only what is added. A format with no pool allows everything.",
+      "type": "object",
+      "properties": {
+        "where": {
+          "description": "A search expression in the game's search language.",
+          "type": "string"
+        },
+        "add": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "remove": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "limit": {
+      "oneOf": [
+        {
+          "description": "At most this many copies of one item, or of the items that share a field's value.",
+          "type": "object",
+          "properties": {
+            "limit": {
+              "const": "copies"
+            },
+            "max": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "where": {
+              "description": "A search expression in the game's search language.",
+              "type": "string"
+            },
+            "by": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "limit",
+            "max"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "description": "How many entries the expression may match, counted by copies.",
+          "type": "object",
+          "properties": {
+            "limit": {
+              "const": "count"
+            },
+            "where": {
+              "description": "A search expression in the game's search language.",
+              "type": "string"
+            },
+            "min": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "max": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "limit"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "description": "How many points what the expression matches may cost, in the format's edition.",
+          "type": "object",
+          "properties": {
+            "limit": {
+              "const": "points"
+            },
+            "where": {
+              "description": "A search expression in the game's search language.",
+              "type": "string"
+            },
+            "min": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "max": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "limit"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "requirement": {
+      "description": "A rule of the core, asked for by name. A core that does not know the name does not check the list.",
+      "type": "object",
+      "properties": {
+        "rule": {
+          "type": "string"
+        },
+        "params": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "rule"
+      ],
+      "additionalProperties": false
+    },
+    "packs": {
+      "description": "How a cube's packs are made. The evaluator carries this part and does not read it.",
+      "type": "object",
+      "properties": {
+        "sheets": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "where": {
+                "description": "A search expression in the game's search language.",
+                "type": "string"
+              },
+              "items": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            },
+            "required": [
+              "name"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "slots": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "count": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "sheets": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "sheet": {
+                      "type": "string"
+                    },
+                    "weight": {
+                      "type": "integer",
+                      "minimum": 0
+                    }
+                  },
+                  "required": [
+                    "sheet",
+                    "weight"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            },
+            "required": [
+              "count",
+              "sheets"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "vouchers": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "item": {
+                "type": "string"
+              },
+              "opens": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "item",
+              "opens"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "sheets",
+        "slots"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

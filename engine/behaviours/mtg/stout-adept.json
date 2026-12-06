@@ -1,0 +1,25 @@
+{
+  "language_version": "0.2.0",
+  "item_id": "stout-adept",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "keyword-bushido-blocks",
+    "keyword-fight",
+    "keyword-infect",
+    "keyword-skulk"
+  ],
+  "behaviour": {
+    "name": "Stout Adept",
+    "cost": "{2}{G}",
+    "types": [
+      "creature"
+    ],
+    "subtypes": [
+      "adept"
+    ],
+    "power": 3,
+    "toughness": 3,
+    "abilities": []
+  }
+}

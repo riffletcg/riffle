@@ -1,0 +1,137 @@
+{
+  "name": "copy-with-characteristic-defining-ability",
+  "rules": [
+    "707.2",
+    "604.3",
+    "613.4a",
+    "702.11b"
+  ],
+  "about": "A creature enters as a copy of a creature whose power and toughness are the number of Forests its controller controls. The copy has the ability, counted for its own controller: 2/2 with two Forests. The counter on the original and the effect that made it larger are not copied. The original has hexproof, which stops an opponent's spell from targeting it and does not stop a copy, which targets nothing.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Island",
+          "Island",
+          "Island",
+          "Island",
+          "Forest",
+          "Forest"
+        ],
+        "hand": [
+          "Clone",
+          "Giant Growth"
+        ]
+      },
+      {
+        "battlefield": [
+          {
+            "card": "Dungrove Elder",
+            "counters": {
+              "+1/+1": 1
+            }
+          },
+          "Forest",
+          "Forest",
+          "Forest"
+        ],
+        "hand": [
+          "Giant Growth"
+        ]
+      }
+    ]
+  },
+  "steps": [
+    {
+      "expect": {
+        "battlefield": [
+          {
+            "name": "Dungrove Elder",
+            "controller": 1,
+            "power": 4,
+            "toughness": 4
+          }
+        ],
+        "cannot": [
+          {
+            "player": 0,
+            "cast": "Giant Growth"
+          }
+        ]
+      }
+    },
+    {
+      "cast": {
+        "player": 1,
+        "card": "Giant Growth"
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "battlefield": [
+          {
+            "name": "Dungrove Elder",
+            "controller": 1,
+            "power": 7,
+            "toughness": 7
+          }
+        ]
+      }
+    },
+    {
+      "cast": {
+        "player": 0,
+        "card": "Clone"
+      }
+    },
+    {
+      "resolve": {
+        "choose": [
+          {
+            "object": "Dungrove Elder"
+          }
+        ]
+      }
+    },
+    {
+      "expect": {
+        "battlefield": [
+          {
+            "name": "Dungrove Elder",
+            "count": 1,
+            "controller": 0,
+            "power": 2,
+            "toughness": 2,
+            "subtypes": [
+              "treefolk"
+            ],
+            "abilities": 2,
+            "counters": {}
+          },
+          {
+            "name": "Dungrove Elder",
+            "count": 1,
+            "controller": 1,
+            "power": 7,
+            "toughness": 7,
+            "counters": {
+              "+1/+1": 1
+            }
+          }
+        ],
+        "absent": [
+          "Clone"
+        ],
+        "can": [
+          {
+            "player": 0,
+            "cast": "Giant Growth"
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,82 @@
+{
+  "name": "keyword-affinity",
+  "rules": [
+    "702.41a",
+    "601.2f"
+  ],
+  "about": "A spell with affinity for artifacts costs {1} less to cast for each artifact its controller controls. An opponent's artifacts do not count, and the first creature cast counts toward the second.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Prodding Rod",
+          "Artifact Adept",
+          "Island",
+          "Island",
+          "Island"
+        ],
+        "hand": [
+          "Affinity Adept",
+          "Affinity Adept"
+        ]
+      },
+      {
+        "battlefield": [
+          "Prodding Rod"
+        ]
+      }
+    ]
+  },
+  "steps": [
+    {
+      "cast": {
+        "player": 0,
+        "card": "Affinity Adept"
+      }
+    },
+    {
+      "expect": {
+        "battlefield": [
+          {
+            "name": "Island",
+            "count": 2,
+            "tapped": true
+          }
+        ]
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "cast": {
+        "player": 0,
+        "card": "Affinity Adept"
+      }
+    },
+    {
+      "expect": {
+        "battlefield": [
+          {
+            "name": "Island",
+            "count": 3,
+            "tapped": true
+          }
+        ]
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "battlefield": [
+          {
+            "name": "Affinity Adept",
+            "count": 2
+          }
+        ]
+      }
+    }
+  ]
+}

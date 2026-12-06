@@ -1,0 +1,17 @@
+[package]
+name = "riffle-service-payments"
+version = "0.1.0"
+description = "The seam money passes through: what any payment provider must do for the service, and a stand-in that takes no money"
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+async-trait = "0.1"
+riffle-service-kernel.workspace = true
+serde = { version = "1", features = ["derive"] }
+utoipa = "6"
+
+[dev-dependencies]
+tokio = { version = "1", features = ["macros", "rt"] }

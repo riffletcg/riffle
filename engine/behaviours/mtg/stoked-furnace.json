@@ -1,0 +1,47 @@
+{
+  "language_version": "0.2.0",
+  "item_id": "stoked-furnace",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "x-in-an-activation-cost"
+  ],
+  "behaviour": {
+    "name": "Stoked Furnace",
+    "cost": "{2}",
+    "types": [
+      "artifact"
+    ],
+    "abilities": [
+      {
+        "kind": "activated",
+        "cost": {
+          "mana": "{X}",
+          "tap": true
+        },
+        "effects": [
+          {
+            "damage": {
+              "amount": "x",
+              "to": {
+                "target": 0
+              }
+            }
+          }
+        ],
+        "targets": [
+          {
+            "players": true,
+            "objects": {
+              "types": [
+                "creature",
+                "planeswalker",
+                "battle"
+              ]
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

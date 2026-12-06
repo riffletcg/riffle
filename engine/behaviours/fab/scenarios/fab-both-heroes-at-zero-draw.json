@@ -1,0 +1,44 @@
+{
+  "name": "fab-both-heroes-at-zero-draw",
+  "rules": [
+    "4.5.4a"
+  ],
+  "about": "When the last two heroes' lives reach 0 at once, the game is a draw.",
+  "setup": {
+    "players": [
+      {
+        "hero": "aria-edge-of-dawn",
+        "hand": [
+          "twin-flare-blue",
+          "ember-strike-blue"
+        ],
+        "life": 1
+      },
+      {
+        "hero": "aria-edge-of-dawn",
+        "life": 1
+      }
+    ]
+  },
+  "steps": [
+    {
+      "play": {
+        "player": 0,
+        "card": "twin-flare-blue"
+      }
+    },
+    {
+      "pass": {}
+    },
+    {
+      "expect": {
+        "life": [
+          0,
+          0
+        ],
+        "drawn": true,
+        "lost": []
+      }
+    }
+  ]
+}

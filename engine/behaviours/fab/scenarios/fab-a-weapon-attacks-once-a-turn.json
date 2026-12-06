@@ -1,0 +1,93 @@
+{
+  "name": "fab-a-weapon-attacks-once-a-turn",
+  "rules": [
+    "8.3.1",
+    "8.3.1a",
+    "7.2.2b",
+    "5.2.1a",
+    "8.1.9",
+    "1.4.3"
+  ],
+  "about": "A weapon's attack ability is an attack of its own: as it resolves the weapon becomes the attack of a chain link, and stays in the arena when the chain closes. Its ability may be activated once a turn, even with an action point and resources to spare.",
+  "setup": {
+    "players": [
+      {
+        "hero": "aria-edge-of-dawn",
+        "arena": [
+          "training-blade"
+        ],
+        "hand": [
+          "ember-strike-blue"
+        ],
+        "actions": 2
+      },
+      {
+        "hero": "aria-edge-of-dawn"
+      }
+    ]
+  },
+  "steps": [
+    {
+      "activate": {
+        "player": 0,
+        "card": "training-blade"
+      }
+    },
+    {
+      "expect": {
+        "stack": [
+          "ability of Training Blade"
+        ]
+      }
+    },
+    {
+      "pass": {}
+    },
+    {
+      "expect": {
+        "chain": [
+          "training-blade"
+        ],
+        "step": "attack"
+      }
+    },
+    {
+      "pass": {
+        "times": 5
+      }
+    },
+    {
+      "expect": {
+        "step": "action",
+        "life": [
+          40,
+          39
+        ],
+        "actions": [
+          1,
+          0
+        ],
+        "resources": [
+          2,
+          0
+        ]
+      }
+    },
+    {
+      "expect": {
+        "zones": [
+          {
+            "card": "training-blade",
+            "zone": "arena"
+          }
+        ],
+        "cannot": [
+          {
+            "player": 0,
+            "activate": "training-blade"
+          }
+        ]
+      }
+    }
+  ]
+}

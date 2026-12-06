@@ -1,0 +1,48 @@
+{
+  "name": "printed-loyalty-is-put-on-as-it-enters",
+  "rules": [
+    "122.6",
+    "306.5b",
+    "614.1c"
+  ],
+  "about": "The loyalty counters a planeswalker enters with for its printed loyalty are put on it as it enters, so an effect that puts one more loyalty counter wherever loyalty counters are put gives it one more.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Plains",
+          "Plains",
+          "Plains",
+          "Loyalty Scales"
+        ],
+        "hand": [
+          "Loyal Planeswalker"
+        ]
+      },
+      {}
+    ]
+  },
+  "steps": [
+    {
+      "cast": {
+        "player": 0,
+        "card": "Loyal Planeswalker"
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "battlefield": [
+          {
+            "name": "Loyal Planeswalker",
+            "counters": {
+              "loyalty": 4
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

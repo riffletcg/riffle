@@ -1,0 +1,35 @@
+{
+  "language_version": "0.2.0",
+  "item_id": "reckless-study",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "additional-cost-required"
+  ],
+  "behaviour": {
+    "name": "Reckless Study",
+    "cost": "{1}{R}",
+    "types": [
+      "sorcery"
+    ],
+    "abilities": [
+      {
+        "kind": "additional_cost",
+        "name": "discard",
+        "cost": {
+          "discard": {}
+        }
+      },
+      {
+        "kind": "spell",
+        "effects": [
+          {
+            "draw": {
+              "count": 2
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

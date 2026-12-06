@@ -1,0 +1,29 @@
+{
+  "language_version": "0.2.0",
+  "item_id": "spellwright-s-seal",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "cost-increase-and-reduction"
+  ],
+  "behaviour": {
+    "name": "Spellwright's Seal",
+    "cost": "{2}",
+    "types": [
+      "artifact"
+    ],
+    "abilities": [
+      {
+        "kind": "static",
+        "effect": {
+          "cost_reduction": {
+            "spells": {
+              "controller": "you"
+            },
+            "mana": "{1}"
+          }
+        }
+      }
+    ]
+  }
+}

@@ -1,0 +1,76 @@
+{
+  "name": "fab-battleworn-and-temper",
+  "rules": [
+    "8.3.2",
+    "8.3.10"
+  ],
+  "about": "When the combat chain closes, an equipment with battleworn or temper that defended gets a -1 defense counter, and one with temper that has no defense left is destroyed.",
+  "setup": {
+    "players": [
+      {
+        "hero": "aria-edge-of-dawn",
+        "hand": [
+          "ember-strike-red",
+          "ember-strike-blue"
+        ]
+      },
+      {
+        "hero": "aria-edge-of-dawn",
+        "arena": [
+          "worn-vambrace",
+          "tempered-greaves"
+        ]
+      }
+    ]
+  },
+  "steps": [
+    {
+      "play": {
+        "player": 0,
+        "card": "ember-strike-red"
+      }
+    },
+    {
+      "pass": {}
+    },
+    {
+      "pass": {
+        "choose": [
+          {
+            "defend": "worn-vambrace"
+          },
+          {
+            "defend": "tempered-greaves"
+          }
+        ]
+      }
+    },
+    {
+      "pass": {
+        "times": 4
+      }
+    },
+    {
+      "expect": {
+        "step": "action",
+        "life": [
+          40,
+          39
+        ],
+        "zones": [
+          {
+            "card": "worn-vambrace",
+            "zone": "arena",
+            "counters": {
+              "-1 defense": 1
+            }
+          },
+          {
+            "card": "tempered-greaves",
+            "zone": "graveyard"
+          }
+        ]
+      }
+    }
+  ]
+}

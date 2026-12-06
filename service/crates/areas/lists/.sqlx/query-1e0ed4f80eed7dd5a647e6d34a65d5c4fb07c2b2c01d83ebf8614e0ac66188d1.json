@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "DELETE FROM list_links WHERE space_id = $1 AND list_id = $2",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "1e0ed4f80eed7dd5a647e6d34a65d5c4fb07c2b2c01d83ebf8614e0ac66188d1"
+}

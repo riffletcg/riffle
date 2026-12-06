@@ -1,0 +1,112 @@
+{
+  "name": "modal-double-faced-either-face",
+  "rules": [
+    "712",
+    "601.2"
+  ],
+  "about": "A modal double-faced card is cast as either face. Cast as its back face it is that face on the stack and on the battlefield, with that face's mana value: the gift gains 5 life, not the front face's 1.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Forest",
+          "Forest",
+          "Forest",
+          "Forest",
+          "Forest",
+          "Forest",
+          "Forest"
+        ],
+        "hand": [
+          "Brook Charm",
+          "Brook Charm",
+          "Measuring Gift"
+        ]
+      },
+      {}
+    ]
+  },
+  "steps": [
+    {
+      "cast": {
+        "player": 0,
+        "card": "Brook Charm",
+        "back": true
+      }
+    },
+    {
+      "expect": {
+        "stack": [
+          "Brook Giant"
+        ]
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "battlefield": [
+          {
+            "name": "Brook Giant",
+            "types": [
+              "creature"
+            ],
+            "power": 5,
+            "toughness": 5
+          }
+        ],
+        "absent": [
+          "Brook Charm"
+        ]
+      }
+    },
+    {
+      "cast": {
+        "player": 0,
+        "card": "Measuring Gift"
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "life": [
+          25,
+          20
+        ]
+      }
+    },
+    {
+      "cast": {
+        "player": 0,
+        "card": "Brook Charm"
+      }
+    },
+    {
+      "expect": {
+        "stack": [
+          "Brook Charm"
+        ]
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "life": [
+          28,
+          20
+        ],
+        "zones": [
+          {
+            "card": "Brook Charm",
+            "zone": "graveyard"
+          }
+        ]
+      }
+    }
+  ]
+}

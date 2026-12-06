@@ -1,0 +1,86 @@
+{
+  "name": "indestructible",
+  "rules": [
+    "702.12",
+    "704.5g",
+    "701.21"
+  ],
+  "about": "An indestructible creature is not destroyed by an effect that destroys it or by lethal damage, which stays marked on it. It can still be sacrificed.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Unyielding Legionary",
+          "Swamp"
+        ],
+        "hand": [
+          "Grim Tithe"
+        ]
+      },
+      {
+        "battlefield": [
+          "Swamp",
+          "Swamp",
+          "Mountain",
+          "Mountain"
+        ],
+        "hand": [
+          "Legion's End",
+          "Heavy Strike"
+        ]
+      }
+    ]
+  },
+  "steps": [
+    {
+      "cast": {
+        "player": 1,
+        "card": "Legion's End"
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "cast": {
+        "player": 1,
+        "card": "Heavy Strike"
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "battlefield": [
+          {
+            "name": "Unyielding Legionary",
+            "damage": 4
+          }
+        ]
+      }
+    },
+    {
+      "cast": {
+        "player": 0,
+        "card": "Grim Tithe"
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "absent": [
+          "Unyielding Legionary"
+        ],
+        "zones": [
+          {
+            "card": "Unyielding Legionary",
+            "zone": "graveyard"
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,38 @@
+[package]
+name = "riffle-core-fuzz"
+version = "0.0.0"
+description = "Fuzz targets for the parsers that read what people paste, type, and import"
+edition = "2024"
+license = "AGPL-3.0-or-later"
+publish = false
+
+[package.metadata]
+cargo-fuzz = true
+
+[dependencies]
+libfuzzer-sys = "0.4"
+riffle-core-api = { path = "../crates/api" }
+riffle-core-imports = { path = "../crates/imports" }
+riffle-core-lists = { path = "../crates/lists" }
+riffle-core-query = { path = "../crates/query" }
+
+[[bin]]
+name = "list_text"
+path = "fuzz_targets/list_text.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "query"
+path = "fuzz_targets/query.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "arena_log"
+path = "fuzz_targets/arena_log.rs"
+test = false
+doc = false
+bench = false

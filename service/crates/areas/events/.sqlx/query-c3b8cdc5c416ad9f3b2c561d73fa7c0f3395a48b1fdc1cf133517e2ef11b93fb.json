@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE registrations SET locked_at = now() WHERE event_id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "c3b8cdc5c416ad9f3b2c561d73fa7c0f3395a48b1fdc1cf133517e2ef11b93fb"
+}

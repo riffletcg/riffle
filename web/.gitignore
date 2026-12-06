@@ -1,0 +1,11 @@
+node_modules/
+.svelte-kit/
+.wrangler/
+# Written before each build from src/lib/headers.ts.
+/_headers
+test-results/
+playwright-report/
+.env
+.env.*
+.dev.vars
+vite.config.ts.timestamp-*

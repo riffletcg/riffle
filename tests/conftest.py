@@ -1,7 +1,8 @@
 """Shared by every test: an in-memory Catalog (no database, no download), a home, config, and vault
 of the test's own, a progress recorder, a test Postgres, the command runner, and stand-ins for a
-terminal, the scheduler, `riffle status`, and the sync's network and steps."""
+terminal, the scheduler, `riffle status`, the sync's network and steps, and a source's answers."""
 
+import http.client
 import io
 import os
 import pwd
@@ -10,6 +11,8 @@ import socket
 import subprocess
 import sys
 import time
+import urllib.error
+import urllib.request
 from collections.abc import Callable
 from contextlib import contextmanager, suppress
 from dataclasses import dataclass, field
@@ -245,6 +248,20 @@ def opened(cat, monkeypatch):
 
     monkeypatch.setattr(postgres, "open_catalog", open_catalog)
     return events
+
+
+# What git sets for a hook (GIT_DIR and the rest), which would aim a test's own repositories at
+# this checkout's when the suite runs from the pre-push hook.
+GIT_REPOSITORY_VARIABLES = subprocess.run(
+    ["git", "rev-parse", "--local-env-vars"], capture_output=True, text=True, check=False
+).stdout.split()
+
+
+@pytest.fixture(autouse=True)
+def own_repositories(monkeypatch):
+    """Let git find each test's repository from its folder, as it does outside a hook."""
+    for name in GIT_REPOSITORY_VARIABLES:
+        monkeypatch.delenv(name, raising=False)
 
 
 @pytest.fixture(autouse=True)
@@ -655,6 +672,38 @@ def network(monkeypatch, up_after: float | None, down: tuple[str, ...] = ()) -> 
     monkeypatch.setattr(net.time, "monotonic", clock.monotonic)
     monkeypatch.setattr(net.time, "sleep", clock.sleep)
     return tried
+
+
+class Served(io.BytesIO):
+    """An answer as http.client hands it over: a status line, headers in the order sent, and a
+    body read as it arrives."""
+
+    def __init__(self, status: int, reason: str, headers: list[tuple[str, str]], body: bytes = b""):
+        super().__init__(body)
+        self.status, self.reason, self.version, self.url = status, reason, 11, ""
+        self.headers = http.client.HTTPMessage()
+        for name, value in headers:
+            self.headers[name] = value
+
+    def geturl(self) -> str:
+        return self.url
+
+
+def serve(monkeypatch, answer: Callable[[urllib.request.Request], Served]) -> list[urllib.request.Request]:
+    """Stand in for urlopen: each request gets what answer makes of it, raised as urlopen
+    raises any status that isn't a success. Returns the requests, filled in as they come."""
+    requests: list[urllib.request.Request] = []
+
+    def urlopen(req, timeout):
+        requests.append(req)
+        served = answer(req)
+        served.url = req.full_url
+        if served.status >= 300:
+            raise urllib.error.HTTPError(req.full_url, served.status, served.reason, served.headers, served)
+        return served
+
+    monkeypatch.setattr(net.urllib.request, "urlopen", urlopen)
+    return requests
 
 
 # What an online sync does, in order: the Scryfall download and catalog load, then each price source.

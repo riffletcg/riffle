@@ -1,0 +1,67 @@
+{
+  "name": "destroyed-together-see-each-other-leave",
+  "rules": [
+    "603.10a",
+    "603.6c"
+  ],
+  "about": "Two creatures that each trigger when another creature dies are destroyed at the same time as a third creature. Each looks back at the game as it was before they left, so each sees the other two die: four abilities trigger.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Plains",
+          "Plains",
+          "Plains",
+          "Mourning Witness",
+          "Mourning Witness"
+        ],
+        "hand": [
+          "Total Ruin"
+        ]
+      },
+      {
+        "battlefield": [
+          "Grizzly Bears"
+        ]
+      }
+    ]
+  },
+  "steps": [
+    {
+      "cast": {
+        "player": 0,
+        "card": "Total Ruin"
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "absent": [
+          "Mourning Witness",
+          "Grizzly Bears"
+        ],
+        "stack": [
+          "ability of Mourning Witness",
+          "ability of Mourning Witness",
+          "ability of Mourning Witness",
+          "ability of Mourning Witness"
+        ]
+      }
+    },
+    {
+      "resolve": {
+        "times": 4
+      }
+    },
+    {
+      "expect": {
+        "life": [
+          24,
+          20
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,74 @@
+# Scryfall: card data for Magic, as bulk files named by an index, and the list of sets.
+# Limits are in whole seconds and whole bytes. The provider reads [options].
+version = 1
+name = "scryfall"
+store = "captures"
+hosts = ["api.scryfall.com", "data.scryfall.io", "scryfall.com"]
+attribution = "Card data is from Scryfall."
+
+# The feeds the second capture covers while this machine has missed them, by a pattern of
+# their names: each is replaced by its next publish, so a missed one cannot be asked again.
+second_capture = [
+  { feed = "bulk/default_cards", via = { feed = "bulk-data", list = "data", where = { type = "default_cards" }, keys = ["jsonl_download_uri", "download_uri"] } },
+  { feed = "bulk/rulings", via = { feed = "bulk-data", list = "data", where = { type = "rulings" }, keys = ["jsonl_download_uri", "download_uri"] } },
+  { feed = "sets*" },
+  { feed = "migrations*" },
+]
+
+[pace]
+requests = 10
+window_seconds = 10
+gap_seconds = 1
+
+[[feeds]]
+name = "bulk-data"
+url = "https://api.scryfall.com/bulk-data"
+accept = "application/json"
+max_bytes = 1048576
+
+[[feeds]]
+name = "sets"
+url = "https://api.scryfall.com/sets"
+accept = "application/json"
+max_bytes = 16777216
+
+[[feeds]]
+name = "migrations"
+url = "https://api.scryfall.com/migrations"
+accept = "application/json"
+max_bytes = 16777216
+
+[[terms]]
+name = "terms/api"
+url = "https://scryfall.com/docs/api"
+
+[options]
+# The bulk files collected, by the index's type.
+bulk = ["default_cards", "rulings"]
+bulk_max_bytes = 2147483648
+unpacked_max_bytes = 8589934592
+# The most pages of each paged list a run follows.
+sets_pages_max = 20
+migrations_pages_max = 50
+
+# The source's own language codes, each with its BCP 47 tag. A code that is not here is
+# read as und, a language the source does not say.
+[languages]
+en = "en"
+es = "es"
+fr = "fr"
+de = "de"
+it = "it"
+pt = "pt"
+ja = "ja"
+ko = "ko"
+ru = "ru"
+zhs = "zh-Hans"
+zht = "zh-Hant"
+he = "he"
+la = "la"
+grc = "grc"
+ar = "ar"
+sa = "sa"
+ph = "art-x-phyrexian"
+qya = "qya"

@@ -1,0 +1,63 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://data.riffletcg.gg/schemas/release-index/1.0.0.json",
+  "title": "Riffle release index",
+  "description": "index.json at a release bucket's root: every version of every dataset the bucket holds, its channel, DOI, withdrawal, and successor, and the newest version per channel. It is signed, written only after a version's files are in place, and never lists a deposit without its DOI. serial rises by one at every signing, so a reader refuses an index older than one it has seen; expires is the time after which a reader takes the index as stale.",
+  "type": "object",
+  "required": ["index_version", "updated", "serial", "expires", "current", "datasets"],
+  "additionalProperties": false,
+  "$defs": {
+    "doi": {"type": "string", "pattern": "^10\\.\\d{4,9}/\\S+$"},
+    "version": {"type": "string", "pattern": "^(0|[1-9]\\d*)\\.(20\\d{6})\\.(0|[1-9]\\d*)$"},
+    "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "entry": {
+      "type": "object",
+      "required": ["version", "channel", "created", "bytes", "manifest_url", "manifest_sha256"],
+      "additionalProperties": false,
+      "properties": {
+        "version": {"$ref": "#/$defs/version"},
+        "channel": {"type": "string", "enum": ["latest", "deposit", "private"]},
+        "created": {"type": "string", "format": "date-time"},
+        "doi": {"$ref": "#/$defs/doi"},
+        "bytes": {"type": "integer", "minimum": 0},
+        "built_from": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["dataset", "version"],
+            "additionalProperties": false,
+            "properties": {"dataset": {"type": "string"}, "version": {"$ref": "#/$defs/version"}, "doi": {"$ref": "#/$defs/doi"}, "manifest_sha256": {"$ref": "#/$defs/sha256"}}
+          }
+        },
+        "withdrawn": {"type": "string", "format": "date-time"},
+        "reason": {"type": "string"},
+        "successor": {"$ref": "#/$defs/version"},
+        "manifest_url": {"type": "string", "description": "the version's manifest, relative to the index"},
+        "manifest_sha256": {"$ref": "#/$defs/sha256", "description": "the digest of that manifest, which the index's signature then covers"}
+      },
+      "allOf": [
+        {"if": {"properties": {"channel": {"const": "deposit"}}}, "then": {"required": ["doi"]}},
+        {"if": {"required": ["withdrawn"]}, "then": {"required": ["reason"]}}
+      ]
+    }
+  },
+  "properties": {
+    "index_version": {"type": "string", "pattern": "^\\d+\\.\\d+\\.\\d+$"},
+    "updated": {"type": "string", "format": "date-time"},
+    "serial": {"type": "integer", "minimum": 1},
+    "expires": {"type": "string", "format": "date-time"},
+    "current": {
+      "type": "object",
+      "description": "per dataset, the newest version in each channel",
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {"latest": {"$ref": "#/$defs/version"}, "deposit": {"$ref": "#/$defs/version"}, "private": {"$ref": "#/$defs/version"}}
+      }
+    },
+    "datasets": {
+      "type": "object",
+      "additionalProperties": {"type": "array", "items": {"$ref": "#/$defs/entry"}}
+    }
+  }
+}

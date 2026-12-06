@@ -1,0 +1,69 @@
+{
+  "name": "x-in-an-activation-cost",
+  "rules": [
+    "107.3",
+    "602.2b"
+  ],
+  "about": "An ability that costs {X} and tapping its source is activated with X as 3: three lands are tapped for it, and it deals 3 damage.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Stoked Furnace",
+          "Mountain",
+          "Mountain",
+          "Mountain"
+        ]
+      },
+      {}
+    ]
+  },
+  "steps": [
+    {
+      "activate": {
+        "player": 0,
+        "card": "Stoked Furnace",
+        "choose": [
+          {
+            "number": 3
+          },
+          {
+            "target": "player 1"
+          }
+        ]
+      }
+    },
+    {
+      "expect": {
+        "battlefield": [
+          {
+            "name": "Mountain",
+            "count": 3,
+            "tapped": true
+          },
+          {
+            "name": "Stoked Furnace",
+            "tapped": true
+          }
+        ],
+        "cannot": [
+          {
+            "player": 0,
+            "activate": "Stoked Furnace"
+          }
+        ]
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "life": [
+          20,
+          17
+        ]
+      }
+    }
+  ]
+}

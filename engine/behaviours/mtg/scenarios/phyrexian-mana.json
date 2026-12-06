@@ -1,0 +1,94 @@
+{
+  "name": "phyrexian-mana",
+  "rules": [
+    "107.4f",
+    "119.4",
+    "601.2f"
+  ],
+  "about": "A {R/P} is paid with one red mana or with 2 life. A player at 3 life pays for one spell with a Mountain and for a second with 2 life, and at 1 life cannot pay for a third.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Mountain"
+        ],
+        "hand": [
+          "Vital Dart",
+          "Vital Dart",
+          "Vital Dart"
+        ],
+        "life": 3
+      },
+      {}
+    ]
+  },
+  "steps": [
+    {
+      "cast": {
+        "player": 0,
+        "card": "Vital Dart",
+        "choose": [
+          {
+            "target": "player 1"
+          }
+        ]
+      }
+    },
+    {
+      "expect": {
+        "life": [
+          3,
+          20
+        ],
+        "battlefield": [
+          {
+            "name": "Mountain",
+            "tapped": true
+          }
+        ]
+      }
+    },
+    {
+      "cast": {
+        "player": 0,
+        "card": "Vital Dart",
+        "choose": [
+          {
+            "target": "player 1"
+          }
+        ]
+      }
+    },
+    {
+      "expect": {
+        "life": [
+          1,
+          20
+        ],
+        "stack": [
+          "Vital Dart",
+          "Vital Dart"
+        ],
+        "cannot": [
+          {
+            "player": 0,
+            "cast": "Vital Dart"
+          }
+        ]
+      }
+    },
+    {
+      "resolve": {
+        "times": 2
+      }
+    },
+    {
+      "expect": {
+        "life": [
+          1,
+          18
+        ]
+      }
+    }
+  ]
+}

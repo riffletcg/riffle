@@ -1,0 +1,53 @@
+{
+  "name": "fab-the-start-phase",
+  "rules": [
+    "4.2.1",
+    "4.2.2",
+    "4.2.3"
+  ],
+  "about": "What triggers at the start of a turn resolves in the Start Phase, with no player getting priority, and then the action phase begins: an aura that gains its controller 1 life at the start of their turn does so on their turn and not on the other player's.",
+  "setup": {
+    "players": [
+      {
+        "hero": "aria-edge-of-dawn",
+        "arena": [
+          "dawn-ward-blue"
+        ]
+      },
+      {
+        "hero": "aria-edge-of-dawn"
+      }
+    ]
+  },
+  "steps": [
+    {
+      "end_turn": {}
+    },
+    {
+      "turns": {
+        "count": 1
+      }
+    },
+    {
+      "expect": {
+        "life": [
+          40,
+          40
+        ]
+      }
+    },
+    {
+      "turns": {
+        "count": 1
+      }
+    },
+    {
+      "expect": {
+        "life": [
+          41,
+          40
+        ]
+      }
+    }
+  ]
+}

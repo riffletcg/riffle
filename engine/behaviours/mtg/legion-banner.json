@@ -1,0 +1,47 @@
+{
+  "language_version": "0.2.0",
+  "item_id": "legion-banner",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "aura-left-with-nothing"
+  ],
+  "behaviour": {
+    "name": "Legion Banner",
+    "cost": "{W}",
+    "types": [
+      "enchantment"
+    ],
+    "subtypes": [
+      "aura"
+    ],
+    "abilities": [
+      {
+        "kind": "enchant",
+        "target": {
+          "objects": {
+            "types": [
+              "creature"
+            ]
+          }
+        }
+      },
+      {
+        "kind": "static",
+        "effect": {
+          "continuous": {
+            "affects": "attached",
+            "modify": [
+              {
+                "add_power_toughness": [
+                  1,
+                  1
+                ]
+              }
+            ]
+          }
+        }
+      }
+    ]
+  }
+}

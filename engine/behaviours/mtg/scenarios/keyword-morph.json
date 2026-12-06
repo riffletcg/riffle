@@ -1,0 +1,109 @@
+{
+  "name": "keyword-morph",
+  "rules": [
+    "702.37a",
+    "708.2",
+    "708.4",
+    "708.8",
+    "116.2b"
+  ],
+  "about": "A card with morph may be cast face down for {3} as a 2/2 creature with no name, colour, mana cost, or abilities. Its controller may turn it face up at any time they have priority by paying its morph cost, a special action that does not use the stack; abilities that trigger on its being turned face up then trigger.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Forest",
+          "Forest",
+          "Forest",
+          "Forest",
+          "Forest"
+        ],
+        "hand": [
+          "Morph Adept"
+        ]
+      },
+      {}
+    ]
+  },
+  "steps": [
+    {
+      "cast": {
+        "player": 0,
+        "card": "Morph Adept",
+        "alternative": "morph"
+      }
+    },
+    {
+      "expect": {
+        "stack": [
+          ""
+        ],
+        "battlefield": [
+          {
+            "name": "Forest",
+            "count": 3,
+            "tapped": true
+          }
+        ]
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "battlefield": [
+          {
+            "name": "",
+            "power": 2,
+            "toughness": 2,
+            "types": [
+              "creature"
+            ],
+            "subtypes": [],
+            "colours": [],
+            "abilities": 0
+          }
+        ],
+        "absent": [
+          "Morph Adept"
+        ]
+      }
+    },
+    {
+      "turn_face_up": {
+        "player": 0,
+        "card": "Morph Adept"
+      }
+    },
+    {
+      "expect": {
+        "stack": [
+          "ability of Morph Adept"
+        ],
+        "battlefield": [
+          {
+            "name": "Morph Adept",
+            "power": 4,
+            "toughness": 4
+          },
+          {
+            "name": "Forest",
+            "tapped": true
+          }
+        ]
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "life": [
+          22,
+          20
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,74 @@
+{
+  "name": "fab-blade-break",
+  "rules": [
+    "8.3.3",
+    "7.7.3",
+    "7.7.5"
+  ],
+  "about": "An equipment with blade break that defended is destroyed when the combat chain closes; one without blade break goes back to its zone.",
+  "setup": {
+    "players": [
+      {
+        "hero": "aria-edge-of-dawn",
+        "hand": [
+          "ember-strike-red",
+          "ember-strike-blue"
+        ]
+      },
+      {
+        "hero": "aria-edge-of-dawn",
+        "arena": [
+          "brittle-helm",
+          "plated-gauntlet"
+        ]
+      }
+    ]
+  },
+  "steps": [
+    {
+      "play": {
+        "player": 0,
+        "card": "ember-strike-red"
+      }
+    },
+    {
+      "pass": {}
+    },
+    {
+      "pass": {
+        "choose": [
+          {
+            "defend": "brittle-helm"
+          },
+          {
+            "defend": "plated-gauntlet"
+          }
+        ]
+      }
+    },
+    {
+      "pass": {
+        "times": 4
+      }
+    },
+    {
+      "expect": {
+        "step": "action",
+        "life": [
+          40,
+          39
+        ],
+        "zones": [
+          {
+            "card": "brittle-helm",
+            "zone": "graveyard"
+          },
+          {
+            "card": "plated-gauntlet",
+            "zone": "arena"
+          }
+        ]
+      }
+    }
+  ]
+}

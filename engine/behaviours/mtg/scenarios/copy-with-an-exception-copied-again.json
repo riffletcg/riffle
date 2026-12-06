@@ -1,0 +1,108 @@
+{
+  "name": "copy-with-an-exception-copied-again",
+  "rules": [
+    "707.2",
+    "707.9",
+    "707.9b",
+    "614.1c"
+  ],
+  "about": "A creature enters as a copy of another, except that it has flying. The exception is part of what it is a copy of, so a creature that enters as a copy of the copy has flying too. The creature first copied does not.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Island",
+          "Island",
+          "Island",
+          "Island",
+          "Island",
+          "Island",
+          "Island",
+          "Island"
+        ],
+        "hand": [
+          "Mirror Adept",
+          "Clone"
+        ]
+      },
+      {
+        "battlefield": [
+          "Grizzly Bears"
+        ]
+      }
+    ]
+  },
+  "steps": [
+    {
+      "cast": {
+        "player": 0,
+        "card": "Mirror Adept"
+      }
+    },
+    {
+      "resolve": {
+        "choose": [
+          {
+            "object": "Grizzly Bears"
+          }
+        ]
+      }
+    },
+    {
+      "expect": {
+        "battlefield": [
+          {
+            "name": "Grizzly Bears",
+            "controller": 0,
+            "power": 2,
+            "keywords": [
+              "flying"
+            ]
+          },
+          {
+            "name": "Grizzly Bears",
+            "controller": 1,
+            "not_keywords": [
+              "flying"
+            ]
+          }
+        ],
+        "absent": [
+          "Mirror Adept"
+        ]
+      }
+    },
+    {
+      "cast": {
+        "player": 0,
+        "card": "Clone"
+      }
+    },
+    {
+      "resolve": {
+        "choose": [
+          {
+            "object": "Grizzly Bears (player 0)"
+          }
+        ]
+      }
+    },
+    {
+      "expect": {
+        "battlefield": [
+          {
+            "name": "Grizzly Bears",
+            "controller": 0,
+            "count": 2,
+            "keywords": [
+              "flying"
+            ]
+          }
+        ],
+        "absent": [
+          "Clone"
+        ]
+      }
+    }
+  ]
+}

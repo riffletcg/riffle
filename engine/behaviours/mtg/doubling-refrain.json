@@ -1,0 +1,41 @@
+{
+  "language_version": "0.2.0",
+  "item_id": "doubling-refrain",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "copied-spell-with-a-new-target"
+  ],
+  "behaviour": {
+    "name": "Doubling Refrain",
+    "cost": "{U}{U}",
+    "types": [
+      "instant"
+    ],
+    "abilities": [
+      {
+        "kind": "spell",
+        "targets": [
+          {
+            "objects": {
+              "zone": "stack",
+              "types": [
+                "instant",
+                "sorcery"
+              ]
+            }
+          }
+        ],
+        "effects": [
+          {
+            "copy_spell": {
+              "what": {
+                "target": 0
+              }
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

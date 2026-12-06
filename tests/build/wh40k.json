@@ -1,0 +1,50 @@
+{
+  "about": "One Warhammer 40,000 army written into the shared unit tables by hand, as the components proof asks: a row a table, each id written as the seed it is derived from. The names are the publisher's; every number is invented.",
+  "rules_editions": [
+    {"edition_id": "wh40k_edition:10:2026-06-01", "game_id": "wh40k", "kind": "points_update", "name": "Points, June", "valid_from": "2026-06-01", "valid_to": null, "valid_from_basis": "announced", "document_id": null, "recorded_at": "2026-12-01T00:00:00"}
+  ],
+  "items": [
+    {"item_id": "wh40k_unit:adeptus astartes:captain", "game_id": "wh40k", "component": "unit", "name": "Captain", "collectible": true, "merged_into": null},
+    {"item_id": "wh40k_unit:adeptus astartes:intercessor squad", "game_id": "wh40k", "component": "unit", "name": "Intercessor Squad", "collectible": true, "merged_into": null},
+    {"item_id": "wh40k_unit:adeptus astartes:redemptor dreadnought", "game_id": "wh40k", "component": "unit", "name": "Redemptor Dreadnought", "collectible": true, "merged_into": null},
+    {"item_id": "wh40k_unit:adeptus astartes:marneus calgar", "game_id": "wh40k", "component": "unit", "name": "Marneus Calgar", "collectible": true, "merged_into": null},
+    {"item_id": "wh40k_wargear:artificer armour", "game_id": "wh40k", "component": "upgrade", "name": "Artificer Armour", "collectible": true, "merged_into": null},
+    {"item_id": "wh40k_wargear:astartes grenade launcher", "game_id": "wh40k", "component": "wargear", "name": "Astartes Grenade Launcher", "collectible": true, "merged_into": null}
+  ],
+  "units": [
+    {"item_id": "wh40k_unit:adeptus astartes:captain", "game_id": "wh40k", "faction": "Adeptus Astartes", "keywords": ["Infantry", "Character", "Imperium", "Captain"], "role": null, "extra": "{}"},
+    {"item_id": "wh40k_unit:adeptus astartes:intercessor squad", "game_id": "wh40k", "faction": "Adeptus Astartes", "keywords": ["Infantry", "Battleline", "Imperium", "Tacticus"], "role": null, "extra": "{}"},
+    {"item_id": "wh40k_unit:adeptus astartes:redemptor dreadnought", "game_id": "wh40k", "faction": "Adeptus Astartes", "keywords": ["Vehicle", "Walker", "Imperium"], "role": null, "extra": "{}"},
+    {"item_id": "wh40k_unit:adeptus astartes:marneus calgar", "game_id": "wh40k", "faction": "Adeptus Astartes", "keywords": ["Infantry", "Character", "Epic Hero", "Imperium"], "role": null, "extra": "{}"}
+  ],
+  "profiles": [
+    {"profile_id": "wh40k_profile:unit:captain", "edition_id": "wh40k_edition:10:2026-06-01", "game_id": "wh40k", "profile_type": "Unit", "name": "Captain", "characteristics": "{\"M\":\"6\\\"\",\"T\":4,\"Sv\":\"3+\",\"W\":5,\"Ld\":\"6+\",\"OC\":1}", "phases": null, "spoken_text": null},
+    {"profile_id": "wh40k_profile:unit:intercessor", "edition_id": "wh40k_edition:10:2026-06-01", "game_id": "wh40k", "profile_type": "Unit", "name": "Intercessor", "characteristics": "{\"M\":\"6\\\"\",\"T\":4,\"Sv\":\"3+\",\"W\":2,\"Ld\":\"6+\",\"OC\":2}", "phases": null, "spoken_text": null},
+    {"profile_id": "wh40k_profile:unit:intercessor sergeant", "edition_id": "wh40k_edition:10:2026-06-01", "game_id": "wh40k", "profile_type": "Unit", "name": "Intercessor Sergeant", "characteristics": "{\"M\":\"6\\\"\",\"T\":4,\"Sv\":\"3+\",\"W\":2,\"Ld\":\"6+\",\"OC\":2}", "phases": null, "spoken_text": null},
+    {"profile_id": "wh40k_profile:unit:redemptor dreadnought", "edition_id": "wh40k_edition:10:2026-06-01", "game_id": "wh40k", "profile_type": "Unit", "name": "Redemptor Dreadnought", "characteristics": "{\"M\":\"8\\\"\",\"T\":10,\"Sv\":\"2+\",\"W\":12,\"Ld\":\"6+\",\"OC\":4}", "phases": null, "spoken_text": null},
+    {"profile_id": "wh40k_profile:unit:marneus calgar", "edition_id": "wh40k_edition:10:2026-06-01", "game_id": "wh40k", "profile_type": "Unit", "name": "Marneus Calgar", "characteristics": "{\"M\":\"6\\\"\",\"T\":6,\"Sv\":\"2+\",\"W\":6,\"Ld\":\"5+\",\"OC\":1}", "phases": null, "spoken_text": null},
+    {"profile_id": "wh40k_profile:ranged weapons:bolt rifle", "edition_id": "wh40k_edition:10:2026-06-01", "game_id": "wh40k", "profile_type": "Ranged Weapons", "name": "Bolt rifle", "characteristics": "{\"Range\":\"24\\\"\",\"A\":2,\"BS\":\"3+\",\"S\":4,\"AP\":-1,\"D\":1}", "phases": ["shooting"], "spoken_text": null}
+  ],
+  "item_profiles": [
+    {"item_id": "wh40k_unit:adeptus astartes:captain", "profile_id": "wh40k_profile:unit:captain", "edition_id": "wh40k_edition:10:2026-06-01", "game_id": "wh40k", "count": null},
+    {"item_id": "wh40k_unit:adeptus astartes:captain", "profile_id": "wh40k_profile:ranged weapons:bolt rifle", "edition_id": "wh40k_edition:10:2026-06-01", "game_id": "wh40k", "count": null},
+    {"item_id": "wh40k_unit:adeptus astartes:intercessor squad", "profile_id": "wh40k_profile:unit:intercessor", "edition_id": "wh40k_edition:10:2026-06-01", "game_id": "wh40k", "count": null},
+    {"item_id": "wh40k_unit:adeptus astartes:intercessor squad", "profile_id": "wh40k_profile:unit:intercessor sergeant", "edition_id": "wh40k_edition:10:2026-06-01", "game_id": "wh40k", "count": null},
+    {"item_id": "wh40k_unit:adeptus astartes:intercessor squad", "profile_id": "wh40k_profile:ranged weapons:bolt rifle", "edition_id": "wh40k_edition:10:2026-06-01", "game_id": "wh40k", "count": null},
+    {"item_id": "wh40k_unit:adeptus astartes:redemptor dreadnought", "profile_id": "wh40k_profile:unit:redemptor dreadnought", "edition_id": "wh40k_edition:10:2026-06-01", "game_id": "wh40k", "count": null},
+    {"item_id": "wh40k_unit:adeptus astartes:marneus calgar", "profile_id": "wh40k_profile:unit:marneus calgar", "edition_id": "wh40k_edition:10:2026-06-01", "game_id": "wh40k", "count": null}
+  ],
+  "options": [
+    {"item_id": "wh40k_unit:adeptus astartes:captain", "option_id": "wh40k_wargear:artificer armour", "option_group": "enhancement", "edition_id": "wh40k_edition:10:2026-06-01", "game_id": "wh40k", "min": 0, "max": 1},
+    {"item_id": "wh40k_unit:adeptus astartes:intercessor squad", "option_id": "wh40k_wargear:astartes grenade launcher", "option_group": "wargear", "edition_id": "wh40k_edition:10:2026-06-01", "game_id": "wh40k", "min": 0, "max": 2}
+  ],
+  "costs": [
+    {"item_id": "wh40k_unit:adeptus astartes:captain", "context_id": "wh40k_unit:adeptus astartes:captain", "edition_id": "wh40k_edition:10:2026-06-01", "cost_type": "points", "models_min": 1, "recorded_at": "2026-12-01T00:00:00", "game_id": "wh40k", "models_max": 1, "amount": 80},
+    {"item_id": "wh40k_unit:adeptus astartes:intercessor squad", "context_id": "wh40k_unit:adeptus astartes:intercessor squad", "edition_id": "wh40k_edition:10:2026-06-01", "cost_type": "points", "models_min": 5, "recorded_at": "2026-12-01T00:00:00", "game_id": "wh40k", "models_max": 5, "amount": 80},
+    {"item_id": "wh40k_unit:adeptus astartes:intercessor squad", "context_id": "wh40k_unit:adeptus astartes:intercessor squad", "edition_id": "wh40k_edition:10:2026-06-01", "cost_type": "points", "models_min": 10, "recorded_at": "2026-12-01T00:00:00", "game_id": "wh40k", "models_max": 10, "amount": 160},
+    {"item_id": "wh40k_unit:adeptus astartes:redemptor dreadnought", "context_id": "wh40k_unit:adeptus astartes:redemptor dreadnought", "edition_id": "wh40k_edition:10:2026-06-01", "cost_type": "points", "models_min": 1, "recorded_at": "2026-12-01T00:00:00", "game_id": "wh40k", "models_max": 1, "amount": 210},
+    {"item_id": "wh40k_unit:adeptus astartes:marneus calgar", "context_id": "wh40k_unit:adeptus astartes:marneus calgar", "edition_id": "wh40k_edition:10:2026-06-01", "cost_type": "points", "models_min": 1, "recorded_at": "2026-12-01T00:00:00", "game_id": "wh40k", "models_max": 1, "amount": 200},
+    {"item_id": "wh40k_wargear:artificer armour", "context_id": "wh40k_unit:adeptus astartes:captain", "edition_id": "wh40k_edition:10:2026-06-01", "cost_type": "points", "models_min": 0, "recorded_at": "2026-12-01T00:00:00", "game_id": "wh40k", "models_max": null, "amount": 10},
+    {"item_id": "wh40k_wargear:astartes grenade launcher", "context_id": "wh40k_wargear:astartes grenade launcher", "edition_id": "wh40k_edition:10:2026-06-01", "cost_type": "points", "models_min": 0, "recorded_at": "2026-12-01T00:00:00", "game_id": "wh40k", "models_max": null, "amount": 0}
+  ]
+}

@@ -1,0 +1,102 @@
+{
+  "name": "keyword-bushido",
+  "rules": [
+    "702.45a",
+    "509.1",
+    "510.1"
+  ],
+  "about": "A creature with bushido 2 that becomes blocked gets +2/+2 until the end of the turn. It becomes blocked once however many creatures block it, so two blockers make one trigger: the 2/2 is a 4/4, kills a 2/2 and a 1/1, and survives their 3 damage.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Bushido Adept"
+        ]
+      },
+      {
+        "battlefield": [
+          "Grizzly Bears",
+          "Raging Goblin"
+        ]
+      }
+    ]
+  },
+  "steps": [
+    {
+      "begin": {
+        "step": "declare_attackers",
+        "choose": [
+          {
+            "attack": {
+              "creature": "Bushido Adept",
+              "attacks": "player 1"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "begin": {
+        "step": "declare_blockers",
+        "choose": [
+          {
+            "block": {
+              "creature": "Grizzly Bears",
+              "blocks": "Bushido Adept"
+            }
+          },
+          {
+            "block": {
+              "creature": "Raging Goblin",
+              "blocks": "Bushido Adept"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "expect": {
+        "stack": [
+          "ability of Bushido Adept"
+        ]
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "battlefield": [
+          {
+            "name": "Bushido Adept",
+            "power": 4,
+            "toughness": 4
+          }
+        ]
+      }
+    },
+    {
+      "begin": {
+        "step": "combat_damage"
+      }
+    },
+    {
+      "expect": {
+        "absent": [
+          "Grizzly Bears",
+          "Raging Goblin"
+        ],
+        "life": [
+          20,
+          20
+        ],
+        "battlefield": [
+          {
+            "name": "Bushido Adept",
+            "damage": 3
+          }
+        ]
+      }
+    }
+  ]
+}

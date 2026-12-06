@@ -1,0 +1,28 @@
+{
+  "language_version": "0.2.0",
+  "item_id": "unyielding-legionary",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "indestructible",
+    "zero-toughness"
+  ],
+  "behaviour": {
+    "name": "Unyielding Legionary",
+    "cost": "{2}{W}",
+    "types": [
+      "creature"
+    ],
+    "subtypes": [
+      "soldier"
+    ],
+    "power": 2,
+    "toughness": 2,
+    "abilities": [
+      {
+        "kind": "keyword",
+        "keyword": "indestructible"
+      }
+    ]
+  }
+}

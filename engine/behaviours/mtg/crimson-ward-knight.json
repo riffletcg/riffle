@@ -1,0 +1,32 @@
+{
+  "language_version": "0.2.0",
+  "item_id": "crimson-ward-knight",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "text-change-of-a-colour-word"
+  ],
+  "behaviour": {
+    "name": "Crimson Ward Knight",
+    "cost": "{1}{W}",
+    "types": [
+      "creature"
+    ],
+    "subtypes": [
+      "knight"
+    ],
+    "power": 2,
+    "toughness": 3,
+    "abilities": [
+      {
+        "kind": "keyword",
+        "keyword": "protection",
+        "filter": {
+          "colours": [
+            "red"
+          ]
+        }
+      }
+    ]
+  }
+}

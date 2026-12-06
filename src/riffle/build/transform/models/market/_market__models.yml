@@ -1,0 +1,169 @@
+# The contract of every table of the market dataset: its key, its columns, and its tests. A
+# column's origin is riffle for what Riffle derives or curates; a price's is source, which
+# means the source the row names in its source column, since a table of prices holds many.
+version: 2
+
+models:
+  - name: currencies
+    description: "The currencies a price can be in: money, a game's own currency, or what a digital card is crafted with."
+    config: {meta: {key: [currency], schema_version: 1}}
+    data_tests:
+      - key_is_unique
+      - keeps_rows
+    columns:
+      - {name: currency, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "The currency's code."}
+      - {name: name, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}}
+      - {name: kind, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, data_tests: [{"in_domain": {"arguments": {"values": ["money", "in_game", "crafting"]}}}]}
+      - {name: game_id, data_type: varchar, config: {meta: {origin: riffle}}, description: "The game whose own currency it is."}
+      - {name: updated_at, data_type: timestamp, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "The stamp of the capture where the row last changed."}
+
+  - name: rates
+    description: "Exchange rates, each as its publisher gives it on its own day. A price is never converted with them in a build."
+    config: {meta: {key: [date, from_currency, to_currency, source], schema_version: 0}}
+    data_tests:
+      - key_is_unique
+      - keeps_rows
+    columns:
+      - {name: date, data_type: date, constraints: [{type: not_null}], config: {meta: {origin: riffle}}}
+      - {name: from_currency, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, data_tests: [{"resolves": {"arguments": {"to": "ref('currencies')", "field": "currency"}}}]}
+      - {name: to_currency, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, data_tests: [{"resolves": {"arguments": {"to": "ref('currencies')", "field": "currency"}}}]}
+      - {name: rate, data_type: "decimal(18,8)", constraints: [{type: not_null}], config: {meta: {origin: source}}, description: "Taken from the source the row names in its source column.", data_tests: [not_negative]}
+      - {name: source, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}}
+      - {name: updated_at, data_type: timestamp, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "The stamp of the capture where the row last changed."}
+
+  - name: vendors
+    description: "The sellers and price publishers whose prices are kept: each one's market and currency, and how its prices are shown."
+    config: {meta: {key: [vendor], schema_version: 1}}
+    data_tests:
+      - key_is_unique
+      - keeps_rows
+    columns:
+      - {name: vendor, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}}
+      - {name: name, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}}
+      - {name: market, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, data_tests: [{"in_domain": {"arguments": {"values": ["paper", "mtgo", "arena", "client"]}}}]}
+      - {name: currency, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, data_tests: [{"resolves": {"arguments": {"to": "ref('currencies')", "field": "currency"}}}]}
+      - {name: source, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "The source the vendor's own prices come from first."}
+      - {name: attribution, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "The words a price of the vendor is shown with."}
+      - {name: affiliate, data_type: boolean, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "Whether a link to the vendor pays Riffle."}
+      - {name: updated_at, data_type: timestamp, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "The stamp of the capture where the row last changed."}
+
+  - name: prices
+    description: "Every price kept, by the source's own day: a vendor's price of a product in one finish, language, and condition, as a sale or a purchase, in the vendor's currency and never converted."
+    config: {meta: {key: [date, vendor, source, product_id, finish, lang, condition, currency, kind], schema_version: 1}}
+    data_tests:
+      - key_is_unique
+      - {"keeps_rows": {"arguments": {"gate": "price_rows_lost"}}}
+    columns:
+      - {name: date, data_type: date, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "The source's own day the price is for."}
+      - {name: vendor, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, data_tests: [{"resolves": {"arguments": {"to": "ref('vendors')", "field": "vendor"}}}]}
+      - {name: source, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "The source the price was read from; a vendor's prices may come from more than one."}
+      - {name: product_id, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, data_tests: [{"resolves": {"arguments": {"to": "ref('products')", "field": "product_id"}}}]}
+      - {name: finish, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, data_tests: [{"in_curated_domain": {"arguments": {"field": "finishes"}}}]}
+      - {name: lang, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "The printing's language; und where it is not a printing."}
+      - {name: condition_scale, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "The scale the condition is graded on; any where the vendor does not grade.", data_tests: [{"resolves": {"arguments": {"to": "ref('condition_scales')", "field": "scale"}}}]}
+      - {name: condition, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "The grade on the scale; any where the vendor does not grade."}
+      - {name: currency, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, data_tests: [{"resolves": {"arguments": {"to": "ref('currencies')", "field": "currency"}}}]}
+      - {name: kind, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "sell for what the vendor sells at, buy for what it pays.", data_tests: [{"in_domain": {"arguments": {"values": ["sell", "buy"]}}}]}
+      - {name: price, data_type: "decimal(18,6)", constraints: [{type: not_null}], config: {meta: {origin: source}}, description: "Taken from the source the row names in its source column.", data_tests: [not_negative]}
+      - {name: qty, data_type: integer, config: {meta: {origin: source}}, description: "How many the vendor has, or wants, where it says.", data_tests: [not_negative]}
+      - {name: capture_sha256, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "The capture the price was read from."}
+      - {name: game_id, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "The game the row belongs to."}
+      - {name: updated_at, data_type: timestamp, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "The stamp of the capture where the row last changed."}
+
+  - name: graded_prices
+    description: "Prices of graded copies, by grader and grade."
+    config: {meta: {key: [date, vendor, source, product_id, finish, grader, grade, currency, kind], schema_version: 0}}
+    data_tests:
+      - key_is_unique
+      - keeps_rows
+    columns:
+      - {name: date, data_type: date, constraints: [{type: not_null}], config: {meta: {origin: riffle}}}
+      - {name: vendor, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}}
+      - {name: source, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}}
+      - {name: product_id, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}}
+      - {name: finish, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}}
+      - {name: grader, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}}
+      - {name: grade, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}}
+      - {name: currency, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}}
+      - {name: kind, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}}
+      - {name: price, data_type: "decimal(18,6)", constraints: [{type: not_null}], config: {meta: {origin: source}}, description: "Taken from the source the row names in its source column."}
+      - {name: qty, data_type: integer, config: {meta: {origin: source}}}
+      - {name: capture_sha256, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}}
+      - {name: game_id, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "The game the row belongs to."}
+      - {name: updated_at, data_type: timestamp, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "The stamp of the capture where the row last changed."}
+
+  - name: graders
+    description: "The companies that grade copies, and the scale each grades on."
+    config: {meta: {key: [grader], schema_version: 0}}
+    data_tests:
+      - key_is_unique
+      - keeps_rows
+    columns:
+      - {name: grader, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}}
+      - {name: name, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}}
+      - {name: scale, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}}
+      - {name: cert_url_pattern, data_type: varchar, config: {meta: {origin: riffle}}}
+      - {name: updated_at, data_type: timestamp, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "The stamp of the capture where the row last changed."}
+
+  - name: grade_populations
+    description: "How many copies of a product a grader has given each grade, by day."
+    config: {meta: {key: [date, grader, product_id, finish, grade], schema_version: 0}}
+    data_tests:
+      - key_is_unique
+      - keeps_rows
+    columns:
+      - {name: date, data_type: date, constraints: [{type: not_null}], config: {meta: {origin: riffle}}}
+      - {name: grader, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}}
+      - {name: product_id, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}}
+      - {name: finish, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}}
+      - {name: grade, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}}
+      - {name: count, data_type: bigint, constraints: [{type: not_null}], config: {meta: {origin: source}}}
+      - {name: source, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}}
+      - {name: capture_sha256, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}}
+      - {name: game_id, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "The game the row belongs to."}
+      - {name: updated_at, data_type: timestamp, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "The stamp of the capture where the row last changed."}
+
+  - name: condition_scales
+    description: "Each grade of each condition scale a vendor or grader uses, best first."
+    config: {meta: {key: [scale, grade], schema_version: 1}}
+    data_tests:
+      - key_is_unique
+      - keeps_rows
+    columns:
+      - {name: scale, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}}
+      - {name: grade, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}}
+      - {name: rank, data_type: smallint, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "The grade's place on its scale, 1 being the best."}
+      - {name: label, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}}
+      - {name: description, data_type: varchar, config: {meta: {origin: riffle}}}
+      - {name: updated_at, data_type: timestamp, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "The stamp of the capture where the row last changed."}
+
+  - name: condition_mappings
+    description: "How a grade on one scale reads on another: the same grade, or the nearest."
+    config: {meta: {key: [from_scale, from_grade, to_scale], schema_version: 1}}
+    data_tests:
+      - key_is_unique
+      - keeps_rows
+    columns:
+      - {name: from_scale, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}}
+      - {name: from_grade, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}}
+      - {name: to_scale, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}}
+      - {name: to_grade, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}}
+      - {name: kind, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, data_tests: [{"in_domain": {"arguments": {"values": ["exact", "nearest"]}}}]}
+      - {name: updated_at, data_type: timestamp, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "The stamp of the capture where the row last changed."}
+
+  - name: craft_costs
+    description: "What a digital card costs to craft, from the day the cost holds."
+    config: {meta: {key: [product_id, finish, currency, valid_from, recorded_at], schema_version: 0}}
+    data_tests:
+      - key_is_unique
+      - keeps_rows
+    columns:
+      - {name: product_id, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}}
+      - {name: finish, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}}
+      - {name: currency, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}}
+      - {name: cost, data_type: integer, constraints: [{type: not_null}], config: {meta: {origin: riffle}}}
+      - {name: valid_from, data_type: date, constraints: [{type: not_null}], config: {meta: {origin: riffle}}}
+      - {name: valid_to, data_type: date, config: {meta: {origin: riffle}}}
+      - {name: recorded_at, data_type: timestamp, constraints: [{type: not_null}], config: {meta: {origin: riffle}}}
+      - {name: game_id, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "The game the row belongs to."}
+      - {name: updated_at, data_type: timestamp, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "The stamp of the capture where the row last changed."}

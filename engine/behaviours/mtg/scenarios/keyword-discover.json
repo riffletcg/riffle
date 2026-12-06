@@ -1,0 +1,61 @@
+{
+  "name": "keyword-discover",
+  "rules": [
+    "701.57a"
+  ],
+  "about": "To discover 2 is to exile cards from the top of the library until a nonland card with mana value 2 or less is exiled, and to cast it without paying its mana cost or put it into the hand; the other exiled cards go on the bottom of the library.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Forest",
+          "Forest",
+          "Forest"
+        ],
+        "hand": [
+          "Discovery Lesson"
+        ],
+        "library": [
+          "Forest",
+          "Grizzly Bears",
+          "Lightning Bolt"
+        ]
+      },
+      {}
+    ]
+  },
+  "steps": [
+    {
+      "cast": {
+        "player": 0,
+        "card": "Discovery Lesson"
+      }
+    },
+    {
+      "resolve": {
+        "choose": [
+          "no"
+        ]
+      }
+    },
+    {
+      "expect": {
+        "stack": [],
+        "hand": [
+          1,
+          0
+        ],
+        "library": [
+          2,
+          0
+        ],
+        "zones": [
+          {
+            "card": "Grizzly Bears",
+            "zone": "hand"
+          }
+        ]
+      }
+    }
+  ]
+}

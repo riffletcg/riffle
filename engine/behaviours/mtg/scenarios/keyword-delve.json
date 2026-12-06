@@ -1,0 +1,72 @@
+{
+  "name": "keyword-delve",
+  "rules": [
+    "702.66a",
+    "601.2h"
+  ],
+  "about": "Each card its controller exiles from their graveyard while casting a spell with delve pays for one generic mana.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Island"
+        ],
+        "hand": [
+          "Delve Lesson"
+        ],
+        "graveyard": [
+          "Mountain",
+          "Mountain",
+          "Lightning Bolt",
+          "Grizzly Bears"
+        ],
+        "library": [
+          "Island",
+          "Island"
+        ]
+      },
+      {}
+    ]
+  },
+  "steps": [
+    {
+      "cast": {
+        "player": 0,
+        "card": "Delve Lesson"
+      }
+    },
+    {
+      "expect": {
+        "graveyard": [
+          0,
+          0
+        ],
+        "zones": [
+          {
+            "card": "Lightning Bolt",
+            "zone": "exile"
+          },
+          {
+            "card": "Grizzly Bears",
+            "zone": "exile"
+          }
+        ]
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "hand": [
+          2,
+          0
+        ],
+        "graveyard": [
+          1,
+          0
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,60 @@
+{
+  "name": "attack-trigger",
+  "rules": [
+    "508.1",
+    "508.3",
+    "603.3"
+  ],
+  "about": "An ability that triggers when its creature attacks goes on the stack once attackers are declared, before any blocker is.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Horn Legionary",
+          "Line Legionary"
+        ]
+      },
+      {}
+    ]
+  },
+  "steps": [
+    {
+      "begin": {
+        "step": "declare_attackers",
+        "choose": [
+          {
+            "attack": {
+              "creature": "Horn Legionary",
+              "attacks": "player 1"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "expect": {
+        "stack": [
+          "ability of Horn Legionary"
+        ],
+        "battlefield": [
+          {
+            "name": "Horn Legionary",
+            "attacking": true
+          }
+        ]
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "life": [
+          21,
+          20
+        ],
+        "stack": []
+      }
+    }
+  ]
+}

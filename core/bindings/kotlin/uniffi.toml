@@ -1,0 +1,7 @@
+# What the Kotlin binding needs that the other languages do not. `core/bindings/generate`
+# hands this file to the generator for Kotlin alone.
+
+# A variant of `Value` named `Map` would hide Kotlin's own `Map` inside the class, which
+# its field's type needs.
+[crates.riffle_core_api.bindings.kotlin.rename]
+"Value.Map" = "TextMap"

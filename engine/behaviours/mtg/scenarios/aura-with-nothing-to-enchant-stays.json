@@ -1,0 +1,53 @@
+{
+  "name": "aura-with-nothing-to-enchant-stays",
+  "rules": [
+    "303.4g"
+  ],
+  "about": "An Aura that an effect would put onto the battlefield, with nothing there that it could enchant, stays in the zone it is in: here exile, not the graveyard it would be put into had it entered enchanting nothing.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Plains",
+          "Plains"
+        ],
+        "hand": [
+          "Aura Recall"
+        ],
+        "exile": [
+          "Featherweight Charm"
+        ]
+      },
+      {
+        "battlefield": [
+          "Permanent Ogre"
+        ]
+      }
+    ]
+  },
+  "steps": [
+    {
+      "cast": {
+        "player": 0,
+        "card": "Aura Recall"
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "absent": [
+          "Featherweight Charm"
+        ],
+        "zones": [
+          {
+            "card": "Featherweight Charm",
+            "zone": "exile"
+          }
+        ],
+        "stack": []
+      }
+    }
+  ]
+}

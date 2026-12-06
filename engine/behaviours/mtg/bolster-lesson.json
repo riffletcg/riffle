@@ -1,0 +1,52 @@
+{
+  "language_version": "0.2.0",
+  "item_id": "bolster-lesson",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "keyword-bolster"
+  ],
+  "behaviour": {
+    "name": "Bolster Lesson",
+    "cost": "{W}",
+    "types": [
+      "sorcery"
+    ],
+    "abilities": [
+      {
+        "kind": "spell",
+        "effects": [
+          {
+            "put_counters": {
+              "what": {
+                "choose": {
+                  "types": [
+                    "creature"
+                  ],
+                  "controller": "you",
+                  "toughness": {
+                    "at_most": {
+                      "least": {
+                        "each": {
+                          "types": [
+                            "creature"
+                          ],
+                          "controller": "you"
+                        },
+                        "value": {
+                          "toughness": "it"
+                        }
+                      }
+                    }
+                  }
+                }
+              },
+              "counter": "+1/+1",
+              "count": 2
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

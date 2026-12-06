@@ -1,0 +1,45 @@
+{
+  "name": "keyword-dredge-short-library",
+  "rules": [
+    "702.52b"
+  ],
+  "about": "A player with fewer cards in library than the dredge number cannot dredge, and simply draws.",
+  "setup": {
+    "players": [
+      {
+        "graveyard": [
+          "Dredge Adept"
+        ],
+        "library": [
+          "Plains"
+        ]
+      },
+      {}
+    ]
+  },
+  "steps": [
+    {
+      "begin": {
+        "step": "draw"
+      }
+    },
+    {
+      "expect": {
+        "hand": [
+          1,
+          0
+        ],
+        "library": [
+          0,
+          0
+        ],
+        "zones": [
+          {
+            "card": "Dredge Adept",
+            "zone": "graveyard"
+          }
+        ]
+      }
+    }
+  ]
+}

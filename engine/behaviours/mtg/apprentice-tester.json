@@ -1,0 +1,49 @@
+{
+  "language_version": "0.2.0",
+  "item_id": "apprentice-tester",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "flip-card"
+  ],
+  "behaviour": {
+    "name": "Apprentice Tester",
+    "cost": "{1}{W}",
+    "types": [
+      "creature"
+    ],
+    "subtypes": [
+      "tester"
+    ],
+    "power": 1,
+    "toughness": 1,
+    "abilities": [
+      {
+        "kind": "activated",
+        "cost": {
+          "tap": true
+        },
+        "effects": [
+          {
+            "flip_card": {
+              "what": "this"
+            }
+          }
+        ]
+      }
+    ],
+    "back": {
+      "name": "Master Tester",
+      "cost": "{1}{W}",
+      "types": [
+        "creature"
+      ],
+      "subtypes": [
+        "tester"
+      ],
+      "power": 3,
+      "toughness": 3
+    },
+    "back_kind": "flips"
+  }
+}

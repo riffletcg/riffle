@@ -1,0 +1,68 @@
+{
+  "name": "trample-with-deathtouch",
+  "rules": [
+    "702.19",
+    "702.2c",
+    "704.5h"
+  ],
+  "about": "A creature with trample and deathtouch needs to assign only 1 damage to its blocker for that to be lethal, and the rest goes to the player.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Deadly Trampler"
+        ]
+      },
+      {
+        "battlefield": [
+          "Tall Legionary"
+        ]
+      }
+    ]
+  },
+  "steps": [
+    {
+      "begin": {
+        "step": "declare_attackers",
+        "choose": [
+          {
+            "attack": {
+              "creature": "Deadly Trampler",
+              "attacks": "player 1"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "begin": {
+        "step": "declare_blockers",
+        "choose": [
+          {
+            "block": {
+              "creature": "Tall Legionary",
+              "blocks": "Deadly Trampler"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "begin": {
+        "step": "combat_damage"
+      }
+    },
+    {
+      "expect": {
+        "life": [
+          20,
+          18
+        ],
+        "absent": [
+          "Tall Legionary",
+          "Deadly Trampler"
+        ]
+      }
+    }
+  ]
+}

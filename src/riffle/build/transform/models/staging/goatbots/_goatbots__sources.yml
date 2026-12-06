@@ -1,0 +1,21 @@
+version: 2
+
+sources:
+  - name: goatbots
+    description: Magic Online prices from GoatBots, and the cards its prices are of.
+    tables:
+      - name: prices__v1
+        description: One day a row, with each card's price that day by its Magic Online id, from the day's file or a year's.
+        config: {meta: {feed: 'price-history(/\d{4})?', version: 1, rows: "$.days[*]"}}
+        columns:
+          - {name: day, data_type: date, config: {meta: {required: true}}}
+          - {name: prices, data_type: "map(varchar, varchar)", config: {meta: {required: true}}}
+      - name: cards__v1
+        description: One card a row by its Magic Online id, from the file of card definitions.
+        config: {meta: {feed: "card-definitions", version: 1, rows: "$.cards.*"}}
+        columns:
+          - {name: key, data_type: varchar}
+          - {name: name, data_type: varchar, config: {meta: {required: true}}}
+          - {name: cardset, data_type: varchar}
+          - {name: rarity, data_type: varchar}
+          - {name: foil, data_type: bigint}

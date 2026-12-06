@@ -1,0 +1,23 @@
+[package]
+name = "riffle-engine-bindings"
+version = "0.1.0"
+description = "Riffle's rules engine for the browser: coverage, experiments, and games one decision at a time, over plain data"
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[features]
+wasm = ["dep:wasm-bindgen"]
+
+[dependencies]
+riffle-engine.workspace = true
+riffle-engine-mtg.workspace = true
+riffle-engine-fab.workspace = true
+riffle-engine-runner.workspace = true
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+wasm-bindgen = { version = "0.2", optional = true }

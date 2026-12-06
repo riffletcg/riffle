@@ -54,8 +54,9 @@ Postgres they skip, and the 90% coverage floor below then fails. The devcontaine
 Every change goes on its own branch and needs:
 
 - tests for every new or changed line;
-- an entry in [CHANGELOG.md](CHANGELOG.md) under **Unreleased**;
-- these five checks passing, with test coverage of at least 90%:
+- an entry in [CHANGELOG.md](CHANGELOG.md) under **Unreleased**, or in the folder's own changelog where it has one;
+- the checks of every folder it touches, [below](#checks-for-every-folder);
+- for the platform, these five checks passing, with test coverage of at least 90%:
 
 ```bash
 uv sync --locked && uv run pytest --cov-fail-under=90 && uv run ruff check src tests && uv run ruff format --check src tests && uv run mypy src
@@ -71,14 +72,14 @@ Git hooks run the same checks before your commits and pushes. Turn them on once 
 git config core.hooksPath .githooks
 ```
 
-`pre-commit` runs ruff's lint and format checks; `pre-push` runs everything CI does, with the 90%
-floor, and needs Postgres up (`riffle db up`).
+`pre-commit` runs ruff's lint and format checks; `pre-push` runs the platform's checks as CI does, with
+the 90% floor, and needs Postgres up (`riffle db up`). The other folders' checks are not in the hooks.
 
 A database change is a hand-written, numbered migration in `src/riffle/db/migrations/versions/`, with
 the tables in `src/riffle/db/models.py` kept in step. A commit message has a title in the imperative
 ("Add …", "Fix …"), then plain prose wrapped at 72 columns: what was wrong, and what changes.
 
-The code is in `src/riffle/`, and the paths below are inside it unless they begin with `tests/`. Start
+The platform's code is in `src/riffle/`, and the paths below are inside it unless they begin with `tests/`. Start
 with a command in `cli/`, then follow its calls into operations (`ops/`), analysis, ingestion, or the
 catalog (`store/`). `ops/sync.py` coordinates a full sync; `sync.py`, at the package's root, handles
 deck analysis and generated notes against the catalog protocol. `tests/repo/test_layout.py` keeps three
@@ -96,3 +97,153 @@ Two more hold, though no test checks them: `models/` has no database imports, an
 
 A test goes under `tests/` in the folder named for the code it tests (`tests/cli/`, `tests/ingest/`,
 `tests/ops/`); `tests/repo/` checks docs and repository policy.
+
+## Checks for every folder
+
+CI runs each of these on every pull request and on `main`, in `.github/workflows/ci.yml`. Each
+command runs from the repository's root unless it says otherwise. The folders' own READMEs say what
+each tool needs installed; the toolchains are Rust from `rust-toolchain.toml`, Node 24 and pnpm,
+Java 21, and, for the Apple apps, Xcode.
+
+### The platform
+
+The five checks above. `contracts/`, `curation/`, `docs/`, and `.githooks/` are checked by the
+platform's tests too.
+
+### The Rust workspace
+
+Formatting and lints, for every crate at once. The companion's window builds its pages into the
+program, so build them first (`pnpm build` in `companion/`):
+
+```sh
+cargo fmt --all --check
+cargo clippy --workspace --all-targets -- -D warnings
+```
+
+### The core
+
+The rule crates and their contract vectors:
+
+```sh
+cargo test -p 'riffle-core*'
+```
+
+The bindings' contract tests, in every language, each after `core/bindings/generate` has made its
+package. Run the five twice: the first round writes what each language seals, and the second opens
+what every other sealed. Each language's JSON for the list text vectors must then be the same bytes as
+Rust's, which `cmp target/contracts/rust.jsonl target/contracts/<language>.jsonl` checks once
+`RIFFLE_CONTRACT_OUT` named the file for each run. [The bindings' README](core/bindings/README.md)
+says more.
+
+```sh
+core/bindings/generate wasm
+core/bindings/generate swift
+core/bindings/generate kotlin
+cargo test -p riffle-core
+uv run pytest core/bindings/python/tests --no-cov
+node --test core/bindings/wasm/tests/
+(cd core/bindings/swift && swift test)
+android/gradlew -p core/bindings/kotlin test --rerun
+```
+
+### The engine
+
+`write.py` must leave the engine's files unchanged; a change means a table was edited without
+writing its files. The strength test takes about 25 seconds in a release build.
+
+```sh
+python3 engine/scripts/write.py
+git diff --exit-code -- engine
+cargo test -p 'riffle-engine*'
+cargo test --release -p riffle-engine-runner --test experiments -- --ignored
+cargo build -p riffle-engine -p riffle-engine-mtg -p riffle-engine-runner -p riffle-engine-parser --target wasm32-unknown-unknown
+engine/bindings/generate
+node --test engine/bindings/wasm/tests/
+uv run python -m pytest engine/scripts/test_release.py --no-cov
+uv run ruff check engine/scripts
+```
+
+### The service
+
+The tests need Postgres 17 or later: the local one `riffle db up` starts, or the one
+`RIFFLE_SERVICE_TEST_POSTGRES` names. Without one, they say so and pass without running.
+`prepare-queries --check` fails when a query's saved answer in an area's `.sqlx` is out of date.
+
+```sh
+cargo test -p 'riffle-service*'
+cargo run -p riffle-service-testing --bin prepare-queries -- --check
+```
+
+### The website
+
+It needs the core's and the engine's packages for the browser (`core/bindings/generate wasm` and
+`engine/bindings/generate`). From `web/`, and `pnpm exec playwright install chromium` once before
+the browser tests:
+
+```sh
+pnpm install
+pnpm lint
+pnpm check
+pnpm test:unit
+pnpm test:e2e
+```
+
+### The workers
+
+From `workers/`:
+
+```sh
+pnpm install
+pnpm lint
+pnpm check
+pnpm test
+```
+
+### The companion
+
+On Linux the window needs WebKitGTK; the companion's README names the packages. From `companion/`:
+
+```sh
+pnpm install
+pnpm build
+pnpm lint
+pnpm check
+pnpm test
+```
+
+Then, from the repository's root:
+
+```sh
+cargo clippy -p riffle-companion -p riffle-companion-app --all-targets -- -D warnings
+cargo test -p riffle-companion -p riffle-companion-app
+```
+
+### The iPhone and iPad app
+
+On a Mac with Xcode, after `core/bindings/generate swift`, from `ios/`. The app is built for a
+device without signing, and the last command checks that the built app can open no connection:
+
+```sh
+swift format lint --strict -r Sources Tests App scripts Package.swift
+swift test
+xcodebuild -project App/Riffle.xcodeproj -scheme Riffle -destination 'generic/platform=iOS' CODE_SIGNING_ALLOWED=NO build-for-testing
+xcodebuild -project App/Riffle.xcodeproj -scheme Riffle -configuration Release -destination 'generic/platform=iOS' -derivedDataPath DerivedData CODE_SIGNING_ALLOWED=NO build
+scripts/check-no-network.sh DerivedData/Build/Products/Release-iphoneos/Riffle.app
+```
+
+### The Android app
+
+After `core/bindings/generate kotlin`, from `android/`. The scan flow's tests run on the JVM; the
+app needs the Android SDK and NDK, set up as [its README](android/README.md#build-the-app) says:
+
+```sh
+./gradlew :scan:test
+scripts/build-core
+./gradlew :app:assembleDebug :app:assembleDebugAndroidTest
+```
+
+### The workflows
+
+```sh
+actionlint
+```

@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "DELETE FROM trades WHERE proposer_id = $1 OR counterparty_id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "abff82f3b68a777b57ff4ab243cc5eebb626c1adecf9b1722ba91e6b4be0e18a"
+}

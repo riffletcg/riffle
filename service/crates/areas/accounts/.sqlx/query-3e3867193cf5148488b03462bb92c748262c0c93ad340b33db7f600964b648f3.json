@@ -1,0 +1,23 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT jsonb_build_object(\n                'account', (SELECT jsonb_build_object('email', email, 'created_at', created_at,\n                        'trust_level', trust_level, 'supporter', supporter)\n                    FROM users WHERE user_id = $1),\n                'space', (SELECT to_jsonb(s) - 'owner_id' FROM spaces s WHERE owner_id = $1),\n                'passkeys', (SELECT coalesce(jsonb_agg(jsonb_build_object('name', name,\n                        'created_at', created_at, 'last_used_at', last_used_at)), '[]')\n                    FROM passkeys WHERE user_id = $1),\n                'sessions', (SELECT coalesce(jsonb_agg(jsonb_build_object('kind', kind, 'method', method,\n                        'user_agent', user_agent, 'ip_prefix', ip_prefix, 'created_at', created_at,\n                        'last_seen_at', last_seen_at)), '[]')\n                    FROM sessions WHERE user_id = $1),\n                'tokens', (SELECT coalesce(jsonb_agg(jsonb_build_object('name', name, 'scopes', scopes,\n                        'created_at', created_at, 'expires_at', expires_at, 'revoked_at', revoked_at)), '[]')\n                    FROM tokens WHERE user_id = $1),\n                'consents', (SELECT coalesce(jsonb_agg(jsonb_build_object('purpose', purpose,\n                        'text_version', text_version, 'granted_at', granted_at, 'revoked_at', revoked_at)), '[]')\n                    FROM consents WHERE user_id = $1),\n                'security_events', (SELECT coalesce(jsonb_agg(jsonb_build_object('kind', kind, 'at', at,\n                        'ip_prefix', ip_prefix, 'detail', detail)), '[]')\n                    FROM security_events WHERE user_id = $1),\n                'access_log', (SELECT coalesce(jsonb_agg(jsonb_build_object('actor', actor,\n                        'action', action, 'at', at)), '[]')\n                    FROM access_log WHERE user_id = $1),\n                'keys', (SELECT to_jsonb(k) - 'user_id' FROM account_keys k WHERE user_id = $1),\n                'space_keys', (SELECT coalesce(jsonb_agg(to_jsonb(k) - 'space_id'), '[]')\n                    FROM space_keys k WHERE space_id = $1)\n            ) AS \"exported!\"",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "exported!",
+        "type_info": "Jsonb",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "3e3867193cf5148488b03462bb92c748262c0c93ad340b33db7f600964b648f3"
+}

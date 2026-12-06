@@ -1,0 +1,12 @@
+version: 2
+
+models:
+  - name: stg_tcgcsv__products__v1
+    description: One TCGplayer product a row, for every capture of a group's product list.
+    columns:
+      - {name: tcgplayer_id, data_tests: [present]}
+
+  - name: stg_tcgcsv__prices__v1
+    description: One TCGplayer market price a row, for every capture of a group's price list.
+    columns:
+      - {name: tcgplayer_id, data_tests: [present]}

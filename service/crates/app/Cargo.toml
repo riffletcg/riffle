@@ -1,0 +1,68 @@
+[package]
+name = "riffle-service"
+version = "0.1.0"
+description = "Riffle's service: every area wired into one program, with its configuration and nothing else"
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[lib]
+name = "riffle_service"
+
+[[bin]]
+name = "riffle-service"
+path = "src/main.rs"
+
+[dependencies]
+async-trait = "0.1"
+axum = { version = "0.8", default-features = false, features = ["http1", "json", "macros", "matched-path", "query", "tokio"] }
+object_store = { version = "0.14", default-features = false, features = ["aws", "fs"] }
+riffle-service-accounts.workspace = true
+riffle-service-catalog.workspace = true
+riffle-service-changes.workspace = true
+riffle-service-channel.workspace = true
+riffle-service-collection.workspace = true
+riffle-service-consented.workspace = true
+riffle-service-events.workspace = true
+riffle-service-flags.workspace = true
+riffle-service-idempotency.workspace = true
+riffle-service-kernel.workspace = true
+riffle-service-limits.workspace = true
+riffle-service-lists.workspace = true
+riffle-service-mail.workspace = true
+riffle-service-market.workspace = true
+riffle-service-metagame.workspace = true
+riffle-service-models.workspace = true
+riffle-service-moderation.workspace = true
+riffle-service-notifications.workspace = true
+riffle-service-outbox.workspace = true
+riffle-service-overlays.workspace = true
+riffle-service-payments.workspace = true
+riffle-service-play.workspace = true
+riffle-service-releases.workspace = true
+riffle-service-search.workspace = true
+riffle-service-social.workspace = true
+riffle-service-trading.workspace = true
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sqlx = { version = "0.9", default-features = false, features = ["migrate", "postgres", "runtime-tokio"] }
+tokio = { version = "1", features = ["io-util", "macros", "net", "rt-multi-thread", "signal", "time"] }
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", default-features = false, features = ["ansi", "fmt", "json"] }
+url = "2"
+utoipa = { version = "6", features = ["axum_extras", "time", "uuid", "yaml"] }
+utoipa-axum = "0.3"
+
+[dev-dependencies]
+base64 = "0.22"
+http-body-util = "0.1"
+jsonschema = { version = "0.64", default-features = false }
+riffle-core-api.workspace = true
+riffle-core-sync = { workspace = true, features = ["cases"] }
+riffle-service-testing.workspace = true
+sqlx = { version = "0.9", default-features = false, features = ["postgres", "runtime-tokio", "time", "uuid"] }
+time = "0.3"
+uuid = "1"
+tower = { version = "0.5", default-features = false, features = ["util"] }
+webauthn-authenticator-rs = { version = "0.6", features = ["softpasskey"] }

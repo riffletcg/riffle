@@ -1,0 +1,41 @@
+{
+  "language_version": "0.2.0",
+  "item_id": "growth-lesson",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "keyword-persist"
+  ],
+  "behaviour": {
+    "name": "Growth Lesson",
+    "cost": "{G}",
+    "types": [
+      "sorcery"
+    ],
+    "abilities": [
+      {
+        "kind": "spell",
+        "targets": [
+          {
+            "objects": {
+              "types": [
+                "creature"
+              ]
+            }
+          }
+        ],
+        "effects": [
+          {
+            "put_counters": {
+              "what": {
+                "target": 0
+              },
+              "counter": "+1/+1",
+              "count": 1
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

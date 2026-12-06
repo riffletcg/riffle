@@ -1,0 +1,62 @@
+{
+  "name": "keyword-sacrifice",
+  "rules": [
+    "701.21a",
+    "702.12b"
+  ],
+  "about": "A player told to sacrifice a creature chooses one of their own and puts it into the graveyard. Sacrificing is not destroying, so an indestructible creature is sacrificed all the same.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Swamp",
+          "Grizzly Bears"
+        ],
+        "hand": [
+          "Edict Lesson"
+        ]
+      },
+      {
+        "battlefield": [
+          "Unbreakable Adept",
+          "Forest"
+        ]
+      }
+    ]
+  },
+  "steps": [
+    {
+      "cast": {
+        "player": 0,
+        "card": "Edict Lesson",
+        "choose": [
+          {
+            "target": "player 1"
+          }
+        ]
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "absent": [
+          "Unbreakable Adept"
+        ],
+        "battlefield": [
+          {
+            "name": "Grizzly Bears",
+            "controller": 0
+          }
+        ],
+        "zones": [
+          {
+            "card": "Unbreakable Adept",
+            "zone": "graveyard"
+          }
+        ]
+      }
+    }
+  ]
+}

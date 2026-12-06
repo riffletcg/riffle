@@ -1,0 +1,13 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "main",
+  "description": "What the companion's own window may ask of the program: what to show, the two settings it changes, and to be told when something changed.",
+  "windows": ["main"],
+  "permissions": [
+    "allow-view",
+    "allow-set-tournament-mode",
+    "allow-set-log",
+    "core:event:allow-listen",
+    "core:event:allow-unlisten"
+  ]
+}

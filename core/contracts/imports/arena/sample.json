@@ -1,0 +1,278 @@
+{
+  "client": "arena",
+  "client_version": "2026.1.0.1",
+  "decks": [
+    {
+      "event": "Traditional_Ladder",
+      "main": [
+        {
+          "card": 70001,
+          "count": 5
+        },
+        {
+          "card": 70002,
+          "count": 1
+        },
+        {
+          "card": 70003,
+          "count": 2
+        }
+      ],
+      "sideboard": [
+        {
+          "card": 70004,
+          "count": 2
+        }
+      ]
+    }
+  ],
+  "drafts": [
+    {
+      "event": "PremierDraft_ABC_20260101",
+      "picks": [
+        {
+          "pack": 1,
+          "pick": 1,
+          "picked": [
+            90002
+          ],
+          "shown": [
+            90001,
+            90002,
+            90003
+          ]
+        },
+        {
+          "pack": 1,
+          "pick": 2,
+          "picked": [
+            90011
+          ],
+          "shown": [
+            90011,
+            90012
+          ]
+        }
+      ]
+    },
+    {
+      "event": "QuickDraft_ABC_20260101",
+      "picks": [
+        {
+          "pack": 1,
+          "pick": 1,
+          "picked": [
+            91002
+          ],
+          "shown": [
+            91001,
+            91002,
+            91003
+          ]
+        },
+        {
+          "pack": 1,
+          "pick": 2,
+          "picked": [
+            91011,
+            91012
+          ],
+          "shown": [
+            91011,
+            91012
+          ]
+        }
+      ]
+    }
+  ],
+  "inventories": [
+    {
+      "counters": [
+        {
+          "counter": "DraftTokens",
+          "value": 0
+        },
+        {
+          "counter": "Gems",
+          "value": 1200
+        },
+        {
+          "counter": "Gold",
+          "value": 3450
+        },
+        {
+          "counter": "TotalVaultProgress",
+          "value": 215
+        },
+        {
+          "counter": "WildCardCommons",
+          "value": 12
+        },
+        {
+          "counter": "WildCardMythics",
+          "value": 1
+        },
+        {
+          "counter": "WildCardRares",
+          "value": 3
+        },
+        {
+          "counter": "WildCardUnCommons",
+          "value": 8
+        }
+      ]
+    },
+    {
+      "cards": [
+        {
+          "card": 70001,
+          "count": 4
+        },
+        {
+          "card": 70002,
+          "count": 1
+        },
+        {
+          "card": 70003,
+          "count": 2
+        }
+      ]
+    }
+  ],
+  "lines": 50,
+  "matches": [
+    {
+      "event": "Traditional_Ladder",
+      "games": [
+        {
+          "deck": {
+            "main": [
+              {
+                "card": 70001,
+                "count": 4
+              },
+              {
+                "card": 70002,
+                "count": 1
+              },
+              {
+                "card": 70003,
+                "count": 2
+              }
+            ],
+            "sideboard": [
+              {
+                "card": 70004,
+                "count": 2
+              }
+            ]
+          },
+          "mulligans": 0,
+          "number": 1,
+          "on_the_play": false,
+          "opponent_cards": [
+            80001,
+            80002
+          ],
+          "turns": 9,
+          "won": false
+        },
+        {
+          "deck": {
+            "main": [
+              {
+                "card": 70001,
+                "count": 4
+              },
+              {
+                "card": 70002,
+                "count": 1
+              },
+              {
+                "card": 70003,
+                "count": 1
+              },
+              {
+                "card": 70004,
+                "count": 1
+              }
+            ],
+            "sideboard": [
+              {
+                "card": 70003,
+                "count": 1
+              },
+              {
+                "card": 70004,
+                "count": 1
+              }
+            ]
+          },
+          "mulligans": 1,
+          "number": 2,
+          "on_the_play": true,
+          "opponent_cards": [
+            80004
+          ],
+          "turns": 7,
+          "won": true
+        },
+        {
+          "deck": {
+            "main": [
+              {
+                "card": 70001,
+                "count": 4
+              },
+              {
+                "card": 70002,
+                "count": 1
+              },
+              {
+                "card": 70003,
+                "count": 1
+              },
+              {
+                "card": 70004,
+                "count": 1
+              }
+            ],
+            "sideboard": [
+              {
+                "card": 70003,
+                "count": 1
+              },
+              {
+                "card": 70004,
+                "count": 1
+              }
+            ]
+          },
+          "mulligans": 0,
+          "number": 3,
+          "on_the_play": false,
+          "turns": 12,
+          "won": true
+        }
+      ],
+      "match_id": "00000000-0000-4000-8000-000000000900",
+      "started_at": 1767312000000,
+      "won": true
+    }
+  ],
+  "ranks": [
+    {
+      "class": "Gold",
+      "ladder": "constructed",
+      "level": 2,
+      "step": 3
+    },
+    {
+      "class": "Silver",
+      "ladder": "limited",
+      "level": 4,
+      "step": 0
+    }
+  ],
+  "unknown": 4
+}

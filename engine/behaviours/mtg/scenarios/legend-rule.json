@@ -1,0 +1,60 @@
+{
+  "name": "legend-rule",
+  "rules": [
+    "704.5j"
+  ],
+  "about": "A player who controls two legendary permanents with the same name chooses one to keep, and the other is put into its owner's graveyard. The player may keep the newer one.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          {
+            "card": "Legion Captain",
+            "counters": {
+              "+1/+1": 1
+            }
+          },
+          "Plains",
+          "Plains"
+        ],
+        "hand": [
+          "Legion Captain"
+        ]
+      },
+      {}
+    ]
+  },
+  "steps": [
+    {
+      "cast": {
+        "player": 0,
+        "card": "Legion Captain"
+      }
+    },
+    {
+      "resolve": {
+        "choose": [
+          {
+            "place": 1
+          }
+        ]
+      }
+    },
+    {
+      "expect": {
+        "battlefield": [
+          {
+            "name": "Legion Captain",
+            "count": 1,
+            "counters": {},
+            "power": 2
+          }
+        ],
+        "graveyard": [
+          1,
+          0
+        ]
+      }
+    }
+  ]
+}

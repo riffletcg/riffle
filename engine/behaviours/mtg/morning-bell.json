@@ -1,0 +1,35 @@
+{
+  "language_version": "0.2.0",
+  "item_id": "morning-bell",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "mandatory-loop-is-a-draw",
+    "triggers-active-player-first",
+    "triggers-active-player-first-other-turn"
+  ],
+  "behaviour": {
+    "name": "Morning Bell",
+    "cost": "{1}",
+    "types": [
+      "artifact"
+    ],
+    "abilities": [
+      {
+        "kind": "triggered",
+        "when": {
+          "begins": {
+            "step": "upkeep"
+          }
+        },
+        "effects": [
+          {
+            "gain_life": {
+              "amount": 1
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

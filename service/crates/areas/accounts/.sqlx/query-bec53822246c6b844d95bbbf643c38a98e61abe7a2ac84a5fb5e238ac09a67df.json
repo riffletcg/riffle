@@ -1,0 +1,12 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "DELETE FROM access_log WHERE at < now() - interval '1 year'",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": []
+  },
+  "hash": "bec53822246c6b844d95bbbf643c38a98e61abe7a2ac84a5fb5e238ac09a67df"
+}

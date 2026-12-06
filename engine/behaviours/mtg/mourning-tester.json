@@ -1,0 +1,47 @@
+{
+  "language_version": "0.2.0",
+  "item_id": "mourning-tester",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "token-ceases-to-exist",
+    "token-that-is-a-copy"
+  ],
+  "behaviour": {
+    "name": "Mourning Tester",
+    "cost": "{1}{B}",
+    "types": [
+      "creature"
+    ],
+    "subtypes": [
+      "tester"
+    ],
+    "power": 0,
+    "toughness": 3,
+    "abilities": [
+      {
+        "kind": "triggered",
+        "when": {
+          "moves": {
+            "what": {
+              "each": {
+                "types": [
+                  "creature"
+                ]
+              }
+            },
+            "from": "battlefield",
+            "to": "graveyard"
+          }
+        },
+        "effects": [
+          {
+            "gain_life": {
+              "amount": 1
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

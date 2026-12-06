@@ -1,0 +1,133 @@
+# The contract of every table of the metagame dataset: its key, its columns, and its tests.
+# No table names a player: a player is a keyed pseudonym. Each event names its source, which
+# `sourced_by` marks, and a release gates the events, and the rows that follow them, a row at a time.
+version: 2
+
+models:
+  - name: events
+    description: "The events whose deck lists are published."
+    config: {meta: {key: [event_id], schema_version: 1, sourced_by: source}}
+    data_tests:
+      - key_is_unique
+      - {"keeps_rows": {"arguments": {"gate": "metagame_rows_lost"}}}
+    columns:
+      - {name: event_id, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}}
+      - {name: source, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "The source the row is read from; a release leaves out the rows of a source it may not publish."}
+      - {name: name, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: mtgo}}}
+      - {name: format, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: mtgo}}}
+      - {name: kind, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, data_tests: [{"in_domain": {"arguments": {"values": ["league", "challenge", "preliminary", "showcase", "qualifier", "tournament"]}}}]}
+      - {name: date, data_type: date, constraints: [{type: not_null}], config: {meta: {origin: mtgo}}}
+      - {name: players, data_type: integer, config: {meta: {origin: mtgo}}, data_tests: [not_negative]}
+      - {name: url, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}}
+      - {name: capture_sha256, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "The capture of the event's page the row is read from."}
+      - {name: game_id, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "The game the row belongs to."}
+      - {name: updated_at, data_type: timestamp, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "The stamp of the capture where the row last changed."}
+
+  - name: lists
+    description: "The deck lists of each event, with where each finished."
+    config: {meta: {key: [list_id], schema_version: 1}}
+    data_tests:
+      - key_is_unique
+      - {"keeps_rows": {"arguments": {"gate": "metagame_rows_lost"}}}
+    columns:
+      - {name: list_id, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}}
+      - {name: event_id, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, data_tests: [{"resolves": {"arguments": {"to": "ref('events')", "field": "event_id"}}}]}
+      - {name: kind, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, data_tests: [{"in_domain": {"arguments": {"values": ["deck", "army", "cube"]}}}]}
+      - {name: player_id, data_type: varchar, config: {meta: {origin: riffle}}, description: "The player as a keyed pseudonym; empty where the build had no key."}
+      - {name: rank, data_type: integer, config: {meta: {origin: mtgo}}, data_tests: [not_negative]}
+      - {name: wins, data_type: smallint, config: {meta: {origin: mtgo}}, data_tests: [not_negative]}
+      - {name: losses, data_type: smallint, config: {meta: {origin: mtgo}}, data_tests: [not_negative]}
+      - {name: draws, data_type: smallint, config: {meta: {origin: mtgo}}, data_tests: [not_negative]}
+      - {name: game_id, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "The game the row belongs to."}
+      - {name: updated_at, data_type: timestamp, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "The stamp of the capture where the row last changed."}
+
+  - name: entries
+    description: "The lines of each deck list: a card, how many, and the section it is in."
+    config: {meta: {key: [list_id, section, line], schema_version: 1}}
+    data_tests:
+      - key_is_unique
+      - {"keeps_rows": {"arguments": {"gate": "metagame_rows_lost"}}}
+    columns:
+      - {name: list_id, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, data_tests: [{"resolves": {"arguments": {"to": "ref('lists')", "field": "list_id"}}}]}
+      - {name: section, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, data_tests: [{"in_domain": {"arguments": {"values": ["main", "sideboard", "command", "companion"]}}}]}
+      - {name: line, data_type: smallint, constraints: [{type: not_null}], config: {meta: {origin: riffle}}}
+      - {name: name, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: mtgo}}, description: "The card as the source names it."}
+      - {name: qty, data_type: integer, constraints: [{type: not_null}], config: {meta: {origin: mtgo}}, data_tests: [not_negative]}
+      - {name: item_id, data_type: varchar, config: {meta: {origin: riffle}}, description: "The card, where the core's list reader resolved its name to one.", data_tests: [{"resolves": {"arguments": {"to": "ref('items')", "field": "item_id"}}}]}
+      - {name: product_id, data_type: varchar, config: {meta: {origin: riffle}}, data_tests: [{"resolves": {"arguments": {"to": "ref('products')", "field": "product_id"}}}]}
+      - {name: options, data_type: "varchar[]", config: {meta: {origin: riffle}}}
+      - {name: game_id, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "The game the row belongs to."}
+      - {name: updated_at, data_type: timestamp, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "The stamp of the capture where the row last changed."}
+
+  - name: matches
+    description: "The matches of each event, list against list."
+    config: {meta: {key: [match_id], schema_version: 0}}
+    data_tests:
+      - key_is_unique
+      - {"keeps_rows": {"arguments": {"gate": "metagame_rows_lost"}}}
+    columns:
+      - {name: match_id, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}}
+      - {name: event_id, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}}
+      - {name: round, data_type: smallint, config: {meta: {origin: riffle}}}
+      - {name: list_a, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}}
+      - {name: list_b, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}}
+      - {name: result, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}}
+      - {name: game_id, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "The game the row belongs to."}
+      - {name: updated_at, data_type: timestamp, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "The stamp of the capture where the row last changed."}
+
+  - name: match_games
+    description: "The games of each match: who was on the play, and who won."
+    config: {meta: {key: [match_id, game_no], schema_version: 0}}
+    data_tests:
+      - key_is_unique
+      - {"keeps_rows": {"arguments": {"gate": "metagame_rows_lost"}}}
+    columns:
+      - {name: match_id, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}}
+      - {name: game_no, data_type: smallint, constraints: [{type: not_null}], config: {meta: {origin: riffle}}}
+      - {name: on_play, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, data_tests: [{"in_domain": {"arguments": {"values": ["a", "b", "unknown"]}}}]}
+      - {name: winner, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, data_tests: [{"in_domain": {"arguments": {"values": ["a", "b", "draw", "unknown"]}}}]}
+      - {name: game_id, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "The game the row belongs to."}
+      - {name: updated_at, data_type: timestamp, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "The stamp of the capture where the row last changed."}
+
+  - name: archetypes
+    description: "Each deck list's archetype, by the method that labelled it."
+    config: {meta: {key: [list_id], schema_version: 1}}
+    data_tests:
+      - key_is_unique
+      - {"keeps_rows": {"arguments": {"gate": "metagame_rows_lost"}}}
+    columns:
+      - {name: list_id, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, data_tests: [{"resolves": {"arguments": {"to": "ref('lists')", "field": "list_id"}}}]}
+      - {name: event_id, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "The event the list was played in.", data_tests: [{"resolves": {"arguments": {"to": "ref('events')", "field": "event_id"}}}]}
+      - {name: archetype, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}}
+      - {name: method, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}}
+      - {name: method_version, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}}
+      - {name: game_id, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "The game the row belongs to."}
+      - {name: updated_at, data_type: timestamp, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "The stamp of the capture where the row last changed."}
+
+  - name: card_performance
+    description: "How each card does in the games people shared with Riffle's database, a format and a month at a time."
+    config: {meta: {key: [game_id, scope, scope_id, period, item_id, colour_pair, skill_band], schema_version: 1}}
+    data_tests:
+      - key_is_unique
+      - {"keeps_rows": {"arguments": {"gate": "metagame_rows_lost"}}}
+    columns:
+      - {name: scope, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, data_tests: [{"in_domain": {"arguments": {"values": ["set", "format"]}}}]}
+      - {name: scope_id, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: consented}}, description: "The set or the format the games were played in."}
+      - {name: period, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "The month the games were played in, as YYYY-MM, in UTC."}
+      - {name: item_id, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: consented}}}
+      - {name: colour_pair, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "The deck's colours; all for every deck."}
+      - {name: skill_band, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "The players' band of skill; all for every player."}
+      - {name: games, data_type: integer, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "The games the card was seen in, in the opening hand or drawn: the sample of gih_wr."}
+      - {name: gih_wr, data_type: double, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "The share of the games the card was seen in that were won."}
+      - {name: oh_wr, data_type: double, config: {meta: {origin: riffle}}, description: "The share of the games the card started in hand that were won; empty when it never did."}
+      - {name: iwd, data_type: double, config: {meta: {origin: riffle}}, description: "gih_wr less the win rate of the games the card was in the deck and never seen; empty when there were none."}
+      - {name: avg_pick, data_type: double, config: {meta: {origin: riffle}}, description: "The card's mean pick in a draft; empty until shared drafts are read."}
+      - {name: interval_low, data_type: double, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "The lower bound of gih_wr's 95 % Wilson score interval."}
+      - {name: interval_high, data_type: double, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "The upper bound of gih_wr's 95 % Wilson score interval."}
+      - {name: method, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}}
+      - {name: method_version, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}}
+      - {name: basis, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, data_tests: [{"in_domain": {"arguments": {"values": ["published", "consented"]}}}]}
+      - {name: contributors, data_type: integer, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "The distinct contributors whose games the cell is made of."}
+      - {name: top_share, data_type: double, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "The largest share of the cell's games one contributor made."}
+      - {name: game_id, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "The game the row belongs to."}
+      - {name: updated_at, data_type: timestamp, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "The stamp of the newest capture the cell reads."}

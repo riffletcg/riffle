@@ -1,0 +1,36 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://riffletcg.gg/service/contracts/consented/row.schema.json",
+  "title": "A row of the consented feed",
+  "description": "One row an area's consented feed serves to the platform: a kind of data its contributor agreed to share, the version of that kind's schema its fields follow, the version of the words they agreed to, and a pseudonym that is the same for one contributor throughout the feed and never names them.",
+  "type": "object",
+  "properties": {
+    "kind": {
+      "enum": ["list", "match_result"]
+    },
+    "schema_version": {
+      "description": "The version of the kind's schema, in this folder, that the fields follow.",
+      "type": "string",
+      "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$"
+    },
+    "text_version": {
+      "description": "The version of the words the contributor agreed to.",
+      "type": "string",
+      "minLength": 1
+    },
+    "contributor": {
+      "description": "A keyed digest of the contributor's account, in lowercase hexadecimal.",
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "fields": {
+      "type": "object"
+    },
+    "shared_at": {
+      "type": "string",
+      "format": "date-time"
+    }
+  },
+  "required": ["kind", "schema_version", "text_version", "contributor", "fields", "shared_at"],
+  "additionalProperties": false
+}

@@ -1,0 +1,29 @@
+{
+  "language_version": "0.2.0",
+  "item_id": "discovery-lesson",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "keyword-discover"
+  ],
+  "behaviour": {
+    "name": "Discovery Lesson",
+    "cost": "{2}{G}",
+    "types": [
+      "sorcery"
+    ],
+    "abilities": [
+      {
+        "kind": "spell",
+        "effects": [
+          {
+            "cascade": {
+              "most": 2,
+              "or_hand": true
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

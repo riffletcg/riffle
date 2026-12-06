@@ -1,0 +1,135 @@
+{
+  "name": "saga-chapters",
+  "rules": [
+    "715.2",
+    "715.3",
+    "715.4",
+    "704.5s"
+  ],
+  "about": "A Saga enters with a lore counter, which triggers its first chapter, and gets another as each precombat main phase of its controller begins. Each chapter triggers once, as the counters reach its number. With as many counters as it has chapters, the Saga is sacrificed, but only once the last chapter's ability has left the stack.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Forest",
+          "Forest"
+        ],
+        "hand": [
+          "Three Chapter Saga"
+        ]
+      },
+      {}
+    ]
+  },
+  "steps": [
+    {
+      "cast": {
+        "player": 0,
+        "card": "Three Chapter Saga"
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "battlefield": [
+          {
+            "name": "Three Chapter Saga",
+            "counters": {
+              "lore": 1
+            }
+          }
+        ],
+        "stack": [
+          "ability of Three Chapter Saga"
+        ]
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "life": [
+          21,
+          20
+        ],
+        "stack": []
+      }
+    },
+    {
+      "begin": {
+        "step": "precombat_main"
+      }
+    },
+    {
+      "expect": {
+        "battlefield": [
+          {
+            "name": "Three Chapter Saga",
+            "counters": {
+              "lore": 2
+            }
+          }
+        ],
+        "stack": [
+          "ability of Three Chapter Saga"
+        ]
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "life": [
+          21,
+          18
+        ],
+        "stack": []
+      }
+    },
+    {
+      "begin": {
+        "step": "precombat_main"
+      }
+    },
+    {
+      "expect": {
+        "battlefield": [
+          {
+            "name": "Three Chapter Saga",
+            "counters": {
+              "lore": 3
+            }
+          }
+        ],
+        "stack": [
+          "ability of Three Chapter Saga"
+        ]
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "life": [
+          25,
+          18
+        ],
+        "stack": [],
+        "absent": [
+          "Three Chapter Saga"
+        ],
+        "zones": [
+          {
+            "card": "Three Chapter Saga",
+            "zone": "graveyard"
+          }
+        ]
+      }
+    }
+  ]
+}

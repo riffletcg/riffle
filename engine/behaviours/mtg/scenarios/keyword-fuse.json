@@ -1,0 +1,65 @@
+{
+  "name": "keyword-fuse",
+  "rules": [
+    "702.102a",
+    "702.102c",
+    "702.102d"
+  ],
+  "about": "A split card with fuse may be cast from the hand as both its halves, for both their mana costs. As it resolves, the first half's instructions are followed, then the second's.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Mountain",
+          "Forest"
+        ],
+        "hand": [
+          "Fused Tester"
+        ]
+      },
+      {}
+    ]
+  },
+  "steps": [
+    {
+      "cast": {
+        "player": 0,
+        "card": "Fused Tester",
+        "fused": true
+      }
+    },
+    {
+      "expect": {
+        "stack": [
+          "Fused Tester"
+        ],
+        "battlefield": [
+          {
+            "name": "Mountain",
+            "tapped": true
+          },
+          {
+            "name": "Forest",
+            "tapped": true
+          }
+        ]
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "stack": [],
+        "life": [
+          22,
+          18
+        ],
+        "graveyard": [
+          1,
+          0
+        ]
+      }
+    }
+  ]
+}

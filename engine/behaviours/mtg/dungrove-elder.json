@@ -1,0 +1,57 @@
+{
+  "language_version": "0.2.0",
+  "item_id": "dungrove-elder",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "aura-enters-without-being-cast",
+    "copy-with-characteristic-defining-ability"
+  ],
+  "behaviour": {
+    "name": "Dungrove Elder",
+    "cost": "{2}{G}",
+    "types": [
+      "creature"
+    ],
+    "subtypes": [
+      "treefolk"
+    ],
+    "abilities": [
+      {
+        "kind": "keyword",
+        "keyword": "hexproof"
+      },
+      {
+        "kind": "static",
+        "characteristic_defining": true,
+        "effect": {
+          "continuous": {
+            "affects": "this",
+            "modify": [
+              {
+                "define_power_toughness": [
+                  {
+                    "count": {
+                      "subtypes": [
+                        "forest"
+                      ],
+                      "controller": "you"
+                    }
+                  },
+                  {
+                    "count": {
+                      "subtypes": [
+                        "forest"
+                      ],
+                      "controller": "you"
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      }
+    ]
+  }
+}

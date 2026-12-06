@@ -1,0 +1,32 @@
+# Magic's archetypes, as the build labels a deck list. A list whose main deck holds every
+# card an archetype names is of that archetype; where a list fits more than one, the first
+# listed for its format is its label, and a list no archetype fits is "unknown". A change to
+# how labels are given is a new method_version.
+version = 1
+method = "signature"
+method_version = 1
+
+[[archetypes]]
+format = "modern"
+name = "Burn"
+cards = ["Lightning Bolt", "Goblin Guide"]
+
+[[archetypes]]
+format = "modern"
+name = "Izzet Murktide"
+cards = ["Murktide Regent", "Dragon's Rage Channeler"]
+
+[[archetypes]]
+format = "modern"
+name = "Amulet Titan"
+cards = ["Amulet of Vigor", "Primeval Titan"]
+
+[[archetypes]]
+format = "pauper"
+name = "Affinity"
+cards = ["Thoughtcast", "Frogmite"]
+
+[[archetypes]]
+format = "legacy"
+name = "Dimir Tempo"
+cards = ["Brazen Borrower", "Force of Will", "Murktide Regent"]

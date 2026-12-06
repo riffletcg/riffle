@@ -1,0 +1,45 @@
+{
+  "name": "untap-replaced",
+  "rules": [
+    "502.3"
+  ],
+  "about": "A permanent that does not untap during its controller's untap step stays tapped while every other permanent of that player untaps.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          {
+            "card": "Rusted Colossus",
+            "tapped": true
+          },
+          {
+            "card": "Forest",
+            "tapped": true
+          }
+        ]
+      },
+      {}
+    ]
+  },
+  "steps": [
+    {
+      "begin": {
+        "step": "untap"
+      }
+    },
+    {
+      "expect": {
+        "battlefield": [
+          {
+            "name": "Rusted Colossus",
+            "tapped": true
+          },
+          {
+            "name": "Forest",
+            "tapped": false
+          }
+        ]
+      }
+    }
+  ]
+}

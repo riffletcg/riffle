@@ -1,0 +1,23 @@
+version: 2
+
+# The rows people chose to share with Riffle's database, de-identified, as the service's feed
+# serves them: no user id, name, or handle, and a contributor pseudonym that is stable within
+# the feed, so a cell's distinct contributors can be counted.
+sources:
+  - name: consented
+    description: Rows users consented to share with Riffle's database, de-identified.
+    tables:
+      - name: games__v1
+        description: One game a row, as a contributor's companion or the service's play area recorded it.
+        config: {meta: {feed: "games", version: 1, rows: "$.rows[*]"}}
+        columns:
+          - {name: row_id, data_type: varchar, config: {meta: {required: true}}}
+          - {name: consent_version, data_type: varchar, config: {meta: {required: true}}}
+          - {name: contributor, data_type: varchar, config: {meta: {required: true}}}
+          - {name: game_id, data_type: varchar, config: {meta: {required: true}}}
+          - {name: format, data_type: varchar, config: {meta: {required: true}}}
+          - {name: played_on, data_type: date, config: {meta: {required: true}}}
+          - {name: won, data_type: boolean, config: {meta: {required: true}}}
+          - {name: deck, data_type: "varchar[]", config: {meta: {required: true}}}
+          - {name: opening, data_type: "varchar[]"}
+          - {name: drawn, data_type: "varchar[]"}

@@ -31,6 +31,17 @@ backup_log names a backup job's log, for riffle status to say when the store was
 up: a line a step, "2026-10-22T08:31:34Z backup ok" (a UTC time, the step, ok or failed), and
 a file "backup.failed" beside it while a run is failing. Without it, Time Machine is asked.
 
+skip lists the sources this machine no longer fetches, by the names riffle watch takes and
+mtgo for the trickle: skip = ["manapool", "mtgo"]. A job for one of them asks nothing and
+says so in its log; taking the name off the list starts it again.
+
+exchanges names a folder to keep every exchange with a source in, as served (riffle.exchanges):
+exchanges = "~/riffle-exchanges". Without it none is kept.
+
+notify is a command that says a scheduled job failed, a word an item:
+notify = ["notify-send", "riffle"]. It's run with one more word, what failed, the first time
+a job fails, and not again until that job has run clean (riffle.ops.schedule.jobs.ended).
+
 What you own comes from the ManaBox export alone: scan a precon into ManaBox
 to count it.
 """
@@ -105,6 +116,12 @@ class Config:
     hidden_folder: str = HIDDEN_FOLDER
     unread: list[str] = field(default_factory=list)  # each setting that can't be read, and what's used
     backup_log: Path | None = None  # a backup job's log, for riffle status
+    # The sources not fetched here.
+    skip: tuple[str, ...] = ()
+    # Where every exchange with a source is kept.
+    exchanges: Path | None = None
+    # The command that says a scheduled job failed.
+    notify: tuple[str, ...] = ()
 
     @property
     def mtg_dir(self) -> Path | None:
@@ -145,6 +162,15 @@ def no_vault() -> str:
     return f'no vault set: set vault = "~/your-vault" in {tilde(config_path())}, or run riffle init'
 
 
+def _words(value: object) -> list[str] | None:
+    """A setting that lists words, where one may stand alone; None when it's neither."""
+    if isinstance(value, str):
+        return [value]
+    if isinstance(value, list) and all(isinstance(word, str) for word in value):
+        return value
+    return None
+
+
 def load() -> Config:
     path = config_path()
     raw = tomllib.loads(path.read_text(encoding="utf-8")) if path.exists() else tomllib.loads(DEFAULT_CONFIG)
@@ -173,6 +199,16 @@ def load() -> Config:
     if not isinstance(backup, str):
         unread.append(f"backup_log in {tilde(path)} is {backup!r}, not a path; none is used")
         backup = ""
+    skip = _words(raw.get("skip", []))
+    if skip is None:
+        unread.append(f"skip in {tilde(path)} is {raw['skip']!r}, not a list of sources; none is skipped")
+    exchanges = raw.get("exchanges", "")
+    if not isinstance(exchanges, str):
+        unread.append(f"exchanges in {tilde(path)} is {exchanges!r}, not a folder; none is kept")
+        exchanges = ""
+    notify = _words(raw.get("notify", []))
+    if notify is None:
+        unread.append(f"notify in {tilde(path)} is {raw['notify']!r}, not a command's words; none is run")
     hidden = raw.get("hidden_folder", HIDDEN_FOLDER)
     used = f'"{HIDDEN_FOLDER}" is used'
     if not isinstance(hidden, str) or hidden in ("", ".", "..") or "/" in hidden:
@@ -198,6 +234,9 @@ def load() -> Config:
         hidden_folder=hidden,
         unread=unread,
         backup_log=Path(backup).expanduser() if backup else None,
+        skip=tuple(skip or ()),
+        exchanges=Path(exchanges).expanduser() if exchanges else None,
+        notify=tuple(notify or ()),
     )
 
 

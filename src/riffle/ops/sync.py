@@ -68,8 +68,7 @@ def _notes(initial_cfg: config.Config, tracker: Tracker, output: Output, *, offl
     """
     if initial_cfg.old_notes:
         tracker.step("vault setting").warn(initial_cfg.old_notes)
-    for why in initial_cfg.unread:
-        tracker.step("setting").warn(why)
+    ingest.settings(initial_cfg, tracker)
     if initial_cfg.vault is None or initial_cfg.notes is None or initial_cfg.mtg_dir is None:
         tracker.step("vault").fail(config.no_vault())
         return

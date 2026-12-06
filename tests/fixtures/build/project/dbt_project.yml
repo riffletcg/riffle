@@ -1,0 +1,17 @@
+# A project of two datasets, small enough that a build of it takes a second. The driver's
+# tests run it in place of the package's own project.
+name: riffle
+version: "1.0.0"
+config-version: 2
+profile: riffle
+model-paths: [models]
+test-paths: [tests]
+
+vars:
+  providers: {}
+  gates: {}
+
+models:
+  riffle:
+    +materialized: table
+    +contract: {enforced: true}

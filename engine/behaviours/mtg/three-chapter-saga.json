@@ -1,0 +1,75 @@
+{
+  "language_version": "0.2.0",
+  "item_id": "three-chapter-saga",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "saga-chapters",
+    "saga-lore-counter-on-its-controllers-turn",
+    "saga-two-chapters-at-once"
+  ],
+  "behaviour": {
+    "name": "Three Chapter Saga",
+    "cost": "{1}{G}",
+    "types": [
+      "enchantment"
+    ],
+    "subtypes": [
+      "saga"
+    ],
+    "abilities": [
+      {
+        "kind": "triggered",
+        "when": {
+          "counters_put": {
+            "what": "this",
+            "counter": "lore",
+            "reaching": 1
+          }
+        },
+        "effects": [
+          {
+            "gain_life": {
+              "amount": 1
+            }
+          }
+        ]
+      },
+      {
+        "kind": "triggered",
+        "when": {
+          "counters_put": {
+            "what": "this",
+            "counter": "lore",
+            "reaching": 2
+          }
+        },
+        "effects": [
+          {
+            "lose_life": {
+              "who": "opponents",
+              "amount": 2
+            }
+          }
+        ]
+      },
+      {
+        "kind": "triggered",
+        "when": {
+          "counters_put": {
+            "what": "this",
+            "counter": "lore",
+            "reaching": 3
+          }
+        },
+        "effects": [
+          {
+            "gain_life": {
+              "amount": 4
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

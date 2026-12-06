@@ -1,0 +1,101 @@
+{
+  "name": "flying-and-reach",
+  "rules": [
+    "702.9",
+    "702.17"
+  ],
+  "about": "A creature with flying can be blocked only by creatures with flying or reach, and may itself block a creature without flying.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Winged Legionary",
+          "Line Legionary"
+        ]
+      },
+      {
+        "battlefield": [
+          "Reaching Legionary",
+          "Grizzly Bears",
+          "Winged Legionary"
+        ]
+      }
+    ]
+  },
+  "steps": [
+    {
+      "expect": {
+        "can_block": [
+          {
+            "creature": "Reaching Legionary",
+            "blocks": "Winged Legionary (player 0)"
+          },
+          {
+            "creature": "Winged Legionary (player 1)",
+            "blocks": "Winged Legionary (player 0)"
+          },
+          {
+            "creature": "Winged Legionary (player 1)",
+            "blocks": "Line Legionary"
+          }
+        ],
+        "cannot_block": [
+          {
+            "creature": "Grizzly Bears",
+            "blocks": "Winged Legionary (player 0)"
+          }
+        ]
+      }
+    },
+    {
+      "begin": {
+        "step": "declare_attackers",
+        "choose": [
+          {
+            "attack": {
+              "creature": "Winged Legionary",
+              "attacks": "player 1"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "begin": {
+        "step": "declare_blockers",
+        "choose": [
+          {
+            "block": {
+              "creature": "Reaching Legionary",
+              "blocks": "Winged Legionary"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "begin": {
+        "step": "combat_damage"
+      }
+    },
+    {
+      "expect": {
+        "life": [
+          20,
+          20
+        ],
+        "battlefield": [
+          {
+            "name": "Reaching Legionary",
+            "damage": 2
+          },
+          {
+            "name": "Winged Legionary",
+            "controller": 0,
+            "damage": 1
+          }
+        ]
+      }
+    }
+  ]
+}

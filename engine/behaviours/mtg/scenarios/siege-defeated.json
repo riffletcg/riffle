@@ -1,0 +1,87 @@
+{
+  "name": "siege-defeated",
+  "rules": [
+    "310.7",
+    "310.12b",
+    "118.9"
+  ],
+  "about": "A Siege whose last defense counter is removed stays on the battlefield while its ability for that counter waits to resolve. The ability exiles it, and its controller may then cast it transformed without paying its mana cost.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Tester Siege",
+          "Mountain"
+        ],
+        "hand": [
+          "Lightning Bolt"
+        ]
+      },
+      {}
+    ]
+  },
+  "steps": [
+    {
+      "cast": {
+        "player": 0,
+        "card": "Lightning Bolt",
+        "choose": [
+          {
+            "target": "Tester Siege"
+          }
+        ]
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "stack": [
+          "ability of Tester Siege"
+        ],
+        "battlefield": [
+          {
+            "name": "Tester Siege",
+            "counters": {}
+          }
+        ]
+      }
+    },
+    {
+      "resolve": {
+        "choose": [
+          "yes"
+        ]
+      }
+    },
+    {
+      "expect": {
+        "stack": [
+          "Siege Victor"
+        ],
+        "absent": [
+          "Tester Siege"
+        ]
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "battlefield": [
+          {
+            "name": "Siege Victor",
+            "power": 4,
+            "controller": 0
+          }
+        ],
+        "graveyard": [
+          1,
+          0
+        ]
+      }
+    }
+  ]
+}

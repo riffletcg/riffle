@@ -1,0 +1,48 @@
+{
+  "language_version": "0.2.0",
+  "item_id": "tester-s-sword",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "equip-moves-the-equipment",
+    "equip-only-your-own-creature",
+    "equipment-on-what-stops-being-a-creature",
+    "equipment-stays-when-its-creature-leaves",
+    "equipment-that-becomes-a-creature-comes-off"
+  ],
+  "behaviour": {
+    "name": "Tester's Sword",
+    "cost": "{1}",
+    "types": [
+      "artifact"
+    ],
+    "subtypes": [
+      "equipment"
+    ],
+    "abilities": [
+      {
+        "kind": "static",
+        "effect": {
+          "continuous": {
+            "affects": "attached",
+            "modify": [
+              {
+                "add_power_toughness": [
+                  2,
+                  1
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "kind": "keyword",
+        "keyword": "equip",
+        "cost": {
+          "mana": "{1}"
+        }
+      }
+    ]
+  }
+}

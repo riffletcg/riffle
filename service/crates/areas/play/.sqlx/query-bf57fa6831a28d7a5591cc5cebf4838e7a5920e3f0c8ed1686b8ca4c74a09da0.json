@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE play_tables SET state = 'playing', started_at = now() WHERE table_id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "bf57fa6831a28d7a5591cc5cebf4838e7a5920e3f0c8ed1686b8ca4c74a09da0"
+}

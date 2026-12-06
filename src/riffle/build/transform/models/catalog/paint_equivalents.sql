@@ -1,0 +1,1 @@
+{{ shared('paint_equivalents') }}

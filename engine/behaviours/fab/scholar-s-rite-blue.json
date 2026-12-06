@@ -1,0 +1,19 @@
+{
+  "language_version": "0.2.0",
+  "item_id": "scholar-s-rite-blue",
+  "source": "hand-written",
+  "status": "executes",
+  "tests": [],
+  "behaviour": {
+    "name": "Scholar's Rite",
+    "cost": "{0}",
+    "supertypes": [
+      "wizard"
+    ],
+    "types": [
+      "action"
+    ],
+    "defense": 2,
+    "pitch": 3
+  }
+}

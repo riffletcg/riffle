@@ -1,0 +1,81 @@
+{
+  "spec": {
+    "game": "mtg",
+    "release": "fixture",
+    "model_version": "bits-1",
+    "metric": "hamming",
+    "fingerprint_bytes": 8,
+    "threshold": 0.8,
+    "margin": 0.1,
+    "picture_weight": 0.6,
+    "code_weight": 0.2,
+    "number_weight": 0.15,
+    "language_weight": 0.05,
+    "code_vetoes": true
+  },
+  "entries": [
+    {
+      "product_id": "sol-ring-m3c-283",
+      "illustration_id": "sol-ring-art",
+      "finish": "nonfoil",
+      "printed_code": "M3C",
+      "printed_number": "283",
+      "lang": "en",
+      "fingerprint": "AAAAAAAAAAA"
+    },
+    {
+      "product_id": "sol-ring-c21-263",
+      "illustration_id": "sol-ring-art",
+      "finish": "nonfoil",
+      "printed_code": "C21",
+      "printed_number": "263",
+      "lang": "en",
+      "fingerprint": "AAAAAAAAAAA"
+    },
+    {
+      "product_id": "lightning-bolt-sta-42",
+      "illustration_id": "lightning-bolt-art",
+      "finish": "nonfoil",
+      "printed_code": "STA",
+      "printed_number": "42",
+      "lang": "en",
+      "fingerprint": "__________8"
+    },
+    {
+      "product_id": "lightning-bolt-sta-42",
+      "illustration_id": "lightning-bolt-art",
+      "finish": "foil",
+      "printed_code": "STA",
+      "printed_number": "42",
+      "lang": "en",
+      "fingerprint": "__________8"
+    },
+    {
+      "product_id": "black-lotus-lea-232",
+      "illustration_id": "black-lotus-art",
+      "finish": "nonfoil",
+      "printed_code": "LEA",
+      "printed_number": "232",
+      "lang": "en",
+      "fingerprint": "Dw8PDw8PDw8"
+    },
+    {
+      "product_id": "counterspell-ice-64",
+      "illustration_id": "counterspell-ice-art",
+      "finish": "nonfoil",
+      "printed_code": "ICE",
+      "printed_number": "64",
+      "lang": "en",
+      "fingerprint": "MzMzMzMzMzc"
+    },
+    {
+      "product_id": "counterspell-5ed-77",
+      "illustration_id": "counterspell-5ed-art",
+      "finish": "nonfoil",
+      "printed_code": "5ED",
+      "printed_number": "77",
+      "lang": "en",
+      "fingerprint": "MzMzMzMzMzs"
+    }
+  ]
+}

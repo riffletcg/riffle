@@ -1,0 +1,44 @@
+{
+  "language_version": "0.2.0",
+  "item_id": "line-legionary",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "attack-a-battle",
+    "attack-a-planeswalker",
+    "attack-trigger",
+    "aura-left-with-nothing",
+    "blocker-leaves",
+    "combat-damage-at-once",
+    "counters-cancel",
+    "declare-attackers",
+    "defender",
+    "double-strike",
+    "first-strike",
+    "first-strike-changed-between-steps",
+    "flying-and-reach",
+    "illegal-attachments-come-off",
+    "lifelink",
+    "menace-lone-blocker",
+    "menace-two-blockers",
+    "no-checks-while-resolving",
+    "protection-sheds-attachments",
+    "state-based-actions-again",
+    "two-blockers-divided-damage",
+    "untap-step",
+    "vigilance"
+  ],
+  "behaviour": {
+    "name": "Line Legionary",
+    "cost": "{1}{W}",
+    "types": [
+      "creature"
+    ],
+    "subtypes": [
+      "soldier"
+    ],
+    "power": 2,
+    "toughness": 2,
+    "abilities": []
+  }
+}

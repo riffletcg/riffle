@@ -1,0 +1,28 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT followed_id FROM follows WHERE follower_id = $1 ORDER BY created_at, followed_id",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "followed_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "follows",
+            "name": "followed_id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "c6cc8845445430562aa8693166cf24a63e4452390d0b904c962aeca2bf17750d"
+}

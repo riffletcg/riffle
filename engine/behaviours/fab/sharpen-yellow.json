@@ -1,0 +1,51 @@
+{
+  "language_version": "0.2.0",
+  "item_id": "sharpen-yellow",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "fab-an-attack-reaction"
+  ],
+  "behaviour": {
+    "name": "Sharpen",
+    "cost": "{0}",
+    "supertypes": [
+      "generic"
+    ],
+    "types": [
+      "attack reaction"
+    ],
+    "defense": 2,
+    "pitch": 2,
+    "abilities": [
+      {
+        "kind": "spell",
+        "targets": [
+          {
+            "objects": {
+              "attacking": true,
+              "controller": "you"
+            }
+          }
+        ],
+        "effects": [
+          {
+            "continuous": {
+              "affects": {
+                "target": 0
+              },
+              "modify": [
+                {
+                  "add_power_toughness": [
+                    2,
+                    0
+                  ]
+                }
+              ]
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

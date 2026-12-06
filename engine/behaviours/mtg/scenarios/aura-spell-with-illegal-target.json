@@ -1,0 +1,85 @@
+{
+  "name": "aura-spell-with-illegal-target",
+  "rules": [
+    "608.2b",
+    "303.4a",
+    "702.5a"
+  ],
+  "about": "The creature an Aura spell targets grows past what the Aura may enchant before the spell resolves. The creature is still there, but it is no longer a legal target, so the spell does not resolve and is put into its owner's graveyard.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Plains"
+        ],
+        "hand": [
+          "Featherweight Charm"
+        ]
+      },
+      {
+        "battlefield": [
+          "Grizzly Bears",
+          "Forest"
+        ],
+        "hand": [
+          "Giant Growth"
+        ]
+      }
+    ]
+  },
+  "steps": [
+    {
+      "cast": {
+        "player": 0,
+        "card": "Featherweight Charm"
+      }
+    },
+    {
+      "cast": {
+        "player": 1,
+        "card": "Giant Growth"
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "battlefield": [
+          {
+            "name": "Grizzly Bears",
+            "power": 5
+          }
+        ],
+        "stack": [
+          "Featherweight Charm"
+        ]
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "stack": [],
+        "absent": [
+          "Featherweight Charm"
+        ],
+        "zones": [
+          {
+            "card": "Featherweight Charm",
+            "zone": "graveyard"
+          }
+        ],
+        "battlefield": [
+          {
+            "name": "Grizzly Bears",
+            "not_keywords": [
+              "flying"
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

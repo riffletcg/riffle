@@ -1,0 +1,42 @@
+{
+  "name": "draw-step",
+  "rules": [
+    "504.1"
+  ],
+  "about": "The active player draws a card as the draw step begins.",
+  "setup": {
+    "players": [
+      {
+        "library": [
+          "Plains",
+          "Island"
+        ]
+      },
+      {
+        "library": [
+          "Plains"
+        ]
+      }
+    ]
+  },
+  "steps": [
+    {
+      "turn": {
+        "player": 0,
+        "until": "precombat_main"
+      }
+    },
+    {
+      "expect": {
+        "hand": [
+          1,
+          0
+        ],
+        "library": [
+          1,
+          1
+        ]
+      }
+    }
+  ]
+}

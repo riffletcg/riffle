@@ -1,0 +1,98 @@
+{
+  "name": "fab-intimidate",
+  "rules": [
+    "8.5.10",
+    "8.5.10a",
+    "4.4.2"
+  ],
+  "about": "An attack that intimidates as it attacks has the defending hero's player banish a card from hand at random, face down, so it cannot defend; it returns to that hand as the end phase begins.",
+  "setup": {
+    "players": [
+      {
+        "hero": "aria-edge-of-dawn",
+        "hand": [
+          "glower-red",
+          "ember-strike-blue"
+        ],
+        "deck": [
+          "ember-strike-red",
+          "ember-strike-red",
+          "ember-strike-red",
+          "ember-strike-red"
+        ]
+      },
+      {
+        "hero": "aria-edge-of-dawn",
+        "hand": [
+          "ember-strike-yellow"
+        ]
+      }
+    ]
+  },
+  "steps": [
+    {
+      "play": {
+        "player": 0,
+        "card": "glower-red"
+      }
+    },
+    {
+      "pass": {}
+    },
+    {
+      "expect": {
+        "step": "attack",
+        "stack": [
+          "ability of Glower"
+        ]
+      }
+    },
+    {
+      "pass": {}
+    },
+    {
+      "expect": {
+        "hand": [
+          0,
+          0
+        ],
+        "zones": [
+          {
+            "card": "ember-strike-yellow",
+            "zone": "banished"
+          }
+        ]
+      }
+    },
+    {
+      "pass": {
+        "times": 5
+      }
+    },
+    {
+      "expect": {
+        "life": [
+          40,
+          37
+        ]
+      }
+    },
+    {
+      "end_turn": {}
+    },
+    {
+      "expect": {
+        "hand": [
+          4,
+          1
+        ],
+        "zones": [
+          {
+            "card": "ember-strike-yellow",
+            "zone": "hand"
+          }
+        ]
+      }
+    }
+  ]
+}

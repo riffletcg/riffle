@@ -1,0 +1,19 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE spaces SET kind = $2, home_currency = $3, jurisdiction = $4, cost_method = $5, printing_rule = $6 WHERE space_id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Jsonb"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "415e52a3ab5ecec0d074ffcc3917b593c21d475829174b2a40f55fa4272b9f93"
+}

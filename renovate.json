@@ -1,4 +1,54 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
-  "extends": ["local>keltzbm/renovate-config"]
+  "extends": ["local>keltzbm/renovate-config"],
+  "constraints": {
+    "pnpm": "12"
+  },
+  "packageRules": [
+    {
+      "description": "The Rust workspace: the core, the engine, the service, and the companion share one Cargo.lock.",
+      "matchManagers": ["cargo"],
+      "groupName": "Rust crates"
+    },
+    {
+      "description": "pnpm installs a version only once it has been public for seven days (pnpm-workspace.yaml), so an update waits as long.",
+      "matchManagers": ["npm"],
+      "minimumReleaseAge": "7 days"
+    },
+    {
+      "matchManagers": ["npm"],
+      "matchFileNames": ["web/**"],
+      "groupName": "the website's packages"
+    },
+    {
+      "matchManagers": ["npm"],
+      "matchFileNames": ["companion/**"],
+      "groupName": "the companion's packages"
+    },
+    {
+      "matchManagers": ["npm"],
+      "matchFileNames": ["workers/**"],
+      "groupName": "the workers' packages"
+    },
+    {
+      "matchManagers": ["npm"],
+      "matchFileNames": ["core/bindings/wasm/**", "engine/bindings/wasm/**"],
+      "groupName": "the browser bindings' packages"
+    },
+    {
+      "description": "The Android app's version catalog, its Gradle wrapper, and the core's Kotlin binding.",
+      "matchManagers": ["gradle", "gradle-wrapper"],
+      "groupName": "Gradle"
+    },
+    {
+      "matchManagers": ["swift"],
+      "groupName": "Swift packages"
+    },
+    {
+      "description": "Actions stay pinned by commit, with the version beside each pin.",
+      "matchManagers": ["github-actions"],
+      "groupName": "GitHub Actions",
+      "pinDigests": true
+    }
+  ]
 }

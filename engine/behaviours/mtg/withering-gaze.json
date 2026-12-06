@@ -1,0 +1,47 @@
+{
+  "language_version": "0.2.0",
+  "item_id": "withering-gaze",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "zero-toughness"
+  ],
+  "behaviour": {
+    "name": "Withering Gaze",
+    "cost": "{B}",
+    "types": [
+      "instant"
+    ],
+    "abilities": [
+      {
+        "kind": "spell",
+        "targets": [
+          {
+            "objects": {
+              "types": [
+                "creature"
+              ]
+            }
+          }
+        ],
+        "effects": [
+          {
+            "continuous": {
+              "affects": {
+                "target": 0
+              },
+              "modify": [
+                {
+                  "add_power_toughness": [
+                    -3,
+                    -3
+                  ]
+                }
+              ]
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

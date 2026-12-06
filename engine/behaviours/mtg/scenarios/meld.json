@@ -1,0 +1,91 @@
+{
+  "name": "meld",
+  "rules": [
+    "701.42a",
+    "701.42b",
+    "713.4",
+    "713.5c",
+    "713.8"
+  ],
+  "about": "To meld a pair, both are exiled and return as one permanent showing the melded face, whose mana value is the total of its two front faces'. When it leaves the battlefield, both cards go, so two cards are put into the graveyard.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Meld Tester",
+          "Pair Tester",
+          "Plains",
+          "Plains",
+          "Swamp"
+        ],
+        "hand": [
+          "Measured Ruin"
+        ]
+      },
+      {}
+    ]
+  },
+  "steps": [
+    {
+      "activate": {
+        "player": 0,
+        "card": "Meld Tester"
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "battlefield": [
+          {
+            "name": "Twinned Colossus",
+            "count": 1,
+            "power": 9,
+            "keywords": [
+              "trample"
+            ]
+          }
+        ],
+        "absent": [
+          "Meld Tester",
+          "Pair Tester"
+        ]
+      }
+    },
+    {
+      "cast": {
+        "player": 0,
+        "card": "Measured Ruin"
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "life": [
+          15,
+          20
+        ],
+        "absent": [
+          "Twinned Colossus"
+        ],
+        "graveyard": [
+          3,
+          0
+        ],
+        "zones": [
+          {
+            "card": "Meld Tester",
+            "zone": "graveyard"
+          },
+          {
+            "card": "Pair Tester",
+            "zone": "graveyard"
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,53 @@
+{
+  "name": "fab-playing-from-the-arsenal",
+  "rules": [
+    "3.3.4",
+    "5.1.1a"
+  ],
+  "about": "A card in the arsenal may be played as a card in hand may.",
+  "setup": {
+    "players": [
+      {
+        "hero": "aria-edge-of-dawn",
+        "arsenal": [
+          "ember-strike-red"
+        ],
+        "hand": [
+          "ember-strike-blue"
+        ]
+      },
+      {
+        "hero": "aria-edge-of-dawn"
+      }
+    ]
+  },
+  "steps": [
+    {
+      "expect": {
+        "can": [
+          {
+            "player": 0,
+            "play": "ember-strike-red"
+          }
+        ]
+      }
+    },
+    {
+      "play": {
+        "player": 0,
+        "card": "ember-strike-red"
+      }
+    },
+    {
+      "expect": {
+        "arsenal": [
+          0,
+          0
+        ],
+        "stack": [
+          "ember-strike-red"
+        ]
+      }
+    }
+  ]
+}

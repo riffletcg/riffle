@@ -1,0 +1,76 @@
+# The transformation: captures in, tables out. The build runs it in process; nothing here
+# reads a file or a clock, so the same inputs give the same tables.
+name: riffle
+version: "1.0.0"
+config-version: 2
+profile: riffle
+model-paths: [models]
+macro-paths: [macros]
+test-paths: [tests]
+
+vars:
+  # Which games give each shared table its rows; the build fills it in from curation.
+  providers: {}
+  # Each quality gate's threshold, from curation.
+  gates: {}
+  # The currency the owner's books are kept in.
+  home_currency: USD
+
+models:
+  riffle:
+    +materialized: table
+    staging:
+      +materialized: view
+      # The owner's own files are read only by the private dataset.
+      manabox:
+        +tags: ["private"]
+      lists:
+        +tags: ["private"]
+    # A released table: its contract is enforced before the table is written.
+    catalog:
+      +contract: {enforced: true}
+      +meta: {dataset: catalog}
+    market:
+      +contract: {enforced: true}
+      +meta: {dataset: market}
+    metagame:
+      +contract: {enforced: true}
+      +meta: {dataset: metagame}
+    search:
+      +contract: {enforced: true}
+      +meta: {dataset: search}
+    # The owner's data: built alone, over the build served now, and never released.
+    private:
+      +contract: {enforced: true}
+      +meta: {dataset: private}
+      +tags: ["private"]
+    intermediate:
+      private:
+        +tags: ["private"]
+    games:
+      mtg:
+        +tags: ["game:mtg"]
+        identity:
+          +tags: ["capability:identity"]
+        parts:
+          +tags: ["capability:parts"]
+        variants:
+          +tags: ["capability:variants"]
+        boosters:
+          +tags: ["capability:boosters"]
+      fab:
+        +tags: ["game:fab"]
+        identity:
+          +tags: ["capability:identity"]
+        parts:
+          +tags: ["capability:parts"]
+        variants:
+          +tags: ["capability:variants"]
+      swl:
+        +tags: ["game:swl"]
+        identity:
+          +tags: ["capability:identity"]
+        parts:
+          +tags: ["capability:parts"]
+        variants:
+          +tags: ["capability:variants"]

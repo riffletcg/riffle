@@ -1,0 +1,58 @@
+{
+  "name": "fab-piercing",
+  "rules": [
+    "8.3.23"
+  ],
+  "about": "An attack with piercing 1 that an equipment defends gets +1 power: 4 against the gauntlet's 1 hits for 3.",
+  "setup": {
+    "players": [
+      {
+        "hero": "aria-edge-of-dawn",
+        "hand": [
+          "lance-thrust-red",
+          "ember-strike-blue"
+        ]
+      },
+      {
+        "hero": "aria-edge-of-dawn",
+        "arena": [
+          "plated-gauntlet"
+        ]
+      }
+    ]
+  },
+  "steps": [
+    {
+      "play": {
+        "player": 0,
+        "card": "lance-thrust-red"
+      }
+    },
+    {
+      "pass": {}
+    },
+    {
+      "pass": {
+        "choose": [
+          {
+            "defend": "plated-gauntlet"
+          }
+        ]
+      }
+    },
+    {
+      "pass": {
+        "times": 2
+      }
+    },
+    {
+      "expect": {
+        "step": "damage",
+        "life": [
+          40,
+          37
+        ]
+      }
+    }
+  ]
+}

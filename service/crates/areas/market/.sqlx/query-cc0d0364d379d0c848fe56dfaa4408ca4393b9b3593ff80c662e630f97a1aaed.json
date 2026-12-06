@@ -1,0 +1,54 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT date, vendor, price::text AS \"price!\" FROM prices\n           WHERE release = $1 AND game_id = $2 AND product_id = $3 AND currency = $4\n             AND ($5::text IS NULL OR finish = $5) AND ($6::text IS NULL OR vendor = $6)\n             AND date = (SELECT max(date) FROM prices WHERE release = $1 AND game_id = $2 AND product_id = $3)\n             AND price <= $7::text::numeric AND ($8::date IS NULL OR date > $8)\n           ORDER BY price, vendor LIMIT 1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "date",
+        "type_info": "Date",
+        "origin": {
+          "Table": {
+            "table": "prices",
+            "name": "date"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "vendor",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "prices",
+            "name": "vendor"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "price!",
+        "type_info": "Text",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Date"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      null
+    ]
+  },
+  "hash": "cc0d0364d379d0c848fe56dfaa4408ca4393b9b3593ff80c662e630f97a1aaed"
+}

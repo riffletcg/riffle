@@ -1,0 +1,46 @@
+{
+  "language_version": "0.2.0",
+  "item_id": "evoke-adept",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "keyword-evoke"
+  ],
+  "behaviour": {
+    "name": "Evoke Adept",
+    "cost": "{3}{W}",
+    "types": [
+      "creature"
+    ],
+    "subtypes": [
+      "adept"
+    ],
+    "power": 3,
+    "toughness": 3,
+    "abilities": [
+      {
+        "kind": "triggered",
+        "when": {
+          "moves": {
+            "what": "this",
+            "to": "battlefield"
+          }
+        },
+        "effects": [
+          {
+            "gain_life": {
+              "amount": 3
+            }
+          }
+        ]
+      },
+      {
+        "kind": "keyword",
+        "keyword": "evoke",
+        "cost": {
+          "mana": "{W}"
+        }
+      }
+    ]
+  }
+}

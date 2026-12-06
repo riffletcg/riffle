@@ -26,7 +26,10 @@ Site: [riffletcg.gg](https://riffletcg.gg).
 
 You need Python 3.12 or newer, [uv](https://docs.astral.sh/uv/), git, and Docker, which runs the
 database: OrbStack or Docker Desktop on a Mac, Docker Engine on Linux. `main` is pre-release, and
-it needs that database, Postgres, for the card catalog.
+it needs that database, Postgres, for the card catalog. `uv sync` also builds the shared core's
+Python package from this repository's Rust, so it needs [rustup](https://rustup.rs), which fetches
+the toolchain `rust-toolchain.toml` names, and a C compiler: the Command Line Tools on a Mac
+(`xcode-select --install`), `build-essential` on Debian and Ubuntu.
 
 The whole path, in any POSIX shell (bash, zsh, sh), on a Mac or on Linux. It clones Riffle and
 installs it with its dev tools into `.venv`; makes a random password for the database and writes it
@@ -275,6 +278,139 @@ destination.
 `riffle sync` does this on its own, so the scheduled job builds the history
 day by day. Loading it into a database comes later.
 
+## Captures and builds
+
+The capture store keeps everything a source serves as it came: each answer is a WARC record with
+its request, status line, headers, and body, under `captures/` in the data directory, with an
+index, a log of every attempt, and each source's collector state beside it. It stands beside
+today's store; nothing above reads it yet.
+
+```
+riffle captures collect scryfall          # ask each feed that is due; record every attempt
+riffle captures list scryfall             # what is kept, oldest first (--since, --until)
+riffle captures read scryfall sets -o sets.json
+riffle captures attempts scryfall         # every attempt, whatever it came to
+riffle captures add export.csv manabox    # keep a file you hand over, in captures-owner/
+riffle captures fsck                      # check records, index, and log; --repair mends
+riffle captures digest                    # write yesterday's digest of the index; --check
+riffle captures ingest cardkingdom --day 2026-12-02   # read in a day of recorded exchanges
+riffle captures migrate ~/.local/share/riffle --listing listing.txt --data-dir /data/riffle
+```
+
+`ingest` reads the folder `exchanges` names in the config. `migrate` only reads the folder it is
+given: it matches every file against a table of rules, writes nothing while a file has no rule or
+the folder differs from the listing (`find . -type f -exec sha256sum {} +` writes one), and says
+what became of every file. A digest is not signed by Riffle; signing it is yours to do.
+
+A build turns captures into tables. It needs the `build` extra (`uv sync --extra build`).
+
+```
+riffle build run                          # every dataset; or name them: riffle build run catalog
+riffle build list                         # the builds kept, and what each is current for
+riffle build read current catalog items   # where a table is, its columns, and its first rows
+riffle build manifest <build>             # what it read, what ran it, what it made, how it was judged
+riffle build verify <build>               # make it again and compare every table
+riffle build step duckdb==2.0.0 --venv /tmp/stepped   # again, under another version of a library
+riffle build parse                        # parse the captures a build would read, and no more
+riffle build contracts --check            # the schema files against the dbt project
+riffle build compare --key answers.toml   # the legality table beside today's answers
+```
+
+`run` parses each capture once, loads `curation/`, runs the dbt project in
+`src/riffle/build/transform/`, and writes every table as Parquet under
+`builds/<time>-<commit>/<dataset>/`, with a manifest beside them. The same captures, code,
+curation, and engine give the same bytes, and the manifest holds two digests of each table, of its
+file and of its rows, so `verify` can tell a file that differs from rows that differ. A capture
+whose shape fits no version of the model that reads it stops the build and is named; so does a
+table that breaks its contract.
+
+Every dbt test names a quality gate of `curation/quality.toml`. A gate at `hold` that finds
+something holds its dataset: `builds/current` goes on reading that dataset from the build before,
+`run` exits 3, and the held tables stay with their build to be read. A gate at `warn` is said and
+holds nothing.
+
+The tables' schemas are in `contracts/tables/`, one file a table, generated from the dbt contracts
+by `riffle build contracts`; the manifest's is `contracts/build-manifest.schema.json`. A run
+makes four datasets: `catalog`, the cards, printings, products, and sets; `market`, each
+source's prices by day; `metagame`, mtgo.com's events and deck lists, with every player a
+keyed pseudonym (set `RIFFLE_PSEUDONYM_KEY` to the key; without it no list names a player);
+and `search`, the catalog in the form a device searches. A game is added with a file in
+`curation/games/` that declares what is built for it, and staging models for its sources' feeds.
+
+`riffle build run private` builds a fifth, alone: your own data, from the files you keep with
+`riffle captures add` (a ManaBox export as `riffle captures add export.csv manabox`, a list as
+`riffle captures add burn.txt lists --feed decks/burn`), over the build served now. It holds your holdings, a ledger
+of what changed between exports, your lists, and the players behind the pseudonyms. No release
+and no schema file ever holds it, and `riffle.collection` reads it. Each released dataset's
+datasheet is under `docs/reference/datasheets/`.
+
+`step` makes a second environment in the folder `--venv` names, which must be outside the checkout,
+and needs `uv`. Its rows must be the same; its files may differ, since a file carries the version
+of the library that wrote it.
+
+`compare` counts what is missing, extra, and changed for every card and format, with missing
+cards and missing formats apart, and checks each `[[answers]]` entry of the key (a `card`, a
+`format`, and a `status`) in both. It passes only when every count is zero.
+
+These commands exit 0 on success, 1 when the work failed, 2 on a usage error, and 3 when a check
+found something. Each that reads takes `--json` and then prints one JSON document and nothing
+else, and each takes `--data-dir` in place of `$RIFFLE_DATA`.
+
+## Lists, analyses, and notes from a build
+
+These read a build and nothing else. They need the `analysis` extra (`uv sync --extra analysis`).
+Each takes `--lists`: `owned` (your lists, from the private dataset; the default), `published`
+(the metagame dataset's lists), or a folder or file of list notes, each read and matched against
+its game's release in the build; and `--list NAME`, once for each list wanted.
+
+```
+riffle lists show                         # every list: its game, format, and card count
+riffle lists show --list decks/burn       # one list, line by line
+riffle lists write moxfield               # each list in a form another app imports
+riffle analysis list                      # every analysis and the parameters it takes
+riffle analysis run mana-base             # write one analysis's report to a folder of its own
+riffle analysis run metagame --lists published --set few=30
+riffle analysis run merge --lists ~/notes/decks --set r=10 --seed 7
+riffle analysis verify <folder> <run>     # check a folder still holds the run cited
+riffle analysis pin <folder>              # keep a cited run's outputs in the store
+riffle notes write ~/notes                # a page for each list, card, and format
+```
+
+An analysis writes `README.md` (what it found, its decisions and where each comes from, and its
+sources), a CSV for each table, an SVG for each chart beside a table of the same numbers, and its
+run record, into `analyses/<name>/<time>/` in the data directory, or the empty folder `--out`
+names. An analysis that draws at random takes `--seed`, and records the one it drew when none is
+given. The analyses are `mana-base`, `mulligan`, `legality`, `pricing`, `ownership`, `similarity`,
+`metagame`, `colours`, `gap-replay`, `merge`, `distance`, `core-and-flex`, and `shape`.
+
+`notes write` writes only into `_generated/` folders under the folder it is given: a note you
+wrote is read and never written, a page is rewritten only when what it says changes, a page whose
+list or card is gone is removed, and a conflict copy or a note that is not UTF-8 is named and
+left alone. `--no-cards` writes no card pages and removes those there are.
+
+## Moving from the earlier system
+
+The earlier system keeps collecting until each of its readers and collectors has moved, one at a
+time. `riffle cutover status` says what each waits on and exits 3 while any waits. A reader (each
+daily command, the website's data, and the notes sync) moves once every feed of what it reads is
+at parity: 14 days with no unexplained difference, as many clean publishes as the feed makes in
+14 days at its own cadence and at least three, and every outcome the earlier attempt log shows
+seen again. A source's collector moves once every reader of what it feeds has moved and each of
+its feeds has passed its offline replay.
+
+```
+riffle cutover status
+riffle cutover move-reader "riffle legal"     # record that the reader now reads the builds
+riffle cutover move-collector scryfall        # skip the earlier collector and install the new one
+riffle cutover back scryfall                  # the way back, with the gap recorded
+```
+
+A collector's move puts the source on the earlier system's `skip` list and installs the new
+collector in one step, and refuses inside a feed's publish window. The evidence it reads is
+`cutover/evidence.json` in the data directory, which the shadow's comparison writes; what has
+moved is kept beside it in `cutover/moved.json`. While that file exists, `riffle jobs install`
+installs only the collectors that have moved. The earlier commands keep working throughout.
+
 ## Keeping the vault current
 
 Every ingest resyncs the vault afterwards (`--no-sync` to skip). Beyond that:
@@ -417,7 +553,7 @@ gh codespace stop                                   # stops by itself when idle,
 
 | What | Where |
 |---|---|
-| Config | `~/.config/riffle/config.toml` — the vault, the notes folder in it (`notes`, default `games/tcg`), a folder per game; decks are read from its `mtg/` only, and without one a sync has no decks; `backup_log`, a backup job's log for `riffle status`; `hidden_folder` (default `.data`) is the folder in `mtg/` whose decks stay out of Obsidian's view |
+| Config | `~/.config/riffle/config.toml` — the vault, the notes folder in it (`notes`, default `games/tcg`), a folder per game; decks are read from its `mtg/` only, and without one a sync has no decks; `backup_log`, a backup job's log for `riffle status`; `hidden_folder` (default `.data`) is the folder in `mtg/` whose decks stay out of Obsidian's view; `skip = ["manapool", "mtgo"]` lists sources this machine no longer fetches, by the names `riffle watch` takes and `mtgo` for the trickle; `exchanges = "<folder>"` names a folder to keep every exchange with a source in, as it was served; `notify = ["<command>", …]` names a command that is run with one more word, what failed, the first time a scheduled job fails, and not again until that job has run clean |
 | Card data, collection, every ManaBox export (`manabox/`), sync state, MTGO events, daily prices | `~/.local/share/riffle/` — outside the synced vault |
 | Database | Postgres 18 in Docker (`compose.yaml`; the volume `tcg_pgdata`, or the folder `RIFFLE_DB_DATA` names); `database_url` in config, password in `~/.pgpass` |
 | Database dumps | `~/.local/share/riffle/db-backups/` — `tcg-<UTC time>.dump` and its `.sha256`, from `riffle db backup` and each sync; a week is kept |
@@ -429,6 +565,35 @@ gh codespace stop                                   # stops by itself when idle,
   edge; unmatched names are reported, never dropped.
 - Colors are WUBRG order everywhere.
 - The vault is a render target. Authored notes are read, never written.
+
+## What is in this repository
+
+The commands above are Riffle's platform, in Python. Beside it are the shared core, the rules
+engine, the service, the website, and the apps, each in a folder of its own. The Rust in `core/`,
+`engine/`, `service/`, and `companion/` is one Cargo workspace (`Cargo.toml`), built with the
+toolchain `rust-toolchain.toml` names.
+
+| Folder | What it holds | Its checks |
+|---|---|---|
+| `src/riffle/`, `tests/` | The platform: the `riffle` command, its collectors, builds, releases, lists, analyses, and notes, and their tests | [the five checks](CONTRIBUTING.md#for-invited-contributors) |
+| `contracts/` | The schemas of the released tables, the build manifest, and the release manifest and index, and the software's citation file | the platform's tests |
+| `curation/` | Riffle's own data: the games, formats, sources, vendors, aliases, archetypes, datasets' descriptions, and quality gates | the platform's tests |
+| `core/` | The shared core, in Rust: list text, search, names, the mathematics, recognition, cryptography, imports, the local database, and sync, with its bindings for Python, the browser, Swift, and Kotlin ([its bindings' README](core/bindings/README.md)) | [the core](CONTRIBUTING.md#the-core) |
+| `engine/` | The rules engine, in Rust, the behaviours of the cards it plays, and its build for the browser ([README](engine/README.md)) | [the engine](CONTRIBUTING.md#the-engine) |
+| `service/` | The service behind the apps and the website, in Rust over Postgres ([README](service/README.md)) | [the service](CONTRIBUTING.md#the-service) |
+| `web/` | The website, a SvelteKit app that a Cloudflare Worker renders ([README](web/README.md)) | [the website](CONTRIBUTING.md#the-website) |
+| `workers/` | The Cloudflare Workers that are not the website: the second capture and the prober | [the workers](CONTRIBUTING.md#the-workers) |
+| `companion/` | The desktop companion, a Tauri program that follows a game client's log ([README](companion/README.md)) | [the companion](CONTRIBUTING.md#the-companion) |
+| `ios/` | The card scanner for iPhone and iPad ([README](ios/README.md)) | [the iPhone and iPad app](CONTRIBUTING.md#the-iphone-and-ipad-app) |
+| `android/` | The Android app and its scan flow ([README](android/README.md)) | [the Android app](CONTRIBUTING.md#the-android-app) |
+| `docs/` | The page at riffletcg.gg today, with its pictures, and the how-to and reference pages | the platform's tests |
+| `scripts/` | The script that draws the logo, the icons, and the link previews | none |
+| `.github/` | CI, the release workflow, and the issue forms | `actionlint`, by hand |
+| `.githooks/` | The git hooks that run the platform's checks before a commit and a push | the platform's tests |
+| `.devcontainer/` | The codespace's setup | none |
+
+CI runs all of these checks but `actionlint` on each pull request and on `main`, and
+[CONTRIBUTING.md](CONTRIBUTING.md#checks-for-every-folder) gives each as commands to run here.
 
 ## Issues and contributions
 

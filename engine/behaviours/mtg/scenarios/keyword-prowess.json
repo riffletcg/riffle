@@ -1,0 +1,133 @@
+{
+  "name": "keyword-prowess",
+  "rules": [
+    "702.108a",
+    "603.3b",
+    "514.2"
+  ],
+  "about": "Prowess triggers when its controller casts a spell that is not a creature spell, and not when that player casts a creature spell or an opponent casts anything. The ability goes on the stack above the spell and resolves first, and the +1/+1 lasts until the end of the turn.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Prowess Adept",
+          "Forest",
+          "Forest",
+          "Mountain"
+        ],
+        "hand": [
+          "Lightning Bolt",
+          "Grizzly Bears"
+        ]
+      },
+      {
+        "battlefield": [
+          "Mountain"
+        ],
+        "hand": [
+          "Lightning Bolt"
+        ]
+      }
+    ]
+  },
+  "steps": [
+    {
+      "cast": {
+        "player": 0,
+        "card": "Grizzly Bears"
+      }
+    },
+    {
+      "expect": {
+        "stack": [
+          "Grizzly Bears"
+        ]
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "cast": {
+        "player": 1,
+        "card": "Lightning Bolt",
+        "choose": [
+          {
+            "target": "player 0"
+          }
+        ]
+      }
+    },
+    {
+      "expect": {
+        "stack": [
+          "Lightning Bolt"
+        ]
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "cast": {
+        "player": 0,
+        "card": "Lightning Bolt",
+        "choose": [
+          {
+            "target": "player 1"
+          }
+        ]
+      }
+    },
+    {
+      "expect": {
+        "stack": [
+          "ability of Prowess Adept",
+          "Lightning Bolt"
+        ]
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "stack": [
+          "Lightning Bolt"
+        ],
+        "battlefield": [
+          {
+            "name": "Prowess Adept",
+            "power": 2,
+            "toughness": 3
+          }
+        ]
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "life": [
+          17,
+          17
+        ]
+      }
+    },
+    {
+      "end_turn": {}
+    },
+    {
+      "expect": {
+        "battlefield": [
+          {
+            "name": "Prowess Adept",
+            "power": 1,
+            "toughness": 2
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,48 @@
+{
+  "name": "fab-a-token-aura",
+  "rules": [
+    "8.1.8",
+    "8.2.4a",
+    "8.5.2",
+    "3.0.5a"
+  ],
+  "about": "An action makes a Spark token, an aura, which stays in the arena as a permanent; the action's go again gives back the action point.",
+  "setup": {
+    "players": [
+      {
+        "hero": "aria-edge-of-dawn",
+        "hand": [
+          "kindle-yellow"
+        ]
+      },
+      {
+        "hero": "aria-edge-of-dawn"
+      }
+    ]
+  },
+  "steps": [
+    {
+      "play": {
+        "player": 0,
+        "card": "kindle-yellow"
+      }
+    },
+    {
+      "pass": {}
+    },
+    {
+      "expect": {
+        "actions": [
+          1,
+          0
+        ],
+        "zones": [
+          {
+            "card": "spark",
+            "zone": "arena"
+          }
+        ]
+      }
+    }
+  ]
+}

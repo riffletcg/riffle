@@ -1,0 +1,73 @@
+# The contract of every table of the search dataset: the files a device downloads to search
+# offline, built from the catalog and the market. Each column is named as the core's search
+# names the field it reads, so a device reads a row as it is. A column whose origin is catalog
+# or market holds the value of that dataset's column, whose own origin names its source.
+version: 2
+
+models:
+  - name: search_items
+    description: "Each item with every item-level field the search language asks about."
+    config: {meta: {key: [item_id], schema_version: 1}}
+    data_tests:
+      - key_is_unique
+      - {"keeps_rows": {"arguments": {"gate": "search_rows_lost"}}}
+    columns:
+      - {name: item_id, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, data_tests: [{"resolves": {"arguments": {"to": "ref('items')", "field": "item_id"}}}]}
+      - {name: game_id, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "The game the row belongs to."}
+      - {name: component, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}}
+      - {name: collectible, data_type: boolean, constraints: [{type: not_null}], config: {meta: {origin: riffle}}}
+      - {name: name, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: catalog}}, description: "The item's own name; search_names holds every other name it goes by."}
+      - {name: text, data_type: varchar, config: {meta: {origin: catalog}}, description: "The rules text, the faces' texts joined for a card of several."}
+      - {name: type, data_type: varchar, config: {meta: {origin: catalog}}}
+      - {name: cost, data_type: double, config: {meta: {origin: catalog}}, description: "The item's cost, for Magic its mana value."}
+      - {name: mana_cost, data_type: varchar, config: {meta: {origin: catalog}}}
+      - {name: mana_value, data_type: double, config: {meta: {origin: catalog}}}
+      - {name: colors, data_type: "varchar[]", config: {meta: {origin: catalog}}, description: "The colours, each a lower-case letter."}
+      - {name: color_identity, data_type: "varchar[]", config: {meta: {origin: catalog}}}
+      - {name: power, data_type: double, config: {meta: {origin: catalog}}, description: "Empty where the value is not a number."}
+      - {name: toughness, data_type: double, config: {meta: {origin: catalog}}}
+      - {name: loyalty, data_type: double, config: {meta: {origin: catalog}}}
+      - {name: faction, data_type: varchar, config: {meta: {origin: catalog}}}
+      - {name: pitch, data_type: integer, config: {meta: {origin: catalog}}, description: "For Flesh and Blood, the resources the card makes when pitched."}
+      - {name: classes, data_type: "varchar[]", config: {meta: {origin: catalog}}, description: "For Flesh and Blood, the card's classes."}
+      - {name: talents, data_type: "varchar[]", config: {meta: {origin: catalog}}, description: "For Flesh and Blood, the card's talents."}
+      - {name: legalities, data_type: "map(varchar, varchar)", constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "The item's status by format, or by format@market where it holds in one market only."}
+      - {name: tags, data_type: "varchar[]", constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "The item's tags."}
+      - {name: updated_at, data_type: timestamp, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "The stamp of the capture where the row last changed."}
+
+  - name: search_printings
+    description: "Each printing with every printing-level field the search language asks about, and the newest day's lowest price."
+    config: {meta: {key: [product_id], schema_version: 1}}
+    data_tests:
+      - key_is_unique
+      - {"keeps_rows": {"arguments": {"gate": "search_rows_lost"}}}
+    columns:
+      - {name: product_id, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, data_tests: [{"resolves": {"arguments": {"to": "ref('products')", "field": "product_id"}}}]}
+      - {name: item_id, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, data_tests: [{"resolves": {"arguments": {"to": "ref('items')", "field": "item_id"}}}]}
+      - {name: game_id, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "The game the row belongs to."}
+      - {name: set, data_type: varchar, config: {meta: {origin: catalog}}, description: "The set's code, in lower case."}
+      - {name: number, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: catalog}}}
+      - {name: lang, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}}
+      - {name: rarity, data_type: varchar, config: {meta: {origin: catalog}}}
+      - {name: finishes, data_type: "varchar[]", constraints: [{type: not_null}], config: {meta: {origin: catalog}}}
+      - {name: illustration_id, data_type: varchar, config: {meta: {origin: riffle}}}
+      - {name: art_tags, data_type: "varchar[]", constraints: [{type: not_null}], config: {meta: {origin: riffle}}}
+      - {name: date, data_type: date, config: {meta: {origin: catalog}}, description: "The day the printing was released."}
+      - {name: prices, data_type: "map(varchar, varchar)", constraints: [{type: not_null}], config: {meta: {origin: market}}, description: "The lowest price on the newest day it has one, as a decimal, by currency for a nonfoil and by currency and finish for another, as usd_foil; only from sources that may be published."}
+      - {name: updated_at, data_type: timestamp, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "The stamp of the capture where the row last changed."}
+
+  - name: search_names
+    description: "Every name an item goes by, in each language, with the form the core compares names in."
+    config: {meta: {key: [item_id, lang, name], schema_version: 1}}
+    data_tests:
+      - key_is_unique
+      - {"keeps_rows": {"arguments": {"gate": "search_rows_lost"}}}
+    columns:
+      - {name: item_id, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, data_tests: [{"resolves": {"arguments": {"to": "ref('items')", "field": "item_id"}}}]}
+      - {name: lang, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}}
+      - {name: name, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: catalog}}}
+      - {name: folded, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "The name as the core compares it: NFKC, case folded, and without combining marks."}
+      - {name: qualifier, data_type: varchar, config: {meta: {origin: riffle}}, description: "The words that tell items of one name apart, such as a Flesh and Blood card's pitch colour; empty where a name needs none."}
+      - {name: "from", quote: true, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "Where the name is from: the item, one of its faces, a translation, or a printing."}
+      - {name: game_id, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "The game the row belongs to."}
+      - {name: updated_at, data_type: timestamp, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "The stamp of the capture where the row last changed."}

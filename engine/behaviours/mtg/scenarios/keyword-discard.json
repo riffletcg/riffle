@@ -1,0 +1,91 @@
+{
+  "name": "keyword-discard",
+  "rules": [
+    "701.9a",
+    "701.9b"
+  ],
+  "about": "A player told to discard two cards chooses which, and puts them from hand into the graveyard. An ability that watches for that player's discards triggers once for each card.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Swamp",
+          "Swamp"
+        ],
+        "hand": [
+          "Discard Lesson"
+        ]
+      },
+      {
+        "battlefield": [
+          "Discard Adept"
+        ],
+        "hand": [
+          "Grizzly Bears",
+          "Lightning Bolt",
+          "Island"
+        ]
+      }
+    ]
+  },
+  "steps": [
+    {
+      "cast": {
+        "player": 0,
+        "card": "Discard Lesson",
+        "choose": [
+          {
+            "target": "player 1"
+          }
+        ]
+      }
+    },
+    {
+      "resolve": {
+        "choose": [
+          {
+            "object": "Lightning Bolt"
+          },
+          {
+            "object": "Island"
+          }
+        ]
+      }
+    },
+    {
+      "expect": {
+        "hand": [
+          0,
+          1
+        ],
+        "graveyard": [
+          1,
+          2
+        ],
+        "zones": [
+          {
+            "card": "Grizzly Bears",
+            "zone": "hand"
+          }
+        ],
+        "stack": [
+          "ability of Discard Adept",
+          "ability of Discard Adept"
+        ]
+      }
+    },
+    {
+      "resolve": {
+        "times": 2
+      }
+    },
+    {
+      "expect": {
+        "life": [
+          20,
+          22
+        ]
+      }
+    }
+  ]
+}

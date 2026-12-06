@@ -5,6 +5,8 @@ import subprocess
 import sys
 from pathlib import Path
 
+import pytest
+
 ROOT = Path(__file__).resolve().parents[2]
 
 
@@ -65,3 +67,62 @@ def test_scheduler_backends_depend_on_shared_jobs_without_dispatch_or_each_other
                     "riffle.ops.schedule.launchd",
                     "riffle.ops.schedule.systemd",
                 }
+
+
+# Everything at the top of the checkout, by what it is for. A new folder or file gets a line here.
+TOP_LEVEL = {
+    # the Python platform and its command line
+    "src",
+    "tests",
+    "pyproject.toml",
+    "uv.lock",
+    ".python-version",
+    # the shared core, the rules engine, and the service, in Rust
+    "core",
+    "engine",
+    "service",
+    "Cargo.toml",
+    "Cargo.lock",
+    "rust-toolchain.toml",
+    # the site and the apps
+    "web",
+    "ios",
+    "android",
+    "companion",
+    # the small collectors that run on another network
+    "workers",
+    # facts kept by hand
+    "curation",
+    # each released table's schema, and the build manifest's
+    "contracts",
+    # words for people
+    "docs",
+    "README.md",
+    "CHANGELOG.md",
+    "CONTRIBUTING.md",
+    "SECURITY.md",
+    "LICENSE",
+    # the checkout's own tooling
+    "scripts",
+    "compose.yaml",
+    "renovate.json",
+    ".devcontainer",
+    ".githooks",
+    ".github",
+    ".gitignore",
+}
+
+
+def test_everything_at_the_top_of_the_checkout_is_known():
+    listed = subprocess.run(
+        ["git", "-C", str(ROOT), "ls-files", "--cached", "--others", "--exclude-standard"],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    if listed.returncode != 0:
+        pytest.skip("not a git checkout, so there is no saying which files are the repository's")
+    found = {line.split("/")[0] for line in listed.stdout.splitlines()}
+
+    assert found <= TOP_LEVEL, f"new at the top of the checkout: {sorted(found - TOP_LEVEL)}"
+    assert {"web", "ios", "core", "curation", "Cargo.toml", "Cargo.lock", "rust-toolchain.toml"} <= found

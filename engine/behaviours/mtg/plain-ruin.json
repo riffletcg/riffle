@@ -1,0 +1,40 @@
+{
+  "language_version": "0.2.0",
+  "item_id": "plain-ruin",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "range-of-influence",
+    "regeneration-shield"
+  ],
+  "behaviour": {
+    "name": "Plain Ruin",
+    "cost": "{1}{B}",
+    "types": [
+      "instant"
+    ],
+    "abilities": [
+      {
+        "kind": "spell",
+        "targets": [
+          {
+            "objects": {
+              "types": [
+                "creature"
+              ]
+            }
+          }
+        ],
+        "effects": [
+          {
+            "destroy": {
+              "what": {
+                "target": 0
+              }
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

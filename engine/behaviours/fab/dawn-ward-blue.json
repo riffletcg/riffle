@@ -1,0 +1,42 @@
+{
+  "language_version": "0.2.0",
+  "item_id": "dawn-ward-blue",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "fab-the-start-phase"
+  ],
+  "behaviour": {
+    "name": "Dawn Ward",
+    "cost": "{0}",
+    "supertypes": [
+      "generic"
+    ],
+    "types": [
+      "action"
+    ],
+    "subtypes": [
+      "aura"
+    ],
+    "defense": 2,
+    "pitch": 3,
+    "abilities": [
+      {
+        "kind": "triggered",
+        "when": {
+          "begins": {
+            "step": "start",
+            "whose": "you"
+          }
+        },
+        "effects": [
+          {
+            "gain_life": {
+              "amount": 1
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

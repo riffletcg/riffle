@@ -1,0 +1,36 @@
+{
+  "language_version": "0.2.0",
+  "item_id": "sweep-lesson",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "keyword-hexproof",
+    "keyword-shroud"
+  ],
+  "behaviour": {
+    "name": "Sweep Lesson",
+    "cost": "{2}{R}",
+    "types": [
+      "sorcery"
+    ],
+    "abilities": [
+      {
+        "kind": "spell",
+        "effects": [
+          {
+            "damage": {
+              "amount": 2,
+              "to": {
+                "each": {
+                  "types": [
+                    "creature"
+                  ]
+                }
+              }
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

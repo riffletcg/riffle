@@ -1,0 +1,83 @@
+{
+  "schema": 1,
+  "game": "mtg",
+  "format": "example-cube",
+  "name": "An example cube",
+  "version": "3.2.0",
+  "author": "a player",
+  "kind": "cube",
+  "markets": [
+    "paper"
+  ],
+  "sections": [
+    {
+      "name": "main",
+      "min": 6
+    }
+  ],
+  "pool": {
+    "add": [
+      "sol-ring",
+      "lightning-bolt",
+      "counterspell",
+      "llanowar-elves",
+      "goblin-guide",
+      "fire-ice",
+      "black-lotus"
+    ]
+  },
+  "limits": [
+    {
+      "limit": "copies",
+      "max": 1
+    }
+  ],
+  "packs": {
+    "sheets": [
+      {
+        "name": "red",
+        "where": "c=r"
+      },
+      {
+        "name": "other",
+        "where": "-c=r"
+      },
+      {
+        "name": "power",
+        "items": [
+          "black-lotus"
+        ]
+      }
+    ],
+    "slots": [
+      {
+        "count": 1,
+        "sheets": [
+          {
+            "sheet": "red",
+            "weight": 1
+          }
+        ]
+      },
+      {
+        "count": 2,
+        "sheets": [
+          {
+            "sheet": "other",
+            "weight": 9
+          },
+          {
+            "sheet": "red",
+            "weight": 1
+          }
+        ]
+      }
+    ],
+    "vouchers": [
+      {
+        "item": "sol-ring",
+        "opens": "power"
+      }
+    ]
+  }
+}

@@ -1,0 +1,87 @@
+{
+  "name": "keyword-undying",
+  "rules": [
+    "702.93a"
+  ],
+  "about": "A creature with undying that dies with no +1/+1 counter on it returns with one, and does not return when it dies with that counter on it.",
+  "setup": {
+    "active": 1,
+    "players": [
+      {
+        "battlefield": [
+          "Undying Adept"
+        ]
+      },
+      {
+        "battlefield": [
+          "Mountain",
+          "Mountain"
+        ],
+        "hand": [
+          "Lightning Bolt",
+          "Lightning Bolt"
+        ]
+      }
+    ]
+  },
+  "steps": [
+    {
+      "cast": {
+        "player": 1,
+        "card": "Lightning Bolt",
+        "choose": [
+          {
+            "target": "Undying Adept"
+          }
+        ]
+      }
+    },
+    {
+      "resolve": {
+        "times": 2
+      }
+    },
+    {
+      "expect": {
+        "battlefield": [
+          {
+            "name": "Undying Adept",
+            "power": 2,
+            "toughness": 2,
+            "counters": {
+              "+1/+1": 1
+            }
+          }
+        ]
+      }
+    },
+    {
+      "cast": {
+        "player": 1,
+        "card": "Lightning Bolt",
+        "choose": [
+          {
+            "target": "Undying Adept"
+          }
+        ]
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "stack": [],
+        "absent": [
+          "Undying Adept"
+        ],
+        "zones": [
+          {
+            "card": "Undying Adept",
+            "zone": "graveyard"
+          }
+        ]
+      }
+    }
+  ]
+}

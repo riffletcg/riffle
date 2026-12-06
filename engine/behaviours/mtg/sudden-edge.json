@@ -1,0 +1,49 @@
+{
+  "language_version": "0.2.0",
+  "item_id": "sudden-edge",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "first-strike-changed-between-steps"
+  ],
+  "behaviour": {
+    "name": "Sudden Edge",
+    "cost": "{W}",
+    "types": [
+      "instant"
+    ],
+    "abilities": [
+      {
+        "kind": "spell",
+        "targets": [
+          {
+            "objects": {
+              "types": [
+                "creature"
+              ]
+            }
+          }
+        ],
+        "effects": [
+          {
+            "continuous": {
+              "affects": {
+                "target": 0
+              },
+              "modify": [
+                {
+                  "gain": [
+                    {
+                      "kind": "keyword",
+                      "keyword": "first strike"
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

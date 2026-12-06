@@ -1,0 +1,70 @@
+{
+  "name": "cast-without-paying-its-mana-cost",
+  "rules": [
+    "701.5a",
+    "118.9",
+    "601.2"
+  ],
+  "about": "An effect that casts a card without paying its mana cost casts it from where it is as the effect resolves: an instant from a graveyard, its target chosen then, and it resolves after the spell that cast it.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Island",
+          "Island"
+        ],
+        "hand": [
+          "Rerun Lesson"
+        ],
+        "graveyard": [
+          "Lightning Bolt"
+        ]
+      },
+      {}
+    ]
+  },
+  "steps": [
+    {
+      "cast": {
+        "player": 0,
+        "card": "Rerun Lesson"
+      }
+    },
+    {
+      "resolve": {
+        "choose": [
+          {
+            "target": "player 1"
+          }
+        ]
+      }
+    },
+    {
+      "expect": {
+        "stack": [
+          "Lightning Bolt"
+        ],
+        "graveyard": [
+          1,
+          0
+        ]
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "stack": [],
+        "life": [
+          20,
+          17
+        ],
+        "graveyard": [
+          2,
+          0
+        ]
+      }
+    }
+  ]
+}

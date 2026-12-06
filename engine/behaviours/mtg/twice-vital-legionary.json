@@ -1,0 +1,31 @@
+{
+  "language_version": "0.2.0",
+  "item_id": "twice-vital-legionary",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "lifelink"
+  ],
+  "behaviour": {
+    "name": "Twice-Vital Legionary",
+    "cost": "{1}{W}",
+    "types": [
+      "creature"
+    ],
+    "subtypes": [
+      "soldier"
+    ],
+    "power": 2,
+    "toughness": 2,
+    "abilities": [
+      {
+        "kind": "keyword",
+        "keyword": "lifelink"
+      },
+      {
+        "kind": "keyword",
+        "keyword": "lifelink"
+      }
+    ]
+  }
+}

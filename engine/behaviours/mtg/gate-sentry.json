@@ -1,0 +1,28 @@
+{
+  "language_version": "0.2.0",
+  "item_id": "gate-sentry",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "dungeon-completed",
+    "multiplayer-attack-several-players"
+  ],
+  "behaviour": {
+    "name": "Gate Sentry",
+    "cost": "{2}",
+    "types": [
+      "creature"
+    ],
+    "subtypes": [
+      "wall"
+    ],
+    "power": 0,
+    "toughness": 4,
+    "abilities": [
+      {
+        "kind": "keyword",
+        "keyword": "defender"
+      }
+    ]
+  }
+}

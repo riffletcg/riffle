@@ -1,0 +1,95 @@
+{
+  "name": "tapping-other-permanents-as-a-cost",
+  "rules": [
+    "118.3",
+    "302.6"
+  ],
+  "about": "A cost of tapping two untapped creatures the player controls cannot be paid with one, nor with an opponent's. A creature that came under the player's control this turn can be tapped for it, since the cost is not that creature's own.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Chorus Banner",
+          "Grizzly Bears",
+          "Forest",
+          "Forest"
+        ],
+        "hand": [
+          "Grizzly Bears"
+        ]
+      },
+      {
+        "battlefield": [
+          "Grizzly Bears"
+        ]
+      }
+    ]
+  },
+  "steps": [
+    {
+      "expect": {
+        "cannot": [
+          {
+            "player": 0,
+            "activate": "Chorus Banner"
+          }
+        ]
+      }
+    },
+    {
+      "cast": {
+        "player": 0,
+        "card": "Grizzly Bears"
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "activate": {
+        "player": 0,
+        "card": "Chorus Banner",
+        "choose": [
+          {
+            "object": "Grizzly Bears (player 0)"
+          }
+        ]
+      }
+    },
+    {
+      "expect": {
+        "battlefield": [
+          {
+            "name": "Grizzly Bears",
+            "controller": 0,
+            "count": 2,
+            "tapped": true
+          },
+          {
+            "name": "Grizzly Bears",
+            "controller": 1,
+            "count": 1,
+            "tapped": false
+          }
+        ],
+        "cannot": [
+          {
+            "player": 0,
+            "activate": "Chorus Banner"
+          }
+        ]
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "life": [
+          23,
+          20
+        ]
+      }
+    }
+  ]
+}

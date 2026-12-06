@@ -1,0 +1,76 @@
+{
+  "name": "multiplayer-triggers-in-turn-order",
+  "rules": [
+    "603.3b",
+    "101.4",
+    "405.5"
+  ],
+  "about": "Three abilities trigger as the second player's upkeep begins, one for each player. The active player's goes on the stack first and each other player's after it in turn order, so the ability of the player who is last in turn order is on top and resolves first.",
+  "setup": {
+    "active": 1,
+    "players": [
+      {
+        "battlefield": [
+          "Dawn Herald"
+        ]
+      },
+      {
+        "battlefield": [
+          "Noon Herald"
+        ]
+      },
+      {
+        "battlefield": [
+          "Dusk Herald"
+        ]
+      }
+    ]
+  },
+  "steps": [
+    {
+      "begin": {
+        "step": "upkeep"
+      }
+    },
+    {
+      "expect": {
+        "stack": [
+          "ability of Dawn Herald",
+          "ability of Dusk Herald",
+          "ability of Noon Herald"
+        ]
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "life": [
+          21,
+          20,
+          20
+        ],
+        "stack": [
+          "ability of Dusk Herald",
+          "ability of Noon Herald"
+        ]
+      }
+    },
+    {
+      "resolve": {
+        "times": 2
+      }
+    },
+    {
+      "expect": {
+        "life": [
+          21,
+          21,
+          21
+        ],
+        "stack": []
+      }
+    }
+  ]
+}

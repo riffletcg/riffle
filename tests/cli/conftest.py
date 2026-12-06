@@ -4,6 +4,8 @@ into the vault."""
 from collections.abc import Callable, Iterable
 from pathlib import Path
 
+import pytest
+
 from tests.conftest import invoke
 
 
@@ -21,3 +23,9 @@ def write_decks(mtg: Path, notes: Iterable[dict], text: Callable[[dict], str]) -
         path = mtg / note["folder"] / f"{note['slug']}.md"
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(text(note), encoding="utf-8")
+
+
+@pytest.fixture(autouse=True)
+def own_telemetry(monkeypatch):
+    """Keep a command from setting the process's one tracer provider, which no later test could undo."""
+    monkeypatch.setattr("opentelemetry.trace.set_tracer_provider", lambda _provider: None)

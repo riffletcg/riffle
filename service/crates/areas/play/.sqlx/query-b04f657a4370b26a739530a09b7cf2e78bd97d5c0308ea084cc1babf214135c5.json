@@ -1,0 +1,83 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT DISTINCT ON (market, ladder) market AS \"market!\", ladder AS \"ladder!\", rank, rating::text,\n                  as_of AS \"as_of!\", source AS \"source!\"\n           FROM rank_readings WHERE space_id = $1 AND key_id IS NULL\n           ORDER BY market, ladder, as_of DESC",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "market!",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "rank_readings",
+            "name": "market"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "ladder!",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "rank_readings",
+            "name": "ladder"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "rank",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "rank_readings",
+            "name": "rank"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "rating",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 4,
+        "name": "as_of!",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "rank_readings",
+            "name": "as_of"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "source!",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "rank_readings",
+            "name": "source"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      true,
+      true,
+      true,
+      null,
+      true,
+      true
+    ]
+  },
+  "hash": "b04f657a4370b26a739530a09b7cf2e78bd97d5c0308ea084cc1babf214135c5"
+}

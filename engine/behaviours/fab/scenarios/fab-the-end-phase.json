@@ -1,0 +1,88 @@
+{
+  "name": "fab-the-end-phase",
+  "rules": [
+    "4.4.3c",
+    "4.4.3d",
+    "4.4.3e",
+    "4.4.3f",
+    "4.4.4",
+    "4.3.4"
+  ],
+  "about": "When every player passes with the stack empty and the chain closed, the action phase ends. The pitched card goes to the bottom of its owner's deck, every action and resource point is lost, and the turn-player draws up to the hero's intellect; on the first turn every player does.",
+  "setup": {
+    "players": [
+      {
+        "hero": "aria-edge-of-dawn",
+        "hand": [
+          "gilded-wing-yellow",
+          "ember-strike-blue",
+          "ember-strike-red"
+        ],
+        "deck": [
+          "ember-strike-yellow",
+          "ember-strike-yellow",
+          "ember-strike-yellow",
+          "ember-strike-yellow"
+        ]
+      },
+      {
+        "hero": "aria-edge-of-dawn",
+        "deck": [
+          "ember-strike-red",
+          "ember-strike-red",
+          "ember-strike-red",
+          "ember-strike-red"
+        ]
+      }
+    ]
+  },
+  "steps": [
+    {
+      "play": {
+        "player": 0,
+        "card": "gilded-wing-yellow",
+        "choose": [
+          {
+            "pitch": "ember-strike-blue"
+          }
+        ]
+      }
+    },
+    {
+      "pass": {}
+    },
+    {
+      "end_turn": {}
+    },
+    {
+      "expect": {
+        "pitch": [
+          0,
+          0
+        ],
+        "resources": [
+          0,
+          0
+        ],
+        "actions": [
+          0,
+          0
+        ],
+        "hand": [
+          4,
+          4
+        ],
+        "deck": [
+          2,
+          0
+        ],
+        "zones": [
+          {
+            "card": "ember-strike-blue",
+            "zone": "deck"
+          }
+        ]
+      }
+    }
+  ]
+}

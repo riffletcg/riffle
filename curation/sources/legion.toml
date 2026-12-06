@@ -1,0 +1,38 @@
+# Star Wars: Legion's catalog: units, upgrades, kits, and each points document's costs. The
+# publisher prints this on its cards and in dated documents and serves no file of it, so no
+# source is chosen yet: the host below is a reserved name that never answers, standing for
+# the keeper a register row will name. Limits are in whole seconds and whole bytes.
+version = 1
+name = "legion"
+store = "captures"
+hosts = ["legion.invalid"]
+held = "no source is chosen, and the publisher's terms are not yet read and recorded in the rights register"
+
+[pace]
+requests = 4
+window_seconds = 60
+gap_seconds = 5
+
+[[feeds]]
+name = "units"
+url = "https://legion.invalid/units.json"
+accept = "application/json"
+max_bytes = 67108864
+
+[[feeds]]
+name = "upgrades"
+url = "https://legion.invalid/upgrades.json"
+accept = "application/json"
+max_bytes = 67108864
+
+[[feeds]]
+name = "points"
+url = "https://legion.invalid/points.json"
+accept = "application/json"
+max_bytes = 67108864
+
+[[feeds]]
+name = "kits"
+url = "https://legion.invalid/kits.json"
+accept = "application/json"
+max_bytes = 67108864

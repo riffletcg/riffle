@@ -1,0 +1,64 @@
+{
+  "name": "token-that-is-a-copy",
+  "rules": [
+    "111",
+    "707.2"
+  ],
+  "about": "A token made as a copy of a creature has the creature's copiable values: its name, its types, and its power and toughness. It is still a token.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Grizzly Bears",
+          "Mourning Tester",
+          "Island",
+          "Island"
+        ],
+        "hand": [
+          "Mirror Tester"
+        ]
+      },
+      {}
+    ]
+  },
+  "steps": [
+    {
+      "cast": {
+        "player": 0,
+        "card": "Mirror Tester",
+        "choose": [
+          {
+            "target": "Grizzly Bears"
+          }
+        ]
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "battlefield": [
+          {
+            "name": "Grizzly Bears",
+            "count": 1,
+            "token": true,
+            "power": 2,
+            "toughness": 2,
+            "types": [
+              "creature"
+            ],
+            "subtypes": [
+              "bear"
+            ]
+          },
+          {
+            "name": "Grizzly Bears",
+            "count": 1,
+            "token": false
+          }
+        ]
+      }
+    }
+  ]
+}

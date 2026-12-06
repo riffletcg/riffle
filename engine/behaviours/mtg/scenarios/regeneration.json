@@ -1,0 +1,97 @@
+{
+  "name": "regeneration",
+  "rules": [
+    "701.19",
+    "614.8"
+  ],
+  "about": "A creature that would be destroyed regenerates instead: it becomes tapped and its damage is removed. An effect that says it cannot be regenerated destroys it in spite of the shield.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          {
+            "card": "Regrowing Legionary",
+            "damage": 1
+          },
+          "Forest",
+          "Forest"
+        ]
+      },
+      {
+        "battlefield": [
+          "Swamp",
+          "Swamp",
+          "Swamp",
+          "Swamp",
+          "Swamp"
+        ],
+        "hand": [
+          "Legion's End",
+          "Final End"
+        ]
+      }
+    ]
+  },
+  "steps": [
+    {
+      "activate": {
+        "player": 0,
+        "card": "Regrowing Legionary"
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "cast": {
+        "player": 1,
+        "card": "Legion's End"
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "battlefield": [
+          {
+            "name": "Regrowing Legionary",
+            "tapped": true,
+            "damage": 0
+          }
+        ]
+      }
+    },
+    {
+      "activate": {
+        "player": 0,
+        "card": "Regrowing Legionary"
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "cast": {
+        "player": 1,
+        "card": "Final End"
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "absent": [
+          "Regrowing Legionary"
+        ],
+        "zones": [
+          {
+            "card": "Regrowing Legionary",
+            "zone": "graveyard"
+          }
+        ]
+      }
+    }
+  ]
+}

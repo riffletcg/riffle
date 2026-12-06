@@ -1,0 +1,43 @@
+{
+  "name": "first-player-skips-draw",
+  "rules": [
+    "103.8a",
+    "504.1"
+  ],
+  "about": "In a two-player game the player who goes first skips the draw of the first turn; the other player draws in the second.",
+  "setup": {
+    "players": [
+      {
+        "library": [
+          "Plains",
+          "Plains"
+        ]
+      },
+      {
+        "library": [
+          "Plains",
+          "Plains"
+        ]
+      }
+    ]
+  },
+  "steps": [
+    {
+      "turns": {
+        "count": 2
+      }
+    },
+    {
+      "expect": {
+        "hand": [
+          0,
+          1
+        ],
+        "library": [
+          2,
+          1
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,53 @@
+{
+  "language_version": "0.2.0",
+  "item_id": "prodding-rod",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "keyword-affinity",
+    "keyword-hexproof",
+    "keyword-shroud",
+    "keyword-split-second"
+  ],
+  "behaviour": {
+    "name": "Prodding Rod",
+    "cost": "{1}",
+    "types": [
+      "artifact"
+    ],
+    "abilities": [
+      {
+        "kind": "activated",
+        "cost": {
+          "tap": true
+        },
+        "targets": [
+          {
+            "objects": {
+              "types": [
+                "creature"
+              ]
+            }
+          }
+        ],
+        "effects": [
+          {
+            "continuous": {
+              "affects": {
+                "target": 0
+              },
+              "modify": [
+                {
+                  "add_power_toughness": [
+                    1,
+                    1
+                  ]
+                }
+              ]
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

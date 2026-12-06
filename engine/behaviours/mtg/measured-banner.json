@@ -1,0 +1,43 @@
+{
+  "language_version": "0.2.0",
+  "item_id": "measured-banner",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "static-amount-for-each-creature"
+  ],
+  "behaviour": {
+    "name": "Measured Banner",
+    "cost": "{3}",
+    "types": [
+      "artifact"
+    ],
+    "abilities": [
+      {
+        "kind": "static",
+        "effect": {
+          "continuous": {
+            "affects": {
+              "each": {
+                "types": [
+                  "creature"
+                ],
+                "controller": "you"
+              }
+            },
+            "modify": [
+              {
+                "add_power_toughness": [
+                  {
+                    "mana_value": "it"
+                  },
+                  0
+                ]
+              }
+            ]
+          }
+        }
+      }
+    ]
+  }
+}

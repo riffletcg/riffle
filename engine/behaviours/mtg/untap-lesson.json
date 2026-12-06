@@ -1,0 +1,39 @@
+{
+  "language_version": "0.2.0",
+  "item_id": "untap-lesson",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "keyword-tap-untap"
+  ],
+  "behaviour": {
+    "name": "Untap Lesson",
+    "cost": "{U}",
+    "types": [
+      "instant"
+    ],
+    "abilities": [
+      {
+        "kind": "spell",
+        "targets": [
+          {
+            "objects": {
+              "types": [
+                "creature"
+              ]
+            }
+          }
+        ],
+        "effects": [
+          {
+            "untap": {
+              "what": {
+                "target": 0
+              }
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -1,0 +1,68 @@
+{
+  "language_version": "0.2.0",
+  "item_id": "oblivion-ring",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "exile-source-removed-in-response",
+    "exile-until-it-leaves",
+    "exiled-token-does-not-return"
+  ],
+  "behaviour": {
+    "name": "Oblivion Ring",
+    "cost": "{2}{W}",
+    "types": [
+      "enchantment"
+    ],
+    "abilities": [
+      {
+        "kind": "triggered",
+        "when": {
+          "moves": {
+            "what": "this",
+            "to": "battlefield"
+          }
+        },
+        "targets": [
+          {
+            "objects": {
+              "not_types": [
+                "land"
+              ],
+              "other": true
+            }
+          }
+        ],
+        "effects": [
+          {
+            "exile": {
+              "what": {
+                "target": 0
+              },
+              "link": "ring"
+            }
+          }
+        ]
+      },
+      {
+        "kind": "triggered",
+        "when": {
+          "moves": {
+            "what": "this",
+            "from": "battlefield"
+          }
+        },
+        "effects": [
+          {
+            "return": {
+              "what": {
+                "linked": "ring"
+              },
+              "to": "battlefield"
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

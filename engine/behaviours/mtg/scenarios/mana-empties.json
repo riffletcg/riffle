@@ -1,0 +1,70 @@
+{
+  "name": "mana-empties",
+  "rules": [
+    "500.4",
+    "503"
+  ],
+  "about": "Mana added during the upkeep stays in the pool while the step lasts and empties as the step ends.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Dawn Legionary"
+        ],
+        "library": [
+          "Plains",
+          "Plains",
+          "Plains"
+        ]
+      },
+      {
+        "library": [
+          "Plains",
+          "Plains",
+          "Plains"
+        ]
+      }
+    ]
+  },
+  "steps": [
+    {
+      "turn": {
+        "player": 0,
+        "until": "upkeep"
+      }
+    },
+    {
+      "expect": {
+        "stack": [
+          "ability of Dawn Legionary"
+        ]
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "pool": [
+          1,
+          0
+        ]
+      }
+    },
+    {
+      "turn": {
+        "player": 0,
+        "until": "draw"
+      }
+    },
+    {
+      "expect": {
+        "pool": [
+          0,
+          0
+        ],
+        "stack": []
+      }
+    }
+  ]
+}

@@ -1,0 +1,40 @@
+{
+  "language_version": "0.2.0",
+  "item_id": "training-blade",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "fab-a-counter-changes-power",
+    "fab-a-weapon-attacks-once-a-turn",
+    "fab-equipment-zones"
+  ],
+  "behaviour": {
+    "name": "Training Blade",
+    "supertypes": [
+      "generic"
+    ],
+    "types": [
+      "weapon"
+    ],
+    "subtypes": [
+      "sword",
+      "1h"
+    ],
+    "power": 1,
+    "abilities": [
+      {
+        "kind": "activated",
+        "cost": {
+          "mana": "{1}"
+        },
+        "effects": [
+          {
+            "attack": {}
+          }
+        ],
+        "sorcery": true,
+        "once_per_turn": true
+      }
+    ]
+  }
+}

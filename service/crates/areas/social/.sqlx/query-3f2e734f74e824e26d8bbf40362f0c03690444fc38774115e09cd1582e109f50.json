@@ -1,0 +1,24 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT EXISTS (\n                SELECT FROM group_members mine JOIN group_members theirs USING (group_id)\n                WHERE mine.user_id = $1 AND theirs.user_id = $2\n            ) AS \"shared!\"",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "shared!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "3f2e734f74e824e26d8bbf40362f0c03690444fc38774115e09cd1582e109f50"
+}

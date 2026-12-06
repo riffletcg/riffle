@@ -1,0 +1,84 @@
+{
+  "name": "keyword-rampage",
+  "rules": [
+    "702.23a"
+  ],
+  "about": "Whenever a creature with rampage 2 becomes blocked, it gets +2/+2 until the end of the turn for each creature blocking it beyond the first: three blockers make a 3/3 a 7/7.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Rampage Adept"
+        ]
+      },
+      {
+        "battlefield": [
+          "Grizzly Bears",
+          "Raging Goblin",
+          "Black Adept"
+        ]
+      }
+    ]
+  },
+  "steps": [
+    {
+      "begin": {
+        "step": "declare_attackers",
+        "choose": [
+          {
+            "attack": {
+              "creature": "Rampage Adept",
+              "attacks": "player 1"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "begin": {
+        "step": "declare_blockers",
+        "choose": [
+          {
+            "block": {
+              "creature": "Grizzly Bears",
+              "blocks": "Rampage Adept"
+            }
+          },
+          {
+            "block": {
+              "creature": "Raging Goblin",
+              "blocks": "Rampage Adept"
+            }
+          },
+          {
+            "block": {
+              "creature": "Black Adept",
+              "blocks": "Rampage Adept"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "expect": {
+        "stack": [
+          "ability of Rampage Adept"
+        ]
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "battlefield": [
+          {
+            "name": "Rampage Adept",
+            "power": 7,
+            "toughness": 7
+          }
+        ]
+      }
+    }
+  ]
+}

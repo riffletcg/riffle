@@ -1,0 +1,74 @@
+{
+  "name": "fab-an-action-costs-an-action-point",
+  "rules": [
+    "4.3.2",
+    "8.1.1c",
+    "5.1.6b",
+    "1.13.2",
+    "1.13.3"
+  ],
+  "about": "The turn-player has one action point. Playing a non-attack action spends it, and with none left a second action cannot be played, though the resource points left over from the pitch would pay for it.",
+  "setup": {
+    "players": [
+      {
+        "hero": "aria-edge-of-dawn",
+        "hand": [
+          "gilded-wing-yellow",
+          "gilded-wing-yellow",
+          "ember-strike-blue"
+        ]
+      },
+      {
+        "hero": "aria-edge-of-dawn"
+      }
+    ]
+  },
+  "steps": [
+    {
+      "expect": {
+        "actions": [
+          1,
+          0
+        ],
+        "can": [
+          {
+            "player": 0,
+            "play": "gilded-wing-yellow"
+          }
+        ]
+      }
+    },
+    {
+      "play": {
+        "player": 0,
+        "card": "gilded-wing-yellow",
+        "choose": [
+          {
+            "pitch": "ember-strike-blue"
+          }
+        ]
+      }
+    },
+    {
+      "pass": {}
+    },
+    {
+      "expect": {
+        "actions": [
+          0,
+          0
+        ],
+        "resources": [
+          2,
+          0
+        ],
+        "cannot": [
+          {
+            "player": 0,
+            "play": "gilded-wing-yellow"
+          }
+        ]
+      }
+    }
+  ]
+}

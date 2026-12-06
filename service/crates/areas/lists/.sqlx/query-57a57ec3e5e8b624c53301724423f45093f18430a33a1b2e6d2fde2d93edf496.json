@@ -1,0 +1,30 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT shown_id FROM moderated WHERE space_id = $1 AND entity = $2 AND row_id = $3",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "shown_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "moderated",
+            "name": "shown_id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "57a57ec3e5e8b624c53301724423f45093f18430a33a1b2e6d2fde2d93edf496"
+}

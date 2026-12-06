@@ -1,0 +1,23 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT jsonb_build_object(\n                'folders', (SELECT coalesce(jsonb_agg(to_jsonb(r) - 'space_id' ORDER BY number), '[]')\n                    FROM folders r WHERE space_id = $1),\n                'lists', (SELECT coalesce(jsonb_agg(to_jsonb(r) - 'space_id' ORDER BY number), '[]')\n                    FROM lists r WHERE space_id = $1),\n                'list_versions', (SELECT coalesce(jsonb_agg(to_jsonb(r) - 'space_id' ORDER BY number), '[]')\n                    FROM list_versions r WHERE space_id = $1),\n                'custom_items', (SELECT coalesce(jsonb_agg(to_jsonb(r) - 'space_id' ORDER BY number), '[]')\n                    FROM custom_items r WHERE space_id = $1),\n                'list_links', (SELECT coalesce(jsonb_agg(jsonb_build_object('list_id', list_id,\n                    'created_at', created_at) ORDER BY created_at), '[]') FROM list_links WHERE space_id = $1),\n                'list_collaborators', (SELECT coalesce(jsonb_agg(to_jsonb(r) ORDER BY added_at), '[]')\n                    FROM list_collaborators r WHERE space_id = $1 OR user_id = $1),\n                'suggestions', (SELECT coalesce(jsonb_agg(to_jsonb(r) ORDER BY created_at), '[]')\n                    FROM suggestions r WHERE space_id = $1 OR author_id = $1)\n            ) AS \"exported!\"",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "exported!",
+        "type_info": "Jsonb",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "c0855d10f3987af434ae6ae8cb529274c0f436d0e23800bd36e1250b1ff47dca"
+}

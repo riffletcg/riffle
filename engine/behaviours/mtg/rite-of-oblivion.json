@@ -1,0 +1,80 @@
+{
+  "language_version": "0.2.0",
+  "item_id": "rite-of-oblivion",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "alternative-cost-with-additional-costs"
+  ],
+  "behaviour": {
+    "name": "Rite of Oblivion",
+    "cost": "{W}{B}",
+    "types": [
+      "sorcery"
+    ],
+    "abilities": [
+      {
+        "kind": "additional_cost",
+        "name": "sacrifice",
+        "cost": {
+          "sacrifice": {
+            "choose": {
+              "not_types": [
+                "land"
+              ]
+            }
+          }
+        }
+      },
+      {
+        "kind": "spell",
+        "targets": [
+          {
+            "objects": {
+              "not_types": [
+                "land"
+              ]
+            }
+          }
+        ],
+        "effects": [
+          {
+            "exile": {
+              "what": {
+                "target": 0
+              }
+            }
+          }
+        ]
+      },
+      {
+        "kind": "alternative_cost",
+        "name": "flashback",
+        "cost": {
+          "mana": "{2}{W}{B}"
+        },
+        "from": "graveyard"
+      },
+      {
+        "kind": "static",
+        "zone": "stack",
+        "condition": {
+          "cast_with": "flashback"
+        },
+        "effect": {
+          "replacement": {
+            "event": {
+              "move": {
+                "what": "this",
+                "from": "stack"
+              }
+            },
+            "with": {
+              "zone": "exile"
+            }
+          }
+        }
+      }
+    ]
+  }
+}

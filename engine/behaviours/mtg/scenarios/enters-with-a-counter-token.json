@@ -1,0 +1,82 @@
+{
+  "name": "enters-with-a-counter-token",
+  "rules": [
+    "614.1c",
+    "614.12",
+    "122.6"
+  ],
+  "about": "Each other creature its controller controls enters with an additional +1/+1 counter. Tokens enter the battlefield too, so two 1/1 tokens enter as 2/2s with a counter each, as does a creature cast from hand. The creature with the ability gets none.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Warden of Growth",
+          "Plains",
+          "Plains",
+          "Forest",
+          "Forest"
+        ],
+        "hand": [
+          "Raise the Alarm",
+          "Grizzly Bears"
+        ]
+      },
+      {}
+    ]
+  },
+  "steps": [
+    {
+      "cast": {
+        "player": 0,
+        "card": "Raise the Alarm"
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "battlefield": [
+          {
+            "name": "Soldier",
+            "count": 2,
+            "power": 2,
+            "toughness": 2,
+            "token": true,
+            "counters": {
+              "+1/+1": 1
+            }
+          }
+        ]
+      }
+    },
+    {
+      "cast": {
+        "player": 0,
+        "card": "Grizzly Bears"
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "battlefield": [
+          {
+            "name": "Grizzly Bears",
+            "power": 3,
+            "toughness": 3,
+            "counters": {
+              "+1/+1": 1
+            }
+          },
+          {
+            "name": "Warden of Growth",
+            "power": 2,
+            "counters": {}
+          }
+        ]
+      }
+    }
+  ]
+}

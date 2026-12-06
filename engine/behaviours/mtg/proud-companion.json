@@ -1,0 +1,32 @@
+{
+  "language_version": "0.2.0",
+  "item_id": "proud-companion",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "companion"
+  ],
+  "behaviour": {
+    "name": "Proud Companion",
+    "cost": "{3}{G}{G}",
+    "types": [
+      "creature"
+    ],
+    "subtypes": [
+      "shapeshifter"
+    ],
+    "power": 5,
+    "toughness": 5,
+    "abilities": [
+      {
+        "kind": "keyword",
+        "keyword": "companion",
+        "filter": {
+          "mana_value": {
+            "at_least": 5
+          }
+        }
+      }
+    ]
+  }
+}

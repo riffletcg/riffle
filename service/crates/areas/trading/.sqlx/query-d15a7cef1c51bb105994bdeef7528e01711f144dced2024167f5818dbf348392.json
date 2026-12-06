@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE trades SET state = $2, answered_at = now() WHERE trade_id = $1 AND state = 'offered'",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "d15a7cef1c51bb105994bdeef7528e01711f144dced2024167f5818dbf348392"
+}

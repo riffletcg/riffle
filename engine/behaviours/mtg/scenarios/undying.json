@@ -1,0 +1,105 @@
+{
+  "name": "undying",
+  "rules": [
+    "702.93a",
+    "603.4",
+    "603.10a",
+    "400.7"
+  ],
+  "about": "A creature that dies with no +1/+1 counter on it returns with one. The ability looks at the creature as it last was on the battlefield. The creature that returns is a new object: it has a counter now, so when it dies again it does not return.",
+  "setup": {
+    "active": 1,
+    "players": [
+      {
+        "battlefield": [
+          "Young Wolf"
+        ]
+      },
+      {
+        "battlefield": [
+          "Mountain",
+          "Mountain"
+        ],
+        "hand": [
+          "Lightning Bolt",
+          "Lightning Bolt"
+        ]
+      }
+    ]
+  },
+  "steps": [
+    {
+      "cast": {
+        "player": 1,
+        "card": "Lightning Bolt",
+        "choose": [
+          {
+            "target": "Young Wolf"
+          }
+        ]
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "stack": [
+          "ability of Young Wolf"
+        ],
+        "zones": [
+          {
+            "card": "Young Wolf",
+            "zone": "graveyard"
+          }
+        ]
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "battlefield": [
+          {
+            "name": "Young Wolf",
+            "controller": 0,
+            "power": 2,
+            "toughness": 2,
+            "counters": {
+              "+1/+1": 1
+            }
+          }
+        ]
+      }
+    },
+    {
+      "cast": {
+        "player": 1,
+        "card": "Lightning Bolt",
+        "choose": [
+          {
+            "target": "Young Wolf"
+          }
+        ]
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "stack": [],
+        "zones": [
+          {
+            "card": "Young Wolf",
+            "zone": "graveyard"
+          }
+        ],
+        "absent": [
+          "Young Wolf"
+        ]
+      }
+    }
+  ]
+}

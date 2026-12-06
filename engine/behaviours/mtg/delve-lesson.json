@@ -1,0 +1,32 @@
+{
+  "language_version": "0.2.0",
+  "item_id": "delve-lesson",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "keyword-delve"
+  ],
+  "behaviour": {
+    "name": "Delve Lesson",
+    "cost": "{4}{U}",
+    "types": [
+      "sorcery"
+    ],
+    "abilities": [
+      {
+        "kind": "spell",
+        "effects": [
+          {
+            "draw": {
+              "count": 2
+            }
+          }
+        ]
+      },
+      {
+        "kind": "keyword",
+        "keyword": "delve"
+      }
+    ]
+  }
+}

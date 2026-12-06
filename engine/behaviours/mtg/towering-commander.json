@@ -1,0 +1,34 @@
+{
+  "language_version": "0.2.0",
+  "item_id": "towering-commander",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "commander-damage"
+  ],
+  "behaviour": {
+    "name": "Towering Commander",
+    "cost": "{G}",
+    "supertypes": [
+      "legendary"
+    ],
+    "types": [
+      "creature"
+    ],
+    "subtypes": [
+      "tester"
+    ],
+    "power": 8,
+    "toughness": 8,
+    "abilities": [
+      {
+        "kind": "keyword",
+        "keyword": "vigilance"
+      },
+      {
+        "kind": "keyword",
+        "keyword": "haste"
+      }
+    ]
+  }
+}

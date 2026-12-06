@@ -1,0 +1,119 @@
+{
+  "name": "doubler-and-preventer-ordered",
+  "rules": [
+    "616.1",
+    "615.1"
+  ],
+  "about": "One effect doubles damage and a shield prevents the next 2 damage to a player. The player chooses the order. Preventing first, 3 damage becomes 1 and then 2; doubling first, it becomes 6 and then 4.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Plains",
+          "Plains"
+        ],
+        "hand": [
+          "Small Mending",
+          "Small Mending"
+        ]
+      },
+      {
+        "battlefield": [
+          "Mountain",
+          "Mountain",
+          "Furnace of Rath"
+        ],
+        "hand": [
+          "Lightning Bolt",
+          "Lightning Bolt"
+        ]
+      }
+    ]
+  },
+  "steps": [
+    {
+      "cast": {
+        "player": 0,
+        "card": "Small Mending",
+        "choose": [
+          {
+            "target": "player 0"
+          }
+        ]
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "cast": {
+        "player": 1,
+        "card": "Lightning Bolt",
+        "choose": [
+          {
+            "target": "player 0"
+          }
+        ]
+      }
+    },
+    {
+      "resolve": {
+        "choose": [
+          {
+            "object": "Small Mending"
+          }
+        ]
+      }
+    },
+    {
+      "expect": {
+        "life": [
+          18,
+          20
+        ]
+      }
+    },
+    {
+      "cast": {
+        "player": 0,
+        "card": "Small Mending",
+        "choose": [
+          {
+            "target": "player 0"
+          }
+        ]
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "cast": {
+        "player": 1,
+        "card": "Lightning Bolt",
+        "choose": [
+          {
+            "target": "player 0"
+          }
+        ]
+      }
+    },
+    {
+      "resolve": {
+        "choose": [
+          {
+            "object": "Furnace of Rath"
+          }
+        ]
+      }
+    },
+    {
+      "expect": {
+        "life": [
+          14,
+          20
+        ]
+      }
+    }
+  ]
+}

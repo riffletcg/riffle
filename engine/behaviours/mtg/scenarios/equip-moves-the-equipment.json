@@ -1,0 +1,127 @@
+{
+  "name": "equip-moves-the-equipment",
+  "rules": [
+    "301.5",
+    "702.6a"
+  ],
+  "about": "Equip attaches the Equipment to a creature its controller controls, at the time a sorcery could be cast. What the Equipment gives follows it: when it is moved to a second creature, the first no longer has the bonus.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Tester's Sword",
+          "Grizzly Bears",
+          "Raging Goblin",
+          "Forest",
+          "Forest",
+          "Forest"
+        ]
+      },
+      {}
+    ]
+  },
+  "steps": [
+    {
+      "activate": {
+        "player": 0,
+        "card": "Tester's Sword",
+        "choose": [
+          {
+            "target": "Grizzly Bears"
+          }
+        ]
+      }
+    },
+    {
+      "expect": {
+        "stack": [
+          "ability of Tester's Sword"
+        ],
+        "cannot": [
+          {
+            "player": 0,
+            "activate": "Tester's Sword"
+          }
+        ]
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "battlefield": [
+          {
+            "name": "Tester's Sword",
+            "attached_to": "Grizzly Bears"
+          },
+          {
+            "name": "Grizzly Bears",
+            "power": 4,
+            "toughness": 3
+          },
+          {
+            "name": "Raging Goblin",
+            "power": 1,
+            "toughness": 1
+          }
+        ]
+      }
+    },
+    {
+      "activate": {
+        "player": 0,
+        "card": "Tester's Sword",
+        "choose": [
+          {
+            "target": "Raging Goblin"
+          }
+        ]
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "battlefield": [
+          {
+            "name": "Tester's Sword",
+            "attached_to": "Raging Goblin"
+          },
+          {
+            "name": "Grizzly Bears",
+            "power": 2,
+            "toughness": 2
+          },
+          {
+            "name": "Raging Goblin",
+            "power": 3,
+            "toughness": 2
+          }
+        ],
+        "can": [
+          {
+            "player": 0,
+            "activate": "Tester's Sword"
+          }
+        ]
+      }
+    },
+    {
+      "begin": {
+        "step": "beginning_of_combat"
+      }
+    },
+    {
+      "expect": {
+        "cannot": [
+          {
+            "player": 0,
+            "activate": "Tester's Sword"
+          }
+        ]
+      }
+    }
+  ]
+}

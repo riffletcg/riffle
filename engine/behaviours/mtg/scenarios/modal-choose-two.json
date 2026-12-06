@@ -1,0 +1,66 @@
+{
+  "name": "modal-choose-two",
+  "rules": [
+    "700.2",
+    "601.2b",
+    "601.2c"
+  ],
+  "about": "A spell's controller chooses two different modes, each with its own target: 2 damage to a player and destroying an artifact. The mode that gains life is not chosen.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Mountain",
+          "Mountain"
+        ],
+        "hand": [
+          "Twin Command"
+        ]
+      },
+      {
+        "battlefield": [
+          "Ember Rod"
+        ]
+      }
+    ]
+  },
+  "steps": [
+    {
+      "cast": {
+        "player": 0,
+        "card": "Twin Command",
+        "choose": [
+          {
+            "number": 2
+          },
+          {
+            "number": 0
+          },
+          {
+            "target": "player 1"
+          }
+        ]
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "life": [
+          20,
+          18
+        ],
+        "absent": [
+          "Ember Rod"
+        ],
+        "zones": [
+          {
+            "card": "Ember Rod",
+            "zone": "graveyard"
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,72 @@
+{
+  "name": "total-cost-locked-in",
+  "rules": [
+    "601.2f",
+    "601.2g",
+    "601.2h",
+    "605.3a"
+  ],
+  "about": "A spell's total cost is fixed before mana abilities are activated to pay it. The artifact that makes the spell cost {1} less is sacrificed for the one mana the spell then costs, and the cost does not go back up when the artifact is gone.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Brittle Prism"
+        ],
+        "hand": [
+          "Grizzly Bears"
+        ]
+      },
+      {}
+    ]
+  },
+  "steps": [
+    {
+      "cast": {
+        "player": 0,
+        "card": "Grizzly Bears",
+        "choose": [
+          {
+            "tap": "Brittle Prism"
+          },
+          {
+            "colour": "G"
+          }
+        ]
+      }
+    },
+    {
+      "expect": {
+        "stack": [
+          "Grizzly Bears"
+        ],
+        "pool": [
+          0,
+          0
+        ],
+        "absent": [
+          "Brittle Prism"
+        ],
+        "zones": [
+          {
+            "card": "Brittle Prism",
+            "zone": "graveyard"
+          }
+        ]
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "battlefield": [
+          {
+            "name": "Grizzly Bears",
+            "controller": 0
+          }
+        ]
+      }
+    }
+  ]
+}

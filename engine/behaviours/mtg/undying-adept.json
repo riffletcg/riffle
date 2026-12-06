@@ -1,0 +1,27 @@
+{
+  "language_version": "0.2.0",
+  "item_id": "undying-adept",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "keyword-undying"
+  ],
+  "behaviour": {
+    "name": "Undying Adept",
+    "cost": "{G}",
+    "types": [
+      "creature"
+    ],
+    "subtypes": [
+      "adept"
+    ],
+    "power": 1,
+    "toughness": 1,
+    "abilities": [
+      {
+        "kind": "keyword",
+        "keyword": "undying"
+      }
+    ]
+  }
+}

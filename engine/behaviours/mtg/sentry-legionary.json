@@ -1,0 +1,38 @@
+{
+  "language_version": "0.2.0",
+  "item_id": "sentry-legionary",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "block-triggers"
+  ],
+  "behaviour": {
+    "name": "Sentry Legionary",
+    "cost": "{1}{W}",
+    "types": [
+      "creature"
+    ],
+    "subtypes": [
+      "soldier"
+    ],
+    "power": 1,
+    "toughness": 3,
+    "abilities": [
+      {
+        "kind": "triggered",
+        "when": {
+          "blocks": {
+            "what": "this"
+          }
+        },
+        "effects": [
+          {
+            "gain_life": {
+              "amount": 1
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

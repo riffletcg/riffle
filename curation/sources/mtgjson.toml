@@ -1,0 +1,103 @@
+# MTGJSON: Magic card data and prices as compressed files, each beside its SHA-256.
+# Limits are in whole seconds and whole bytes. The provider reads [options].
+version = 1
+name = "mtgjson"
+store = "captures"
+hosts = ["mtgjson.com"]
+attribution = "Card data and prices are from MTGJSON."
+
+# The catalog files the second capture covers while this machine has missed them, each with
+# its checksum: a build of them is replaced by the next. The prices are left out, since the
+# ninety-day file can be asked again.
+second_capture = [
+  { feed = "BuildManifest.json" },
+  { feed = "Meta.json.xz*" },
+  { feed = "AllPrintings.json.xz*" },
+  { feed = "AllIdentifiers.json.xz*" },
+  { feed = "AtomicCards.json.xz*" },
+  { feed = "AllDeckFiles.tar.xz*" },
+  { feed = "DeckList.json.xz*" },
+  { feed = "SetList.json.xz*" },
+  { feed = "TcgplayerSkus.json.xz*" },
+  { feed = "CardmarketIdentifiers.json.xz*" },
+  { feed = "csv/cardIdentifiers.csv.xz*" },
+  { feed = "Keywords.json.xz*" },
+  { feed = "CardTypes.json.xz*" },
+  { feed = "EnumValues.json.xz*" },
+  { feed = "CompiledList.json.xz*" },
+]
+
+[pace]
+requests = 30
+window_seconds = 60
+gap_seconds = 1
+
+[[terms]]
+name = "terms/license"
+url = "https://mtgjson.com/license/"
+
+[options]
+base = "https://mtgjson.com/api/v5"
+manifest = "BuildManifest.json"
+# The files collected. A file the manifest lists that is not here, is not another form of
+# one here, and matches no left_out rule is collected too, until it is given a rule.
+files = [
+    "BuildManifest.json",
+    "Meta.json.xz",
+    "AllPricesToday.json.xz",
+    "AllPrintings.json.xz",
+    "AllIdentifiers.json.xz",
+    "TcgplayerSkus.json.xz",
+    "AtomicCards.json.xz",
+    "AllDeckFiles.tar.xz",
+    "csv/cardIdentifiers.csv.xz",
+    "CardmarketIdentifiers.json.xz",
+    "SetList.json.xz",
+    "DeckList.json.xz",
+    "Keywords.json.xz",
+    "CardTypes.json.xz",
+    "EnumValues.json.xz",
+    "CompiledList.json.xz",
+    "AllPrices.json.xz",
+]
+# Files published without a SHA-256 beside them.
+unchecked = ["BuildManifest.json"]
+# Regular expressions for manifest paths that are left out on purpose: each deck's and
+# each set's own file, the build in other forms, each format's file, and a file that is
+# listed and not served.
+left_out = [
+    'decks/.*',
+    '(csv|parquet)/.*',
+    'AllPrintings(CSV|Parquet)Files\..*',
+    '[A-Z0-9_]+\..*',
+    'AllSetFiles\..*',
+    '(Legacy|Modern|Pauper|Pioneer|Standard|Vintage)(Atomic)?\..*',
+    'ReferralMap\..*',
+]
+file_max_bytes = 4294967296
+unpacked_max_bytes = 34359738368
+
+[options.refill_seconds]
+# The ninety-day price history is large and is refilled at most this often.
+"AllPrices.json.xz" = 2592000
+
+# The source's own language codes, each with its BCP 47 tag. A code that is not here is
+# read as und, a language the source does not say.
+[languages]
+English = "en"
+Spanish = "es"
+French = "fr"
+German = "de"
+Italian = "it"
+"Portuguese (Brazil)" = "pt-BR"
+Japanese = "ja"
+Korean = "ko"
+Russian = "ru"
+"Chinese Simplified" = "zh-Hans"
+"Chinese Traditional" = "zh-Hant"
+Hebrew = "he"
+Latin = "la"
+"Ancient Greek" = "grc"
+Arabic = "ar"
+Sanskrit = "sa"
+Phyrexian = "art-x-phyrexian"

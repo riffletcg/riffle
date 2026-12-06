@@ -1,0 +1,79 @@
+{
+  "name": "fab-an-instant-at-any-priority",
+  "rules": [
+    "8.1.6a",
+    "1.11.4a",
+    "1.11.3",
+    "8.1.1a"
+  ],
+  "about": "A player who is not the turn-player may play an instant whenever they have priority, here in the Attack Step, but not an action.",
+  "setup": {
+    "players": [
+      {
+        "hero": "aria-edge-of-dawn",
+        "hand": [
+          "ember-strike-red",
+          "ember-strike-blue"
+        ]
+      },
+      {
+        "hero": "aria-edge-of-dawn",
+        "hand": [
+          "flick-blue",
+          "ember-strike-blue"
+        ]
+      }
+    ]
+  },
+  "steps": [
+    {
+      "play": {
+        "player": 0,
+        "card": "ember-strike-red"
+      }
+    },
+    {
+      "pass": {}
+    },
+    {
+      "expect": {
+        "step": "attack",
+        "can": [
+          {
+            "player": 1,
+            "play": "flick-blue"
+          }
+        ],
+        "cannot": [
+          {
+            "player": 1,
+            "play": "ember-strike-blue"
+          }
+        ]
+      }
+    },
+    {
+      "play": {
+        "player": 1,
+        "card": "flick-blue",
+        "choose": [
+          {
+            "target": "player 0"
+          }
+        ]
+      }
+    },
+    {
+      "pass": {}
+    },
+    {
+      "expect": {
+        "life": [
+          39,
+          40
+        ],
+        "step": "attack"
+      }
+    }
+  ]
+}

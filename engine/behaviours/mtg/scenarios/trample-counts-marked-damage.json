@@ -1,0 +1,69 @@
+{
+  "name": "trample-counts-marked-damage",
+  "rules": [
+    "702.19b",
+    "510.1c"
+  ],
+  "about": "A 4/4 with trample is blocked by a 3/3 that has 2 damage marked on it. Lethal damage to the blocker is 1, counting the damage already there, so 3 is assigned to the player.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Trampling Legionary"
+        ]
+      },
+      {
+        "battlefield": [
+          {
+            "card": "Tall Legionary",
+            "damage": 2
+          }
+        ]
+      }
+    ]
+  },
+  "steps": [
+    {
+      "begin": {
+        "step": "declare_attackers",
+        "choose": [
+          {
+            "attack": {
+              "creature": "Trampling Legionary",
+              "attacks": "player 1"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "begin": {
+        "step": "declare_blockers",
+        "choose": [
+          {
+            "block": {
+              "creature": "Tall Legionary",
+              "blocks": "Trampling Legionary"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "begin": {
+        "step": "combat_damage"
+      }
+    },
+    {
+      "expect": {
+        "life": [
+          20,
+          17
+        ],
+        "absent": [
+          "Tall Legionary"
+        ]
+      }
+    }
+  ]
+}

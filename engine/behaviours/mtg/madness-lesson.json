@@ -1,0 +1,51 @@
+{
+  "language_version": "0.2.0",
+  "item_id": "madness-lesson",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "keyword-madness",
+    "keyword-madness-declined"
+  ],
+  "behaviour": {
+    "name": "Madness Lesson",
+    "cost": "{2}{R}",
+    "types": [
+      "sorcery"
+    ],
+    "abilities": [
+      {
+        "kind": "spell",
+        "targets": [
+          {
+            "players": true,
+            "objects": {
+              "types": [
+                "creature",
+                "planeswalker",
+                "battle"
+              ]
+            }
+          }
+        ],
+        "effects": [
+          {
+            "damage": {
+              "amount": 3,
+              "to": {
+                "target": 0
+              }
+            }
+          }
+        ]
+      },
+      {
+        "kind": "keyword",
+        "keyword": "madness",
+        "cost": {
+          "mana": "{R}"
+        }
+      }
+    ]
+  }
+}

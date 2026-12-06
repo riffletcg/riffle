@@ -1,0 +1,105 @@
+{
+  "name": "keyword-flashback",
+  "rules": [
+    "702.34a",
+    "601.2a"
+  ],
+  "about": "A card with flashback may be cast from its owner's graveyard for its flashback cost. Cast from the hand it goes to the graveyard as it resolves; cast with flashback it is exiled, and cannot be cast again.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Mountain",
+          "Mountain",
+          "Mountain",
+          "Mountain",
+          "Mountain"
+        ],
+        "hand": [
+          "Flashback Lesson"
+        ]
+      },
+      {}
+    ]
+  },
+  "steps": [
+    {
+      "cast": {
+        "player": 0,
+        "card": "Flashback Lesson",
+        "choose": [
+          {
+            "target": "player 1"
+          }
+        ]
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "life": [
+          20,
+          18
+        ],
+        "zones": [
+          {
+            "card": "Flashback Lesson",
+            "zone": "graveyard"
+          }
+        ],
+        "can": [
+          {
+            "player": 0,
+            "cast": "Flashback Lesson"
+          }
+        ]
+      }
+    },
+    {
+      "cast": {
+        "player": 0,
+        "card": "Flashback Lesson",
+        "alternative": "flashback",
+        "choose": [
+          {
+            "target": "player 1"
+          }
+        ]
+      }
+    },
+    {
+      "expect": {
+        "stack": [
+          "Flashback Lesson"
+        ],
+        "battlefield": [
+          {
+            "name": "Mountain",
+            "count": 5,
+            "tapped": true
+          }
+        ]
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "life": [
+          20,
+          16
+        ],
+        "zones": [
+          {
+            "card": "Flashback Lesson",
+            "zone": "exile"
+          }
+        ],
+        "stack": []
+      }
+    }
+  ]
+}

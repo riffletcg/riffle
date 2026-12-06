@@ -154,8 +154,13 @@ def watch_cmd(
     if store not in watching.STORES:
         stores = ", ".join(watching.STORES)
         raise typer.BadParameter(f"'{store}' has no lists to watch; the stores: {stores}")
-    with common._tracked(f"riffle watch {store}") as tracker:  # a failed step exits 1 on leaving
-        _watcher(store)(tracker=tracker)
+    # A failed step exits 1 on leaving.
+    with (
+        common._tracked(f"riffle watch {store}") as tracker,
+        workflow.job(store, tracker, store) as asked,
+    ):
+        if asked:
+            _watcher(store)(tracker=tracker)
 
 
 def _watcher(store: str) -> Callable[..., object]:

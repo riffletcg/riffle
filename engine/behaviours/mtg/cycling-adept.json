@@ -1,0 +1,30 @@
+{
+  "language_version": "0.2.0",
+  "item_id": "cycling-adept",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "keyword-cycling"
+  ],
+  "behaviour": {
+    "name": "Cycling Adept",
+    "cost": "{3}{G}",
+    "types": [
+      "creature"
+    ],
+    "subtypes": [
+      "adept"
+    ],
+    "power": 3,
+    "toughness": 3,
+    "abilities": [
+      {
+        "kind": "keyword",
+        "keyword": "cycling",
+        "cost": {
+          "mana": "{2}"
+        }
+      }
+    ]
+  }
+}

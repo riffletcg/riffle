@@ -1,0 +1,19 @@
+{
+  "language_version": "0.2.0",
+  "item_id": "plain-battle",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "battle-attacked",
+    "battle-enters-with-defense",
+    "keyword-afflict-attacking-a-battle"
+  ],
+  "behaviour": {
+    "name": "Plain Battle",
+    "cost": "{1}{R}",
+    "types": [
+      "battle"
+    ],
+    "defense": 3
+  }
+}

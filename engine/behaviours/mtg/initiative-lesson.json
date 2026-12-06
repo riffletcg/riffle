@@ -1,0 +1,28 @@
+{
+  "language_version": "0.2.0",
+  "item_id": "initiative-lesson",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "the-initiative"
+  ],
+  "behaviour": {
+    "name": "Initiative Lesson",
+    "cost": "{1}{W}",
+    "types": [
+      "sorcery"
+    ],
+    "abilities": [
+      {
+        "kind": "spell",
+        "effects": [
+          {
+            "designate": {
+              "name": "initiative"
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

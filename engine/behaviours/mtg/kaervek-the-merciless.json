@@ -1,0 +1,62 @@
+{
+  "language_version": "0.2.0",
+  "item_id": "kaervek-the-merciless",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "alternative-cost-with-additional-costs",
+    "monocoloured-hybrid-mana",
+    "split-card",
+    "x-in-a-mana-cost"
+  ],
+  "behaviour": {
+    "name": "Kaervek the Merciless",
+    "cost": "{5}{B}{R}",
+    "supertypes": [
+      "legendary"
+    ],
+    "types": [
+      "creature"
+    ],
+    "subtypes": [
+      "human",
+      "shaman"
+    ],
+    "power": 5,
+    "toughness": 4,
+    "abilities": [
+      {
+        "kind": "triggered",
+        "when": {
+          "casts": {
+            "who": "opponent"
+          }
+        },
+        "targets": [
+          {
+            "players": true,
+            "objects": {
+              "types": [
+                "creature",
+                "planeswalker",
+                "battle"
+              ]
+            }
+          }
+        ],
+        "effects": [
+          {
+            "damage": {
+              "amount": {
+                "mana_value": "event_object"
+              },
+              "to": {
+                "target": 0
+              }
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

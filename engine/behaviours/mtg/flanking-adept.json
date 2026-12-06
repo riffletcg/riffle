@@ -1,0 +1,27 @@
+{
+  "language_version": "0.2.0",
+  "item_id": "flanking-adept",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "keyword-flanking"
+  ],
+  "behaviour": {
+    "name": "Flanking Adept",
+    "cost": "{1}{W}",
+    "types": [
+      "creature"
+    ],
+    "subtypes": [
+      "adept"
+    ],
+    "power": 2,
+    "toughness": 2,
+    "abilities": [
+      {
+        "kind": "keyword",
+        "keyword": "flanking"
+      }
+    ]
+  }
+}

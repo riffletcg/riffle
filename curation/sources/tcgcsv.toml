@@ -1,0 +1,54 @@
+# tcgcsv: a daily copy of TCGplayer's catalogue and prices, one file per set.
+# Limits are in whole seconds and whole bytes. The provider reads [options].
+version = 1
+name = "tcgcsv"
+store = "captures"
+hosts = ["tcgcsv.com"]
+attribution = "Prices and products are from TCGplayer, by way of tcgcsv.com."
+
+# The feeds the second capture covers while this machine has missed them, by a pattern of
+# their names: each is replaced by its next publish, so a missed one cannot be asked again.
+second_capture = [
+  { feed = "last-updated" },
+  { feed = "categories" },
+  { feed = "*/groups" },
+  { feed = "*/*/prices" },
+  { feed = "*/*/products" },
+]
+
+[pace]
+requests = 60
+window_seconds = 60
+gap_seconds = 1
+
+[budget]
+# The source asks for fewer than 10,000 requests a day. Prices are served first.
+requests_a_day = 9000
+order = ["prices", "products"]
+
+[[feeds]]
+name = "last-updated"
+url = "https://tcgcsv.com/last-updated.txt"
+accept = "text/plain"
+max_bytes = 4096
+
+[[feeds]]
+name = "categories"
+url = "https://tcgcsv.com/tcgplayer/categories"
+accept = "application/json"
+max_bytes = 4194304
+
+[[terms]]
+name = "terms/home"
+url = "https://tcgcsv.com/"
+
+[options]
+base = "https://tcgcsv.com/tcgplayer"
+# The categories asked first, by the source's own names, so the day's budget reaches them.
+first_categories = ["Magic", "Flesh & Blood TCG", "One Piece Card Game"]
+# Categories that are not games: comics.
+skip_categories = [69, 70]
+file_max_bytes = 67108864
+unpacked_max_bytes = 536870912
+# A set's product file is asked again once it was last asked this long ago.
+products_max_age_seconds = 86400

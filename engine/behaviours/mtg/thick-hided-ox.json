@@ -1,0 +1,22 @@
+{
+  "language_version": "0.2.0",
+  "item_id": "thick-hided-ox",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "for-each-works-out-each-amount",
+    "resolved-amounts-fixed-for-each-creature"
+  ],
+  "behaviour": {
+    "name": "Thick-Hided Ox",
+    "cost": "{1}{G}",
+    "types": [
+      "creature"
+    ],
+    "subtypes": [
+      "ox"
+    ],
+    "power": 1,
+    "toughness": 3
+  }
+}

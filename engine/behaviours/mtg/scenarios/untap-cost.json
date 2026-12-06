@@ -1,0 +1,80 @@
+{
+  "name": "untap-cost",
+  "rules": [
+    "107.6",
+    "118.3"
+  ],
+  "about": "A cost of untapping a permanent can be paid only while the permanent is tapped.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          {
+            "card": "Winding Clock",
+            "tapped": true
+          }
+        ]
+      },
+      {
+        "battlefield": [
+          "Winding Clock"
+        ]
+      }
+    ]
+  },
+  "steps": [
+    {
+      "expect": {
+        "can": [
+          {
+            "player": 0,
+            "activate": "Winding Clock"
+          }
+        ],
+        "cannot": [
+          {
+            "player": 1,
+            "activate": "Winding Clock"
+          }
+        ]
+      }
+    },
+    {
+      "activate": {
+        "player": 0,
+        "card": "Winding Clock"
+      }
+    },
+    {
+      "expect": {
+        "battlefield": [
+          {
+            "name": "Winding Clock",
+            "count": 2,
+            "tapped": false
+          }
+        ],
+        "stack": [
+          "ability of Winding Clock"
+        ],
+        "cannot": [
+          {
+            "player": 0,
+            "activate": "Winding Clock"
+          }
+        ]
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "life": [
+          21,
+          20
+        ]
+      }
+    }
+  ]
+}

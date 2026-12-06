@@ -1,0 +1,8 @@
+version: 2
+
+models:
+  - name: stg_consented__games__v1
+    description: One shared game a row, from the newest capture that holds it.
+    columns:
+      - {name: row_id, data_tests: [present]}
+      - {name: contributor, data_tests: [present]}

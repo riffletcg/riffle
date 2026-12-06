@@ -1,0 +1,73 @@
+{"expected":{"ids":["sol-ring","black-lotus","lightning-bolt","counterspell","llanowar-elves","atraxa","krenko","goblin-guide","relentless-rats","fire-ice","lim-duls-vault","command-tower","mountain","forest","island","little-girl","twin-a","twin-b"]},"game":"mtg","name":"an empty search matches everything","query":""}
+{"expected":{"ids":["lightning-bolt"]},"game":"mtg","name":"a bare word is part of a name","query":"bolt"}
+{"expected":{"ids":["goblin-guide"]},"game":"mtg","name":"bare words must all be there","query":"goblin guide"}
+{"expected":{"ids":["krenko"]},"game":"mtg","name":"a quoted phrase","query":"\"mob boss\""}
+{"expected":{"ids":["lim-duls-vault"]},"game":"mtg","name":"a name is matched without its case or accents","query":"lim-dul"}
+{"expected":{"ids":["lightning-bolt"]},"game":"mtg","name":"a name in another language","query":"稲妻"}
+{"expected":{"ids":["fire-ice"]},"game":"mtg","name":"an exact name","query":"!fire"}
+{"expected":{"ids":["sol-ring"]},"game":"mtg","name":"an exact name with spaces","query":"!\"sol ring\""}
+{"expected":{"ids":["sol-ring"]},"game":"mtg","name":"the name field by its short name","query":"n:ring"}
+{"expected":{"ids":["krenko","goblin-guide"]},"game":"mtg","name":"part of a type line","query":"t:goblin"}
+{"expected":{"ids":["atraxa","krenko"]},"game":"mtg","name":"two terms are both required","query":"t:legendary t:creature"}
+{"expected":{"ids":["sol-ring","black-lotus","command-tower","mountain","forest","island"]},"game":"mtg","name":"either of two terms","query":"t:artifact or t:land"}
+{"expected":{"ids":["sol-ring","black-lotus","command-tower","mountain","forest","island"]},"game":"mtg","name":"and binds tighter than or","query":"t:artifact or t:land c:c"}
+{"expected":{"ids":["krenko","goblin-guide"]},"game":"mtg","name":"the word and may be written","query":"t:creature and c:r"}
+{"expected":{"ids":["sol-ring","black-lotus","lightning-bolt"]},"game":"mtg","name":"a group","query":"(t:artifact or t:instant) mv<=1"}
+{"expected":{"ids":["llanowar-elves","atraxa","relentless-rats","little-girl","twin-a","twin-b"]},"game":"mtg","name":"a term negated","query":"t:creature -c:r"}
+{"expected":{"ids":["sol-ring","black-lotus","lightning-bolt","counterspell","fire-ice","lim-duls-vault"]},"game":"mtg","name":"a group negated","query":"-(t:creature or t:land)"}
+{"expected":{"ids":["lightning-bolt"]},"game":"mtg","name":"rules text","query":"o:\"any target\""}
+{"expected":{"ids":["lightning-bolt","krenko","goblin-guide","fire-ice"]},"game":"mtg","name":"colours a card has","query":"c:r"}
+{"expected":{"ids":["lightning-bolt","krenko","goblin-guide","fire-ice"]},"game":"mtg","name":"colours by name","query":"c:red"}
+{"expected":{"ids":["fire-ice"]},"game":"mtg","name":"exactly these colours","query":"c=ur"}
+{"expected":{"ids":["sol-ring","black-lotus","lightning-bolt","counterspell","krenko","goblin-guide","fire-ice","command-tower","mountain","forest","island","twin-a","twin-b"]},"game":"mtg","name":"these colours at most","query":"c<=ur"}
+{"expected":{"ids":["atraxa","fire-ice","lim-duls-vault"]},"game":"mtg","name":"these colours and more","query":"c>u"}
+{"expected":{"ids":["sol-ring","black-lotus","command-tower","mountain","forest","island"]},"game":"mtg","name":"colourless","query":"c:c"}
+{"expected":{"ids":["atraxa","fire-ice","lim-duls-vault"]},"game":"mtg","name":"more than one colour","query":"c:m"}
+{"expected":{"ids":["sol-ring","black-lotus","lightning-bolt","krenko","goblin-guide","command-tower","mountain"]},"game":"mtg","name":"an identity inside these colours","query":"id:r"}
+{"expected":{"ids":["sol-ring","black-lotus","lightning-bolt","counterspell","krenko","goblin-guide","fire-ice","command-tower","mountain","island","twin-a","twin-b"]},"game":"mtg","name":"an identity inside two colours","query":"id:ur"}
+{"expected":{"ids":["atraxa"]},"game":"mtg","name":"an identity of exactly these colours","query":"id=wubg"}
+{"expected":{"ids":["atraxa","krenko","fire-ice"]},"game":"mtg","name":"a number equal","query":"mv=4"}
+{"expected":{"ids":["black-lotus","command-tower","mountain","forest","island","little-girl"]},"game":"mtg","name":"a number below","query":"mv<1"}
+{"expected":{"ids":["little-girl"]},"game":"mtg","name":"a number that is not whole","query":"mv=0.5"}
+{"expected":{"ids":["atraxa","krenko"]},"game":"mtg","name":"a number at least","query":"pow>=3"}
+{"expected":{"ids":["sol-ring","black-lotus","lightning-bolt","counterspell","llanowar-elves","atraxa","krenko","fire-ice","lim-duls-vault","command-tower","mountain","forest","island","little-girl","twin-a","twin-b"]},"game":"mtg","name":"a number that is not","query":"tou!=2"}
+{"expected":{"ids":["atraxa"]},"game":"mtg","name":"rarity by name","query":"r:mythic"}
+{"expected":{"ids":["black-lotus","atraxa","krenko","goblin-guide"]},"game":"mtg","name":"rarity by rank","query":"r>=rare"}
+{"expected":{"ids":["sol-ring"]},"game":"mtg","name":"rarity by its letter","query":"r:u t:artifact"}
+{"expected":{"ids":["lightning-bolt","counterspell","llanowar-elves","krenko","goblin-guide","relentless-rats","fire-ice","lim-duls-vault","mountain","forest","island","twin-a","twin-b"]},"game":"mtg","name":"legal in a format","query":"f:modern"}
+{"expected":{"ids":["sol-ring"]},"game":"mtg","name":"restricted counts as legal","query":"f:vintage mv=1 t:artifact"}
+{"expected":{"ids":[]},"game":"mtg","name":"legal in a format in one market","query":"f:historic@arena"}
+{"expected":{"ids":["lightning-bolt"]},"game":"mtg","name":"legal in a format in any market that has no status of its own","query":"f:historic"}
+{"expected":{"ids":["black-lotus"]},"game":"mtg","name":"banned in a format","query":"banned:commander"}
+{"expected":{"ids":["sol-ring","black-lotus"]},"game":"mtg","name":"restricted in a format","query":"restricted:vintage"}
+{"expected":{"ids":["lightning-bolt","llanowar-elves"]},"game":"mtg","name":"a price below","query":"usd<1"}
+{"expected":{"ids":["lightning-bolt"]},"game":"mtg","name":"a price at least, in another currency","query":"tix>=0.1"}
+{"expected":{"ids":["black-lotus"]},"game":"mtg","name":"a price of exactly","query":"usd=25000"}
+{"expected":{"ids":["sol-ring","black-lotus","llanowar-elves"]},"game":"mtg","name":"a tag","query":"otag:ramp"}
+{"expected":{"ids":["sol-ring"]},"game":"mtg","name":"an art tag","query":"art:ring"}
+{"expected":{"ids":["sol-ring"]},"game":"mtg","name":"a set and a number","query":"s:m3c cn:283"}
+{"expected":{"ids":["sol-ring"]},"game":"mtg","name":"a finish","query":"finish:foil"}
+{"expected":{"ids":["lightning-bolt","counterspell"]},"game":"mtg","name":"a year","query":"year=1993 t:instant"}
+{"expected":{"ids":["sol-ring","black-lotus","lightning-bolt","counterspell","llanowar-elves","mountain","forest","island"]},"game":"mtg","name":"before a year","query":"date<1996"}
+{"expected":{"ids":["atraxa","twin-a","twin-b"]},"game":"mtg","name":"on or after a day","query":"date>=2016-11-11"}
+{"expected":{"ids":["command-tower"]},"game":"mtg","name":"a month","query":"date:2011-06"}
+{"expected":{"errors":[{"code":"query.unknown_field","params":{"field":"pitch"},"span":{"end":5,"start":0}}],"ids":[]},"game":"mtg","name":"a field of another game is unknown here","query":"pitch:1"}
+{"expected":{"ids":["enlightened-strike-red","sink-below-red","snatch-red"]},"game":"fab","name":"a pitch value","query":"pitch:1 class:generic"}
+{"expected":{"ids":["sink-below-blue"]},"game":"fab","name":"a pitch above","query":"p>1"}
+{"expected":{"ids":["anothos","crippling-crush-red"]},"game":"fab","name":"a class","query":"class:guardian -t:hero"}
+{"expected":{"ids":["stormtroopers","snowtroopers"]},"game":"swl","name":"a rank and a faction","query":"rank:corps faction:empire"}
+{"expected":{"ids":["force-choke"]},"game":"swl","name":"a component","query":"component:upgrade"}
+{"expected":{"errors":[{"code":"query.unknown_field","params":{"field":"frame"},"span":{"end":5,"start":0}}],"ids":[]},"game":"mtg","name":"errors: a field this core does not know","query":"frame:future t:goblin"}
+{"expected":{"errors":[{"code":"query.not_a_number","params":{"field":"mv","value":"many"},"span":{"end":7,"start":0}}],"ids":[]},"game":"mtg","name":"errors: a value that is not a number","query":"mv>many"}
+{"expected":{"errors":[{"code":"query.operator_not_allowed","params":{"field":"type","operator":">"},"span":{"end":8,"start":0}}],"ids":[]},"game":"mtg","name":"errors: an operator a field does not take","query":"t>goblin"}
+{"expected":{"errors":[{"code":"query.unknown_value","params":{"field":"rarity","value":"shiny"},"span":{"end":7,"start":0}},{"code":"query.unknown_value","params":{"field":"color","value":"purple"},"span":{"end":16,"start":8}}],"ids":[]},"game":"mtg","name":"errors: a value a field does not have","query":"r:shiny c:purple"}
+{"expected":{"errors":[{"code":"query.not_a_date","params":{"field":"date","value":"2016-13"},"span":{"end":12,"start":0}}],"ids":[]},"game":"mtg","name":"errors: a date that is not one","query":"date:2016-13"}
+{"expected":{"errors":[{"code":"query.missing_value","params":{"field":"type"},"span":{"end":2,"start":0}}],"ids":[]},"game":"mtg","name":"errors: a field with no value","query":"t:"}
+{"expected":{"errors":[{"code":"query.unclosed_quote","span":{"end":9,"start":2}}],"ids":[]},"game":"mtg","name":"errors: a quote left open","query":"t:\"goblin"}
+{"expected":{"errors":[{"code":"query.unclosed_group","span":{"end":1,"start":0}}],"ids":[]},"game":"mtg","name":"errors: a group left open","query":"(t:goblin"}
+{"expected":{"errors":[{"code":"query.unexpected_close","span":{"end":9,"start":8}}],"ids":[]},"game":"mtg","name":"errors: a group closed that was never opened","query":"t:goblin)"}
+{"expected":{"errors":[{"code":"query.missing_term","params":{"after":"or"},"span":{"end":11,"start":11}}],"ids":[]},"game":"mtg","name":"errors: nothing after or","query":"t:goblin or"}
+{"expected":{"errors":[{"code":"query.missing_term","params":{"after":"-"},"span":{"end":9,"start":9}}],"ids":[]},"game":"mtg","name":"errors: nothing to negate","query":"t:goblin -"}
+{"expected":{"errors":[{"code":"query.unclosed_group","span":{"end":14,"start":13}}],"ids":[]},"game":"mtg","name":"errors: an error in the structure is reported alone","query":"frame:x mv>y (z"}
+{"expected":{"errors":[{"code":"query.too_deep","params":{"maximum":32},"span":{"end":33,"start":32}}],"ids":[]},"game":"mtg","name":"errors: groups nested too deep","query":"(((((((((((((((((((((((((((((((((bolt)))))))))))))))))))))))))))))))))"}
+{"expected":{"errors":[{"code":"query.unknown_game","params":{"game":"chess"},"span":{"end":0,"start":0}}],"ids":[]},"game":"chess","name":"errors: a game the core does not know","query":"t:queen"}

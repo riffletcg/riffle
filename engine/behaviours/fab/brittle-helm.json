@@ -1,0 +1,29 @@
+{
+  "language_version": "0.2.0",
+  "item_id": "brittle-helm",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "fab-blade-break",
+    "fab-equipment-zones"
+  ],
+  "behaviour": {
+    "name": "Brittle Helm",
+    "supertypes": [
+      "generic"
+    ],
+    "types": [
+      "equipment"
+    ],
+    "subtypes": [
+      "head"
+    ],
+    "defense": 2,
+    "abilities": [
+      {
+        "kind": "keyword",
+        "keyword": "blade break"
+      }
+    ]
+  }
+}

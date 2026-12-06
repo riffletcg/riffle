@@ -1,0 +1,24 @@
+{
+  "language_version": "0.2.0",
+  "item_id": "brisk-recruit",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "fab-equipment-zones"
+  ],
+  "behaviour": {
+    "name": "Brisk Recruit",
+    "supertypes": [
+      "light",
+      "warrior"
+    ],
+    "types": [
+      "hero"
+    ],
+    "subtypes": [
+      "young"
+    ],
+    "life": 20,
+    "intellect": 4
+  }
+}

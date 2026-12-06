@@ -1,0 +1,11 @@
+[package]
+name = "riffle-core-pairings"
+version = "0.1.0"
+description = "An event's standings, and its next round paired by the Swiss system"
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+riffle-core-api.workspace = true

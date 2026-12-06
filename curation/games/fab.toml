@@ -1,0 +1,43 @@
+# Flesh and Blood, as Riffle covers it: what the game is made of, where a copy exists and is
+# priced, how a copy is finished, what Riffle is declared to do for the game, and the source
+# its catalog rows are created from.
+version = 1
+code = "fab"
+name = "Flesh and Blood"
+components = ["card", "token"]
+markets = ["paper"]
+finishes = ["nonfoil", "rainbow_foil", "cold_foil", "gold_cold_foil"]
+capabilities = ["identity", "parts", "variants", "list_rules", "search_fields", "recognition"]
+creating_source = "fabcube"
+
+# The identifier scheme each kind of row is seeded from. The game prints its identity, so no
+# scheme is a source's own id: a card is its printed name, normalised, and its pitch value
+# or none; a printing is its printed card id, edition, and art variation or none, such as
+# WTR001:alpha:none; a set is its printed code; and a piece of art is the card id and art
+# variation it is printed with, which an edition reprinted with the same art shares.
+[seeds]
+card = "fab_card"
+printing = "fab_printing"
+set = "fab_set"
+illustration = "fab_illustration"
+
+# The numbers a scan against the game's recognition index is decided by. No labelled photo
+# set exists yet, so they are not measured: they let an index be built and tried, and are
+# replaced by the measured ones before any index is released.
+[recognition]
+measured = false
+threshold = 0.9
+margin = 0.05
+picture_weight = 0.6
+code_weight = 0.2
+number_weight = 0.15
+language_weight = 0.05
+code_vetoes = true
+
+# What a person reads of a printing to tell it from the others, beside its name, set code,
+# number, and language: each label by the catalog's table and column it is read from.
+[recognition.labels]
+card_id = "printings.collector_number"
+edition = "fab_printings.edition"
+art_variation = "fab_printings.art_variation"
+pitch = "fab_cards.pitch"

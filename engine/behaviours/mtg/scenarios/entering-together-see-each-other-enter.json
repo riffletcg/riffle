@@ -1,0 +1,71 @@
+{
+  "name": "entering-together-see-each-other-enter",
+  "rules": [
+    "603.6a",
+    "603.2"
+  ],
+  "about": "Two creatures that each trigger when another creature enters return to the battlefield at the same time as a third creature. Every permanent on the battlefield after the event, the newcomers included, is checked, so each sees the other two enter: four abilities trigger.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Swamp",
+          "Swamp",
+          "Swamp"
+        ],
+        "hand": [
+          "Mass Return"
+        ],
+        "graveyard": [
+          "Greeting Witness",
+          "Greeting Witness",
+          "Grizzly Bears"
+        ]
+      },
+      {}
+    ]
+  },
+  "steps": [
+    {
+      "cast": {
+        "player": 0,
+        "card": "Mass Return"
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "battlefield": [
+          {
+            "name": "Greeting Witness",
+            "count": 2
+          },
+          {
+            "name": "Grizzly Bears"
+          }
+        ],
+        "stack": [
+          "ability of Greeting Witness",
+          "ability of Greeting Witness",
+          "ability of Greeting Witness",
+          "ability of Greeting Witness"
+        ]
+      }
+    },
+    {
+      "resolve": {
+        "times": 4
+      }
+    },
+    {
+      "expect": {
+        "life": [
+          24,
+          20
+        ]
+      }
+    }
+  ]
+}

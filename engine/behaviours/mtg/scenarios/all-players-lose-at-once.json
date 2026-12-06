@@ -1,0 +1,44 @@
+{
+  "name": "all-players-lose-at-once",
+  "rules": [
+    "104.4a",
+    "704.5a"
+  ],
+  "about": "Both players are dealt their last life at the same moment and lose together, and a game all of whose players lose at once is a draw.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Mountain"
+        ],
+        "hand": [
+          "Pyre of Ends"
+        ],
+        "life": 1
+      },
+      {
+        "life": 1
+      }
+    ]
+  },
+  "steps": [
+    {
+      "cast": {
+        "player": 0,
+        "card": "Pyre of Ends"
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "life": [
+          0,
+          0
+        ],
+        "drawn": true
+      }
+    }
+  ]
+}

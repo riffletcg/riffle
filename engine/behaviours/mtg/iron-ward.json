@@ -1,0 +1,54 @@
+{
+  "language_version": "0.2.0",
+  "item_id": "iron-ward",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "protection-sheds-attachments"
+  ],
+  "behaviour": {
+    "name": "Iron Ward",
+    "cost": "{W}",
+    "types": [
+      "instant"
+    ],
+    "abilities": [
+      {
+        "kind": "spell",
+        "targets": [
+          {
+            "objects": {
+              "types": [
+                "creature"
+              ]
+            }
+          }
+        ],
+        "effects": [
+          {
+            "continuous": {
+              "affects": {
+                "target": 0
+              },
+              "modify": [
+                {
+                  "gain": [
+                    {
+                      "kind": "keyword",
+                      "keyword": "protection",
+                      "filter": {
+                        "types": [
+                          "artifact"
+                        ]
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -1,0 +1,96 @@
+{
+  "name": "text-change-of-a-land-type",
+  "rules": [
+    "612.1",
+    "613.1c",
+    "613.1d",
+    "702.14"
+  ],
+  "about": "A land makes every land a Swamp. An effect that begins later changes the word Swamp to Island in that land's text. Text changes apply in an earlier layer than type changes whatever their age, so every land becomes an Island and none a Swamp, and a creature with swampwalk can be blocked by the opponent who controls those lands.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Swampwalk Adept",
+          "Island"
+        ],
+        "hand": [
+          "Shifting Map"
+        ]
+      },
+      {
+        "battlefield": [
+          "Urborg, Tomb of Yawgmoth",
+          "Forest",
+          "Grizzly Bears"
+        ]
+      }
+    ]
+  },
+  "steps": [
+    {
+      "expect": {
+        "battlefield": [
+          {
+            "name": "Forest",
+            "subtypes": [
+              "forest",
+              "swamp"
+            ]
+          }
+        ],
+        "cannot_block": [
+          {
+            "creature": "Grizzly Bears",
+            "blocks": "Swampwalk Adept"
+          }
+        ]
+      }
+    },
+    {
+      "cast": {
+        "player": 0,
+        "card": "Shifting Map",
+        "choose": [
+          {
+            "target": "Urborg, Tomb of Yawgmoth"
+          }
+        ]
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "battlefield": [
+          {
+            "name": "Forest",
+            "subtypes": [
+              "forest",
+              "island"
+            ]
+          },
+          {
+            "name": "Urborg, Tomb of Yawgmoth",
+            "subtypes": [
+              "island"
+            ]
+          },
+          {
+            "name": "Island",
+            "subtypes": [
+              "island"
+            ]
+          }
+        ],
+        "can_block": [
+          {
+            "creature": "Grizzly Bears",
+            "blocks": "Swampwalk Adept"
+          }
+        ]
+      }
+    }
+  ]
+}

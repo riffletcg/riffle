@@ -1,0 +1,70 @@
+{
+  "language_version": "0.2.0",
+  "item_id": "kindled-bolt",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "additional-cost-optional"
+  ],
+  "behaviour": {
+    "name": "Kindled Bolt",
+    "cost": "{R}",
+    "types": [
+      "instant"
+    ],
+    "abilities": [
+      {
+        "kind": "additional_cost",
+        "name": "stoked",
+        "cost": {
+          "mana": "{2}"
+        },
+        "optional": true
+      },
+      {
+        "kind": "spell",
+        "targets": [
+          {
+            "players": true,
+            "objects": {
+              "types": [
+                "creature",
+                "planeswalker",
+                "battle"
+              ]
+            }
+          }
+        ],
+        "effects": [
+          {
+            "if": {
+              "condition": {
+                "cast_with": "stoked"
+              },
+              "then": [
+                {
+                  "damage": {
+                    "amount": 4,
+                    "to": {
+                      "target": 0
+                    }
+                  }
+                }
+              ],
+              "otherwise": [
+                {
+                  "damage": {
+                    "amount": 2,
+                    "to": {
+                      "target": 0
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

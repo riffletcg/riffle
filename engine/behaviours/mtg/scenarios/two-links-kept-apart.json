@@ -1,0 +1,86 @@
+{
+  "name": "two-links-kept-apart",
+  "rules": [
+    "607.1",
+    "607.2a"
+  ],
+  "about": "One object has two abilities that exile cards, each linked to a different ability, and a third that returns the cards the first exiled. It returns the creature the first exiled and leaves the artifact the second exiled in exile.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Twin Vault",
+          "Mountain",
+          "Mountain",
+          "Mountain",
+          "Mountain"
+        ]
+      },
+      {
+        "battlefield": [
+          "Grizzly Bears",
+          "Ember Rod"
+        ]
+      }
+    ]
+  },
+  "steps": [
+    {
+      "activate": {
+        "player": 0,
+        "card": "Twin Vault"
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "activate": {
+        "player": 0,
+        "card": "Twin Vault"
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "zones": [
+          {
+            "card": "Grizzly Bears",
+            "zone": "exile"
+          },
+          {
+            "card": "Ember Rod",
+            "zone": "exile"
+          }
+        ]
+      }
+    },
+    {
+      "activate": {
+        "player": 0,
+        "card": "Twin Vault"
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "battlefield": [
+          {
+            "name": "Grizzly Bears",
+            "controller": 1
+          }
+        ],
+        "zones": [
+          {
+            "card": "Ember Rod",
+            "zone": "exile"
+          }
+        ]
+      }
+    }
+  ]
+}

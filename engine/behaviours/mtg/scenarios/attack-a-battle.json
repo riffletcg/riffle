@@ -1,0 +1,92 @@
+{
+  "name": "attack-a-battle",
+  "rules": [
+    "310",
+    "508.1",
+    "509.1",
+    "310.7",
+    "310.12b"
+  ],
+  "about": "A player's creature may attack a Siege the player controls, which an opponent protects; that opponent is the defending player and may block. The damage removes defense counters, and when the last is removed the Siege's ability triggers, which exiles it; its controller need not cast it.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Legion Siege",
+          "Tall Legionary"
+        ]
+      },
+      {
+        "battlefield": [
+          "Line Legionary"
+        ]
+      }
+    ]
+  },
+  "steps": [
+    {
+      "begin": {
+        "step": "declare_attackers",
+        "choose": [
+          {
+            "attack": {
+              "creature": "Tall Legionary",
+              "attacks": "Legion Siege"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "expect": {
+        "can_block": [
+          {
+            "creature": "Line Legionary",
+            "blocks": "Tall Legionary"
+          }
+        ]
+      }
+    },
+    {
+      "begin": {
+        "step": "declare_blockers"
+      }
+    },
+    {
+      "begin": {
+        "step": "combat_damage"
+      }
+    },
+    {
+      "expect": {
+        "life": [
+          20,
+          20
+        ],
+        "stack": [
+          "ability of Legion Siege"
+        ]
+      }
+    },
+    {
+      "resolve": {
+        "choose": [
+          "no"
+        ]
+      }
+    },
+    {
+      "expect": {
+        "absent": [
+          "Legion Siege"
+        ],
+        "zones": [
+          {
+            "card": "Legion Siege",
+            "zone": "exile"
+          }
+        ]
+      }
+    }
+  ]
+}

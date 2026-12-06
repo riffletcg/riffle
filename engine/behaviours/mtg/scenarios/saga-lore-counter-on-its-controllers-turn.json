@@ -1,0 +1,42 @@
+{
+  "name": "saga-lore-counter-on-its-controllers-turn",
+  "rules": [
+    "715.3"
+  ],
+  "about": "A Saga gets no lore counter as another player's precombat main phase begins.",
+  "setup": {
+    "active": 1,
+    "players": [
+      {
+        "battlefield": [
+          "Three Chapter Saga"
+        ]
+      },
+      {}
+    ]
+  },
+  "steps": [
+    {
+      "begin": {
+        "step": "precombat_main"
+      }
+    },
+    {
+      "expect": {
+        "battlefield": [
+          {
+            "name": "Three Chapter Saga",
+            "counters": {
+              "lore": 1
+            }
+          }
+        ],
+        "stack": [],
+        "life": [
+          20,
+          20
+        ]
+      }
+    }
+  ]
+}

@@ -152,6 +152,42 @@ def test_the_backup_log_setting_names_the_backup_job_s_log(bare_home, line, name
     assert cfg.unread == unread
 
 
+@pytest.mark.parametrize(
+    ("lines", "skip", "exchanges", "notify", "unread"),
+    [
+        ("", (), None, (), []),
+        (
+            'skip = ["manapool", "mtgo"]\nexchanges = "~/kept"\nnotify = ["notify-send", "riffle"]\n',
+            ("manapool", "mtgo"),
+            "kept",
+            ("notify-send", "riffle"),
+            [],
+        ),
+        ('skip = "mtgo"\nexchanges = ""\nnotify = "tell-me"\n', ("mtgo",), None, ("tell-me",), []),
+        (
+            "skip = [3]\nexchanges = 3\nnotify = true\n",
+            (),
+            None,
+            (),
+            [
+                "skip in ~/.config/riffle/config.toml is [3], not a list of sources; none is skipped",
+                "exchanges in ~/.config/riffle/config.toml is 3, not a folder; none is kept",
+                "notify in ~/.config/riffle/config.toml is True, not a command's words; none is run",
+            ],
+        ),
+    ],
+    ids=["none", "each set", "one word alone", "none readable"],
+)
+def test_the_settings_for_what_is_collected_and_who_hears_of_a_failure(
+    bare_home, lines, skip, exchanges, notify, unread
+):
+    config.write_default().write_text(lines)
+    cfg = config.load()
+    assert (cfg.skip, cfg.notify) == (skip, notify)
+    assert cfg.exchanges == (bare_home / exchanges if exchanges else None)
+    assert cfg.unread == unread
+
+
 def test_config_file_is_read_and_never_overwritten(no_config):
     path = config.write_default()
     path.write_text('vault = "~/elsewhere"\nprecons = ["M3C-tricky-terrain"]\n')

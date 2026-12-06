@@ -1,0 +1,103 @@
+{
+  "name": "keyword-vanishing",
+  "rules": [
+    "702.63a"
+  ],
+  "about": "A permanent with vanishing 2 enters with two time counters, and one is removed at the beginning of each of its controller's upkeeps. Removing the last triggers a second ability, which sacrifices it as it resolves.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Plains",
+          "Plains"
+        ],
+        "hand": [
+          "Vanishing Adept"
+        ]
+      },
+      {}
+    ]
+  },
+  "steps": [
+    {
+      "cast": {
+        "player": 0,
+        "card": "Vanishing Adept"
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "battlefield": [
+          {
+            "name": "Vanishing Adept",
+            "counters": {
+              "time": 2
+            }
+          }
+        ]
+      }
+    },
+    {
+      "begin": {
+        "step": "upkeep"
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "stack": [],
+        "battlefield": [
+          {
+            "name": "Vanishing Adept",
+            "counters": {
+              "time": 1
+            }
+          }
+        ]
+      }
+    },
+    {
+      "begin": {
+        "step": "upkeep"
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "stack": [
+          "ability of Vanishing Adept"
+        ],
+        "battlefield": [
+          {
+            "name": "Vanishing Adept",
+            "counters": {}
+          }
+        ]
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "stack": [],
+        "absent": [
+          "Vanishing Adept"
+        ],
+        "zones": [
+          {
+            "card": "Vanishing Adept",
+            "zone": "graveyard"
+          }
+        ]
+      }
+    }
+  ]
+}

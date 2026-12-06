@@ -1,0 +1,31 @@
+{
+  "$schema": "../node_modules/wrangler/config-schema.json",
+  "name": "riffle-second-capture",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-11-01",
+  // Nothing about how the tools are used is sent to Cloudflare.
+  "send_metrics": false,
+  // Every five minutes. src/plan.ts names the same span as TICK.
+  "triggers": {"crons": ["*/5 * * * *"]},
+  "observability": {"enabled": true},
+  // The heartbeat's key, and how long a source is given to begin its answer.
+  "vars": {"HEARTBEAT_KEY": "heartbeat.json", "ANSWER_SECONDS": 60},
+  "r2_buckets": [
+    // The collector at home writes its heartbeat here. The Worker only reads it.
+    {"binding": "HEARTBEAT", "bucket_name": "riffle-heartbeat"},
+    // The Worker's own bucket, which a lock rule holds against change.
+    {"binding": "CAPTURES", "bucket_name": "riffle-second-capture"},
+  ],
+  // The proof's own Worker and buckets, so measuring touches nothing real.
+  "env": {
+    "proof": {
+      "name": "riffle-second-capture-proof",
+      "triggers": {"crons": ["*/5 * * * *"]},
+      "vars": {"HEARTBEAT_KEY": "heartbeat.json", "ANSWER_SECONDS": 60},
+      "r2_buckets": [
+        {"binding": "HEARTBEAT", "bucket_name": "riffle-heartbeat-proof"},
+        {"binding": "CAPTURES", "bucket_name": "riffle-second-capture-proof"},
+      ],
+    },
+  },
+}

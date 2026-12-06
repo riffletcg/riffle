@@ -1,0 +1,56 @@
+{
+  "name": "fab-a-counter-changes-power",
+  "rules": [
+    "1.15.1",
+    "1.15.2a",
+    "8.5.3"
+  ],
+  "about": "A +1 power counter on a weapon adds to its power: the Training Blade attacks for 2.",
+  "setup": {
+    "players": [
+      {
+        "hero": "aria-edge-of-dawn",
+        "arena": [
+          "training-blade"
+        ],
+        "hand": [
+          "hone-blue",
+          "ember-strike-blue"
+        ]
+      },
+      {
+        "hero": "aria-edge-of-dawn"
+      }
+    ]
+  },
+  "steps": [
+    {
+      "play": {
+        "player": 0,
+        "card": "hone-blue"
+      }
+    },
+    {
+      "pass": {}
+    },
+    {
+      "activate": {
+        "player": 0,
+        "card": "training-blade"
+      }
+    },
+    {
+      "pass": {
+        "times": 6
+      }
+    },
+    {
+      "expect": {
+        "life": [
+          40,
+          38
+        ]
+      }
+    }
+  ]
+}

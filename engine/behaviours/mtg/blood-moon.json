@@ -1,0 +1,43 @@
+{
+  "language_version": "0.2.0",
+  "item_id": "blood-moon",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "layer-dependency",
+    "layer-dependency-newer-first"
+  ],
+  "behaviour": {
+    "name": "Blood Moon",
+    "cost": "{2}{R}",
+    "types": [
+      "enchantment"
+    ],
+    "abilities": [
+      {
+        "kind": "static",
+        "effect": {
+          "continuous": {
+            "affects": {
+              "each": {
+                "types": [
+                  "land"
+                ],
+                "not_supertypes": [
+                  "basic"
+                ]
+              }
+            },
+            "modify": [
+              {
+                "set_land_types": [
+                  "mountain"
+                ]
+              }
+            ]
+          }
+        }
+      }
+    ]
+  }
+}

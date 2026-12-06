@@ -1,0 +1,23 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT jsonb_build_object('overlays', coalesce(jsonb_agg(to_jsonb(o) - 'user_id' - 'token_sha256'\n                ORDER BY created_at), '[]')) AS \"exported!\" FROM overlays o WHERE user_id = $1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "exported!",
+        "type_info": "Jsonb",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "ad47c0a0f9f686e43b1f5ff0322253647ffbecf58b3fb4ffcbc077f846842bf0"
+}

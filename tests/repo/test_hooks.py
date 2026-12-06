@@ -1,4 +1,4 @@
-"""The git hooks in .githooks: pre-commit runs ruff, pre-push everything CI's Linux jobs run."""
+"""The git hooks in .githooks: pre-commit runs ruff, pre-push the Python platform's CI checks."""
 
 import os
 import re
@@ -8,11 +8,16 @@ import pytest
 
 ROOT = Path(__file__).resolve().parents[2]
 HOOKS = ROOT / ".githooks"
+PLATFORM = ("lint", "test-linux")
+"""The CI jobs that check the Python platform on Linux, the one runner with the database tests."""
 
 
-def ci_commands() -> list[str]:
-    """Every one-line uv command CI runs, in order, once each."""
-    found = re.findall(r"^\s*- run: (uv .+)$", (ROOT / ".github" / "workflows" / "ci.yml").read_text(), re.M)
+def platform_commands() -> list[str]:
+    """Return every one-line uv command the platform's CI jobs run, in order, once each."""
+    workflow = (ROOT / ".github" / "workflows" / "ci.yml").read_text()
+    jobs = re.split(r"^  ([\w-]+):\s*$", workflow.split("\njobs:\n", 1)[1], flags=re.M)
+    steps = dict(zip(jobs[1::2], jobs[2::2], strict=True))
+    found = [command for job in PLATFORM for command in re.findall(r"^\s*- run: (uv .+)$", steps[job], re.M)]
     return list(dict.fromkeys(found))
 
 
@@ -28,11 +33,10 @@ def test_pre_commit_runs_ruff_as_ci_does():
     assert "uv run ruff check src tests" in body and "uv run ruff format --check src tests" in body
 
 
-def test_pre_push_runs_every_check_ci_runs_with_the_database_tests_required():
+def test_pre_push_runs_the_python_platform_s_ci_checks_with_the_database_tests_required():
     body = (HOOKS / "pre-push").read_text()
-    commands = ci_commands()
+    commands = platform_commands()
     assert "uv run pytest --cov-fail-under=90" in commands and "uv run mypy src" in commands
     for command in commands:
-        if command != "uv run pytest":  # the macOS jobs', without the floor
-            assert command in body, command
+        assert command in body, command
     assert "RIFFLE_REQUIRE_POSTGRES=1 uv run pytest --cov-fail-under=90" in body

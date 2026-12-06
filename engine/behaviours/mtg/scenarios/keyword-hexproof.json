@@ -1,0 +1,107 @@
+{
+  "name": "keyword-hexproof",
+  "rules": [
+    "702.11b",
+    "115.1"
+  ],
+  "about": "A creature with hexproof cannot be the target of a spell or an ability an opponent controls. Its controller may target it, and a spell that targets nothing still damages it.",
+  "setup": {
+    "active": 1,
+    "players": [
+      {
+        "battlefield": [
+          "Hexproof Adept",
+          "Forest",
+          "Prodding Rod"
+        ],
+        "hand": [
+          "Giant Growth"
+        ]
+      },
+      {
+        "battlefield": [
+          "Forest",
+          "Prodding Rod",
+          "Mountain",
+          "Mountain",
+          "Mountain"
+        ],
+        "hand": [
+          "Giant Growth",
+          "Sweep Lesson"
+        ]
+      }
+    ]
+  },
+  "steps": [
+    {
+      "expect": {
+        "cannot": [
+          {
+            "player": 1,
+            "cast": "Giant Growth"
+          },
+          {
+            "player": 1,
+            "activate": "Prodding Rod"
+          }
+        ],
+        "can": [
+          {
+            "player": 0,
+            "cast": "Giant Growth"
+          },
+          {
+            "player": 0,
+            "activate": "Prodding Rod"
+          },
+          {
+            "player": 1,
+            "cast": "Sweep Lesson"
+          }
+        ]
+      }
+    },
+    {
+      "cast": {
+        "player": 0,
+        "card": "Giant Growth"
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "battlefield": [
+          {
+            "name": "Hexproof Adept",
+            "power": 5,
+            "toughness": 5
+          }
+        ]
+      }
+    },
+    {
+      "cast": {
+        "player": 1,
+        "card": "Sweep Lesson"
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "battlefield": [
+          {
+            "name": "Hexproof Adept",
+            "power": 5,
+            "toughness": 5,
+            "damage": 2
+          }
+        ]
+      }
+    }
+  ]
+}

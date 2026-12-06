@@ -1,0 +1,26 @@
+{
+  "language_version": "0.2.0",
+  "item_id": "artifact-adept",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "keyword-affinity",
+    "keyword-fear",
+    "keyword-intimidate",
+    "keyword-modular"
+  ],
+  "behaviour": {
+    "name": "Artifact Adept",
+    "cost": "{2}",
+    "types": [
+      "artifact",
+      "creature"
+    ],
+    "subtypes": [
+      "adept"
+    ],
+    "power": 1,
+    "toughness": 1,
+    "abilities": []
+  }
+}

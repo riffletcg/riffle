@@ -1,0 +1,39 @@
+{
+  "language_version": "0.2.0",
+  "item_id": "sheltering-fog",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "prevent-all-damage-this-turn"
+  ],
+  "behaviour": {
+    "name": "Sheltering Fog",
+    "cost": "{G}",
+    "types": [
+      "instant"
+    ],
+    "abilities": [
+      {
+        "kind": "spell",
+        "targets": [
+          {
+            "objects": {
+              "types": [
+                "creature"
+              ]
+            }
+          }
+        ],
+        "effects": [
+          {
+            "prevent": {
+              "to": {
+                "target": 0
+              }
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

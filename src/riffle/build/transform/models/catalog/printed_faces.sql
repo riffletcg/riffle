@@ -1,0 +1,1 @@
+{{ shared('printed_faces') }}

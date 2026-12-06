@@ -1,0 +1,15 @@
+[package]
+name = "riffle-service-channel"
+version = "0.1.0"
+description = "Live updates for the service: a number per topic, sent to every connected client"
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+riffle-service-kernel.workspace = true
+sqlx = { version = "0.9", default-features = false, features = ["postgres", "runtime-tokio"] }
+tokio = { version = "1", features = ["rt", "sync", "time"] }
+tokio-stream = { version = "0.1", features = ["sync"] }
+tracing = "0.1"

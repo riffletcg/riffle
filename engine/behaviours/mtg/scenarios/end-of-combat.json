@@ -1,0 +1,94 @@
+{
+  "name": "end-of-combat",
+  "rules": [
+    "511",
+    "506.4"
+  ],
+  "about": "When combat ends every creature leaves it: the attacker is no longer attacking and the blocker no longer blocking. The damage dealt stays marked.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Tall Legionary"
+        ]
+      },
+      {
+        "battlefield": [
+          "Wall Legionary"
+        ]
+      }
+    ]
+  },
+  "steps": [
+    {
+      "begin": {
+        "step": "declare_attackers",
+        "choose": [
+          {
+            "attack": {
+              "creature": "Tall Legionary",
+              "attacks": "player 1"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "begin": {
+        "step": "declare_blockers",
+        "choose": [
+          {
+            "block": {
+              "creature": "Wall Legionary",
+              "blocks": "Tall Legionary"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "begin": {
+        "step": "combat_damage"
+      }
+    },
+    {
+      "expect": {
+        "battlefield": [
+          {
+            "name": "Tall Legionary",
+            "attacking": true
+          },
+          {
+            "name": "Wall Legionary",
+            "blocking": true,
+            "damage": 3
+          }
+        ]
+      }
+    },
+    {
+      "begin": {
+        "step": "end_of_combat"
+      }
+    },
+    {
+      "end_combat": {}
+    },
+    {
+      "expect": {
+        "battlefield": [
+          {
+            "name": "Tall Legionary",
+            "attacking": false,
+            "tapped": true
+          },
+          {
+            "name": "Wall Legionary",
+            "blocking": false,
+            "damage": 3
+          }
+        ]
+      }
+    }
+  ]
+}

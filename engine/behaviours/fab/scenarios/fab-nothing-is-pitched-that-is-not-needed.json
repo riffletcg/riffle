@@ -1,0 +1,47 @@
+{
+  "name": "fab-nothing-is-pitched-that-is-not-needed",
+  "rules": [
+    "1.14.3b",
+    "1.14.2d"
+  ],
+  "about": "A player with a resource point left over pays a cost of 1 with it, and pitches nothing.",
+  "setup": {
+    "players": [
+      {
+        "hero": "aria-edge-of-dawn",
+        "hand": [
+          "ember-strike-red",
+          "ember-strike-blue"
+        ],
+        "resources": 1
+      },
+      {
+        "hero": "aria-edge-of-dawn"
+      }
+    ]
+  },
+  "steps": [
+    {
+      "play": {
+        "player": 0,
+        "card": "ember-strike-red"
+      }
+    },
+    {
+      "expect": {
+        "pitch": [
+          0,
+          0
+        ],
+        "resources": [
+          0,
+          0
+        ],
+        "hand": [
+          1,
+          0
+        ]
+      }
+    }
+  ]
+}
