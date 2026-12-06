@@ -6,7 +6,7 @@ plugins {
 
 android {
     namespace = "com.riffletcg.riffle"
-    compileSdk = 36
+    compileSdk = 37
 
     defaultConfig {
         applicationId = "com.riffletcg.riffle"

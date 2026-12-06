@@ -148,12 +148,12 @@ jobs:
             | jq -r '.packages[] | select(.name == "wasm-bindgen") | .version')
           cargo install wasm-bindgen-cli --version "$version" --locked
       - run: core/bindings/generate wasm
-      - run: node --test core/bindings/wasm/tests/
+      - run: node --test core/bindings/wasm/tests/*.test.mjs
       - run: >-
           cargo build -p riffle-engine -p riffle-engine-mtg -p riffle-engine-runner
           -p riffle-engine-parser --target wasm32-unknown-unknown
       - run: engine/bindings/generate
-      - run: node --test engine/bindings/wasm/tests/
+      - run: node --test engine/bindings/wasm/tests/*.test.mjs
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: wasm
@@ -199,7 +199,7 @@ jobs:
             echo "::group::Round $round"
             cargo test -p riffle-core
             RIFFLE_CONTRACT_OUT="$out/python.jsonl" uv run pytest core/bindings/python/tests --no-cov
-            RIFFLE_CONTRACT_OUT="$out/wasm.jsonl" node --test core/bindings/wasm/tests/
+            RIFFLE_CONTRACT_OUT="$out/wasm.jsonl" node --test core/bindings/wasm/tests/*.test.mjs
             (cd core/bindings/swift && RIFFLE_CONTRACT_OUT="$out/swift.jsonl" swift test)
             RIFFLE_CONTRACT_OUT="$out/kotlin.jsonl" android/gradlew -p core/bindings/kotlin test --rerun
             echo "::endgroup::"
@@ -420,7 +420,7 @@ jobs:
         run: |
           sdkmanager="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
           yes | "$sdkmanager" --licenses > /dev/null
-          "$sdkmanager" "platforms;android-36" "build-tools;36.0.0" "ndk;$NDK_VERSION"
+          "$sdkmanager" "platforms;android-37.0" "build-tools;37.0.0" "ndk;$NDK_VERSION"
           echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/$NDK_VERSION" >> "$GITHUB_ENV"
       - run: rustup toolchain install
       - run: rustup target add aarch64-linux-android x86_64-linux-android

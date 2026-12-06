@@ -18,6 +18,7 @@ import riffle.collection as collection
 import riffle.lists as lists
 from riffle.common.errors import Unreadable
 from riffle.curation import Format
+from riffle.lists import Kept
 from riffle.notes import pages
 from riffle.notes.links import UNSAFE, key, safe_name, targets
 from riffle.notes.writing import GENERATED, Exported, Folder, old, prune, read, write
@@ -49,7 +50,7 @@ class Using:
     """A format the lists name, and the pages of the lists that name it."""
 
     format: Format
-    lists: list[tuple[str, lists.Kept]] = field(default_factory=list)
+    lists: list[tuple[str, Kept]] = field(default_factory=list)
 
 
 def _rows(build_id: str, dataset: str, table: str, root: Path | None) -> list[dict[str, Any]]:

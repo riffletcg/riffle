@@ -22,7 +22,7 @@ Names = Annotated[
 Build = Annotated[str, typer.Option("--build", help="The build to read; the current one when not given.")]
 
 
-def _line(line: Line) -> dict[str, object]:
+def _line(line: "Line") -> dict[str, object]:
     return {"section": line.section, "count": line.count, "name": line.name, "item_id": line.item_id}
 
 

@@ -1,7 +1,6 @@
 """What the capture tests share: a clock that a wait moves, a run of the collect loop over a
 made-up site, and for every source one feed with the pages a run needs to reach it."""
 
-import gzip
 import shutil
 from dataclasses import dataclass, field, replace
 from datetime import datetime, timedelta
@@ -143,12 +142,13 @@ FIXTURE = Path(__file__).parents[2] / "fixtures" / "captures" / "store"
 earlier writer made. ``python -m tests.unit.captures.support`` builds it again."""
 LIST = "https://lists.example/prices"
 OCTOBER = datetime(2026, 10, 31, 23, 30, tzinfo=NOW.tzinfo)
+# {"prices": [1, 2, 3]} gzipped as Python 3.13 and later write it; 3.12 names the system in the header.
+PACKED = bytes.fromhex("1f8b08000000000002ffab562a28ca4c4e2d56b2528836d45130d251308ead05009a3d4fee15000000")
 
 
 def fixture_store(root: Path) -> None:
     """Build the fixture store: every kind of record, two months, all three stores, and failed attempts."""
     layout = files.layout(root)
-    packed = gzip.compress(b'{"prices": [1, 2, 3]}', mtime=0)
     encoded = [("Content-Type", "application/json"), ("Content-Encoding", "gzip"), ("ETag", '"v1"')]
     throttled = replace(
         fetched(LIST, b"slow down", NOW),
@@ -159,8 +159,8 @@ def fixture_store(root: Path) -> None:
         fetched(LIST, b"", NOW), status_line=None, body=None, outcome=Outcome.TRANSPORT, detail="timed out"
     )
     with Writer(layout, "example", places.PUBLIC, COLLECTOR) as writer:
-        first = writer.exchange("prices", fetched(LIST, packed, OCTOBER, encoded), OCTOBER, OCTOBER)
-        writer.exchange("prices", fetched(LIST, packed, OCTOBER, encoded), OCTOBER + DAY, OCTOBER + DAY)
+        first = writer.exchange("prices", fetched(LIST, PACKED, OCTOBER, encoded), OCTOBER, OCTOBER)
+        writer.exchange("prices", fetched(LIST, PACKED, OCTOBER, encoded), OCTOBER + DAY, OCTOBER + DAY)
         writer.exchange("prices", fetched(LIST, b'{"prices": []}', NOW - DAY), NOW - DAY, NOW - DAY)
         writer.exchange("prices", throttled, NOW, NOW)
         writer.exchange("prices", silent, NOW + DAY, NOW + DAY)
