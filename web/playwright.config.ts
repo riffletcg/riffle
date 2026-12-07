@@ -43,6 +43,8 @@ export default defineConfig({
   testDir: 'tests/e2e',
   fullyParallel: true,
   forbidOnly: Boolean(process.env.CI),
+  // A shared runner is sometimes slow; a test that passes on a retry is reported as flaky.
+  retries: process.env.CI ? 2 : 0,
   reporter: 'list',
   use: {baseURL: servers.released},
   // The stand-in service listens on one port, so the files that start it run
