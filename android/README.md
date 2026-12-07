@@ -54,7 +54,7 @@ The app needs the Android SDK. Accepting its licence is the SDK owner's decision
 
 ```sh
 sdkmanager --licenses
-sdkmanager "platform-tools" "platforms;android-37.0" "build-tools;37.0.0" "ndk;30.0.16248370" "emulator" "system-images;android-36;google_apis;arm64-v8a"
+sdkmanager "platform-tools" "platforms;android-37.2" "build-tools;37.0.0" "ndk;30.0.16248370" "emulator" "system-images;android-36;google_apis;arm64-v8a"
 ```
 
 Then name the SDK, build the core for Android, and build the app:

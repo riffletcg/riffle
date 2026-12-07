@@ -139,7 +139,7 @@ Work in progress goes under **Unreleased** and moves into a version heading at r
 - The tests pass from the pre-push hook: git's hook variables (`GIT_DIR` and the rest) no longer aim the tests' own repositories at the checkout's.
 - fsck reports a record whose gzip member does not unpack as damaged; warcio had read such bytes as an uncompressed record, so now and then it reported the record lost.
 - The suite runs on Python 3.12 and 3.13: two annotations named things only 3.14 resolves late, and the fixture store's gzipped body is fixed bytes rather than whatever this Python's gzip writes. Ruff's TC004 now catches the first kind.
-- The Android app compiles against API 37, which the Compose libraries now need.
+- The Android app compiles against API 37.2, which the Compose libraries now need.
 - CI hands `node --test` the test files, not their folder.
 - Empty-answer counts are no longer lost when two jobs record at once. Every store's watch and the sync share `empty-answers.json`, each under a lock of its own, so two could read the file, each add its count, and the second to write would drop the first's. A change is now read, made, and written back under the file's own lock, `empty-answers.lock` beside it, which a job waits for.
 - The core's Kotlin binding compiles and passes every contract test the other bindings run, and `Value.Map` is `Value.TextMap` in Kotlin.
