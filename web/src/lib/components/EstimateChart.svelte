@@ -213,6 +213,6 @@
 
   .label {
     fill: var(--color-text);
-    font: 14px var(--font-small);
+    font: 14px var(--font-text);
   }
 </style>

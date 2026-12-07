@@ -20,6 +20,6 @@
 <style>
   .status {
     color: var(--color-text-muted);
-    font: var(--size-small) / var(--leading-text) var(--font-small);
+    font: var(--size-small) / var(--leading-text) var(--font-text);
   }
 </style>

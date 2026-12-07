@@ -5,30 +5,45 @@
 :root {
   color-scheme: light;
 
-  --color-surface: #fbfaf8;
-  --color-text: #222024;
-  --color-text-muted: #6b6670;
+  --color-page: #f7f5f9;
+  --color-surface: #ffffff;
+  --color-text: #1d1722;
+  --color-text-muted: #635b6b;
   --color-link: #7e22ce;
-  --color-line: #e7e3ea;
+  --color-link-hover: #6b21a8;
+  --color-line: #e6e1eb;
+  --color-tint: #f3e8ff;
+  --color-field: #c9c1d1;
+  --color-shade: #faf8fc;
   /* The brand's purple is for marks. As text on the surface it is too faint to read. */
   --color-brand: #a855f7;
 
-  --font-text: Charter, 'Iowan Old Style', Georgia, serif;
-  --font-small: system-ui, -apple-system, sans-serif;
+  --font-text:
+    Inter, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue',
+    sans-serif;
+  --font-mono: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
 
-  --size-text: 1.125rem;
-  --size-lead: 1.45rem;
-  --size-heading: 1.3rem;
+  --size-text: 1rem;
+  --size-lead: 1.125rem;
+  --size-title: 2rem;
+  --size-heading: 1.25rem;
   --size-small: 0.875rem;
-  --leading-text: 1.65;
-  --leading-heading: 1.3;
+  --leading-text: 1.6;
+  --leading-heading: 1.25;
 
   --space-1: 0.5rem;
   --space-2: 1rem;
   --space-3: 1.5rem;
+  --space-4: 2rem;
   --space-5: 2.5rem;
   --space-7: 3.5rem;
 
-  --measure: 36rem;
+  --radius: 0.75rem;
+  --radius-small: 0.5rem;
+  --shadow: 0 1px 2px rgb(29 23 34 / 0.04), 0 1px 3px rgb(29 23 34 / 0.06);
+
+  /* Prose keeps a readable line; the frame is wide enough for tables. */
+  --measure: 42rem;
+  --frame: 72rem;
   --focus-ring: 0.125rem solid var(--color-link);
 }

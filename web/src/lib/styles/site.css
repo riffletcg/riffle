@@ -8,10 +8,12 @@
 
 body {
   margin: 0;
-  background: var(--color-surface);
+  background: var(--color-page);
   color: var(--color-text);
   font: var(--size-text) / var(--leading-text) var(--font-text);
+  font-feature-settings: 'cv11', 'ss01';
   overflow-wrap: break-word;
+  -webkit-font-smoothing: antialiased;
 }
 
 .app {
@@ -19,44 +21,70 @@ body {
 }
 
 h1,
-h2 {
+h2,
+h3 {
+  color: var(--color-text);
   line-height: var(--leading-heading);
+  letter-spacing: -0.015em;
   text-wrap: balance;
 }
 
 h1 {
   margin-block: 0 var(--space-3);
-  font-size: var(--size-lead);
+  font-size: var(--size-title);
+  font-weight: 700;
+  letter-spacing: -0.025em;
 }
 
 h2 {
-  margin-block: var(--space-5) var(--space-1);
+  margin-block: var(--space-5) var(--space-2);
   font-size: var(--size-heading);
-}
-
-p,
-ul {
-  margin-block: 0 var(--space-2);
-}
-
-ul {
-  padding-inline-start: var(--space-3);
-}
-
-a {
-  color: var(--color-link);
-  text-underline-offset: 0.15em;
-}
-
-label {
-  display: block;
-  margin-block-end: var(--space-1);
-  font-weight: bold;
+  font-weight: 650;
 }
 
 h3 {
   margin-block: var(--space-3) var(--space-1);
   font-size: var(--size-text);
+  font-weight: 650;
+}
+
+/* Prose keeps a readable line however wide the page is. */
+p,
+ul,
+ol {
+  max-inline-size: var(--measure);
+  margin-block: 0 var(--space-2);
+}
+
+ul,
+ol {
+  padding-inline-start: var(--space-3);
+}
+
+li + li {
+  margin-block-start: 0.25rem;
+}
+
+li::marker {
+  color: var(--color-text-muted);
+}
+
+a {
+  color: var(--color-link);
+  text-decoration-thickness: 0.0625rem;
+  text-underline-offset: 0.2em;
+}
+
+a:hover {
+  color: var(--color-link-hover);
+  text-decoration-thickness: 0.125rem;
+}
+
+label {
+  display: block;
+  margin-block-end: var(--space-1);
+  font-size: var(--size-small);
+  font-weight: 600;
 }
 
 /* A field and a button are each tall enough to be an easy target for a finger. */
@@ -66,8 +94,8 @@ textarea,
 button {
   min-block-size: 2.75rem;
   padding: var(--space-1) var(--space-2);
-  border: 0.0625rem solid var(--color-text-muted);
-  border-radius: 0.25rem;
+  border: 0.0625rem solid var(--color-line);
+  border-radius: var(--radius-small);
   font: inherit;
 }
 
@@ -76,23 +104,35 @@ select,
 textarea {
   display: block;
   inline-size: 100%;
+  max-inline-size: var(--measure);
   margin-block-end: var(--space-2);
+  border-color: var(--color-field);
   background: var(--color-surface);
   color: var(--color-text);
+}
+
+input:hover,
+select:hover,
+textarea:hover {
+  border-color: var(--color-text-muted);
 }
 
 button {
   border-color: var(--color-link);
   background: var(--color-link);
   color: var(--color-surface);
+  font-weight: 600;
   cursor: pointer;
+}
+
+button:hover {
+  border-color: var(--color-link-hover);
+  background: var(--color-link-hover);
 }
 
 textarea {
   min-block-size: 12rem;
-  font:
-    var(--size-small) / var(--leading-text) ui-monospace,
-    monospace;
+  font: var(--size-small) / var(--leading-text) var(--font-mono);
 }
 
 input[type='checkbox'],
@@ -101,6 +141,7 @@ input[type='radio'] {
   inline-size: auto;
   min-block-size: 1.5rem;
   margin: 0 var(--space-1) 0 0;
+  accent-color: var(--color-link);
 }
 
 input[type='file'] {
@@ -109,21 +150,43 @@ input[type='file'] {
 
 /* A table wider than the page scrolls on its own, and the keyboard can reach it. */
 .table {
-  margin-block-end: var(--space-2);
+  margin-block-end: var(--space-3);
   overflow-x: auto;
+  border: 0.0625rem solid var(--color-line);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+  box-shadow: var(--shadow);
 }
 
 table {
+  inline-size: 100%;
   border-collapse: collapse;
-  font: var(--size-small) / var(--leading-text) var(--font-small);
+  font: var(--size-small) / var(--leading-text) var(--font-text);
+  font-variant-numeric: tabular-nums;
 }
 
 th,
 td {
-  padding: 0.25rem var(--space-1);
+  padding: 0.625rem var(--space-2);
   border-block-end: 0.0625rem solid var(--color-line);
   text-align: start;
   vertical-align: top;
+}
+
+th {
+  background: var(--color-shade);
+  color: var(--color-text-muted);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+tbody tr:last-child > * {
+  border-block-end: 0;
+}
+
+tbody tr:hover > * {
+  background: var(--color-shade);
 }
 
 td.number,
@@ -133,24 +196,41 @@ th.number {
 }
 
 caption {
+  padding: var(--space-2) var(--space-2) var(--space-1);
   text-align: start;
-  font-weight: bold;
-  padding-block-end: var(--space-1);
+  font-weight: 600;
 }
 
+/* Facts about one thing read as a panel of names and values. */
 dl {
   display: grid;
   grid-template-columns: max-content 1fr;
-  gap: 0.25rem var(--space-2);
-  margin-block: 0 var(--space-2);
+  gap: var(--space-1) var(--space-4);
+  max-inline-size: var(--measure);
+  margin-block: 0 var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  border: 0.0625rem solid var(--color-line);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+  box-shadow: var(--shadow);
 }
 
 dt {
   color: var(--color-text-muted);
+  font-size: var(--size-small);
+  line-height: 1.85;
 }
 
 dd {
   margin: 0;
+  font-weight: 500;
+}
+
+/* Text to copy, such as a list written out, reads as written. */
+pre {
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  font: var(--size-small) / var(--leading-text) var(--font-mono);
 }
 
 /* Text a person wrote, such as a card's rules, keeps its own line breaks. */
@@ -160,7 +240,7 @@ dd {
 
 .small {
   color: var(--color-text-muted);
-  font: var(--size-small) / var(--leading-text) var(--font-small);
+  font: var(--size-small) / var(--leading-text) var(--font-text);
 }
 
 /* Words for a screen reader alone, such as what an edit just did. */
@@ -174,9 +254,14 @@ dd {
 }
 
 button.quiet {
-  border-color: var(--color-link);
+  border-color: var(--color-line);
   background: var(--color-surface);
   color: var(--color-link);
+}
+
+button.quiet:hover {
+  border-color: var(--color-link);
+  background: var(--color-tint);
 }
 
 button:disabled {

@@ -80,5 +80,5 @@ test('the site is drawn light, whatever the reader’s device prefers', async ({
   const background = await page.evaluate(
     () => getComputedStyle(document.body).backgroundColor,
   );
-  expect(background).toBe('rgb(251, 250, 248)');
+  expect(background).toBe('rgb(247, 245, 249)');
 });

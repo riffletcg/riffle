@@ -9,15 +9,28 @@ export interface NavigationLink {
   label: MessageKey;
 }
 
+/** An area of the site, with the sentence that says what it holds. */
+export interface Area extends NavigationLink {
+  description: MessageKey;
+}
+
 /** The areas of the site, in the order the header lists them. A new area is added here. */
-export const areas: NavigationLink[] = [
-  {path: '/cards', label: 'nav.cards'},
-  {path: '/lists', label: 'nav.lists'},
-  {path: '/collection', label: 'nav.collection'},
-  {path: '/events', label: 'nav.events'},
-  {path: '/trades', label: 'nav.trades'},
-  {path: '/data', label: 'nav.data'},
-  {path: '/promises', label: 'nav.promises'},
+export const areas: Area[] = [
+  {path: '/cards', label: 'nav.cards', description: 'cards.description'},
+  {path: '/lists', label: 'nav.lists', description: 'lists.description'},
+  {
+    path: '/collection',
+    label: 'nav.collection',
+    description: 'collection.description',
+  },
+  {path: '/events', label: 'nav.events', description: 'events.description'},
+  {path: '/trades', label: 'nav.trades', description: 'trades.description'},
+  {path: '/data', label: 'nav.data', description: 'data.description'},
+  {
+    path: '/promises',
+    label: 'nav.promises',
+    description: 'promises.description',
+  },
 ];
 
 /** The pages about the site itself, in the order the footer lists them. */
