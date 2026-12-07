@@ -14,7 +14,7 @@
   "scripts": {
     "dev": "vite dev",
     "build": "vite build",
-    "start": "vite build && wrangler dev",
+    "start": "vite build && wrangler dev --local-upstream localhost:8787",
     "check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
     "lint": "eslint . && prettier --check .",
     "format": "eslint --fix . && prettier --write .",

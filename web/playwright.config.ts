@@ -16,6 +16,8 @@ function serve(name: keyof typeof servers, ...flags: string[]) {
     `node tests/e2e/seed.ts .wrangler/${name} &&`,
     'pnpm exec wrangler dev',
     `--port ${port}`,
+    // Requests keep this server's address, not the domain the site is deployed at.
+    `--local-upstream localhost:${port}`,
     // Each server keeps its own debugger port and its own local state.
     `--inspector-port ${port + 1000}`,
     `--persist-to .wrangler/${name}`,
