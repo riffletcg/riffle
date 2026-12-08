@@ -1,11 +1,19 @@
 <script lang="ts">
   import {onMount} from 'svelte';
+  import Badge, {type Tone} from '#lib/components/Badge.svelte';
   import Counter from '#lib/components/Counter.svelte';
+  import EmptyState from '#lib/components/EmptyState.svelte';
   import Head from '#lib/components/Head.svelte';
-  import Message from '#lib/components/Message.svelte';
+  import Icon from '#lib/components/Icon.svelte';
+  import PageHeader from '#lib/components/PageHeader.svelte';
+  import Panel from '#lib/components/Panel.svelte';
   import Refusal from '#lib/components/Refusal.svelte';
   import Scrolling from '#lib/components/Scrolling.svelte';
+  import Stats from '#lib/components/Stats.svelte';
+  import Toolbar from '#lib/components/Toolbar.svelte';
   import Unlock from '#lib/components/Unlock.svelte';
+  import SignedOut from '#lib/components/SignedOut.svelte';
+  import Status from '#lib/components/play/Status.svelte';
   import {loadSearchData, type SearchData} from '#lib/catalog.ts';
   import {
     acquisitions,
@@ -31,7 +39,7 @@
     type Shown,
     type Standing,
   } from '#lib/saved.ts';
-  import {shown, t} from '#lib/words.ts';
+  import {finishName, shown, t} from '#lib/words.ts';
   import type {Notice} from 'riffle-core';
   import type {PageProps} from './$types';
 
@@ -47,6 +55,54 @@
   let adding = $state('');
   let report = $state<Matched[]>();
   let announced = $state('');
+  // Whether the lots have been read from the local database once.
+  let loaded = $state(false);
+  let query = $state('');
+
+  // Each lot with the printing it is of, by the card's name; lots of one
+  // printing keep the order they were saved in.
+  const named = $derived(
+    lots
+      .map(lot => {
+        const printing = describe(lot.record.product_id, catalog);
+        return {lot, printing, name: printing?.name ?? lot.record.product_id};
+      })
+      .sort((a, b) => a.name.localeCompare(b.name)),
+  );
+  const found = $derived.by(() => {
+    const words = query.trim().toLocaleLowerCase();
+    return named.filter(({name, printing}) =>
+      `${name} ${printing?.set ?? ''} ${printing?.number ?? ''}`
+        .toLocaleLowerCase()
+        .includes(words),
+    );
+  });
+  const stats = $derived([
+    {
+      label: t('collection.cards'),
+      value: lots.reduce((sum, lot) => sum + (lot.quantity ?? 0), 0),
+    },
+    {
+      label: t('collection.unique'),
+      value: new Set(named.map(({name}) => name)).size,
+    },
+    {
+      label: t('collection.printings'),
+      value: new Set(lots.map(lot => lot.record.product_id)).size,
+    },
+    {
+      label: t('collection.sets'),
+      value: new Set(named.map(({printing}) => printing?.set).filter(Boolean))
+        .size,
+    },
+  ]);
+  const standingTone = $derived<Tone>(
+    standing?.state === 'erased' || (standing && !standing.reached)
+      ? 'warning'
+      : standing?.queued
+        ? 'info'
+        : 'good',
+  );
 
   // Another device's change is taken as soon as the service accepts it.
   let stopWatching = () => {};
@@ -88,6 +144,7 @@
       lot => (lot.quantity ?? 0) !== 0,
     );
     waiting = await notices();
+    loaded = true;
   }
 
   async function unlocked() {
@@ -190,170 +247,369 @@
 />
 <svelte:head><meta name="robots" content="noindex" /></svelte:head>
 
-<h1>{t('collection.title')}</h1>
+<PageHeader
+  title={t('collection.title')}
+  subtitle={t('collection.description')}
+>
+  {#if data.account && scripts && open}
+    <p role="status" class="standing">
+      <Status tone={standingTone}>
+        {#if standing?.state === 'erased'}
+          {t('collection.erased')}
+        {:else if standing && !standing.reached}
+          {t('collection.offline', {
+            queued: standing.queued,
+            kept: standing.kept ? 'yes' : 'no',
+          })}
+        {:else if standing?.queued}
+          {t('collection.queued', {queued: standing.queued})}
+        {:else}
+          {t('collection.saved')}
+        {/if}
+      </Status>
+    </p>
+  {/if}
+  {#snippet actions()}
+    {#if open && lots.length}
+      <button type="button" class="quiet" onclick={download}>
+        <Icon name="data" size={18} />
+        {t('collection.export')}
+      </button>
+    {/if}
+  {/snippet}
+</PageHeader>
 
 {#if !data.account}
-  <p><Message id="collection.signedOut" /></p>
+  <SignedOut
+    icon="collection"
+    title={t('collection.signedOut')}
+    note={t('collection.nothingSaved')}
+  />
 {:else if !scripts}
-  <p>{t('collection.needsScripts')}</p>
+  <EmptyState title={t('collection.needsScripts')} icon="collection" />
 {:else if !open}
-  <Unlock account={data.account} onunlocked={unlocked} />
+  <div class="locked">
+    <span class="mark"><Icon name="collection" size={24} /></span>
+    <Unlock account={data.account} onunlocked={unlocked} />
+  </div>
 {:else}
-  <p role="status" class="standing">
-    {#if standing?.state === 'erased'}
-      {t('collection.erased')}
-    {:else if standing && !standing.reached}
-      {t('collection.offline', {
-        queued: standing.queued,
-        kept: standing.kept ? 'yes' : 'no',
-      })}
-    {:else if standing?.queued}
-      {t('collection.queued', {queued: standing.queued})}
-    {:else}
-      {t('collection.saved')}
-    {/if}
-  </p>
   {#if standing?.refused}
     <Refusal problem={standing.refused} />
   {/if}
   <p class="visually-hidden" aria-live="polite">{announced}</p>
   {#if standing?.unsent}
-    <p>{t('collection.disagreed')}</p>
+    <p><Status tone="info">{t('collection.disagreed')}</Status></p>
   {/if}
 
   {#if waiting.length}
-    <h2>{t('collection.notices')}</h2>
-    <ul>
-      {#each waiting as notice (notice.id)}
-        <li>
-          {#if notice.kind === 'field_conflict'}
-            {@const fields = JSON.parse(notice.detail).fields as Record<
-              string,
-              {mine: unknown; theirs: unknown}
-            >}
-            {#each Object.entries(fields) as [name, values] (name)}
-              <p>
-                {t('collection.conflict', {
-                  field: name,
-                  mine: shown(values.mine),
-                  theirs: shown(values.theirs),
-                })}
-              </p>
-            {/each}
-            <button
-              type="button"
-              class="quiet"
-              onclick={() => keepMine(notice)}
-            >
-              {t('collection.keepMine')}
-            </button>
-            <button type="button" class="quiet" onclick={() => keep(notice)}>
-              {t('collection.keepTheirs')}
-            </button>
-          {:else if notice.kind === 'refused'}
-            <p>{t('collection.refusedChange')}</p>
-            <Refusal
-              problem={{code: JSON.parse(notice.detail).code, params: {}}}
-            />
-            <button type="button" class="quiet" onclick={() => keep(notice)}>
-              {t('collection.dismiss')}
-            </button>
-          {:else}
-            {t('collection.notice', {kind: notice.kind})}
-            <button type="button" class="quiet" onclick={() => keep(notice)}>
-              {t('collection.dismiss')}
-            </button>
-          {/if}
-        </li>
-      {/each}
-    </ul>
+    <Panel title={t('collection.notices')}>
+      <ul class="notices">
+        {#each waiting as notice (notice.id)}
+          <li>
+            {#if notice.kind === 'field_conflict'}
+              {@const fields = JSON.parse(notice.detail).fields as Record<
+                string,
+                {mine: unknown; theirs: unknown}
+              >}
+              {#each Object.entries(fields) as [name, values] (name)}
+                <p>
+                  {t('collection.conflict', {
+                    field: name,
+                    mine: shown(values.mine),
+                    theirs: shown(values.theirs),
+                  })}
+                </p>
+              {/each}
+              <div class="buttons">
+                <button
+                  type="button"
+                  class="quiet"
+                  onclick={() => keepMine(notice)}
+                >
+                  {t('collection.keepMine')}
+                </button>
+                <button
+                  type="button"
+                  class="quiet"
+                  onclick={() => keep(notice)}
+                >
+                  {t('collection.keepTheirs')}
+                </button>
+              </div>
+            {:else if notice.kind === 'refused'}
+              <p>{t('collection.refusedChange')}</p>
+              <Refusal
+                problem={{code: JSON.parse(notice.detail).code, params: {}}}
+              />
+              <button type="button" class="quiet" onclick={() => keep(notice)}>
+                {t('collection.dismiss')}
+              </button>
+            {:else}
+              <p>{t('collection.notice', {kind: notice.kind})}</p>
+              <button type="button" class="quiet" onclick={() => keep(notice)}>
+                {t('collection.dismiss')}
+              </button>
+            {/if}
+          </li>
+        {/each}
+      </ul>
+    </Panel>
   {/if}
 
-  <h2 id="add">{t('collection.add.heading')}</h2>
-  <form aria-labelledby="add" onsubmit={add}>
-    <label for="game">{t('collection.game')}</label>
-    <select id="game" bind:value={game}>
-      {#each Object.keys(games) as each (each)}
-        <option value={each}>{t(games[each as Game].name)}</option>
-      {/each}
-    </select>
-    <label for="cards">{t('collection.add.label')}</label>
-    <p id="cards-help" class="small">{t('collection.add.help')}</p>
-    <textarea
-      id="cards"
-      aria-describedby="cards-help"
-      bind:value={adding}
-      required></textarea>
-    <button disabled={!catalog.length}>{t('collection.add.button')}</button>
-  </form>
-
-  <label for="import">{t('collection.import')}</label>
-  <input id="import" type="file" accept=".csv,text/csv" onchange={importFile} />
-
-  {#if report}
-    <h3 id="report">{t('collection.report')}</h3>
-    <ul aria-labelledby="report">
-      {#each report as line (line.line)}
-        <li>
-          {t('collection.line', {
-            line: line.line,
-            text: line.text,
-            status: line.status,
-          })}
-        </li>
-      {/each}
-    </ul>
-  {/if}
-
-  <h2 id="lots">{t('collection.lots', {count: lots.length})}</h2>
   {#if lots.length}
-    <Scrolling labelledby="lots">
-      <table>
-        <thead>
-          <tr>
-            <th scope="col">{t('set.card')}</th>
-            <th scope="col">{t('card.set')}</th>
-            <th scope="col">{t('card.finishes')}</th>
-            <th scope="col" class="number">{t('collection.quantity')}</th>
-            <th scope="col">{t('collection.cost')}</th>
-            <th scope="col">{t('collection.change')}</th>
-          </tr>
-        </thead>
-        <tbody>
-          {#each lots as lot (lot.id)}
-            {@const printing = describe(lot.record.product_id, catalog)}
-            <tr>
-              <th scope="row">
-                <bdi>{printing?.name ?? lot.record.product_id}</bdi>
-              </th>
-              <td>
-                {printing
-                  ? `${printing.set} ${printing.number}`
-                  : t('value.unknown')}
-              </td>
-              <td>{shown(lot.record.finish)}</td>
-              <td class="number">{lot.quantity ?? 0}</td>
-              <td>{t('value.unknown')}</td>
-              <td>
-                <Counter
-                  name={printing?.name ?? lot.record.product_id}
-                  count={lot.quantity ?? 0}
-                  onchange={by => step(lot, by)}
-                />
-              </td>
-            </tr>
-          {/each}
-        </tbody>
-      </table>
-    </Scrolling>
-    <button type="button" onclick={download}>{t('collection.export')}</button>
-  {:else}
-    <p>{t('collection.empty')}</p>
+    <Stats {stats} />
   {/if}
+
+  <div class="columns">
+    <div>
+      {#if lots.length}
+        <Toolbar>
+          <div class="grow">
+            <label for="query">{t('collection.search')}</label>
+            <input id="query" type="search" bind:value={query} />
+          </div>
+        </Toolbar>
+        <Panel
+          title={t('collection.lots', {count: lots.length})}
+          id="lots"
+          flush
+        >
+          {#snippet actions()}
+            {#if query.trim()}
+              <span class="small">
+                {t('collection.showing', {
+                  shown: found.length,
+                  total: lots.length,
+                })}
+              </span>
+            {/if}
+          {/snippet}
+          {#if found.length}
+            <Scrolling labelledby="lots">
+              <table>
+                <thead>
+                  <tr>
+                    <th scope="col">{t('set.card')}</th>
+                    <th scope="col">{t('card.set')}</th>
+                    <th scope="col">{t('card.finishes')}</th>
+                    <th scope="col" class="number">
+                      {t('collection.quantity')}
+                    </th>
+                    <th scope="col">{t('collection.change')}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {#each found as { lot, printing, name } (lot.id)}
+                    <tr>
+                      <th scope="row"><bdi>{name}</bdi></th>
+                      <td class="set">
+                        {printing?.code || t('value.unknown')}
+                      </td>
+                      <td>
+                        {#if lot.record.finish && lot.record.finish !== 'nonfoil'}
+                          <Badge tone="brand">
+                            {finishName(lot.record.finish)}
+                          </Badge>
+                        {:else}
+                          <span class="plain">
+                            {finishName(lot.record.finish)}
+                          </span>
+                        {/if}
+                      </td>
+                      <td class="number quantity">{lot.quantity ?? 0}</td>
+                      <td class="change">
+                        <Counter
+                          {name}
+                          count={lot.quantity ?? 0}
+                          onchange={by => step(lot, by)}
+                        />
+                      </td>
+                    </tr>
+                  {/each}
+                </tbody>
+              </table>
+            </Scrolling>
+          {:else}
+            <div class="inside">
+              <EmptyState
+                title={t('collection.noMatch', {query: query.trim()})}
+                icon="search"
+              />
+            </div>
+          {/if}
+        </Panel>
+      {:else if loaded}
+        <EmptyState title={t('collection.empty')} icon="collection">
+          <p>{t('collection.emptyHelp')}</p>
+        </EmptyState>
+      {:else}
+        <p class="small">{t('collection.loading')}</p>
+      {/if}
+    </div>
+
+    <Panel title={t('collection.add.heading')} id="add">
+      <form aria-labelledby="add" onsubmit={add}>
+        <label for="game">{t('collection.game')}</label>
+        <select id="game" bind:value={game}>
+          {#each Object.keys(games) as each (each)}
+            <option value={each}>{t(games[each as Game].name)}</option>
+          {/each}
+        </select>
+        <label for="cards">{t('collection.add.label')}</label>
+        <p id="cards-help" class="small">{t('collection.add.help')}</p>
+        <textarea
+          id="cards"
+          aria-describedby="cards-help"
+          bind:value={adding}
+          required></textarea>
+        <button disabled={!catalog.length}>{t('collection.add.button')}</button>
+      </form>
+
+      <div class="import">
+        <label for="import">{t('collection.import')}</label>
+        <input
+          id="import"
+          type="file"
+          accept=".csv,text/csv"
+          onchange={importFile}
+        />
+      </div>
+
+      {#if report}
+        <h3 id="report">{t('collection.report')}</h3>
+        <ul aria-labelledby="report" class="report">
+          {#each report as line (line.line)}
+            <li>
+              <Status tone={line.status === 'matched' ? 'good' : 'bad'}>
+                {t('collection.line', {
+                  line: line.line,
+                  text: line.text,
+                  status: line.status,
+                })}
+              </Status>
+            </li>
+          {/each}
+        </ul>
+      {/if}
+    </Panel>
+  </div>
 {/if}
 
 <style>
   .standing {
-    font-weight: bold;
+    margin-block-end: 0;
+  }
+
+  .locked {
+    max-inline-size: 36rem;
+    margin-inline: auto;
+    padding: var(--space-4) var(--space-3) var(--space-3);
+    border: 0.0625rem solid var(--color-line);
+    border-radius: var(--radius-large);
+    background: var(--color-surface);
+    box-shadow: var(--shadow-raised);
+  }
+
+  .locked > :global(h2) {
+    margin-block-start: 0;
+  }
+
+  .mark {
+    display: grid;
+    place-items: center;
+    inline-size: 3rem;
+    block-size: 3rem;
+    margin-block-end: var(--space-2);
+    border-radius: var(--radius-pill);
+    background: var(--color-tint);
+    color: var(--color-link);
+  }
+
+  .notices {
+    max-inline-size: none;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .notices > li + li {
+    margin-block-start: var(--space-2);
+    padding-block-start: var(--space-2);
+    border-block-start: 0.0625rem solid var(--color-line);
+  }
+
+  .notices p {
+    margin-block-end: var(--space-1);
+  }
+
+  .buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-1);
+  }
+
+  .columns {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 22rem);
+    align-items: start;
+    gap: 0 var(--space-3);
+  }
+
+  @media (width < 64rem) {
+    .columns {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+
+  /* A row is as tall as its buttons, so its words sit level with them. */
+  tbody :is(th, td) {
+    vertical-align: middle;
+  }
+
+  .set {
+    white-space: nowrap;
+  }
+
+  .plain {
+    color: var(--color-text-muted);
+  }
+
+  .quantity {
+    font-weight: 650;
+  }
+
+  .change {
+    white-space: nowrap;
+  }
+
+  .change :global(button + button) {
+    margin-inline-start: var(--space-0-5);
+  }
+
+  .inside {
+    padding: var(--space-2);
+  }
+
+  .inside > :global(*) {
+    margin: 0;
+  }
+
+  textarea {
+    min-block-size: 8rem;
+  }
+
+  .import {
+    margin-block-start: var(--space-3);
+    padding-block-start: var(--space-2);
+    border-block-start: 0.0625rem solid var(--color-line);
+  }
+
+  .import input {
+    margin: 0;
+  }
+
+  .report {
+    padding: 0;
+    list-style: none;
   }
 </style>

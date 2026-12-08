@@ -366,8 +366,11 @@
 
   .decision {
     margin-block: var(--space-3);
-    padding: var(--space-2);
-    border: 0.0625rem solid var(--color-line);
+    padding: var(--space-2) var(--space-3);
+    border: 0.0625rem solid var(--color-tint-strong);
+    border-radius: var(--radius);
+    background: var(--color-surface);
+    box-shadow: var(--shadow);
   }
 
   .options {

@@ -1,10 +1,14 @@
 <script lang="ts">
   import {page} from '$app/state';
   import {onMount} from 'svelte';
+  import Callout from '#lib/components/Callout.svelte';
   import Coverage from '#lib/components/Coverage.svelte';
+  import EmptyState from '#lib/components/EmptyState.svelte';
   import EstimateChart, {type Bar} from '#lib/components/EstimateChart.svelte';
   import Game from '#lib/components/Game.svelte';
   import Head from '#lib/components/Head.svelte';
+  import PageHeader from '#lib/components/PageHeader.svelte';
+  import Panel from '#lib/components/Panel.svelte';
   import Refusal from '#lib/components/Refusal.svelte';
   import {loadSearchData, type SearchData} from '#lib/catalog.ts';
   import {loadCore, type Core} from '#lib/core.ts';
@@ -525,9 +529,8 @@
   description={t('playtest.description')}
 />
 
-<h1>{t('playtest.title')}</h1>
-<p>{t('playtest.intro')}</p>
-<p><strong>{t('playtest.notAClient')}</strong></p>
+<PageHeader title={t('playtest.title')} subtitle={t('playtest.intro')} />
+<Callout tone="info" compact><p>{t('playtest.notAClient')}</p></Callout>
 <noscript><p>{t('playtest.needsScripts')}</p></noscript>
 
 {#if workers === false}
@@ -549,259 +552,352 @@
   {/if}
 </p>
 
-<h2>{t('playtest.lists')}</h2>
-<form onsubmit={event => event.preventDefault()}>
-  <label for="game">{t('playtest.gameOf')}</label>
-  <select id="game" bind:value={game}>
-    {#each played as each (each)}
-      <option value={each}>{t(named[each].name)}</option>
-    {/each}
-  </select>
-  <label for="list">{t('playtest.list')}</label>
-  <p id="list-help" class="small">{t('playtest.listHelp')}</p>
-  <textarea
-    id="list"
-    aria-describedby="list-help"
-    spellcheck="false"
-    bind:value={list}></textarea>
-  <label for="opponent">{t('playtest.opponent')}</label>
-  <p id="opponent-help" class="small">{t('playtest.opponentHelp')}</p>
-  <textarea
-    id="opponent"
-    aria-describedby="opponent-help"
-    spellcheck="false"
-    bind:value={opponent}></textarea>
-</form>
-
-<h2>{t('playtest.coverage')}</h2>
-<p>{t('playtest.coverageExplain')}</p>
-{#if problem}
-  <Refusal {problem} />
-{/if}
-{#if mine}
-  <Coverage id="coverage-list" list={t('playtest.list')} coverage={mine} />
-{/if}
-{#if theirs && opponent.trim()}
-  <Coverage
-    id="coverage-opponent"
-    list={t('playtest.opponent')}
-    coverage={theirs}
-  />
-{/if}
-
-<h2>{t('playtest.experiments')}</h2>
-<p>{t('playtest.experimentsExplain')}</p>
-<form class="experiment" onsubmit={runExperiment}>
-  <fieldset>
-    <legend>{t('playtest.kind')}</legend>
-    <label>
-      <input type="radio" value="goldfish" bind:group={kind} />
-      {t('playtest.kind.goldfish')}
-    </label>
-    <label>
-      <input type="radio" value="matchup" bind:group={kind} />
-      {t('playtest.kind.matchup')}
-    </label>
-  </fieldset>
-  <label for="games">{t('playtest.games')}</label>
-  <input id="games" type="number" min="1" max="100000" bind:value={games} />
-  <label for="seed">{t('playtest.seed')}</label>
-  <input
-    id="seed"
-    type="number"
-    min="0"
-    max={seedLimit - 1}
-    bind:value={seed}
-  />
-  <label for="turns">{t('playtest.turns')}</label>
-  <input id="turns" type="number" min="1" max="100" bind:value={turns} />
-  {#if kind === 'goldfish'}
-    <label for="damage">{t('playtest.damage')}</label>
-    <input id="damage" type="number" min="1" bind:value={damage} />
-    {#if countsLands(game)}
-      <label for="lands">{t('playtest.lands')}</label>
-      <input id="lands" type="number" min="1" bind:value={lands} />
-    {/if}
-    <label for="cast">{t('playtest.cast')}</label>
-    <select id="cast" bind:value={cast}>
-      <option value="">{t('playtest.noCard')}</option>
-      {#each castable as name (name)}
-        <option value={name}>{name}</option>
-      {/each}
-    </select>
-  {:else}
-    {#each [t('playtest.list'), t('playtest.opponent')] as named, at (at)}
-      <label for="pilot-{at}">{t('playtest.pilot', {list: named})}</label>
-      <select id="pilot-{at}" bind:value={pilots[at]}>
-        <option value="random">{t('playtest.pilot.random')}</option>
-        <option value="search">{t('playtest.pilot.search')}</option>
+<div class="workspace">
+  <Panel title={t('playtest.lists')}>
+    <form class="lists" onsubmit={event => event.preventDefault()}>
+      <label for="game">{t('playtest.gameOf')}</label>
+      <select id="game" bind:value={game}>
+        {#each played as each (each)}
+          <option value={each}>{t(named[each].name)}</option>
+        {/each}
       </select>
-      {#if pilots[at] === 'search'}
-        <label for="playouts-{at}">
-          {t('playtest.playouts', {list: named})}
-        </label>
-        <input
-          id="playouts-{at}"
-          type="number"
-          min="1"
-          max="256"
-          bind:value={playouts[at]}
-        />
+      <label for="list">{t('playtest.list')}</label>
+      <p id="list-help" class="small">{t('playtest.listHelp')}</p>
+      <textarea
+        id="list"
+        aria-describedby="list-help"
+        spellcheck="false"
+        bind:value={list}></textarea>
+      <label for="opponent">{t('playtest.opponent')}</label>
+      <p id="opponent-help" class="small">{t('playtest.opponentHelp')}</p>
+      <textarea
+        id="opponent"
+        aria-describedby="opponent-help"
+        spellcheck="false"
+        bind:value={opponent}></textarea>
+    </form>
+  </Panel>
+
+  <Panel title={t('playtest.coverage')}>
+    <p class="small">{t('playtest.coverageExplain')}</p>
+    {#if problem}
+      <Refusal {problem} />
+    {/if}
+    {#if mine}
+      <Coverage id="coverage-list" list={t('playtest.list')} coverage={mine} />
+    {:else if !problem}
+      <EmptyState title={t('playtest.empty')} icon="cards" />
+    {/if}
+    {#if theirs && opponent.trim()}
+      <Coverage
+        id="coverage-opponent"
+        list={t('playtest.opponent')}
+        coverage={theirs}
+      />
+    {/if}
+  </Panel>
+</div>
+
+<Panel title={t('playtest.experiments')}>
+  <p class="small">{t('playtest.experimentsExplain')}</p>
+  <form class="experiment" onsubmit={runExperiment}>
+    <fieldset class="whole">
+      <legend>{t('playtest.kind')}</legend>
+      <label>
+        <input type="radio" value="goldfish" bind:group={kind} />
+        {t('playtest.kind.goldfish')}
+      </label>
+      <label>
+        <input type="radio" value="matchup" bind:group={kind} />
+        {t('playtest.kind.matchup')}
+      </label>
+    </fieldset>
+    <div>
+      <label for="games">{t('playtest.games')}</label>
+      <input id="games" type="number" min="1" max="100000" bind:value={games} />
+    </div>
+    <div>
+      <label for="seed">{t('playtest.seed')}</label>
+      <input
+        id="seed"
+        type="number"
+        min="0"
+        max={seedLimit - 1}
+        bind:value={seed}
+      />
+    </div>
+    <div>
+      <label for="turns">{t('playtest.turns')}</label>
+      <input id="turns" type="number" min="1" max="100" bind:value={turns} />
+    </div>
+    {#if kind === 'goldfish'}
+      <div>
+        <label for="damage">{t('playtest.damage')}</label>
+        <input id="damage" type="number" min="1" bind:value={damage} />
+      </div>
+      {#if countsLands(game)}
+        <div>
+          <label for="lands">{t('playtest.lands')}</label>
+          <input id="lands" type="number" min="1" bind:value={lands} />
+        </div>
       {/if}
-    {/each}
+      <div>
+        <label for="cast">{t('playtest.cast')}</label>
+        <select id="cast" bind:value={cast}>
+          <option value="">{t('playtest.noCard')}</option>
+          {#each castable as name (name)}
+            <option value={name}>{name}</option>
+          {/each}
+        </select>
+      </div>
+    {:else}
+      {#each [t('playtest.list'), t('playtest.opponent')] as named, at (at)}
+        <div>
+          <label for="pilot-{at}">{t('playtest.pilot', {list: named})}</label>
+          <select id="pilot-{at}" bind:value={pilots[at]}>
+            <option value="random">{t('playtest.pilot.random')}</option>
+            <option value="search">{t('playtest.pilot.search')}</option>
+          </select>
+        </div>
+        {#if pilots[at] === 'search'}
+          <div>
+            <label for="playouts-{at}">
+              {t('playtest.playouts', {list: named})}
+            </label>
+            <input
+              id="playouts-{at}"
+              type="number"
+              min="1"
+              max="256"
+              bind:value={playouts[at]}
+            />
+          </div>
+        {/if}
+      {/each}
+    {/if}
+    <label class="whole">
+      <input type="checkbox" bind:checked={partial} />
+      {t('playtest.partial')}
+    </label>
+    <div class="whole">
+      {#if running === undefined}
+        <button disabled={!runnable || (lowest && !partial)}>
+          {t('playtest.run')}
+        </button>
+      {:else}
+        <button type="button" onclick={stop}>{t('playtest.cancel')}</button>
+      {/if}
+    </div>
+  </form>
+  {#if ready && !runnable}
+    <p class="small">{t('playtest.needsPlayable')}</p>
+  {:else if runnable && lowest && !partial}
+    <p class="small">{t('playtest.needsTested')}</p>
   {/if}
-  <label class="check">
-    <input type="checkbox" bind:checked={partial} />
-    {t('playtest.partial')}
-  </label>
-  {#if running === undefined}
-    <button disabled={!runnable || (lowest && !partial)}>
-      {t('playtest.run')}
-    </button>
-  {:else}
-    <button type="button" onclick={stop}>{t('playtest.cancel')}</button>
-  {/if}
-</form>
-{#if ready && !runnable}
-  <p>{t('playtest.needsPlayable')}</p>
-{:else if runnable && lowest && !partial}
-  <p>{t('playtest.needsTested')}</p>
-{/if}
 
-<p role="status">
-  {#if running !== undefined}
-    {t('playtest.running', {games: running})}
-  {:else if stopped}
-    {t('playtest.stopped')}
-  {:else if ran}
-    {t('playtest.ran', {games: ran.experiment.definition.games})}
-    {ran.experiment.exact_checks.passed
-      ? t('playtest.exact.passed', {
-          checked: ran.experiment.exact_checks.checked,
-        })
-      : t('playtest.exact.failed', {
-          checked: ran.experiment.exact_checks.checked,
-          outside: ran.experiment.exact_checks.outside,
+  <p role="status" class="ran">
+    {#if running !== undefined}
+      {t('playtest.running', {games: running})}
+    {:else if stopped}
+      {t('playtest.stopped')}
+    {:else if ran}
+      {t('playtest.ran', {games: ran.experiment.definition.games})}
+      {ran.experiment.exact_checks.passed
+        ? t('playtest.exact.passed', {
+            checked: ran.experiment.exact_checks.checked,
+          })
+        : t('playtest.exact.failed', {
+            checked: ran.experiment.exact_checks.checked,
+            outside: ran.experiment.exact_checks.outside,
+          })}
+    {/if}
+  </p>
+  {#if ranProblem}
+    <Refusal problem={ranProblem} />
+  {/if}
+  {#if ran}
+    <div class="results-head">
+      <h3>{t('playtest.results')}</h3>
+      <button
+        type="button"
+        class="quiet"
+        aria-describedby="experiment-help"
+        onclick={() =>
+          download(
+            JSON.stringify(ran!.experiment, null, 2) + '\n',
+            'experiment.json',
+            'application/json',
+          )}
+      >
+        {t('playtest.downloadExperiment')}
+      </button>
+    </div>
+    <p id="experiment-help" class="small">{t('playtest.experimentHelp')}</p>
+    {#if ran.experiment.coverage.items_below.length}
+      <p>
+        {t('playtest.below', {
+          count: ran.experiment.coverage.items_below.length,
+          cards: ran.experiment.coverage.items_below
+            .map(item => search?.itemNames.get(item.item_id) ?? item.item_id)
+            .join(', '),
         })}
+      </p>
+    {/if}
+    <div class="charts">
+      {#each grouped(ran.estimates) as group, at (at)}
+        {@const shown = chart(group)}
+        <EstimateChart
+          id="estimates-{at}"
+          title={shown.title}
+          description={shown.description}
+          column={t('playtest.results')}
+          counted={t('playtest.games')}
+          bars={shown.bars}
+          share={group.share}
+        />
+      {/each}
+    </div>
   {/if}
-</p>
-{#if ranProblem}
-  <Refusal problem={ranProblem} />
-{/if}
-{#if ran}
-  <h3>{t('playtest.results')}</h3>
-  {#if ran.experiment.coverage.items_below.length}
-    <p>
-      {t('playtest.below', {
-        count: ran.experiment.coverage.items_below.length,
-        cards: ran.experiment.coverage.items_below
-          .map(item => search?.itemNames.get(item.item_id) ?? item.item_id)
-          .join(', '),
-      })}
-    </p>
-  {/if}
-  <p id="experiment-help" class="small">{t('playtest.experimentHelp')}</p>
-  <button
-    type="button"
-    aria-describedby="experiment-help"
-    onclick={() =>
-      download(
-        JSON.stringify(ran!.experiment, null, 2) + '\n',
-        'experiment.json',
-        'application/json',
-      )}
-  >
-    {t('playtest.downloadExperiment')}
-  </button>
-  {#each grouped(ran.estimates) as group, at (at)}
-    {@const shown = chart(group)}
-    <EstimateChart
-      id="estimates-{at}"
-      title={shown.title}
-      description={shown.description}
-      column={t('playtest.results')}
-      counted={t('playtest.games')}
-      bars={shown.bars}
-      share={group.share}
-    />
-  {/each}
-{/if}
+</Panel>
 
-<h2>{t('playtest.game')}</h2>
-<p>{t('playtest.gameExplain')}</p>
-<form class="game" onsubmit={startGame}>
-  <label for="against">{t('playtest.against')}</label>
-  <select id="against" bind:value={against}>
-    <option value="nobody">{t('playtest.against.nobody')}</option>
-    <option value="random">{t('playtest.against.random')}</option>
-    <option value="search">{t('playtest.against.search')}</option>
-  </select>
-  <label for="game-seed">{t('playtest.gameSeed')}</label>
-  <input
-    id="game-seed"
-    type="number"
-    min="0"
-    max={seedLimit - 1}
-    bind:value={gameSeed}
-  />
-  <label for="game-turns">{t('playtest.gameTurns')}</label>
-  <input
-    id="game-turns"
-    type="number"
-    min="1"
-    max="100"
-    bind:value={gameTurns}
-  />
-  <button disabled={!playable || !ready || busy}>{t('playtest.start')}</button>
-  {#if ready && !playable}
-    <p>{t('playtest.needsPlayable')}</p>
-  {/if}
-  <label for="replay">{t('playtest.replay')}</label>
-  <p id="replay-help" class="small">{t('playtest.replayHelp')}</p>
-  <input
-    id="replay"
-    type="file"
-    accept="application/json,.json"
-    aria-describedby="replay-help"
-    disabled={!workers}
-    onchange={replayFile}
-  />
-</form>
+<Panel title={t('playtest.game')}>
+  <p class="small">{t('playtest.gameExplain')}</p>
+  <form class="game" onsubmit={startGame}>
+    <div class="whole">
+      <label for="against">{t('playtest.against')}</label>
+      <select id="against" bind:value={against}>
+        <option value="nobody">{t('playtest.against.nobody')}</option>
+        <option value="random">{t('playtest.against.random')}</option>
+        <option value="search">{t('playtest.against.search')}</option>
+      </select>
+    </div>
+    <div>
+      <label for="game-seed">{t('playtest.gameSeed')}</label>
+      <input
+        id="game-seed"
+        type="number"
+        min="0"
+        max={seedLimit - 1}
+        bind:value={gameSeed}
+      />
+    </div>
+    <div>
+      <label for="game-turns">{t('playtest.gameTurns')}</label>
+      <input
+        id="game-turns"
+        type="number"
+        min="1"
+        max="100"
+        bind:value={gameTurns}
+      />
+    </div>
+    <div class="whole">
+      <button disabled={!playable || !ready || busy}>
+        {t('playtest.start')}
+      </button>
+      {#if ready && !playable}
+        <p class="small">{t('playtest.needsPlayable')}</p>
+      {/if}
+    </div>
+    <div class="whole replay">
+      <label for="replay">{t('playtest.replay')}</label>
+      <p id="replay-help" class="small">{t('playtest.replayHelp')}</p>
+      <input
+        id="replay"
+        type="file"
+        accept="application/json,.json"
+        aria-describedby="replay-help"
+        disabled={!workers}
+        onchange={replayFile}
+      />
+    </div>
+  </form>
 
-<p role="status">{busy && !observed ? t('playtest.starting') : ''}</p>
-{#if gameProblem}
-  <Refusal problem={gameProblem} />
-{/if}
-{#if observed}
-  <Game {observed} {decided} {busy} onchoose={choose} />
-  <p id="download-help" class="small">{t('playtest.downloadHelp')}</p>
-  <button
-    type="button"
-    aria-describedby="download-help"
-    onclick={() =>
-      download(
-        JSON.stringify(observed!.state, null, 2) + '\n',
-        `playtest-${observed!.state.seed}.json`,
-        'application/json',
-      )}
-  >
-    {t('playtest.download')}
-  </button>
-{/if}
+  <p role="status">{busy && !observed ? t('playtest.starting') : ''}</p>
+  {#if gameProblem}
+    <Refusal problem={gameProblem} />
+  {/if}
+  {#if observed}
+    <Game {observed} {decided} {busy} onchoose={choose} />
+    <p id="download-help" class="small">{t('playtest.downloadHelp')}</p>
+    <button
+      type="button"
+      class="quiet"
+      aria-describedby="download-help"
+      onclick={() =>
+        download(
+          JSON.stringify(observed!.state, null, 2) + '\n',
+          `playtest-${observed!.state.seed}.json`,
+          'application/json',
+        )}
+    >
+      {t('playtest.download')}
+    </button>
+  {/if}
+</Panel>
 
 <style>
-  fieldset {
-    margin: 0 0 var(--space-2);
-    border: 0;
-    padding: 0;
+  /* On a wide screen the lists are written on the left and checked on the right. */
+  .workspace {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0 var(--space-3);
   }
 
-  legend {
-    font-weight: bold;
+  @media (width >= 64rem) {
+    .workspace {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      align-items: start;
+    }
   }
 
-  fieldset label,
-  .check {
-    font-weight: normal;
+  .lists :is(select, textarea) {
+    max-inline-size: none;
+  }
+
+  .experiment,
+  .game {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 13rem), 1fr));
+    align-items: end;
+    gap: 0 var(--space-2);
+  }
+
+  .experiment :is(input, select),
+  .game :is(input, select) {
+    max-inline-size: none;
+  }
+
+  .whole {
+    grid-column: 1 / -1;
+  }
+
+  .replay {
+    margin-block-start: var(--space-3);
+  }
+
+  .ran:not(:empty) {
+    margin-block-start: var(--space-2);
+    font-weight: 600;
+  }
+
+  .results-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-1) var(--space-2);
+    margin-block-start: var(--space-3);
+  }
+
+  .results-head h3 {
+    margin: 0;
+  }
+
+  .charts {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 30rem), 1fr));
+    align-items: start;
+    gap: 0 var(--space-3);
   }
 </style>

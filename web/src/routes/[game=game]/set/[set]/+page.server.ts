@@ -15,6 +15,7 @@ export async function load(event: PageServerLoadEvent) {
     release: named(release),
     code: String(row.code),
     name: String(row.name),
+    type: row.set_type ? String(row.set_type) : undefined,
     released: row.released_at ? String(row.released_at) : undefined,
     printings: (data.printings ?? [])
       .map(printing => ({

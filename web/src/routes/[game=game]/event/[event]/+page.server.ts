@@ -1,18 +1,21 @@
 import {loadCore} from '#lib/server/core.ts';
-import {named, readGrouped} from '#lib/server/pages.ts';
+import {formatNamer, named, readGrouped} from '#lib/server/pages.ts';
 import {share} from '#lib/statistics.ts';
 import type {PageServerLoadEvent} from './$types';
 
 export async function load(event: PageServerLoadEvent) {
   const {game} = event.params;
-  const core = await loadCore();
-  const {data, release, row} = await readGrouped(
-    event,
-    'metagame',
-    `events/${encodeURIComponent(event.params.event)}.json`,
-    game,
-    'events',
-  );
+  const [core, formatName, {data, release, row}] = await Promise.all([
+    loadCore(),
+    formatNamer(game),
+    readGrouped(
+      event,
+      'metagame',
+      `events/${encodeURIComponent(event.params.event)}.json`,
+      game,
+      'events',
+    ),
+  ]);
   const archetypeOf = new Map(
     (data.archetypes ?? []).map(found => [
       found.list_id,
@@ -42,7 +45,7 @@ export async function load(event: PageServerLoadEvent) {
   return {
     release: named(release),
     name: String(row.name),
-    format: String(row.format),
+    format: formatName(String(row.format)),
     date: String(row.date),
     players: row.players === null ? undefined : Number(row.players),
     lists,

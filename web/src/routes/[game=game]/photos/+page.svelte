@@ -1,6 +1,10 @@
 <script lang="ts">
   import {onMount} from 'svelte';
+  import Callout from '#lib/components/Callout.svelte';
   import Head from '#lib/components/Head.svelte';
+  import Icon from '#lib/components/Icon.svelte';
+  import PageHeader from '#lib/components/PageHeader.svelte';
+  import Panel from '#lib/components/Panel.svelte';
   import {loadSearchData, type SearchData} from '#lib/catalog.ts';
   import {toCsv} from '#lib/collection.ts';
   import {loadCore, type Core} from '#lib/core.ts';
@@ -138,127 +142,236 @@
   description={t('photos.description', {game: name})}
 />
 
-<h1>{t('photos.title', {game: name})}</h1>
-<p>{t('photos.private')}</p>
-<noscript><p>{t('photos.needsScripts')}</p></noscript>
+<PageHeader
+  eyebrow={name}
+  title={t('photos.title', {game: name})}
+  subtitle={t('photos.private')}
+/>
+<noscript>
+  <Callout tone="warning" compact><p>{t('photos.needsScripts')}</p></Callout>
+</noscript>
 
-{#if core}
-  <div role="status">
-    {#if !indexed}
-      <p>{t('photos.noIndex', {game: name})}</p>
-    {:else if !readable}
-      <p>{t('photos.cannotRead', {game: name})}</p>
-    {:else}
-      {#if limit}
-        <p>{t(limit, {game: name})}</p>
+<Panel title={t('photos.settings')}>
+  <form class="session" onsubmit={event => event.preventDefault()}>
+    <div class="options">
+      <fieldset>
+        <legend>{t('photos.mode')}</legend>
+        <div class="choices">
+          <label>
+            <input type="radio" value="ask" bind:group={mode} />
+            {t('photos.mode.ask')}
+          </label>
+          <label>
+            <input type="radio" value="first_match" bind:group={mode} />
+            {t('photos.mode.first')}
+          </label>
+        </div>
+      </fieldset>
+      <div>
+        <label for="condition">{t('photos.condition')}</label>
+        <select id="condition" bind:value={condition}>
+          <option value="nm">{t('photos.condition.nm')}</option>
+          <option value="lp">{t('photos.condition.lp')}</option>
+          <option value="mp">{t('photos.condition.mp')}</option>
+          <option value="hp">{t('photos.condition.hp')}</option>
+        </select>
+      </div>
+      <label>
+        <input type="checkbox" bind:checked={foil} />
+        {t('photos.foil')}
+      </label>
+    </div>
+    <label for="photos">{t('photos.choose')}</label>
+    <input
+      id="photos"
+      type="file"
+      accept="image/*"
+      multiple
+      disabled={!readable}
+      onchange={read}
+    />
+    <!-- What this browser and the release allow is said below the field it limits, so the page above it does not move. -->
+    <div class="status" role="status">
+      {#if core}
+        {#if !indexed}
+          <Callout tone="warning" compact>
+            <p>{t('photos.noIndex', {game: name})}</p>
+          </Callout>
+        {:else if !readable}
+          <Callout tone="warning" compact>
+            <p>{t('photos.cannotRead', {game: name})}</p>
+          </Callout>
+        {:else}
+          {#if limit}
+            <Callout tone="info" compact>
+              <p>{t(limit, {game: name})}</p>
+            </Callout>
+          {/if}
+          {#if !text}
+            <Callout tone="info" compact>
+              <p>{t('photos.noTextReader')}</p>
+            </Callout>
+          {/if}
+        {/if}
       {/if}
-      {#if !text}
-        <p>{t('photos.noTextReader')}</p>
-      {/if}
-    {/if}
-  </div>
-{/if}
-
-<form class="session" onsubmit={event => event.preventDefault()}>
-  <fieldset>
-    <legend>{t('photos.mode')}</legend>
-    <label>
-      <input type="radio" value="ask" bind:group={mode} />
-      {t('photos.mode.ask')}
-    </label>
-    <label>
-      <input type="radio" value="first_match" bind:group={mode} />
-      {t('photos.mode.first')}
-    </label>
-  </fieldset>
-  <label>
-    <input type="checkbox" bind:checked={foil} />
-    {t('photos.foil')}
-  </label>
-  <label for="condition">{t('photos.condition')}</label>
-  <select id="condition" bind:value={condition}>
-    <option value="nm">{t('photos.condition.nm')}</option>
-    <option value="lp">{t('photos.condition.lp')}</option>
-    <option value="mp">{t('photos.condition.mp')}</option>
-    <option value="hp">{t('photos.condition.hp')}</option>
-  </select>
-  <label for="photos">{t('photos.choose')}</label>
-  <input
-    id="photos"
-    type="file"
-    accept="image/*"
-    multiple
-    disabled={!readable}
-    onchange={read}
-  />
-</form>
+    </div>
+  </form>
+</Panel>
 
 <p class="visually-hidden" aria-live="polite">{announced}</p>
 
 {#if cards.length}
-  <h2>{t('photos.cards', {count: cards.length})}</h2>
-  <ol>
-    {#each cards as card, at (at)}
-      <li>
-        {#if card.scan.outcome === 'ask' && card.decided_by === 'auto'}
-          <fieldset>
-            <legend>
-              {t('photos.which', {
-                file: card.name,
-                reason: t(reasons[card.scan.reason ?? 'thin_margin']),
-              })}
-            </legend>
-            {#each offered(card.scan) as candidate (candidate.product_id)}
-              <button
-                type="button"
-                class="quiet"
-                onclick={() => choose(at, candidate.product_id)}
-              >
-                {t('photos.candidate', {
-                  name: describe(candidate.product_id),
-                  code: candidate.printed_code ?? '',
-                  number: candidate.printed_number ?? '',
+  <Panel title={t('photos.cards', {count: cards.length})} flush>
+    {#snippet actions()}
+      <button type="button" onclick={download}>
+        <Icon name="collection" size={18} />
+        {t('photos.download')}
+      </button>
+    {/snippet}
+    <ol class="cards">
+      {#each cards as card, at (at)}
+        <li>
+          {#if card.scan.outcome === 'ask' && card.decided_by === 'auto'}
+            <span class="mark tone-info"><Icon name="info" /></span>
+            <fieldset>
+              <legend>
+                {t('photos.which', {
+                  file: card.name,
+                  reason: t(reasons[card.scan.reason ?? 'thin_margin']),
                 })}
-              </button>
-            {/each}
-            <button
-              type="button"
-              class="quiet"
-              onclick={() => choose(at, undefined)}
-            >
-              {t('photos.none')}
-            </button>
-          </fieldset>
-        {:else if card.product_id}
-          {t('photos.card', {
-            file: card.name,
-            name: describe(card.product_id),
-            by: card.decided_by,
-          })}
-          <label>
-            <input type="checkbox" bind:checked={cards[at].foil} />
-            {t('photos.foil.card')}
-          </label>
-        {:else}
-          {t('photos.refused', {
-            file: card.name,
-            reason: t(reasons[card.scan.reason ?? 'no_match']),
-          })}
-        {/if}
-      </li>
-    {/each}
-  </ol>
-  <button type="button" onclick={download}>{t('photos.download')}</button>
+              </legend>
+              <div class="candidates">
+                {#each offered(card.scan) as candidate (candidate.product_id)}
+                  <button
+                    type="button"
+                    class="quiet"
+                    onclick={() => choose(at, candidate.product_id)}
+                  >
+                    {t('photos.candidate', {
+                      name: describe(candidate.product_id),
+                      printing: [
+                        candidate.printed_code,
+                        candidate.printed_number,
+                      ]
+                        .filter(Boolean)
+                        .join(' '),
+                    })}
+                  </button>
+                {/each}
+                <button
+                  type="button"
+                  class="quiet"
+                  onclick={() => choose(at, undefined)}
+                >
+                  {t('photos.none')}
+                </button>
+              </div>
+            </fieldset>
+          {:else if card.product_id}
+            <span class="mark tone-good"><Icon name="check" /></span>
+            <span class="said">
+              {t('photos.card', {
+                file: card.name,
+                name: describe(card.product_id),
+                by: card.decided_by,
+              })}
+            </span>
+            <label>
+              <input type="checkbox" bind:checked={cards[at].foil} />
+              {t('photos.foil.card')}
+            </label>
+          {:else}
+            <span class="mark tone-bad"><Icon name="close" /></span>
+            <span class="said">
+              {t('photos.refused', {
+                file: card.name,
+                reason: t(reasons[card.scan.reason ?? 'no_match']),
+              })}
+            </span>
+          {/if}
+        </li>
+      {/each}
+    </ol>
+  </Panel>
 {/if}
 
 <style>
-  fieldset {
-    margin: 0 0 var(--space-2);
-    border: 0;
-    padding: 0;
+  .status > :global(:last-child) {
+    margin-block-end: 0;
   }
 
-  legend {
-    font-weight: bold;
+  .options {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: end;
+    gap: var(--space-1) var(--space-4);
+    margin-block-end: var(--space-2);
+  }
+
+  .options fieldset,
+  .options select {
+    margin: 0;
+  }
+
+  .choices {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 var(--space-3);
+  }
+
+  input[type='file'] {
+    max-inline-size: none;
+    margin: 0;
+  }
+
+  .cards {
+    max-inline-size: none;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .cards li {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-1) var(--space-1-5);
+    margin: 0;
+    padding: var(--space-1) var(--space-2);
+  }
+
+  .cards li + li {
+    border-block-start: 0.0625rem solid var(--color-line);
+  }
+
+  .mark {
+    display: grid;
+    flex: none;
+    place-items: center;
+    inline-size: 2rem;
+    block-size: 2rem;
+    border-radius: var(--radius-pill);
+    background: var(--tint);
+    color: var(--ink);
+  }
+
+  .said {
+    flex: 1 1 14rem;
+  }
+
+  .cards fieldset {
+    flex: 1 1 18rem;
+    margin: 0;
+  }
+
+  .cards legend {
+    font-size: var(--size-text);
+    font-weight: 500;
+  }
+
+  .candidates {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-1);
   }
 </style>

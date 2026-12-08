@@ -1,10 +1,10 @@
 /**
  * The list editor's own work, around the core's: a common edit made to the
- * text in one action, a list's curve, and what changed between two versions.
+ * text in one action, and what changed between two versions.
  * Reading the text, matching it, and checking it against a format are the
  * core's.
  */
-import type {Entry, ListText, Row} from 'riffle-core';
+import type {Entry, ListText} from 'riffle-core';
 
 /** The kinds of list a person keeps. */
 export const kinds = ['deck', 'army', 'cube'] as const;
@@ -17,24 +17,6 @@ export function recount(text: string, entry: Entry, by: number): string {
   const count = entry.count + by;
   lines[at] = count > 0 ? lines[at].replace(/^(\s*)\d+/, `$1${count}`) : '';
   return lines.filter((line, index) => index !== at || line !== '').join('\n');
-}
-
-/** Counts a list's cards by a numeric field of their items, such as mana value. */
-export function curve(
-  entries: Array<{entry: Entry; item_id?: string}>,
-  items: Map<string, Row>,
-  field: string,
-): Array<{value: number; count: number}> {
-  const counts = new Map<number, number>();
-  for (const {entry, item_id} of entries) {
-    const value = item_id ? items.get(item_id)?.fields[field] : undefined;
-    if (typeof value === 'number') {
-      counts.set(value, (counts.get(value) ?? 0) + entry.count);
-    }
-  }
-  return [...counts]
-    .sort((a, b) => a[0] - b[0])
-    .map(([value, count]) => ({value, count}));
 }
 
 /** What changed from one version of a list to another, by name and section. */

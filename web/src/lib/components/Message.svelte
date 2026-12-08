@@ -9,9 +9,11 @@
     /** The message to show. */
     id: MessageKey;
     values?: Values;
+    /** A class for the message's links, such as `button` to draw one as a button. */
+    linkClass?: string;
   }
 
-  const {id, values}: Props = $props();
+  const {id, values, linkClass}: Props = $props();
 
   // A tag in a message names where its words link to: one of the outside
   // addresses, or one of the site's own files or pages.
@@ -32,6 +34,6 @@
     {part}
   {:else}
     <!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- each target is an outside address, a file, or an already resolved page -->
-    <a href={targets[part.tag]}>{part.text}</a>
+    <a class={linkClass} href={targets[part.tag]}>{part.text}</a>
   {/if}
 {/each}

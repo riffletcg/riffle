@@ -1,13 +1,15 @@
+<!-- Why something was refused or failed, as a note in the tone for harm that a screen reader says at once. -->
 <script lang="ts">
   import {page} from '$app/state';
   import {problemWords, type Problem} from '#lib/problems.ts';
   import {coreText} from '#lib/words.ts';
+  import Callout from './Callout.svelte';
   import Message from './Message.svelte';
 
   interface Props {
     /** Why something was refused or failed. */
     problem: Problem;
-    /** A name for the paragraph, so that a field can point to it. */
+    /** A name for the note, so that a field can point to it. */
     id?: string;
   }
 
@@ -21,18 +23,12 @@
   );
 </script>
 
-<p class="refusal" {id} role="alert">
-  {#if theCore}
-    {coreText(problem.code, problem.params)}
-  {:else}
-    <Message id={words.id} values={words.values} />
-  {/if}
-</p>
-
-<style>
-  .refusal {
-    padding-inline-start: var(--space-2);
-    border-inline-start: 0.25rem solid var(--color-text);
-    font-weight: bold;
-  }
-</style>
+<Callout tone="bad" icon="alert" {id} role="alert">
+  <p>
+    {#if theCore}
+      {coreText(problem.code, problem.params)}
+    {:else}
+      <Message id={words.id} values={words.values} />
+    {/if}
+  </p>
+</Callout>

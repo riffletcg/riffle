@@ -64,11 +64,15 @@ export function describe(product: string, data: SearchData[]) {
     const item = each.itemOf.get(product);
     if (item) {
       const printing = each.products.find(p => p.product_id === product);
+      const set = printing?.set_code ?? '';
+      const number = printing?.collector_number ?? '';
       return {
         item,
         name: each.itemNames.get(item) ?? item,
-        set: printing?.set_code ?? '',
-        number: printing?.collector_number ?? '',
+        set,
+        number,
+        // The set and number as a reader writes them, leaving out either one the data lacks.
+        code: [set, number].filter(Boolean).join(' '),
       };
     }
   }

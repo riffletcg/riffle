@@ -12,6 +12,12 @@ export interface Name {
 export type Names = Record<string, Name>;
 
 /**
+ * Where a name stands: on its own or first in a sentence, or inside one,
+ * where "you" takes no capital.
+ */
+export type Place = 'first' | 'inside';
+
+/**
  * Names a person: the reader as "you", anyone else by the name on their
  * profile when the reader may see it, and by the start of their account's id
  * when not. No one, such as the empty seat of a bye or an erased player, is
@@ -21,12 +27,13 @@ export function person(
   id: string | null | undefined,
   me: string,
   names: Names,
+  place: Place = 'first',
 ): string {
   if (!id) {
     return t('people.nobody');
   }
   if (id === me) {
-    return t('people.you');
+    return t(place === 'first' ? 'people.you' : 'people.youInside');
   }
   const named = names[id];
   return named

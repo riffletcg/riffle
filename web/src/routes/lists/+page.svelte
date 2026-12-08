@@ -1,17 +1,32 @@
 <script lang="ts">
   import {goto} from '$app/navigation';
   import {resolve} from '$app/paths';
+  import {page} from '$app/state';
   import {onMount} from 'svelte';
+  import Badge, {type Tone} from '#lib/components/Badge.svelte';
   import Counter from '#lib/components/Counter.svelte';
+  import EmptyState from '#lib/components/EmptyState.svelte';
   import Head from '#lib/components/Head.svelte';
+  import PageHeader from '#lib/components/PageHeader.svelte';
+  import Panel from '#lib/components/Panel.svelte';
   import Refusal from '#lib/components/Refusal.svelte';
   import Scrolling from '#lib/components/Scrolling.svelte';
+  import SignedOut from '#lib/components/SignedOut.svelte';
   import Unlock from '#lib/components/Unlock.svelte';
+  import Curve from '#lib/components/lists/Curve.svelte';
+  import DeckStats from '#lib/components/lists/DeckStats.svelte';
+  import {
+    mainSection,
+    measures,
+    sideboardSection,
+    summarize,
+    typeOf,
+  } from '#lib/components/lists/deck.ts';
   import {loadSearchData, type SearchData} from '#lib/catalog.ts';
   import {loadCore, type Core} from '#lib/core.ts';
   import {download} from '#lib/download.ts';
-  import {games, type Game} from '#lib/games.ts';
-  import {compare, curve, kinds, recount, type Kind} from '#lib/lists.ts';
+  import {games, isGame, type Game} from '#lib/games.ts';
+  import {compare, kinds, recount, type Kind} from '#lib/lists.ts';
   import {isPlayed} from '#lib/playtest.ts';
   import {
     apply,
@@ -35,10 +50,10 @@
     army: 'lists.kind.army',
     cube: 'lists.kind.cube',
   };
-  const verdictWords: Record<Check['verdict'], MessageKey> = {
-    legal: 'lists.verdict.legal',
-    not_legal: 'lists.verdict.not_legal',
-    not_checked: 'lists.verdict.not_checked',
+  const verdicts: Record<Check['verdict'], {words: MessageKey; tone: Tone}> = {
+    legal: {words: 'lists.verdict.legal', tone: 'good'},
+    not_legal: {words: 'lists.verdict.not_legal', tone: 'bad'},
+    not_checked: {words: 'lists.verdict.not_checked', tone: 'warning'},
   };
 
   interface SavedVersion {
@@ -54,23 +69,22 @@
 
   // A group of cards whose odds are asked for, by default, in each game.
   const groups: Record<Game, string> = {mtg: 't:land', fab: 'pitch=3'};
-  // How many cards a game's opening hand holds, and the field its curve counts.
-  const hands: Record<Game, {hand: number; field: string; label: MessageKey}> =
-    {
-      mtg: {hand: 7, field: 'mana_value', label: 'card.mtg.mana_value'},
-      fab: {hand: 4, field: 'cost', label: 'card.fab.cost'},
-    };
+  // How many cards a game's opening hand holds.
+  const hands: Record<Game, number> = {mtg: 7, fab: 4};
 
   let core = $state<Core>();
   let catalog = $state<SearchData>();
-  let game = $state<Game>('mtg');
+  // A list handed over by a deck's page arrives with its game.
+  const handed = page.state.game;
+  const first: Game = handed && isGame(handed) ? handed : 'mtg';
+  let game = $state(first);
   let kind = $state<Kind>('deck');
   let format = $state('');
   let market = $state('paper');
   let name = $state('');
-  let text = $state('');
+  let text = $state(page.state.list ?? '');
   let formatDocument = $state<string>();
-  let group = $state(groups.mtg);
+  let group = $state(groups[first]);
   let turn = $state(1);
   let atLeast = $state(1);
   let onThePlay = $state(true);
@@ -123,8 +137,28 @@
   const total = $derived(
     (resolved?.entries ?? []).reduce((sum, e) => sum + e.entry.count, 0),
   );
+  // Each line as a deck's figures count it, from its card's type and value.
   const counted = $derived(
-    curve(resolved?.entries ?? [], items, hands[game].field),
+    (resolved?.entries ?? []).map(({entry, item_id}) => {
+      const fields = item_id ? items.get(item_id)?.fields : undefined;
+      const value = fields?.[measures[game].field];
+      return {
+        section: entry.section,
+        count: entry.count,
+        type: typeOf(game, String(fields?.type ?? '')),
+        value: typeof value === 'number' ? value : undefined,
+      };
+    }),
+  );
+  const summary = $derived(
+    summarize(counted.filter(line => line.section === mainSection)),
+  );
+  const sideboard = $derived(
+    counted.some(line => line.section === sideboardSection)
+      ? counted
+          .filter(line => line.section === sideboardSection)
+          .reduce((sum, line) => sum + line.count, 0)
+      : undefined,
   );
   const grouped = $derived.by(() => {
     if (!core || !resolved) {
@@ -149,7 +183,7 @@
     if (!core || !total) {
       return undefined;
     }
-    const seen = core.cards_seen(hands[game].hand, turn, onThePlay);
+    const seen = core.cards_seen(hands[game], turn, onThePlay);
     return core.draw(total, grouped, Math.min(seen, total), atLeast).at_least;
   });
   const versions = $derived(
@@ -291,347 +325,511 @@
   description={t('lists.description')}
 />
 
-<h1>{t('lists.title')}</h1>
-<p>{t('lists.intro')}</p>
+<PageHeader title={t('lists.title')} subtitle={t('lists.intro')} />
 <noscript><p>{t('lists.needsScripts')}</p></noscript>
-
-<form class="settings" onsubmit={event => event.preventDefault()}>
-  <label for="game">{t('collection.game')}</label>
-  <select id="game" bind:value={game} onchange={chooseGame}>
-    {#each Object.keys(games) as each (each)}
-      <option value={each}>{t(games[each as Game].name)}</option>
-    {/each}
-  </select>
-  <label for="kind">{t('lists.kind')}</label>
-  <select id="kind" bind:value={kind}>
-    {#each kinds as each (each)}
-      <option value={each}>{t(kindWords[each])}</option>
-    {/each}
-  </select>
-  <label for="format">{t('lists.format')}</label>
-  <select id="format" bind:value={format}>
-    <option value="">{t('lists.noFormat')}</option>
-    {#each data.formats[game] ?? [] as each (each)}
-      <option value={each}>{each}</option>
-    {/each}
-  </select>
-  <label for="name">{t('lists.name')}</label>
-  <input id="name" autocomplete="off" bind:value={name} />
-  <label for="text">{t('lists.text')}</label>
-  <p id="text-help" class="small">{t('lists.textHelp')}</p>
-  <textarea
-    id="text"
-    aria-describedby="text-help"
-    bind:value={text}
-    oninput={() => (kept = false)}
-    spellcheck="false"></textarea>
-</form>
 
 <p class="visually-hidden" aria-live="polite">{announced}</p>
 
-<h2>{t('lists.check')}</h2>
-<p role="status" class="verdict">
-  {#if !core || !catalog}
-    {t('lists.loading')}
-  {:else if !format}
-    {t('lists.cards', {count: total})}
-  {:else if check}
-    {t(verdictWords[check.verdict])} {t('lists.cards', {count: total})}
-  {/if}
-</p>
+<div class="workspace">
+  <Panel title={t('lists.write')}>
+    <form class="settings" onsubmit={event => event.preventDefault()}>
+      <div class="fields">
+        <div>
+          <label for="game">{t('collection.game')}</label>
+          <select id="game" bind:value={game} onchange={chooseGame}>
+            {#each Object.keys(games) as each (each)}
+              <option value={each}>{t(games[each as Game].name)}</option>
+            {/each}
+          </select>
+        </div>
+        <div>
+          <label for="kind">{t('lists.kind')}</label>
+          <select id="kind" bind:value={kind}>
+            {#each kinds as each (each)}
+              <option value={each}>{t(kindWords[each])}</option>
+            {/each}
+          </select>
+        </div>
+        <div>
+          <label for="format">{t('lists.format')}</label>
+          <select id="format" bind:value={format}>
+            <option value="">{t('lists.noFormat')}</option>
+            {#each data.formats[game] ?? [] as each (each.id)}
+              <option value={each.id}>{each.name}</option>
+            {/each}
+          </select>
+        </div>
+        <div>
+          <label for="name">{t('lists.name')}</label>
+          <input id="name" autocomplete="off" bind:value={name} />
+        </div>
+      </div>
+      <label for="text">{t('lists.text')}</label>
+      <p id="text-help" class="small">{t('lists.textHelp')}</p>
+      <textarea
+        id="text"
+        aria-describedby="text-help"
+        bind:value={text}
+        oninput={() => (kept = false)}
+        spellcheck="false"></textarea>
+    </form>
+  </Panel>
 
-{#if problems.length}
-  <ul class="problems">
-    {#each problems as problem, at (at)}
-      {@const line = lineOf(problem.path)}
-      <li>
-        {#if line}
-          <span class="small">{t('lists.line', {line})}</span>
+  <div class="checks">
+    <Panel title={t('lists.check')}>
+      <p role="status" class="verdict">
+        {#if !core || !catalog}
+          {t('lists.loading')}
+        {:else if !format}
+          {t('lists.cards', {count: total})}
+        {:else if check}
+          <Badge tone={verdicts[check.verdict].tone}>
+            {t(verdicts[check.verdict].words)}
+          </Badge>
+          {t('lists.cards', {count: total})}
         {/if}
-        {problem.severity === 'error' ? t('lists.error') : t('lists.warning')}
-        {coreText(problem.code, problem.params)}
-      </li>
-    {/each}
-  </ul>
-{/if}
+      </p>
+      {#if summary.cards}
+        <DeckStats {game} {summary} {sideboard} />
+      {/if}
+      {#if problems.length}
+        <ul class="problems">
+          {#each problems as problem, at (at)}
+            {@const line = lineOf(problem.path)}
+            <li>
+              {#if line}
+                <span class="small">{t('lists.line', {line})}</span>
+              {/if}
+              {#if problem.severity === 'error'}
+                <Badge tone="bad">{t('lists.error')}</Badge>
+              {:else}
+                <Badge tone="warning">{t('lists.warning')}</Badge>
+              {/if}
+              {coreText(problem.code, problem.params)}
+            </li>
+          {/each}
+        </ul>
+      {/if}
+    </Panel>
+
+    {#if resolved?.entries.length}
+      <Panel title={t('lists.curve')}>
+        {#if summary.curve.length}
+          <Curve
+            label={t('lists.curve')}
+            field={t(measures[game].label)}
+            columns={summary.curve}
+          />
+          {#if summary.lands}
+            <p class="small note">{t('deck.noLands')}</p>
+          {/if}
+        {:else}
+          <p class="small">{t('value.unknown')}</p>
+        {/if}
+      </Panel>
+
+      <Panel title={t('lists.odds')} id="odds">
+        <form
+          class="odds"
+          aria-labelledby="odds"
+          onsubmit={event => event.preventDefault()}
+        >
+          <div class="group">
+            <label for="group">{t('lists.group')}</label>
+            <input
+              id="group"
+              autocomplete="off"
+              spellcheck="false"
+              bind:value={group}
+            />
+          </div>
+          <div>
+            <label for="at-least">{t('lists.atLeast')}</label>
+            <input
+              id="at-least"
+              type="number"
+              min="0"
+              max={total}
+              bind:value={atLeast}
+            />
+          </div>
+          <div>
+            <label for="turn">{t('lists.turn')}</label>
+            <input id="turn" type="number" min="0" max="30" bind:value={turn} />
+          </div>
+          <label class="check">
+            <input type="checkbox" bind:checked={onThePlay} />
+            {t('lists.onThePlay')}
+          </label>
+        </form>
+        <p role="status" class="chance">
+          {#if odds}
+            {t('lists.chance', {
+              group: grouped,
+              total,
+              atLeast,
+              turn,
+              percent: odds.value,
+              numerator: odds.numerator,
+              denominator: odds.denominator,
+            })}
+          {/if}
+        </p>
+      </Panel>
+    {:else}
+      <EmptyState title={t('lists.empty')} icon="lists">
+        <p>{t('lists.emptyText')}</p>
+      </EmptyState>
+    {/if}
+  </div>
+</div>
 
 {#if resolved?.entries.length}
-  <h2 id="entries">{t('lists.entries')}</h2>
-  <Scrolling labelledby="entries">
-    <table>
-      <thead>
-        <tr>
-          <th scope="col" class="number">{t('lists.count')}</th>
-          <th scope="col">{t('set.card')}</th>
-          <th scope="col">{t('lists.section')}</th>
-          <th scope="col">{t('collection.change')}</th>
-        </tr>
-      </thead>
-      <tbody>
-        {#each resolved.entries as { entry, item_id } (entry.line)}
-          <tr>
-            <td class="number">{entry.count}</td>
-            <th scope="row">
-              {#if item_id}
-                <a
-                  href={resolve('/[game=game]/card/[item]', {
-                    game,
-                    item: item_id,
-                  })}
-                >
-                  <bdi>{entry.name}</bdi>
-                </a>
-              {:else}
-                <bdi>{entry.name}</bdi>
-                <span class="small">{t('lists.unmatched')}</span>
-              {/if}
-            </th>
-            <td>{entry.section}</td>
-            <td>
-              <Counter
-                name={entry.name}
-                count={entry.count}
-                removable
-                onchange={by => edit(entry.line, by)}
-              />
-            </td>
-          </tr>
-        {/each}
-      </tbody>
-    </table>
-  </Scrolling>
-
-  <h2 id="curve">{t('lists.curve')}</h2>
-  {#if counted.length}
-    <Scrolling labelledby="curve">
-      <table aria-labelledby="curve">
+  <Panel title={t('lists.entries')} id="entries" flush>
+    <Scrolling labelledby="entries">
+      <table>
         <thead>
           <tr>
-            <th scope="col" class="number">{t(hands[game].label)}</th>
             <th scope="col" class="number">{t('lists.count')}</th>
+            <th scope="col">{t('set.card')}</th>
+            <th scope="col">{t('lists.section')}</th>
+            <th scope="col">{t('collection.change')}</th>
           </tr>
         </thead>
         <tbody>
-          {#each counted as row (row.value)}
+          {#each resolved.entries as { entry, item_id } (entry.line)}
             <tr>
-              <td class="number">{row.value}</td><td class="number">
-                {row.count}
+              <td class="number">{entry.count}</td>
+              <th scope="row">
+                {#if item_id}
+                  <a
+                    href={resolve('/[game=game]/card/[item]', {
+                      game,
+                      item: item_id,
+                    })}
+                  >
+                    <bdi>{entry.name}</bdi>
+                  </a>
+                {:else}
+                  <bdi>{entry.name}</bdi>
+                  <Badge tone="warning">{t('lists.unmatched')}</Badge>
+                {/if}
+              </th>
+              <td>{entry.section}</td>
+              <td class="change">
+                <Counter
+                  name={entry.name}
+                  count={entry.count}
+                  removable
+                  onchange={by => edit(entry.line, by)}
+                />
               </td>
             </tr>
           {/each}
         </tbody>
       </table>
     </Scrolling>
-  {:else}
-    <p>{t('value.unknown')}</p>
-  {/if}
+  </Panel>
 
-  <h2 id="odds">{t('lists.odds')}</h2>
-  <form
-    class="odds"
-    aria-labelledby="odds"
-    onsubmit={event => event.preventDefault()}
-  >
-    <label for="group">{t('lists.group')}</label>
-    <input
-      id="group"
-      autocomplete="off"
-      spellcheck="false"
-      bind:value={group}
-    />
-    <label for="at-least">{t('lists.atLeast')}</label>
-    <input
-      id="at-least"
-      type="number"
-      min="0"
-      max={total}
-      bind:value={atLeast}
-    />
-    <label for="turn">{t('lists.turn')}</label>
-    <input id="turn" type="number" min="0" max="30" bind:value={turn} />
-    <label>
-      <input type="checkbox" bind:checked={onThePlay} />
-      {t('lists.onThePlay')}
-    </label>
-  </form>
-  <p role="status">
-    {#if odds}
-      {t('lists.chance', {
-        group: grouped,
-        total,
-        atLeast,
-        turn,
-        percent: odds.value,
-        numerator: odds.numerator,
-        denominator: odds.denominator,
-      })}
-    {/if}
-  </p>
-
-  <h2>{t('lists.keep')}</h2>
-  <p>{t('lists.keepExplain')}</p>
-  <button
-    type="button"
-    onclick={() => keep(text, `${name || 'list'}.txt`, 'text/plain')}
-  >
-    {t('lists.downloadText')}
-  </button>
-  <button
-    type="button"
-    class="quiet"
-    onclick={() =>
-      core &&
-      keep(
-        core.list_text_to_json(core.parse_list(game, text)),
-        `${name || 'list'}.json`,
-        'application/json',
-      )}
-  >
-    {t('lists.downloadJson')}
-  </button>
-  {#if isPlayed(game)}
-    <button
-      type="button"
-      class="quiet"
-      onclick={() =>
-        goto(resolve('/lists/playtest'), {state: {list: text, game}})}
-    >
-      {t('lists.playtest')}
-    </button>
-  {/if}
+  <Panel title={t('lists.keep')}>
+    <p class="small">{t('lists.keepExplain')}</p>
+    <div class="buttons">
+      <button
+        type="button"
+        onclick={() => keep(text, `${name || 'list'}.txt`, 'text/plain')}
+      >
+        {t('lists.downloadText')}
+      </button>
+      <button
+        type="button"
+        class="quiet"
+        onclick={() =>
+          core &&
+          keep(
+            core.list_text_to_json(core.parse_list(game, text)),
+            `${name || 'list'}.json`,
+            'application/json',
+          )}
+      >
+        {t('lists.downloadJson')}
+      </button>
+      {#if isPlayed(game)}
+        <button
+          type="button"
+          class="quiet"
+          onclick={() =>
+            goto(resolve('/lists/playtest'), {state: {list: text, game}})}
+        >
+          {t('lists.playtest')}
+        </button>
+      {/if}
+    </div>
+  </Panel>
 {/if}
 
-<h2>{t('lists.saving')}</h2>
-{#if !data.account}
-  <p>
-    {t('lists.signedOut')} <a href={resolve('/sign-in')}>{t('lists.signIn')}</a>
-  </p>
-{:else if !open}
-  <Unlock
-    account={data.account}
-    onunlocked={() => {
-      open = true;
-      stopWatching = watch(() => void refreshSaved());
-      void refreshSaved();
-    }}
-  />
-{:else}
-  <button type="button" disabled={!text.trim()} onclick={save}>
-    {t('lists.save')}
-  </button>
-  {#if standing?.state === 'erased'}
-    <p>{t('collection.erased')}</p>
-  {:else if standing?.queued}
-    <p>{t('collection.queued', {queued: standing.queued})}</p>
-  {/if}
-  {#if standing?.refused}
-    <Refusal problem={standing.refused} />
-  {/if}
-  {#if versions.length}
-    <h3 id="history">{t('lists.history', {count: versions.length})}</h3>
-    <ol aria-labelledby="history">
-      {#each versions as version (version.id)}
-        <li>
-          {t('lists.version', {saved: new Date(version.record.saved_at)})}
-          {#if version.current}<strong>{t('lists.current')}</strong>{/if}
-          <button
-            type="button"
-            class="quiet"
-            onclick={() => openVersion(version)}
-          >
-            {t('lists.open')}
-          </button>
-        </li>
-      {/each}
-    </ol>
-    {#if versions.length > 1}
-      <form class="compare" onsubmit={event => event.preventDefault()}>
-        <label for="left">{t('lists.from')}</label>
-        <select id="left" bind:value={left}>
-          {#each versions as version (version.id)}<option value={version.id}>
+<Panel title={t('lists.saving')}>
+  {#if !data.account}
+    <SignedOut icon="lists" title={t('lists.signedOut')} />
+  {:else if !open}
+    <Unlock
+      account={data.account}
+      onunlocked={() => {
+        open = true;
+        stopWatching = watch(() => void refreshSaved());
+        void refreshSaved();
+      }}
+    />
+  {:else}
+    <button type="button" disabled={!text.trim()} onclick={save}>
+      {t('lists.save')}
+    </button>
+    {#if standing?.state === 'erased'}
+      <p>{t('collection.erased')}</p>
+    {:else if standing?.queued}
+      <p>{t('collection.queued', {queued: standing.queued})}</p>
+    {/if}
+    {#if standing?.refused}
+      <Refusal problem={standing.refused} />
+    {/if}
+    {#if versions.length}
+      <h3 id="history">{t('lists.history', {count: versions.length})}</h3>
+      <ol class="versions" aria-labelledby="history">
+        {#each versions as version (version.id)}
+          <li>
+            <span>
               {t('lists.version', {saved: new Date(version.record.saved_at)})}
-            </option>{/each}
-        </select>
-        <label for="right">{t('lists.to')}</label>
-        <select id="right" bind:value={right}>
-          {#each versions as version (version.id)}<option value={version.id}>
-              {t('lists.version', {saved: new Date(version.record.saved_at)})}
-            </option>{/each}
-        </select>
-      </form>
-      {#if differences}
-        <ul class="differences">
-          {#each differences as difference (difference.section + difference.name)}
-            <li>{t('lists.difference', difference)}</li>
-          {:else}
-            <li>{t('lists.same')}</li>
-          {/each}
-        </ul>
+            </span>
+            {#if version.current}<Badge tone="brand">
+                {t('lists.current')}
+              </Badge>{/if}
+            <button
+              type="button"
+              class="quiet"
+              onclick={() => openVersion(version)}
+            >
+              {t('lists.open')}
+            </button>
+          </li>
+        {/each}
+      </ol>
+      {#if versions.length > 1}
+        <form class="compare" onsubmit={event => event.preventDefault()}>
+          <div>
+            <label for="left">{t('lists.from')}</label>
+            <select id="left" bind:value={left}>
+              {#each versions as version (version.id)}<option
+                  value={version.id}
+                >
+                  {t('lists.version', {
+                    saved: new Date(version.record.saved_at),
+                  })}
+                </option>{/each}
+            </select>
+          </div>
+          <div>
+            <label for="right">{t('lists.to')}</label>
+            <select id="right" bind:value={right}>
+              {#each versions as version (version.id)}<option
+                  value={version.id}
+                >
+                  {t('lists.version', {
+                    saved: new Date(version.record.saved_at),
+                  })}
+                </option>{/each}
+            </select>
+          </div>
+        </form>
+        {#if differences}
+          <ul class="differences">
+            {#each differences as difference (difference.section + difference.name)}
+              <li>{t('lists.difference', difference)}</li>
+            {:else}
+              <li>{t('lists.same')}</li>
+            {/each}
+          </ul>
+        {/if}
       {/if}
     {/if}
-  {/if}
-  {#if shared && data.events.length && data.account}
-    <h3 id="submit-heading">{t('events.submitHeading')}</h3>
-    <p id="submit-help" class="small">{t('events.submitHelp')}</p>
-    <!-- A plain form, so the browser goes on to the event's page and its answer. -->
-    <form
-      method="post"
-      aria-labelledby="submit-heading"
-      action={entered &&
-        `${resolve('/events/[event]', {event: entered})}?/submit`}
-    >
-      <input type="hidden" name="list" value={shared.record.list_id} />
-      <input type="hidden" name="version" value={shared.id} />
-      <input type="hidden" name="text" value={shared.record.text} />
-      <label for="event">{t('events.submitTo')}</label>
-      <select id="event" bind:value={entered} aria-describedby="submit-help">
-        {#each data.events as each (each.event_id)}
-          <option value={each.event_id}>{each.name}</option>
-        {/each}
-      </select>
-      <p>
-        <input
-          id="share"
-          type="checkbox"
-          name="share"
-          value="yes"
-          required
-          aria-describedby="submit-help"
-        />
-        <label for="share">
-          {t('events.shareVersion', {
+    {#if shared && data.events.length && data.account}
+      <h3 id="submit-heading">{t('events.submitHeading')}</h3>
+      <p id="submit-help" class="small">{t('events.submitHelp')}</p>
+      <!-- A plain form, so the browser goes on to the event's page and its answer. -->
+      <form
+        method="post"
+        aria-labelledby="submit-heading"
+        action={entered &&
+          `${resolve('/events/[event]', {event: entered})}?/submit`}
+      >
+        <input type="hidden" name="list" value={shared.record.list_id} />
+        <input type="hidden" name="version" value={shared.id} />
+        <input type="hidden" name="text" value={shared.record.text} />
+        <label for="event">{t('events.submitTo')}</label>
+        <select id="event" bind:value={entered} aria-describedby="submit-help">
+          {#each data.events as each (each.event_id)}
+            <option value={each.event_id}>{each.name}</option>
+          {/each}
+        </select>
+        <!-- The box's own margin spaces it from its words, so no space starts the label's text. -->
+        <label>
+          <input
+            type="checkbox"
+            name="share"
+            value="yes"
+            required
+            aria-describedby="submit-help"
+          />{t('events.shareVersion', {
             saved: new Date(shared.record.saved_at),
           })}
         </label>
-      </p>
-      <button>{t('events.submit')}</button>
-    </form>
+        <button>{t('events.submit')}</button>
+      </form>
+    {/if}
+    {#if lists.length}
+      <h3>{t('lists.saved.heading')}</h3>
+      <ul class="buttons mine">
+        {#each lists as list (list.record.list_id)}
+          <li>
+            <button
+              type="button"
+              class="quiet"
+              onclick={() =>
+                openVersion(
+                  saved.find(
+                    v => v.record.list_id === list.record.list_id && v.current,
+                  ) ?? list,
+                )}
+            >
+              {list.record.name}
+            </button>
+          </li>
+        {/each}
+      </ul>
+    {/if}
   {/if}
-  {#if lists.length}
-    <h3>{t('lists.saved.heading')}</h3>
-    <ul>
-      {#each lists as list (list.record.list_id)}
-        <li>
-          <button
-            type="button"
-            class="quiet"
-            onclick={() =>
-              openVersion(
-                saved.find(
-                  v => v.record.list_id === list.record.list_id && v.current,
-                ) ?? list,
-              )}
-          >
-            {list.record.name}
-          </button>
-        </li>
-      {/each}
-    </ul>
-  {/if}
-{/if}
+</Panel>
 
 <style>
+  /* On a wide screen the list is written on the left and checked on the right. */
+  .workspace {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0 var(--space-3);
+  }
+
+  @media (width >= 64rem) {
+    .workspace {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      align-items: start;
+    }
+  }
+
+  .fields {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
+    gap: 0 var(--space-2);
+  }
+
+  .settings textarea {
+    min-block-size: 22rem;
+    max-inline-size: none;
+  }
+
+  .settings :is(input, select) {
+    max-inline-size: none;
+  }
+
   .verdict {
-    font-weight: bold;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-1);
+    font-weight: 650;
+  }
+
+  .problems {
+    max-inline-size: none;
+    margin: var(--space-2) 0 0;
+    padding: 0;
+    list-style: none;
+    font-size: var(--size-small);
+  }
+
+  .problems li {
+    padding-block: var(--space-1);
+    border-block-start: 0.0625rem solid var(--color-line);
+  }
+
+  .note {
+    margin-block: var(--space-1-5) 0;
+  }
+
+  .odds {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0 var(--space-2);
+  }
+
+  .odds .group {
+    grid-column: 1 / -1;
+  }
+
+  .odds :is(input, select) {
+    max-inline-size: none;
+  }
+
+  .check {
+    grid-column: 1 / -1;
+  }
+
+  .chance:not(:empty) {
+    margin-block: var(--space-1) 0;
+    padding: var(--space-1-5) var(--space-2);
+    border-radius: var(--radius-small);
+    background: var(--color-tint);
+    font-weight: 600;
+  }
+
+  .change {
+    white-space: nowrap;
+  }
+
+  .buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-1);
+    max-inline-size: none;
+    padding: 0;
+    list-style: none;
+  }
+
+  .buttons li {
+    margin: 0;
+  }
+
+  .versions {
+    max-inline-size: none;
+    padding: 0;
+    list-style: none;
+  }
+
+  .versions li {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-1) var(--space-2);
+    margin: 0;
+    padding-block: var(--space-1);
+    border-block-end: 0.0625rem solid var(--color-line);
+  }
+
+  .versions span {
+    flex: 1 1 auto;
+  }
+
+  .compare {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+    gap: 0 var(--space-2);
+    margin-block-start: var(--space-2);
   }
 </style>

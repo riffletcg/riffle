@@ -1,9 +1,16 @@
 /**
- * What the pages built from releases share: how an answer is cached, and the
- * sets a game's printings are named by.
+ * What the pages built from releases share: how an answer is cached, the sets
+ * a game's printings are named by, and the names of its formats.
  */
 import {error, type RequestEvent} from '@sveltejs/kit';
-import {readJson, readTable, releaseHeader, type Release} from './release.ts';
+import {
+  listFiles,
+  readJson,
+  readTable,
+  release,
+  releaseHeader,
+  type Release,
+} from './release.ts';
 
 /** Rows of one table, as a release's JSON file for an item, a set, an event, or a list holds them. */
 export type Grouped = Record<
@@ -56,6 +63,38 @@ export async function setsOf(game: string) {
     .filter(set => set.game_id === game)
     .sort((a, b) => b.released_at.localeCompare(a.released_at));
   return new Map(sets.map(set => [set.set_id, set]));
+}
+
+async function readFormatNames(game: string) {
+  const {files} = await listFiles('catalog', `formats/${game}/`);
+  const read = await Promise.all(
+    files.map(file =>
+      readJson<{format: string; name: string}>('catalog', file),
+    ),
+  );
+  return new Map(
+    read.flatMap(each => (each ? [[each.data.format, each.data.name]] : [])),
+  );
+}
+
+const formatNames = new Map<string, Promise<Map<string, string>>>();
+
+/**
+ * The formats the catalog release defines for a game, each id with its name,
+ * such as "Pauper Commander" for `paupercommander`, read once for each release.
+ */
+export async function formatsOf(game: string) {
+  const key = `${(await release('catalog'))?.folder}${game}`;
+  if (!formatNames.has(key)) {
+    formatNames.set(key, readFormatNames(game));
+  }
+  return formatNames.get(key)!;
+}
+
+/** Names a game's formats; a format the release does not define is called by its id. */
+export async function formatNamer(game: string) {
+  const names = await formatsOf(game);
+  return (format: string) => names.get(format) ?? format;
 }
 
 /** Orders collector numbers as people read them: 2 before 10. */

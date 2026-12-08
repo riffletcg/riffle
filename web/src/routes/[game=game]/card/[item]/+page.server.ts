@@ -1,8 +1,17 @@
 import {games} from '#lib/games.ts';
-import {byNumber, named, readGrouped, setsOf} from '#lib/server/pages.ts';
+import {
+  byNumber,
+  formatNamer,
+  named,
+  readGrouped,
+  setsOf,
+} from '#lib/server/pages.ts';
 import type {PageServerLoadEvent} from './$types';
 
 type Row = Record<string, unknown>;
+
+/** A column of text, or nothing when the card has none. */
+const text = (value: unknown) => (value ? String(value) : undefined);
 
 export async function load(event: PageServerLoadEvent) {
   const {game, item} = event.params;
@@ -14,7 +23,10 @@ export async function load(event: PageServerLoadEvent) {
     game,
     'items',
   );
-  const sets = await setsOf(game);
+  const [sets, formatName] = await Promise.all([
+    setsOf(game),
+    formatNamer(game),
+  ]);
   const own = new Map(
     (data[shown.printings.table] ?? []).map(extra => [extra.product_id, extra]),
   );
@@ -27,6 +39,7 @@ export async function load(event: PageServerLoadEvent) {
         set_id: set ? String(printing.set_id) : undefined,
         set: set?.code,
         set_name: set?.name,
+        released: set?.released_at ?? '',
         number: String(printing.collector_number),
         lang: printing.lang,
         rarity: printing.rarity,
@@ -36,8 +49,10 @@ export async function load(event: PageServerLoadEvent) {
         ),
       };
     })
+    // The newest printing comes first, as a reader looking for a copy expects.
     .sort(
       (a, b) =>
+        b.released.localeCompare(a.released) ||
         String(a.set).localeCompare(String(b.set)) ||
         byNumber(a.number, b.number),
     );
@@ -47,17 +62,19 @@ export async function load(event: PageServerLoadEvent) {
     item: String(row.item_id),
     faces: (data.faces ?? []).map((face: Row) => ({
       name: String(face.name),
-      type: face.type_line,
-      text: face.rules_text,
-      cost: face.cost,
+      type: text(face.type_line),
+      text: text(face.rules_text),
+      cost: text(face.cost),
     })),
-    columns: Object.entries(shown.cards.columns).map(([column, label]) => ({
-      label,
-      value: cardColumns[column],
-    })),
+    // A fact the card does not have, such as a weapon's intellect, is left out.
+    columns: Object.entries(shown.cards.columns)
+      .map(([column, label]) => ({label, value: cardColumns[column]}))
+      .filter(
+        ({value}) => value !== null && value !== undefined && value !== '',
+      ),
     legalities: (data.legalities ?? [])
       .map(legality => ({
-        format: String(legality.format),
+        format: formatName(String(legality.format)),
         market: String(legality.market),
         status: String(legality.status),
       }))

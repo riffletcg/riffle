@@ -1,5 +1,6 @@
 <script lang="ts">
   import {page} from '$app/state';
+  import EmptyState from '#lib/components/EmptyState.svelte';
   import Head from '#lib/components/Head.svelte';
   import Message from '#lib/components/Message.svelte';
   import {t} from '#lib/words.ts';
@@ -12,14 +13,32 @@
   description={t('error.body', values)}
 />
 
-<h1>{t('error.title', values)}</h1>
-<p class="status">{t('error.status', values)}</p>
-<p>{t('error.body', values)}</p>
-<p><Message id="error.home" /></p>
+<div class="error">
+  <EmptyState
+    title={t('error.title', values)}
+    level={1}
+    icon={page.status === 404 ? 'search' : 'alert'}
+  >
+    <p class="status">{t('error.status', values)}</p>
+    <p>{t('error.body', values)}</p>
+    {#snippet actions()}
+      <Message id="error.home" linkClass="button" />
+    {/snippet}
+  </EmptyState>
+</div>
 
 <style>
+  .error {
+    max-inline-size: 36rem;
+    margin: var(--space-6) auto;
+  }
+
   .status {
-    color: var(--color-text-muted);
-    font: var(--size-small) / var(--leading-text) var(--font-text);
+    margin-block-end: var(--space-1);
+    color: var(--color-link);
+    font-size: var(--size-xs);
+    font-weight: 650;
+    letter-spacing: var(--tracking-caps);
+    text-transform: uppercase;
   }
 </style>

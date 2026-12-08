@@ -4,6 +4,7 @@
   import Head from '#lib/components/Head.svelte';
   import Message from '#lib/components/Message.svelte';
   import Refusal from '#lib/components/Refusal.svelte';
+  import SignInCard from '#lib/components/account/SignInCard.svelte';
   import {t} from '#lib/words.ts';
   import type {PageProps} from './$types';
 
@@ -29,37 +30,38 @@
 />
 <svelte:head><meta name="robots" content="noindex" /></svelte:head>
 
-<h1>{t('signIn.open.title')}</h1>
-{#if refused}
-  <Refusal problem={refused} />
-  <p><Message id="signIn.open.again" /></p>
-{:else if form?.step === 'done'}
-  <p><Message id="signIn.done" /></p>
-{:else if form?.step === 'age'}
-  <p>{t('signIn.age.explain')}</p>
-  {#if form.problem}
-    <Refusal id="age-problem" problem={form.problem} />
+<SignInCard title={t('signIn.open.title')}>
+  {#if refused}
+    <Refusal problem={refused} />
+    <p><Message id="signIn.open.again" /></p>
+  {:else if form?.step === 'done'}
+    <p><Message id="signIn.done" /></p>
+  {:else if form?.step === 'age'}
+    <p>{t('signIn.age.explain')}</p>
+    {#if form.problem}
+      <Refusal id="age-problem" problem={form.problem} />
+    {/if}
+    <form method="post">
+      <label for="age">{t('signIn.age.label')}</label>
+      <input
+        id="age"
+        name="age"
+        type="number"
+        inputmode="numeric"
+        min="0"
+        max={data.oldest}
+        step="1"
+        autocomplete="off"
+        required
+        aria-invalid={form.problem ? 'true' : undefined}
+        aria-describedby={form.problem ? 'age-problem' : undefined}
+      />
+      <button>{t('signIn.age.button')}</button>
+    </form>
+  {:else}
+    <p>{t('signIn.open.explain')}</p>
+    <form method="post">
+      <button>{t('signIn.open.button')}</button>
+    </form>
   {/if}
-  <form method="post">
-    <label for="age">{t('signIn.age.label')}</label>
-    <input
-      id="age"
-      name="age"
-      type="number"
-      inputmode="numeric"
-      min="0"
-      max={data.oldest}
-      step="1"
-      autocomplete="off"
-      required
-      aria-invalid={form.problem ? 'true' : undefined}
-      aria-describedby={form.problem ? 'age-problem' : undefined}
-    />
-    <button>{t('signIn.age.button')}</button>
-  </form>
-{:else}
-  <p>{t('signIn.open.explain')}</p>
-  <form method="post">
-    <button>{t('signIn.open.button')}</button>
-  </form>
-{/if}
+</SignInCard>

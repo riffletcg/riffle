@@ -18,6 +18,10 @@ const channel = 'latest';
 export interface Entry {
   version: string;
   channel: string;
+  /** When the version was made, as an ISO 8601 time. */
+  created: string;
+  /** The size of the version's files together. */
+  bytes: number;
   manifest_url: string;
   withdrawn?: string;
   reason?: string;

@@ -1,7 +1,7 @@
 import {describe, expect, it} from 'vitest';
-import {compare, curve, recount} from '#lib/lists.ts';
+import {compare, recount} from '#lib/lists.ts';
 import {share} from '#lib/statistics.ts';
-import {core, fixtureSearch} from './core.ts';
+import {core} from './core.ts';
 
 const text = '1 Sol Ring\n4 Lightning Bolt\n\n2 Goblin Guide';
 const parsed = (list: string) => core.parse_list('mtg', list);
@@ -18,19 +18,6 @@ describe('one edit to a list’s text', () => {
   it('removes the line when no copy is left', () => {
     expect(recount(text, bolt, -4)).toBe('1 Sol Ring\n\n2 Goblin Guide');
   });
-});
-
-it('counts a list’s cards by mana value', async () => {
-  const data = await fixtureSearch('mtg');
-  const resolved = core.resolve_list(
-    parsed(text),
-    data.listNames,
-    data.listProducts,
-    data.release,
-  );
-  expect(curve(resolved.entries, data.itemRows, 'mana_value')).toEqual([
-    {value: 1, count: 7},
-  ]);
 });
 
 // A blank line starts the sideboard.

@@ -102,18 +102,10 @@
 
 <style>
   .words {
-    padding: var(--space-1);
-    border: 0.0625rem solid var(--color-text);
-    font-family: ui-monospace, monospace;
-  }
-
-  fieldset {
-    margin: 0 0 var(--space-2);
-    border: 0;
-    padding: 0;
-  }
-
-  legend {
-    font-weight: bold;
+    padding: var(--space-2);
+    border: 0.0625rem solid var(--color-line-strong);
+    border-radius: var(--radius);
+    background: var(--color-surface);
+    font-family: var(--font-mono);
   }
 </style>
