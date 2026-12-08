@@ -6,6 +6,8 @@ edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
 repository.workspace = true
+# The core is released as one package per host language, not to crates.io.
+publish = false
 
 [dependencies]
 riffle-core-api.workspace = true
@@ -17,3 +19,6 @@ rusqlite = { version = "0.43", features = ["bundled"] }
 [target.'cfg(all(target_family = "wasm", target_os = "unknown"))'.dependencies]
 sqlite-wasm-rs = { version = "0.6", default-features = false, features = ["wasm-bindgen"] }
 sqlite-wasm-vfs = { version = "0.3", features = ["sahpool"] }
+
+[lints]
+workspace = true

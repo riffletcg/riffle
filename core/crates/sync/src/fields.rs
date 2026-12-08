@@ -1,5 +1,6 @@
 //! A row's contents as fields, and the rule that merges two devices' edits to them.
 
+use riffle_core_api::LedgerEntry;
 use serde_json::{Map, Value};
 
 /// A row's contents: a JSON object.
@@ -59,22 +60,12 @@ pub fn merge(base: &Fields, ours: &Fields, theirs: &Fields) -> (Fields, Fields) 
 }
 
 /// What a ledger transaction adds to and takes from each lot, or nothing when its entries
-/// are not a list of lots with whole quantities other than zero.
+/// are not a list of ledger lines. A line that names no lot, or a quantity of none, moves
+/// no copies.
 pub fn entries(record: &Fields) -> Option<Vec<(String, i64)>> {
-    let entry = |entry: &Value| {
-        let holding = entry.get("holding_id")?.as_str()?;
-        let quantity = entry
-            .get("qty")?
-            .as_i64()
-            .filter(|quantity| *quantity != 0)?;
-        Some((holding.to_owned(), quantity))
-    };
-    record
-        .get("entries")?
-        .as_array()?
-        .iter()
-        .map(entry)
-        .collect()
+    let lines: Vec<LedgerEntry> = serde_json::from_value(record.get("entries")?.clone()).ok()?;
+    let lot = |line: LedgerEntry| Some((line.holding_id?, line.qty.filter(|qty| *qty != 0)?));
+    Some(lines.into_iter().filter_map(lot).collect())
 }
 
 /// The lots a transaction takes from.
@@ -162,23 +153,22 @@ mod tests {
     }
 
     #[test]
-    fn entries_must_name_a_lot_and_a_whole_quantity_other_than_zero() {
+    fn entries_are_the_lines_that_move_copies_of_a_lot() {
         let read = |value: Value| entries(&fields(value));
-        let good =
-            json!({"entries": [{"holding_id": "a", "qty": 2}, {"holding_id": "b", "qty": -1}]});
+        let good = json!({"entries": [
+            {"holding_id": "a", "qty": 2, "amount": "4", "currency": "USD"},
+            {"account_id": "cash", "amount": "-4", "currency": "USD"},
+            {"holding_id": "b", "qty": -1},
+            {"holding_id": "c", "qty": 0}]});
         assert_eq!(
             read(good),
             Some(vec![("a".to_owned(), 2), ("b".to_owned(), -1)])
         );
         assert_eq!(
-            read(json!({"entries": [{"holding_id": "a", "qty": 0}]})),
-            None
-        );
-        assert_eq!(
             read(json!({"entries": [{"holding_id": "a", "qty": 1.5}]})),
             None
         );
-        assert_eq!(read(json!({"entries": [{"qty": 1}]})), None);
+        assert_eq!(read(json!({"entries": "two"})), None);
         assert_eq!(read(json!({})), None);
     }
 }

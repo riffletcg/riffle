@@ -52,3 +52,10 @@ pub(crate) fn key(text: &str, what: &str) -> Result<Key, Problem> {
         .map_err(|_| problem(Code::CryptoMalformed, what))?;
     Ok(Zeroizing::new(bytes))
 }
+
+/// Bytes from hexadecimal text, for the known-answer tests.
+#[cfg(test)]
+pub(crate) fn hex(text: &str) -> Vec<u8> {
+    let digit = |at: usize| u8::from_str_radix(&text[at..at + 2], 16).expect("hexadecimal");
+    (0..text.len()).step_by(2).map(digit).collect()
+}

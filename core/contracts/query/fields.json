@@ -539,6 +539,30 @@
       ]
     },
     {
+      "column": "frame",
+      "kind": "keyword",
+      "names": [
+        "frame"
+      ]
+    },
+    {
+      "column": "border",
+      "kind": "keyword",
+      "names": [
+        "border"
+      ]
+    },
+    {
+      "column": "promo",
+      "kind": "flag",
+      "names": [
+        "is"
+      ],
+      "values": [
+        "promo"
+      ]
+    },
+    {
       "column": "rarity",
       "kind": "ordered",
       "names": [

@@ -1,7 +1,7 @@
 //! Points lists of units, as army builders write them: a unit with its points, and its
 //! chosen options either after a colon or on the lines beneath it.
 
-use riffle_core_api::{Choice, Code, Entry};
+use riffle_core_api::{Choice, Code, Entry, saturate};
 use riffle_core_names::fold;
 
 use super::{Reading, comment, entry, leading_count, trailing_group};
@@ -29,7 +29,7 @@ pub(crate) fn read(text: &str, list: &mut Reading) {
     let mut section = "main".to_owned();
     let mut unit: Option<Unit> = None;
     for (index, raw) in lines.iter().enumerate().skip(preamble) {
-        let number = u32::try_from(index + 1).unwrap_or(u32::MAX);
+        let number = saturate(index + 1);
         let line = raw.trim();
         if let Some(named) = header(line) {
             (section, unit) = (named, None);

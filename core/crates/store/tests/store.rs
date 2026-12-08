@@ -46,9 +46,9 @@ fn work_that_gives_a_problem_leaves_nothing_behind() {
     let mut store = Store::open(":memory:").unwrap();
     let failed = store.transaction(|tables| {
         tables.put_row(&lot("a"))?;
-        tables.enqueue("change", "holdings", "a", "create", None)?;
+        tables.enqueue("change", "holdings", "a", "create", None, None)?;
         // A second change with the same identifier is refused by the table.
-        tables.enqueue("change", "holdings", "a", "create", None)
+        tables.enqueue("change", "holdings", "a", "create", None, None)
     });
     assert_eq!(failed.unwrap_err().code, Code::StoreUnavailable.as_str());
     let (rows, queue) = store
@@ -62,20 +62,36 @@ fn the_queue_keeps_its_order_and_what_each_change_was_sent_with() {
     let mut store = Store::open(":memory:").unwrap();
     let queue = store
         .transaction(|tables| {
-            tables.enqueue("one", "holdings", "a", "create", None)?;
-            tables.enqueue("two", "ledger_transactions", "t", "acquire", Some("one"))?;
-            tables.enqueue("three", "holdings", "a", "set_fields", None)?;
+            tables.enqueue("one", "holdings", "a", "create", None, None)?;
+            tables.enqueue(
+                "two",
+                "ledger_transactions",
+                "t",
+                "acquire",
+                Some("one"),
+                None,
+            )?;
+            tables.enqueue("three", "holdings", "a", "set_fields", None, None)?;
             let first = tables.queue()?[0].position;
-            tables.set_sent(first, Some("{}"))?;
+            tables.set_sent(first, Some("{}"), Some("key-1"))?;
             tables.dequeue(tables.queued("two")?.unwrap().position)?;
             tables.queue()
         })
         .unwrap();
     let seen: Vec<_> = queue
         .iter()
-        .map(|change| (change.change_id.as_str(), change.sent.as_deref()))
+        .map(|change| {
+            let sent = (change.sent.as_deref(), change.key_id.as_deref());
+            (change.change_id.as_str(), sent)
+        })
         .collect();
-    assert_eq!(seen, [("one", Some("{}")), ("three", None)]);
+    assert_eq!(
+        seen,
+        [
+            ("one", (Some("{}"), Some("key-1"))),
+            ("three", (None, None))
+        ]
+    );
 }
 
 #[test]
@@ -132,7 +148,7 @@ fn emptying_the_database_leaves_none_of_a_persons_values_in_its_file() {
         .transaction(|tables| {
             tables.set_meta("space", "the-persons-space")?;
             tables.put_row(&held)?;
-            tables.enqueue("the-change", "holdings", "kept-lot", "create", None)?;
+            tables.enqueue("the-change", "holdings", "kept-lot", "create", None, None)?;
             tables.notify(
                 "gone",
                 "holdings",
@@ -194,5 +210,59 @@ fn a_database_from_a_newer_core_asks_for_an_update() {
         .err()
         .expect("a newer database is refused");
     assert_eq!(problem.code, Code::UpdateRequired.as_str());
+    std::fs::remove_dir_all(folder).unwrap();
+}
+
+#[test]
+fn opening_only_a_database_that_exists_refuses_a_wrong_path_and_makes_nothing() {
+    let folder = folder("existing");
+    let path = folder.join("cache.db");
+    let path = path.to_str().unwrap();
+    let problem = Store::open_existing(path)
+        .err()
+        .expect("a missing database is refused");
+    assert_eq!(problem.code, Code::StoreUnavailable.as_str());
+    assert!(!folder.join("cache.db").exists());
+
+    drop(Store::open(path).unwrap());
+    assert!(Store::open_existing(path).is_ok());
+    std::fs::remove_dir_all(folder).unwrap();
+}
+
+#[test]
+fn a_database_of_the_first_version_gains_the_keys_and_keeps_its_rows() {
+    let folder = folder("first");
+    let path = folder.join("cache.db");
+    let path = path.to_str().unwrap();
+    let connection = rusqlite::Connection::open(path).unwrap();
+    connection
+        .execute_batch(
+            "CREATE TABLE rows (entity TEXT NOT NULL, id TEXT NOT NULL, version INTEGER NOT NULL,
+                 number INTEGER NOT NULL, record TEXT NOT NULL, base TEXT,
+                 deleted INTEGER NOT NULL, PRIMARY KEY (entity, id)) STRICT, WITHOUT ROWID;
+             CREATE TABLE queue (position INTEGER PRIMARY KEY AUTOINCREMENT,
+                 change_id TEXT NOT NULL UNIQUE, entity TEXT NOT NULL, row_id TEXT NOT NULL,
+                 operation TEXT NOT NULL, needs TEXT, sent TEXT) STRICT;
+             INSERT INTO rows VALUES ('holdings', 'a', 1, 7, '{\"condition\":\"nm\"}',
+                 '{\"condition\":\"nm\"}', 0);
+             INSERT INTO queue (change_id, entity, row_id, operation) VALUES ('c', 'holdings', 'a', 'set_fields');
+             PRAGMA user_version = 1;",
+        )
+        .unwrap();
+    drop(connection);
+
+    let mut store = Store::open_existing(path).unwrap();
+    let (row, queued) = store
+        .transaction(|tables| {
+            tables.set_row_key("holdings", "a", Some("key-1"))?;
+            Ok((tables.row("holdings", "a")?, tables.queue()?))
+        })
+        .unwrap();
+    assert_eq!(row, Some(lot("a")));
+    assert_eq!(queued[0].key_id, None);
+    let key = store
+        .transaction(|tables| tables.row_key("holdings", "a"))
+        .unwrap();
+    assert_eq!(key.as_deref(), Some("key-1"));
     std::fs::remove_dir_all(folder).unwrap();
 }

@@ -1,7 +1,7 @@
 {
   "name": "riffle-core",
   "version": "0.1.0",
-  "description": "Riffle's core for the browser: list text, formats, search, names, and deck mathematics",
+  "description": "Riffle's core for the browser: list text, formats, search, names, deck mathematics, pairings, card recognition, game-log imports, encryption, and sync",
   "license": "AGPL-3.0-or-later",
   "repository": "https://github.com/riffletcg/riffle",
   "type": "module",

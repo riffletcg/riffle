@@ -268,11 +268,14 @@ impl Service for Memory {
 /// A service with everything that passes to and from it written down, as JSON, for a test
 /// that reads the traffic.
 pub struct Recording<S> {
+    /// The service the calls go to.
     pub service: S,
+    /// Every change sent and every answer, in order, as JSON.
     pub traffic: Vec<String>,
 }
 
 impl<S: Service> Recording<S> {
+    /// Record the traffic to and from a service.
     pub fn new(service: S) -> Self {
         Self {
             service,

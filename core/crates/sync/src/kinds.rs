@@ -1,8 +1,9 @@
 //! The kinds of data and the operations each takes.
 //!
 //! A row is appended or versioned. An appended row is written once and never conflicts: a
-//! ledger transaction, or a version of a list. Every other row is versioned: the service
-//! accepts a change to it only on the version the change was made on.
+//! ledger transaction, or a version of a list. Every other row is versioned, an import and
+//! its rows among them: the service accepts a change to it only on the version the change
+//! was made on.
 
 /// The ledger's transactions. A lot's quantity is the sum of what they add and take.
 pub const LEDGER: &str = "ledger_transactions";
@@ -10,9 +11,16 @@ pub const LEDGER: &str = "ledger_transactions";
 pub const LIST_VERSIONS: &str = "list_versions";
 /// The lots of a collection.
 pub const HOLDINGS: &str = "holdings";
+/// The collection files a person imported: each one's game, layout, hash, and times.
+pub const IMPORTS: &str = "imports";
+/// The rows of an imported file, each with what it was matched to.
+pub const IMPORT_ROWS: &str = "import_rows";
 
+/// The operation that writes a new row.
 pub const CREATE: &str = "create";
+/// The operation that changes some of a versioned row's fields.
 pub const SET_FIELDS: &str = "set_fields";
+/// The operation that deletes a versioned row.
 pub const DELETE: &str = "delete";
 
 const APPENDED: [(&str, &[&str]); 2] = [

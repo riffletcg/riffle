@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://riffletcg.gg/contracts/results/schema.json",
+  "$id": "https://riffle.gg/contracts/results/schema.json",
   "title": "The results of Riffle's core",
   "description": "Every result of the core, as it is written in JSON. A result names the core that judged it in its stamp, and says what is wrong in problems or errors; an absent list is an empty one.",
   "$defs": {
@@ -191,6 +191,12 @@
         },
         "external_id": {
           "type": "string"
+        },
+        "edition": {
+          "type": "string"
+        },
+        "art_variation": {
+          "type": "string"
         }
       },
       "required": [
@@ -243,6 +249,9 @@
         },
         "name": {
           "type": "string"
+        },
+        "product_id": {
+          "type": "string"
         }
       },
       "required": [
@@ -268,7 +277,8 @@
           "enum": [
             "external_id",
             "set_and_number",
-            "name"
+            "name",
+            "chosen"
           ]
         },
         "alternatives": {
@@ -352,7 +362,7 @@
       "additionalProperties": false
     },
     "matches": {
-      "description": "The rows a search matched, or the errors in its text.",
+      "description": "The rows a search matched, with the name it asks for, or the errors in its text.",
       "type": "object",
       "properties": {
         "stamp": {
@@ -363,6 +373,14 @@
           "items": {
             "type": "string"
           }
+        },
+        "asked": {
+          "description": "The name the search asks for, folded as names are compared; absent when it asks for none.",
+          "type": "string"
+        },
+        "suggestion": {
+          "description": "When the search asks for a name and matches nothing, the nearest name a row has, as the release writes it, to offer as \"Did you mean\": from one to three edits away, and no more than one for every four letters of the name asked for, an edit being a letter added, dropped, or changed, or two side by side swapped. Absent otherwise, and when the name asked for is one a row has.",
+          "type": "string"
         },
         "errors": {
           "type": "array",
@@ -450,6 +468,29 @@
                 "items": {
                   "type": "string"
                 }
+              },
+              "card_id": {
+                "type": "string"
+              },
+              "edition": {
+                "type": "string"
+              },
+              "art_variation": {
+                "type": "string"
+              },
+              "frame": {
+                "type": "string"
+              },
+              "border": {
+                "type": "string"
+              },
+              "promo": {
+                "type": "boolean"
+              },
+              "pitch": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 3
               }
             },
             "required": [
@@ -492,6 +533,12 @@
               "type": "integer",
               "minimum": 0
             }
+          }
+        },
+        "problems": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/problem"
           }
         }
       },
@@ -715,6 +762,86 @@
       ],
       "additionalProperties": false
     },
+    "hybrid": {
+      "description": "A symbol of a cost that can be paid in more than one way: one resource of any of its kinds, or instead a number of resources of any kind, or instead two life.",
+      "type": "object",
+      "properties": {
+        "kinds": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "generic": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "life": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "kinds",
+        "generic",
+        "life"
+      ],
+      "additionalProperties": false
+    },
+    "cost": {
+      "description": "A cost: resources of named kinds, a number payable with any kind, and the symbols that can be paid in more than one way.",
+      "type": "object",
+      "properties": {
+        "kinds": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "generic": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "hybrid": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/hybrid"
+          }
+        }
+      },
+      "required": [
+        "kinds",
+        "generic"
+      ],
+      "additionalProperties": false
+    },
+    "mana_cost": {
+      "description": "A mana cost as it is written, read into a cost, with each X counted as nothing and the number of X symbols apart. A cost that cannot be read has no cost and a problem for each symbol.",
+      "type": "object",
+      "properties": {
+        "stamp": {
+          "$ref": "#/$defs/stamp"
+        },
+        "cost": {
+          "$ref": "#/$defs/cost"
+        },
+        "x": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "problems": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/problem"
+          }
+        }
+      },
+      "required": [
+        "stamp",
+        "x"
+      ],
+      "additionalProperties": false
+    },
     "proportion": {
       "description": "A share of successes in a sample, with its interval and the method that gave it. A sample of nothing has no value and no interval.",
       "type": "object",
@@ -773,8 +900,90 @@
       ],
       "additionalProperties": false
     },
+    "expected_win_rate": {
+      "description": "The match win rate an archetype can expect against a field, with its 95 % percentile bootstrap interval. A field of which nothing is covered has no value and no interval.",
+      "type": "object",
+      "properties": {
+        "stamp": {
+          "$ref": "#/$defs/stamp"
+        },
+        "n": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "value": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "interval_low": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "interval_high": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "covered": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "level": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "exclusiveMaximum": 1
+        },
+        "method": {
+          "const": "percentile_bootstrap"
+        },
+        "method_version": {
+          "type": "string"
+        },
+        "problems": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/problem"
+          }
+        }
+      },
+      "required": [
+        "stamp",
+        "n",
+        "covered",
+        "level",
+        "method",
+        "method_version"
+      ],
+      "additionalProperties": false
+    },
+    "bootstrap": {
+      "description": "How the bootstrap behind an expected win rate resamples: version 1 of the method, from a fixed seed, so the same matches give the same interval on every host.",
+      "type": "object",
+      "properties": {
+        "stamp": {
+          "$ref": "#/$defs/stamp"
+        },
+        "replicates": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "seed": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "stamp",
+        "replicates",
+        "seed"
+      ],
+      "additionalProperties": false
+    },
     "standings": {
-      "description": "An event's players' places, best first: by points, three for a match won or a bye and one for a match drawn, then by id.",
+      "description": "An event's players' places, best first, by the game's scoring: by points, then by each tiebreaker in turn, each read to nine decimal places. Players level on points and every tiebreaker share a place and are listed by id; a random tiebreaker draws each player's number from the seed given. Empty standings, and problems, when the scoring's numbers cannot be used.",
       "type": "object",
       "properties": {
         "stamp": {
@@ -787,6 +996,10 @@
             "properties": {
               "player": {
                 "type": "string"
+              },
+              "place": {
+                "type": "integer",
+                "minimum": 1
               },
               "points": {
                 "type": "integer",
@@ -803,16 +1016,33 @@
               "draws": {
                 "type": "integer",
                 "minimum": 0
+              },
+              "tiebreakers": {
+                "description": "The value of each of the scoring's tiebreakers, in its order.",
+                "type": "array",
+                "items": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1
+                }
               }
             },
             "required": [
               "player",
+              "place",
               "points",
               "wins",
               "losses",
-              "draws"
+              "draws",
+              "tiebreakers"
             ],
             "additionalProperties": false
+          }
+        },
+        "problems": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/problem"
           }
         }
       },
@@ -823,7 +1053,7 @@
       "additionalProperties": false
     },
     "round": {
-      "description": "The tables of an event's next round, in order: two players, or one with a bye.",
+      "description": "The tables of an event's next round, in order: two players, or one with a bye. Empty tables, and problems, when the scoring's numbers cannot be used.",
       "type": "object",
       "properties": {
         "stamp": {
@@ -846,11 +1076,261 @@
             ],
             "additionalProperties": false
           }
+        },
+        "problems": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/problem"
+          }
         }
       },
       "required": [
         "stamp",
         "tables"
+      ],
+      "additionalProperties": false
+    },
+    "scoring": {
+      "description": "How a game scores a Swiss event: points for a match won, a match drawn, and a bye; whether a bye counts as a match played, won two games to none; and the tiebreakers that order equal points, first to last, each with the least share it counts. match_loss and opponents_match_loss place lower values higher.",
+      "type": "object",
+      "properties": {
+        "win": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "draw": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "bye": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "bye_is_played": {
+          "type": "boolean"
+        },
+        "tiebreakers": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "tiebreaker": {
+                "enum": [
+                  "opponents_match_win",
+                  "game_win",
+                  "opponents_game_win",
+                  "opponents_opponents_match_win",
+                  "cumulative_match_points",
+                  "match_loss",
+                  "opponents_match_loss",
+                  "opponents_cumulative_match_points",
+                  "random"
+                ]
+              },
+              "floor": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              }
+            },
+            "required": [
+              "tiebreaker",
+              "floor"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "win",
+        "draw",
+        "bye",
+        "bye_is_played",
+        "tiebreakers"
+      ],
+      "additionalProperties": false
+    },
+    "game_scoring": {
+      "description": "How a game scores a Swiss event, as its publisher's tournament rules set it: the Magic Tournament Rules' appendix C for mtg, and Legend Story Studios' Tournament Rules and Policy, appendix A.4, for fab. No scoring, and a problem, for a game the core does not know.",
+      "type": "object",
+      "properties": {
+        "stamp": {
+          "$ref": "#/$defs/stamp"
+        },
+        "scoring": {
+          "$ref": "#/$defs/scoring"
+        },
+        "problems": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/problem"
+          }
+        }
+      },
+      "required": [
+        "stamp"
+      ],
+      "additionalProperties": false
+    },
+    "event_plan": {
+      "description": "The Swiss rounds and top cut a game's tournament rules recommend for a number of players: the Magic Tournament Rules' appendix E for mtg, and the single-day table of the Tournament Rules and Policy's appendix A.2 for fab. No cut is absent. Rounds 0, and a problem, for a game the core does not know.",
+      "type": "object",
+      "properties": {
+        "stamp": {
+          "$ref": "#/$defs/stamp"
+        },
+        "rounds": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "cut": {
+          "type": "integer",
+          "minimum": 2
+        },
+        "problems": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/problem"
+          }
+        }
+      },
+      "required": [
+        "stamp",
+        "rounds"
+      ],
+      "additionalProperties": false
+    },
+    "cut_odds": {
+      "description": "Each player's chance of making an event's cut, in the order of the standings before this round, and the asked player's chances after each result of this round. method is exact when every outcome of the matches left, ten at most, was counted with its chance, and monte_carlo when the event was played out the given number of runs from the seed, when each chance is the mean over the runs with its standard error. pairings/README.md gives the rules of the projection. Empty players, and problems, when the projection's numbers cannot be used.",
+      "type": "object",
+      "properties": {
+        "stamp": {
+          "$ref": "#/$defs/stamp"
+        },
+        "method": {
+          "enum": [
+            "exact",
+            "monte_carlo"
+          ]
+        },
+        "players": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "player": {
+                "type": "string"
+              },
+              "cut": {
+                "$ref": "#/$defs/cut_chance"
+              }
+            },
+            "required": [
+              "player",
+              "cut"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "this_round": {
+          "type": "object",
+          "properties": {
+            "player": {
+              "type": "string"
+            },
+            "opponent": {
+              "type": "string"
+            },
+            "win": {
+              "$ref": "#/$defs/cut_chance"
+            },
+            "draw": {
+              "$ref": "#/$defs/cut_chance"
+            },
+            "loss": {
+              "$ref": "#/$defs/cut_chance"
+            }
+          },
+          "required": [
+            "player",
+            "opponent",
+            "win",
+            "draw",
+            "loss"
+          ],
+          "additionalProperties": false
+        },
+        "problems": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/problem"
+          }
+        }
+      },
+      "required": [
+        "stamp",
+        "method",
+        "players"
+      ],
+      "additionalProperties": false
+    },
+    "cut_chance": {
+      "description": "A chance of making the cut, from 0 to 1, and its standard error when it was estimated.",
+      "type": "object",
+      "properties": {
+        "chance": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "error": {
+          "type": "number",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "chance"
+      ],
+      "additionalProperties": false
+    },
+    "ordered": {
+      "description": "The ids of a search's items in the order its answer shows them: those whose own name, folded, is the name asked for first, then those whose name starts with it, then the rest, each by folded name and then by id.",
+      "type": "object",
+      "properties": {
+        "stamp": {
+          "$ref": "#/$defs/stamp"
+        },
+        "ids": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "stamp",
+        "ids"
+      ],
+      "additionalProperties": false
+    },
+    "text_found": {
+      "description": "The entries a text search found, by their places in the entries searched, counted from zero: those with a part that is the search first, then those with a part that starts with it, then those with a part that holds every word, then the rest; within each, by the earliest such part, then in the order given.",
+      "type": "object",
+      "properties": {
+        "stamp": {
+          "$ref": "#/$defs/stamp"
+        },
+        "positions": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      },
+      "required": [
+        "stamp",
+        "positions"
       ],
       "additionalProperties": false
     },
@@ -985,19 +1465,7 @@
           "type": "string"
         },
         "signals": {
-          "type": "object",
-          "properties": {
-            "code": {
-              "type": "string"
-            },
-            "number": {
-              "type": "string"
-            },
-            "language": {
-              "type": "string"
-            }
-          },
-          "additionalProperties": false
+          "$ref": "#/$defs/signals"
         },
         "reader": {
           "type": "string"
@@ -1585,7 +2053,7 @@
       "additionalProperties": false
     },
     "progress": {
-      "description": "Where a device stands after a step of sync: what to do next, the last checkpoint, the changes still to be answered, and how many notices wait.",
+      "description": "Where a device stands after a step of sync: what to do next, the last checkpoint, the changes still to be answered, the things the person did that they make up, and how many notices wait.",
       "type": "object",
       "properties": {
         "stamp": {
@@ -1612,6 +2080,10 @@
           "type": "integer",
           "minimum": 0
         },
+        "things_waiting": {
+          "type": "integer",
+          "minimum": 0
+        },
         "problems": {
           "type": "array",
           "items": {
@@ -1624,7 +2096,8 @@
         "state",
         "applied",
         "queued",
-        "notices"
+        "notices",
+        "things_waiting"
       ],
       "additionalProperties": false
     },
@@ -2078,6 +2551,892 @@
         "client",
         "lines",
         "unknown"
+      ],
+      "additionalProperties": false
+    },
+    "signals": {
+      "description": "The code, number, and language a card's printed text shows, each absent when it was not legible.",
+      "type": "object",
+      "properties": {
+        "code": {
+          "type": "string"
+        },
+        "number": {
+          "type": "string"
+        },
+        "language": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    },
+    "distance": {
+      "description": "How far apart two shapes are: the length of the straight line between them, absent when they cannot be compared.",
+      "type": "object",
+      "properties": {
+        "stamp": {
+          "$ref": "#/$defs/stamp"
+        },
+        "distance": {
+          "type": "number",
+          "minimum": 0
+        },
+        "problems": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/problem"
+          }
+        }
+      },
+      "required": [
+        "stamp"
+      ],
+      "additionalProperties": false
+    },
+    "normalized": {
+      "description": "A text in one of the normal forms names are kept in: folded, a seed's, or a handle's.",
+      "type": "object",
+      "properties": {
+        "stamp": {
+          "$ref": "#/$defs/stamp"
+        },
+        "text": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "stamp",
+        "text"
+      ],
+      "additionalProperties": false
+    },
+    "cards_seen": {
+      "description": "The cards a player has seen by a turn.",
+      "type": "object",
+      "properties": {
+        "stamp": {
+          "$ref": "#/$defs/stamp"
+        },
+        "cards": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "stamp",
+        "cards"
+      ],
+      "additionalProperties": false
+    },
+    "query_check": {
+      "description": "The errors in search text; none when it can be read.",
+      "type": "object",
+      "properties": {
+        "stamp": {
+          "$ref": "#/$defs/stamp"
+        },
+        "errors": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/query_error"
+          }
+        }
+      },
+      "required": [
+        "stamp"
+      ],
+      "additionalProperties": false
+    },
+    "printed": {
+      "description": "What the lines of text read from a card show of its printing.",
+      "type": "object",
+      "properties": {
+        "stamp": {
+          "$ref": "#/$defs/stamp"
+        },
+        "signals": {
+          "$ref": "#/$defs/signals"
+        }
+      },
+      "required": [
+        "stamp",
+        "signals"
+      ],
+      "additionalProperties": false
+    },
+    "resealed": {
+      "description": "The rows queued to be sent again under a space's current key, and the ids of the other keys an accepted row is still sealed under.",
+      "type": "object",
+      "properties": {
+        "stamp": {
+          "$ref": "#/$defs/stamp"
+        },
+        "queued": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "held": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "problems": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/problem"
+          }
+        }
+      },
+      "required": [
+        "stamp",
+        "queued"
+      ],
+      "additionalProperties": false
+    },
+    "stack_count": {
+      "description": "A count of a stack of cards shown to the camera one at a time, frame by frame: the frames that must agree, what the last frame showed, the product offered for it, how many frames in a row have shown the same, whether it has been counted, and whether the last frame is the one to act on. It is a step's state, not a judgement, so it has no stamp.",
+      "type": "object",
+      "properties": {
+        "steady_frames": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "card": {
+          "type": "boolean"
+        },
+        "offered": {
+          "type": "string"
+        },
+        "run": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "counted": {
+          "type": "boolean"
+        },
+        "counts": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "steady_frames",
+        "card",
+        "run",
+        "counted",
+        "counts"
+      ],
+      "additionalProperties": false
+    },
+    "printing": {
+      "description": "One printing of a card, by what is printed on it. A game that prints no card id or edition, such as Magic, has none. Magic's frame, border, and promo, as Scryfall gives them, describe a printing and never tell two apart; a game that prints none has none.",
+      "type": "object",
+      "properties": {
+        "game": {
+          "type": "string"
+        },
+        "card_id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "set_code": {
+          "type": "string"
+        },
+        "edition": {
+          "type": "string"
+        },
+        "collector_number": {
+          "type": "string"
+        },
+        "art_variation": {
+          "type": "string"
+        },
+        "pitch": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 3
+        },
+        "language": {
+          "type": "string"
+        },
+        "frame": {
+          "type": "string"
+        },
+        "border": {
+          "type": "string"
+        },
+        "promo": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "game",
+        "name",
+        "set_code",
+        "language"
+      ],
+      "additionalProperties": false
+    },
+    "holding": {
+      "description": "What the copies in one lot share: a printing in one finish and condition.",
+      "type": "object",
+      "properties": {
+        "printing": {
+          "$ref": "#/$defs/printing"
+        },
+        "finish": {
+          "type": "string"
+        },
+        "condition": {
+          "enum": [
+            "near_mint",
+            "lightly_played",
+            "moderately_played",
+            "heavily_played",
+            "damaged"
+          ]
+        }
+      },
+      "required": [
+        "printing",
+        "finish"
+      ],
+      "additionalProperties": false
+    },
+    "product_printing": {
+      "description": "A printing with the product id an index names it by, and the id of the item it is a printing of.",
+      "type": "object",
+      "properties": {
+        "product_id": {
+          "type": "string"
+        },
+        "item_id": {
+          "type": "string"
+        },
+        "printing": {
+          "$ref": "#/$defs/printing"
+        }
+      },
+      "required": [
+        "product_id",
+        "item_id",
+        "printing"
+      ],
+      "additionalProperties": false
+    },
+    "lot": {
+      "description": "One or more copies of one printing in one finish and condition, with the newest scan whose copy it holds. Times are RFC 3339 to the millisecond, with the offset they were read in.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "holding": {
+          "$ref": "#/$defs/holding"
+        },
+        "quantity": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "first_saved": {
+          "type": "string"
+        },
+        "last_changed": {
+          "type": "string"
+        },
+        "newest_scan": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "holding",
+        "quantity",
+        "first_saved",
+        "last_changed"
+      ],
+      "additionalProperties": false
+    },
+    "scan_record": {
+      "description": "One card shown to the scanner: what it decided alone, and what is saved in the end.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "scanned_at": {
+          "type": "string"
+        },
+        "decision": {
+          "enum": [
+            "accepted",
+            "asked",
+            "refused"
+          ]
+        },
+        "offered": {
+          "$ref": "#/$defs/holding"
+        },
+        "score": {
+          "type": "number"
+        },
+        "method": {
+          "type": "string"
+        },
+        "saved": {
+          "$ref": "#/$defs/holding"
+        },
+        "lot_id": {
+          "type": "string"
+        },
+        "corrected": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "id",
+        "scanned_at",
+        "decision",
+        "method",
+        "corrected"
+      ],
+      "additionalProperties": false
+    },
+    "saved": {
+      "description": "The scanner's saved cards: the lots that hold a copy and every scan, oldest first.",
+      "type": "object",
+      "properties": {
+        "stamp": {
+          "$ref": "#/$defs/stamp"
+        },
+        "lots": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/lot"
+          }
+        },
+        "scans": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/scan_record"
+          }
+        },
+        "problems": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/problem"
+          }
+        }
+      },
+      "required": [
+        "stamp"
+      ],
+      "additionalProperties": false
+    },
+    "recorded": {
+      "description": "What recording a scan, or moving its copy, gave: the scan.",
+      "type": "object",
+      "properties": {
+        "stamp": {
+          "$ref": "#/$defs/stamp"
+        },
+        "scan_id": {
+          "type": "string"
+        },
+        "problems": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/problem"
+          }
+        }
+      },
+      "required": [
+        "stamp"
+      ],
+      "additionalProperties": false
+    },
+    "scan_settings": {
+      "description": "A scan session's settings: its mode, its locks, and how many candidates a scan lists.",
+      "type": "object",
+      "properties": {
+        "mode": {
+          "enum": [
+            "ask",
+            "first_match"
+          ]
+        },
+        "set_lock": {
+          "type": "string"
+        },
+        "language_lock": {
+          "type": "string"
+        },
+        "candidates": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "mode",
+        "candidates"
+      ],
+      "additionalProperties": false
+    },
+    "session_settings": {
+      "description": "What a scan session keeps for the next time the app is opened: how it scans, the finish and condition new copies are saved with, and whether the first-run screen has been read.",
+      "type": "object",
+      "properties": {
+        "scan": {
+          "$ref": "#/$defs/scan_settings"
+        },
+        "finish": {
+          "type": "string"
+        },
+        "condition": {
+          "enum": [
+            "near_mint",
+            "lightly_played",
+            "moderately_played",
+            "heavily_played",
+            "damaged"
+          ]
+        },
+        "welcomed": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "scan",
+        "finish",
+        "welcomed"
+      ],
+      "additionalProperties": false
+    },
+    "kept_settings": {
+      "description": "A scan session's settings as the local database keeps them, or the usual ones.",
+      "type": "object",
+      "properties": {
+        "stamp": {
+          "$ref": "#/$defs/stamp"
+        },
+        "settings": {
+          "$ref": "#/$defs/session_settings"
+        },
+        "problems": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/problem"
+          }
+        }
+      },
+      "required": [
+        "stamp",
+        "settings"
+      ],
+      "additionalProperties": false
+    },
+    "printing_choices": {
+      "description": "What a person chooses from when saving a copy of a game's card by hand: whether the game prints a card id, its finishes and editions, and the conditions.",
+      "type": "object",
+      "properties": {
+        "stamp": {
+          "$ref": "#/$defs/stamp"
+        },
+        "prints_card_id": {
+          "type": "boolean"
+        },
+        "finishes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "editions": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "conditions": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "near_mint",
+              "lightly_played",
+              "moderately_played",
+              "heavily_played",
+              "damaged"
+            ]
+          }
+        },
+        "problems": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/problem"
+          }
+        }
+      },
+      "required": [
+        "stamp",
+        "prints_card_id"
+      ],
+      "additionalProperties": false
+    },
+    "printings": {
+      "description": "A printings file as it was read: each product's printing, in the order of the products' ids.",
+      "type": "object",
+      "properties": {
+        "stamp": {
+          "$ref": "#/$defs/stamp"
+        },
+        "printings": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/product_printing"
+          }
+        },
+        "problems": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/problem"
+          }
+        }
+      },
+      "required": [
+        "stamp"
+      ],
+      "additionalProperties": false
+    },
+    "collection_row": {
+      "description": "One row of a collection file: copies of one printing in one finish and condition, the line it starts on, and what the file gives besides, such as what one copy cost.",
+      "type": "object",
+      "properties": {
+        "line": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "holding": {
+          "$ref": "#/$defs/holding"
+        },
+        "quantity": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "unit_cost": {
+          "$ref": "#/$defs/money"
+        },
+        "external_id": {
+          "type": "string"
+        },
+        "lot_id": {
+          "type": "string"
+        },
+        "first_saved": {
+          "type": "string"
+        },
+        "last_changed": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "line",
+        "holding",
+        "quantity"
+      ],
+      "additionalProperties": false
+    },
+    "collection": {
+      "description": "A collection file read into rows, in the layout that fits its header, with a problem for every row that could not be read and a count of the rows of no copies left out. A file no layout fits has no layout and no rows.",
+      "type": "object",
+      "properties": {
+        "stamp": {
+          "$ref": "#/$defs/stamp"
+        },
+        "layout": {
+          "enum": [
+            "collection_csv",
+            "manabox",
+            "moxfield",
+            "archidekt",
+            "dragon_shield",
+            "tcgplayer_app",
+            "tcgplayer_seller"
+          ]
+        },
+        "rows": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/collection_row"
+          }
+        },
+        "skipped_empty": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "problems": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/problem"
+          }
+        }
+      },
+      "required": [
+        "stamp",
+        "skipped_empty"
+      ],
+      "additionalProperties": false
+    },
+    "file_text": {
+      "description": "The text of a file the core wrote, such as collection.csv, to be saved as UTF-8 with no byte-order mark.",
+      "type": "object",
+      "properties": {
+        "stamp": {
+          "$ref": "#/$defs/stamp"
+        },
+        "text": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "stamp",
+        "text"
+      ],
+      "additionalProperties": false
+    },
+    "money": {
+      "description": "An amount of money in one currency: a decimal with at most six places, written as text and never as a number, beside the code of its currency.",
+      "type": "object",
+      "properties": {
+        "amount": {
+          "type": "string",
+          "pattern": "^-?(0|[1-9][0-9]{0,11})(\\.[0-9]{0,5}[1-9])?$"
+        },
+        "currency": {
+          "type": "string",
+          "pattern": "^[A-Z][A-Z0-9_]{1,11}$"
+        }
+      },
+      "required": [
+        "amount",
+        "currency"
+      ],
+      "additionalProperties": false
+    },
+    "lot_gain": {
+      "description": "Copies of one acquisition taken from a lot by one transaction: what they cost, what was got for them, and the gain or loss, in the space's home currency where both sides fixed an amount in it and otherwise in the currency paid. A figure the ledger does not hold is absent, never zero. Read from a local database, each names its lot's holding.",
+      "type": "object",
+      "properties": {
+        "transaction_id": {
+          "type": "string"
+        },
+        "holding_id": {
+          "type": "string"
+        },
+        "holding": {
+          "$ref": "#/$defs/holding"
+        },
+        "acquired_in": {
+          "type": "string"
+        },
+        "acquired_on": {
+          "type": "string",
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+        },
+        "disposed_on": {
+          "type": "string",
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+        },
+        "quantity": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "cost": {
+          "$ref": "#/$defs/money"
+        },
+        "proceeds": {
+          "$ref": "#/$defs/money"
+        },
+        "gain": {
+          "$ref": "#/$defs/money"
+        },
+        "long_term": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "transaction_id",
+        "holding_id",
+        "disposed_on",
+        "quantity"
+      ],
+      "additionalProperties": false
+    },
+    "gain_total": {
+      "description": "The gains and losses of one year in one currency, over the copies whose gain is known: those held a year or less, those held longer, and, with long_term null, those whose day of purchase is unknown, which are totalled apart.",
+      "type": "object",
+      "properties": {
+        "year": {
+          "type": "integer"
+        },
+        "currency": {
+          "type": "string",
+          "pattern": "^[A-Z][A-Z0-9_]{1,11}$"
+        },
+        "long_term": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "quantity": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "proceeds": {
+          "type": "string",
+          "pattern": "^-?(0|[1-9][0-9]{0,11})(\\.[0-9]{0,5}[1-9])?$"
+        },
+        "cost": {
+          "type": "string",
+          "pattern": "^-?(0|[1-9][0-9]{0,11})(\\.[0-9]{0,5}[1-9])?$"
+        },
+        "gain": {
+          "type": "string",
+          "pattern": "^-?(0|[1-9][0-9]{0,11})(\\.[0-9]{0,5}[1-9])?$"
+        }
+      },
+      "required": [
+        "year",
+        "currency",
+        "long_term",
+        "quantity",
+        "proceeds",
+        "cost",
+        "gain"
+      ],
+      "additionalProperties": false
+    },
+    "gains": {
+      "description": "The gains and losses of a ledger's transactions: the copies of each acquisition each transaction took, in the order taken, oldest first unless a line names its acquisition, and the totals by year, currency, and holding period. A transaction that cannot be read is left out with its problem.",
+      "type": "object",
+      "properties": {
+        "stamp": {
+          "$ref": "#/$defs/stamp"
+        },
+        "lots": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/lot_gain"
+          }
+        },
+        "totals": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/gain_total"
+          }
+        },
+        "problems": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/problem"
+          }
+        }
+      },
+      "required": [
+        "stamp"
+      ],
+      "additionalProperties": false
+    },
+    "booked": {
+      "description": "What a count of a lot's copies, or a move of them, wrote in the ledger: the transaction, and the lot the copies are in after.",
+      "type": "object",
+      "properties": {
+        "stamp": {
+          "$ref": "#/$defs/stamp"
+        },
+        "transaction_id": {
+          "type": "string"
+        },
+        "lot_id": {
+          "type": "string"
+        },
+        "problems": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/problem"
+          }
+        }
+      },
+      "required": [
+        "stamp"
+      ],
+      "additionalProperties": false
+    },
+    "imported": {
+      "description": "What a collection import, a preview of one, a run of it again, or its undoing did or would do: the import's id and the layout its file was read in, its rows by outcome as they stand after the step, how many copies the step added or took back, and what the file said that was not read.",
+      "type": "object",
+      "properties": {
+        "stamp": {
+          "$ref": "#/$defs/stamp"
+        },
+        "import_id": {
+          "type": "string"
+        },
+        "layout": {
+          "type": "string"
+        },
+        "matched": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "ambiguous": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "unmatched": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "unreadable": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "other_game": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "skipped_empty": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "copies": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "warnings": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/problem"
+          }
+        },
+        "problems": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/problem"
+          }
+        }
+      },
+      "required": [
+        "stamp",
+        "matched",
+        "ambiguous",
+        "unmatched",
+        "unreadable",
+        "other_game",
+        "skipped_empty",
+        "copies"
       ],
       "additionalProperties": false
     }

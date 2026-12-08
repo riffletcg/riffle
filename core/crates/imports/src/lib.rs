@@ -8,5 +8,6 @@
 //! A reader lives under its game, since a client's log is that game's own format.
 
 #![forbid(unsafe_code)]
+#![warn(missing_docs)]
 
 pub mod mtg;

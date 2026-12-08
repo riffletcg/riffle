@@ -32,27 +32,44 @@ pub enum Metric {
 /// How much each reading counts in a candidate's score.
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Weights {
+    /// How much the likeness of the picture counts; above zero.
     pub picture: f64,
+    /// How much a printed code that was read counts.
     pub code: f64,
+    /// How much a printed number that was read counts.
     pub number: f64,
+    /// How much a language that was read counts.
     pub language: f64,
 }
 
 /// What an index says about itself and how its scans are decided, as JSON in the header.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Metadata {
+    /// The game the index is for.
     pub game: String,
+    /// The data release the index was built from, which a scan's stamp names.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub release: Option<String>,
+    /// The method and version that made the fingerprints.
     pub model_version: String,
+    /// How two fingerprints are compared.
     pub metric: Metric,
+    /// The length of every fingerprint; above zero.
     pub fingerprint_bytes: u32,
+    /// The number of entries.
     pub entries: u32,
+    /// The number of strings; above zero.
     pub strings: u32,
+    /// The length of the string text.
     pub string_bytes: u32,
+    /// The score, from 0 to 1, a candidate must reach to be the card.
     pub threshold: f64,
+    /// The lead, from 0 to 1, the best candidate must have over the next product to be
+    /// accepted without asking.
     pub margin: f64,
+    /// How much each reading counts in a score.
     pub weights: Weights,
+    /// Whether a printed code that was read rules out every printing with another code.
     pub code_vetoes: bool,
 }
 
@@ -85,20 +102,50 @@ fn number_at(bytes: &[u8], at: usize) -> u32 {
     u32::from_le_bytes(bytes[at..at + 4].try_into().expect("four bytes"))
 }
 
+/// Where the entries, the string offsets, and the text begin, when the sections the
+/// metadata claims, after the fingerprints at `fingerprints`, end exactly where the file of
+/// `length` bytes does. The sizes are worked in 64 bits and checked, so a header that claims
+/// more than any file can hold is a wrong length and never an overflow.
+fn sections(
+    fingerprints: usize,
+    metadata: &Metadata,
+    length: usize,
+) -> Option<(usize, usize, usize)> {
+    let fingerprint_bytes =
+        u64::from(metadata.entries).checked_mul(u64::from(metadata.fingerprint_bytes))?;
+    let entries_at = u64::try_from(fingerprints)
+        .ok()?
+        .checked_add(fingerprint_bytes)?
+        .checked_next_multiple_of(8)?;
+    let entry_bytes = u64::from(metadata.entries).checked_mul(u64::try_from(ENTRY_BYTES).ok()?)?;
+    let offsets_at = entries_at.checked_add(entry_bytes)?;
+    let text_at = offsets_at.checked_add((u64::from(metadata.strings) + 1) * 4)?;
+    let end = text_at.checked_add(u64::from(metadata.string_bytes))?;
+    let at = |place: u64| usize::try_from(place).ok();
+    (at(end)? == length).then_some((at(entries_at)?, at(offsets_at)?, at(text_at)?))
+}
+
 /// One entry of an index, as numbers of strings in the index's table.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Entry {
+    /// The string of the product's identifier.
     pub product: u32,
+    /// The string of the illustration's identifier, or the empty one when there is none.
     pub illustration: u32,
+    /// The string of the finish.
     pub finish: u32,
+    /// The string of the printed code, or the empty one when there is none.
     pub code: u32,
+    /// The string of the printed number, or the empty one when there is none.
     pub number: u32,
+    /// The string of the language.
     pub language: u32,
 }
 
 /// Where each section of an index lies, worked out once from its header.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Layout {
+    /// The metadata from the header.
     pub metadata: Metadata,
     fingerprints: usize,
     entries: usize,
@@ -118,9 +165,10 @@ impl Layout {
             let params = [("what", "index".into()), ("name", u32::from(major).into())];
             return Err(Problem::new(Code::UpdateRequired, "", &params));
         }
-        let length = number_at(bytes, 12) as usize;
-        let header = bytes
-            .get(FIXED..FIXED + length)
+        let length = usize::try_from(number_at(bytes, 12)).map_err(|_| invalid("metadata"))?;
+        let header = FIXED
+            .checked_add(length)
+            .and_then(|end| bytes.get(FIXED..end))
             .ok_or_else(|| invalid("metadata"))?;
         let metadata: Metadata = serde_json::from_slice(header).map_err(|_| invalid("metadata"))?;
         let (count, width) = (
@@ -149,16 +197,10 @@ impl Layout {
             return Err(invalid("metadata"));
         }
 
-        // Sizes are summed in 64 bits, so a header that claims more than a browser's 32 bits
-        // can address is a wrong length and not an overflow.
+        // The header lies within the bytes, so the fingerprints' place is one they can hold.
         let fingerprints = padded(FIXED + length);
-        let entries_at = (fingerprints as u64 + count as u64 * width as u64).next_multiple_of(8);
-        let offsets_at = entries_at + count as u64 * ENTRY_BYTES as u64;
-        let text_at = offsets_at + (strings as u64 + 1) * 4;
-        if bytes.len() as u64 != text_at + u64::from(metadata.string_bytes) {
-            return Err(invalid("length"));
-        }
-        let (entries, offsets, text) = (entries_at as usize, offsets_at as usize, text_at as usize);
+        let (entries, offsets, text) =
+            sections(fingerprints, &metadata, bytes.len()).ok_or_else(|| invalid("length"))?;
         let layout = Self {
             metadata,
             fingerprints,
@@ -191,7 +233,7 @@ impl Layout {
     }
 }
 
-/// An index over the bytes of its file, wherever they are: read into memory or mapped.
+/// An index over the bytes of its file, held by whoever read them.
 #[derive(Clone, Copy)]
 pub struct Index<'a> {
     bytes: &'a [u8],
@@ -204,14 +246,17 @@ impl<'a> Index<'a> {
         Self { bytes, layout }
     }
 
+    /// The metadata from the index's header.
     pub fn metadata(&self) -> &'a Metadata {
         &self.layout.metadata
     }
 
+    /// The number of entries.
     pub fn len(&self) -> usize {
         self.layout.metadata.entries as usize
     }
 
+    /// Whether the index has no entries.
     pub fn is_empty(&self) -> bool {
         self.len() == 0
     }
@@ -221,10 +266,12 @@ impl<'a> Index<'a> {
         &self.bytes[self.layout.fingerprints..][..self.len() * self.width()]
     }
 
+    /// The length of every fingerprint in bytes.
     pub fn width(&self) -> usize {
         self.layout.metadata.fingerprint_bytes as usize
     }
 
+    /// The entry at a position, in the order of the entries.
     pub fn entry(&self, at: usize) -> Entry {
         let numbers = &self.bytes[self.layout.entries + at * ENTRY_BYTES..];
         let field = |field: usize| number_at(numbers, field * 4);

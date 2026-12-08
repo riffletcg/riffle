@@ -6,7 +6,7 @@ The records named here are defined in `results/schema.json`: `change`, `answer`,
 
 ## The two sides
 
-A device works against its local database, online or not. Everything a person does is applied there first and queued as a change. The service orders the changes of a space, gives each accepted change the next number in the space's sequence, and checks versions.
+A device works against its local database, online or not. Everything a person does is applied there first and queued as a change. The queue keeps which call queued each change, one `sync_apply`, one `sync_apply_all`, or one reseal, so a device's `progress` gives both the changes still to be answered (`queued`) and the things the person did that they make up (`things_waiting`): an import of a file, or a sale with the lot it opens, waits as one thing however many rows it wrote. An edit to a row whose change is not yet sent joins that change, and so the thing it belongs to; what a merge leaves of a person's edits stays part of the thing they did. A change queued before the queue kept this counts alone. The service orders the changes of a space, gives each accepted change the next number in the space's sequence, and checks versions.
 
 The service cannot read a private row. It never merges, never reads a payload, and never decides between two contents: it compares versions and identifiers, which are in the clear. Where two devices changed one row, the device whose change arrived second merges.
 
@@ -18,13 +18,51 @@ A local database holds one space. A person's device has one database for each sp
 | --- | --- | --- | --- |
 | Appended | `ledger_transactions` | `acquire`, `dispose`, `trade`, `fee`, `split`, `merge`, `adjust`, `transfer`, `opening_balance` | Written once at version 1. No base version. |
 | Appended | `list_versions` | `new_version` | Written once at version 1. No base version. |
-| Versioned | every other entity | `create`, `set_fields`, `move`, `delete` | Starts at 1, and each accepted change adds one. |
+| Versioned | every other entity, `imports` and `import_rows` among them | `create`, `set_fields`, `move`, `delete` | Starts at 1, and each accepted change adds one. |
 
 An appended row never conflicts with another: two devices that each add one have added two rows. A versioned row changes only from the version the change was made on.
 
 A lot's quantity is not a field of the lot. It is the sum of the ledger entries that name the lot, so two devices that each add copies to one lot have both added them. A lot that a `split` or a `merge` took from is used up: nothing may take from it again, and it is not the same as a deleted lot.
 
 A ledger transaction's contents hold `entries`, a list of objects with a `holding_id` and a `qty` that is positive for copies added and negative for copies taken. A transaction may open lots. A device sends each lot it opens as a `create` of its own, and only once the transaction that opens it has been accepted.
+
+### A ledger transaction's contents
+
+| Field | What it holds |
+| --- | --- |
+| `kind` | The operation that wrote it. The core sets it from the operation, and refuses a transaction whose `kind` names another. |
+| `date` | The day it happened, `YYYY-MM-DD`, in the place it happened. |
+| `recorded_at` | When a device recorded it as it happened, in RFC 3339 to the millisecond with its offset. |
+| `entries` | Its lines, below. |
+| `note`, `scan_id`, `import_id` | The person's note; the scan whose copy it moves; the import it belongs to. |
+| `inferred` | `true` for a transaction worked out rather than recorded, such as one the platform inferred from an export that changed a lot's copies and money on one day; absent, which is `false`, for every other. A device keeps it as it is. |
+
+A line names a lot, with a whole `qty` other than zero, or names only an account, with `account_id` and no `qty`. A line may also hold:
+
+| Field | What it holds |
+| --- | --- |
+| `amount`, `currency` | The money: a decimal written as text, with at most six places and at most twelve whole digits, and never a number; and the code of its currency, two to twelve capitals, digits, or underscores starting with a capital (`USD`, `EUR`, `TIX`). On a line that adds copies it is what they cost, zero or more; on a line that takes them it is what was got for them, as zero or less; on an account's line it is the money posted to the account, positive when the account gains it. |
+| `basis_home`, `home_currency` | The same money in the space's home currency, fixed on the day the money moved. |
+| `rate`, `rate_source`, `rate_date` | The rate the home amount was worked out at (a decimal with at most eight places), where it came from, and its day. |
+| `acquired_on` | For copies added, the day they were first acquired, when that was before the transaction, as for an opening balance or a trade. |
+| `acquired_in` | For copies taken, the transaction that acquired the ones taken, when the person names them. |
+
+Either every line states an `amount` or none does: a line with no `amount` states no money, which is unknown, never zero. A transaction that states money sums to zero in each currency. A line's cost per copy is its `amount` over its `qty`, so neither is stored. The core checks all of this before it applies a transaction and refuses one that fails with a `ledger.*` code; the service, which cannot read a sealed transaction, checks a readable one the same way.
+
+Gains are worked out, never stored: `ledger_gains` replays the transactions by day, within a day by the instant each was recorded at (one that names none first), and then by id, keeping each lot's copies in layers, one for each acquisition, with their cost and day. A line that takes copies takes the layer its `acquired_in` names, and otherwise the oldest first (first in, first out). A `split`, a `merge`, an `adjust`, a `transfer`, and a transaction with no `kind` move the layers they take to the lots they add to, at their cost and day; copies such a move takes and puts nowhere leave without a sale. Every other kind disposes of the copies it takes. A layer taken in part carries its share of the cost left in it, and a sale's proceeds are shared over the layers it takes, each to the nearest millionth with a half going to the even one, so the parts sum to the whole. Copies are held long when they are taken after the same day a year after they were acquired; a year after 29 February is 28 February. A figure is in the home currency when both the acquisition and the sale fixed one in it.
+
+### Imports
+
+A collection file imported on a device is two kinds of versioned rows, encrypted and merged as every versioned row is, and one ledger transaction:
+
+| Kind | Fields |
+| --- | --- |
+| `imports` | `game`, `layout` (the layout that read the file), `file_name`, `sha256` and `bytes` of the file, `imported_at`, `release` (the release its rows were last matched against), `problems` (the file's own warnings), and `rerun_at` and `undone_at` once it is run again or undone |
+| `import_rows` | `import_id`, `row` (the file's line), `status` (`matched`, `ambiguous`, `unmatched`, `unreadable`, or `other_game`), `raw` (the row as read), `problems`, and for a matched row `item_id`, `product_id`, `method`, and `transaction_id`; for an ambiguous one, `alternatives` |
+
+`import_collection` keeps the import, every row, and the copies of the matched rows as one `acquire` that names the import, at no stated cost, all applied together. `rerun_import` matches the rows that matched nothing, or more than one card, again, and adds the copies of those that match now as one more `acquire`; the items it is told to leave out are matched to no row. `settle_import_row` settles one row that fit several cards to the card, and the printing, the person chose among those it fit, and adds that row's copies alone as one more `acquire` that names the import; a row that is not waiting for a choice, or a card it did not fit, is refused. `undo_import` takes back every copy the import's transactions added, as one `adjust`, keeps the lots it empties, and marks the import undone; when the collection no longer holds the copies, because one was sold or moved, nothing is done. A file already imported for the game, and not undone, is refused.
+
+The ids of an import, its rows, its transactions, and the lots they open are made from the game, the file's SHA-256, and how many times that file was imported before, so two devices that import one file make the same rows, and the service refuses the second device's transaction as a row it holds.
 
 ## A change
 
@@ -54,12 +92,15 @@ The service applies each change in its own transaction, in the order sent, and a
 | `update_required` | The client is older than the service takes writes from. | | Keeps its whole queue, still reads, and sends the queue once it is updated. |
 | `erased` | The account is gone. | | Empties its local database and tells the host to remove its keys. |
 
-The service refuses with one of two codes:
+The service refuses with one of five codes:
 
 | Code | When |
 | --- | --- |
 | `sync.row_exists` | An appended row whose id the space already holds. Two devices that import one file make the same transaction, and the second is refused. |
 | `sync.lot_consumed` | A change that `consumes` a lot an accepted change already consumed. |
+| `sync.space_full` | A change that would take the space's stored payloads past the service's quota. |
+| `sync.not_readable` | A row sent in the clear, without a `key_id`, of an entity the space's owner has not let the service read (the consent `server_readable:<entity>`). |
+| `sync.row_malformed` | A row sent in the clear whose payload is not in its entity's shape. |
 
 The checks are made in this order: a change already accepted, a lot already consumed, a deleted row, an appended row that exists, a row that does not exist, and a base version that is not the row's.
 
@@ -113,9 +154,17 @@ Sync never drops a person's work without saying so. Each of these is a notice in
 | `negative_quantity` | The lot | `quantity` |
 | `resynced` | | |
 
+## Rotating a space's key
+
+A space's rows are sealed under its current key. When the keyring names a new current key, the device reseals: each versioned row still under an older key is queued as a `set_fields` change of the row as it stands, sealed under the new key, and sent like any other change. An appended row cannot be sent again, so it stays under the key it was written with. Resealing names the older keys that rows, or changes still queued, are under; a key it no longer names can be dropped, and one it names must be kept.
+
+## Taking back the service's reading
+
+When the space's owner takes back the consent to let the service read an entity, the service erases every row of it that it holds in the clear, keeping only each row's id and version. The first device to send such a row sealed again is accepted whatever its base version, since the service has nothing left to merge it with, and the row's version moves on by one. A device reseals the entity's rows before it takes the consent back, so that the service holds them sealed throughout.
+
 ## The cases
 
-`riffle-core-sync` holds nine cases, each a function over the service's half (`riffle_core_sync::cases`, behind the crate's `cases` feature):
+`riffle-core-sync` holds ten cases, each a function over the service's half (`riffle_core_sync::cases`, behind the crate's `cases` feature):
 
 1. A new device signs in to an account that already has data.
 2. Two devices scan the same card while apart.
@@ -126,9 +175,21 @@ Sync never drops a person's work without saying so. Each of these is a notice in
 7. An old client meets a service that no longer takes its writes.
 8. The service refuses a ledger entry.
 9. The account is erased while a device is away.
+10. A space's key is rotated, and every row that can be is sent again under the new one.
 
 The crate's tests run them against its stand-in. The service runs the same functions against its own implementation of the `Service` trait, so the two halves are held to one set of cases.
 
 ## The round in `round.json`
 
-`round.json` is one small round that every binding's tests run against a real local database: a row is made and sent, the service's answer is taken, a row from another device arrives sealed, and the device signs out. `expected` holds the rows the device then shows, with each `record` as JSON, and its digests.
+`round.json` is one small round that every binding's tests run against a real local database, with the service's answers written in the file. In order, the device:
+
+1. begins the space;
+2. makes a row (`mine`), sends it, and is told it was accepted;
+3. takes a checkpoint that holds a row another device sealed (`theirs`);
+4. edits its row (`edit`), sends the edit, and is told it was refused with the code `edit.refused`, so the row goes back to what the service holds and a notice says why;
+5. reads its notices and dismisses the one it has;
+6. reads the entity's rows, and its digests, and verifies them against the same digests;
+7. reseals under a new key (`rotated`), which queues both rows again and names the old key as still held;
+8. signs out, which removes the database.
+
+`expected` holds each step's result in that order, without its stamp. A row's `record` is its fields as JSON text.

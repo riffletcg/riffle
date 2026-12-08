@@ -5,7 +5,8 @@ plugins {
 }
 
 group = "gg.riffletcg"
-version = "0.1.0"
+// The version is the core's, read from its Cargo manifest so that it is written in one place.
+version = file("../Cargo.toml").readLines().first { it.startsWith("version = ") }.substringAfter('"').substringBefore('"')
 
 repositories {
     mavenCentral()
@@ -28,7 +29,6 @@ tasks.test {
         exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL
     }
     systemProperty("jna.library.path", layout.projectDirectory.dir("src/main/resources").asFile.path)
-    // The folder that holds the core's contracts, and where to write this run's results.
+    // The folder that holds the core's contracts; each run writes its results beside it, under target/contracts.
     systemProperty("riffle.core", layout.projectDirectory.dir("../..").asFile.path)
-    systemProperty("riffle.contract.out", System.getenv("RIFFLE_CONTRACT_OUT") ?: "")
 }

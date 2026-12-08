@@ -14,7 +14,7 @@ This crate and `riffle-core-store` are Riffle's own sync, written on SQLite, wit
 
 On an iPhone, an Android phone, and a desktop the path is a file in the app's own storage. In a browser it is a name in the storage the page gave SQLite; this crate has only been run there in memory, under Node. The rows in the database are not encrypted by the core: they are the person's own data on their own device, and keeping the file from other programs is the host's work.
 
-A database holds one space. Every function takes the database's path and opens it for one step, so nothing of Rust's stays alive between calls.
+A database holds one space. Every function takes the database's path and opens it for one step, so nothing of Rust's stays alive between calls. `begin` makes the database when there is none; every other function refuses a path with no database, so a wrong path is a problem and not a new, empty database.
 
 ## A round
 
@@ -26,9 +26,13 @@ outgoing  -> the host sends the changes ->  settle (the answers)
 
 `status` says what comes next at any time: `idle`, `send`, `download` (ask for a snapshot), `update_required`, or `erased`. `apply` is what a person's action calls, online or not, and `apply_all` what an action that changes several rows calls, so that all its operations are applied in one transaction or none is. `rows` reads an entity as the device shows it, and `waiting_notices` everything sync did that the person should see.
 
+## Rotating a key
+
+A new space key is added to the keyring as its current key, and every new write is sealed with it (ADR 0054). `reseal` queues every saved row still sealed under an older key to be sent again under the current one, and its `held` lists the older keys some row is still under. A key `held` no longer names can be dropped. Rows that are written once and never changed, the ledger's transactions and a list's versions, cannot be sent again under protocol 1, so their keys stay held until the protocol has a way to replace them.
+
 ## The cases
 
-`riffle_core_sync::cases`, behind the `cases` feature, holds the nine cases the contract lists, as functions over the `Service` trait of `riffle_core_sync::standin`. The tests here run them against `standin::Memory`, a service that lives in memory and follows the contract.
+`riffle_core_sync::cases`, behind the `cases` feature, holds the ten cases the contract lists, as functions over the `Service` trait of `riffle_core_sync::standin`. The tests here run them against `standin::Memory`, a service that lives in memory and follows the contract.
 
 The service runs the same functions against its own implementation:
 
@@ -52,6 +56,6 @@ fn every_case_passes_against_the_service() {
 
 ## What the tests show
 
-`tests/cases.rs` runs the nine cases. `tests/checks.rs` holds what the cases do not reach: what is refused before it is queued, a change sent twice, a checkpoint that is applied whole or not at all, a damaged row found by the digests and repaired by a download, and that nothing private is in what the service stores or in what travels. `tests/interleavings.rs` lets two devices do random things in a random order with random rounds between, and checks that they end with the same rows and that no copy is lost or counted twice.
+`tests/cases.rs` runs the ten cases. `tests/checks.rs` holds what the cases do not reach: what is refused before it is queued, a change sent twice, a checkpoint that is applied whole or not at all, a damaged row found by the digests and repaired by a download, and that nothing private is in what the service stores or in what travels. `tests/interleavings.rs` lets two devices do random things in a random order with random rounds between, and checks that they end with the same rows and that no copy is lost or counted twice.
 
 All of it has run on a desktop, against the stand-in. None of it has run on a phone, in a browser's own storage, or against the service.

@@ -2,7 +2,7 @@
 
 A recognition index holds one fingerprint for each printing of a game's cards in each finish, with what is printed on the card, and the numbers a scan is decided by. It is one file that is searched where it lies: every section after the header has a fixed width, so nothing is parsed or copied to find an entry.
 
-The core reads and writes this format in `core/crates/recognition`. It does not make fingerprints. Whatever builds an index and whatever scans against it must make fingerprints by the same method, which the index names in `model_version`.
+The core reads and writes this format in `core/crates/recognition`. Whatever builds an index and whatever scans against it must make fingerprints by the same method, which the index names in `model_version`. The core makes two methods itself, described under [Methods](#methods); a platform makes any other.
 
 ## Layout
 
@@ -93,8 +93,40 @@ A lock on a text the index does not hold sets every entry aside. The entries tha
 
 A product in two finishes is one candidate, because a fingerprint of a picture does not tell a foil from a card that is not.
 
+## Methods
+
+A method is named with its version, and a change to anything it computes is a new version. The core makes these two, from different kinds of picture; given the other kind, it refuses with `recognition.picture_kind`.
+
+| Method | Made from | `metric` | `fingerprint_bytes` | Recognises |
+| --- | --- | --- | --- | --- |
+| `exact-bytes-1` | a picture's file | `hamming` | 32 | the same file, byte for byte, and no photograph |
+| `card-dct256-1` | a picture's pixels and the four corners of the card in it | `hamming` | 32 | a photograph of a card an index holds a picture of |
+
+A platform's own methods, such as `vision-featureprint2-int8-1` on Apple's systems, are made by its app, and the core refuses them with `recognition.method_unknown`. An index made by `card-dct256-1` serves every platform, since each makes the same bytes from the same picture.
+
+### `exact-bytes-1`
+
+The SHA-256 of the picture's file.
+
+### `card-dct256-1`
+
+A perceptual hash of the card, seen straight on. The host finds the card and gives the picture's pixels, as red, green, blue, and alpha bytes a row at a time from the top, with the card's four corners in pixels from the picture's top left, `x` to the right and `y` down. A picture of a card alone, such as a catalog's scan, has the picture's own corners. The steps:
+
+1. **The corners, upright.** The four corners are put in order of their angle around their mean, clockwise as the picture shows them, starting from straight right. They are refused with `recognition.picture_invalid` (`corners`) unless there are four, each is finite, and the outline turns the same way at every corner. The card's top and bottom are the pair of opposite sides with the smaller sum of lengths, or, on a tie, the pair that holds the side from the first corner to the second. Its top is the one of those whose midpoint is higher in the picture, or, if neither is, further left. Its first corner is the top's left end. A card upside down is therefore read upside down; an index holds cards upright, and a person holds them so.
+2. **The card, flattened.** The projective map takes the unit square to the corners: (0, 0) to the top left, (1, 0) to the top right, (1, 1) to the bottom right, and (0, 1) to the bottom left (Heckbert, 1989). The card is divided into 64 by 64 cells. Each cell's value is the mean of `s` by `s` samples, where `s` is the card's longest side in pixels divided by 128, rounded up, and kept between 1 and 8. Sample `(a, b)` of the cell in row `r` and column `c` is at `u = (c × s + a + 0.5) / (64 × s)` across and `v = (r × s + b + 0.5) / (64 × s)` down, and the samples are added a row of them at a time: `b` from 0, and within it `a` from 0. A sample at a point is the luminance between the four nearest pixel centres, by bilinear interpolation, with a point outside the picture taking the nearest edge's value. A pixel's luminance is `299 × red + 587 × green + 114 × blue`; alpha is not read.
+3. **The frequencies.** The 16 by 16 lowest coefficients of the cells' two-dimensional discrete cosine transform, unscaled: `F(j, k) = Σ_row Σ_column cell(row, column) × cos(π (2 row + 1) j / 128) × cos(π (2 column + 1) k / 128)`, for vertical frequency `j` and horizontal frequency `k` from 0 to 15. Each sum runs in order from row 0 and from column 0, the rows' sums first. The cosines are `cos(π n / 128)` from a table made by the recurrence `c(n + 1) = 2 c(1) c(n) - c(n - 1)` from `c(0) = 1` and `c(1) = 0.9996988186962042`, so no platform's own cosine is used.
+4. **The bits.** The median is the mean of the 128th and 129th of the 256 coefficients in ascending order. Each coefficient above it is a 1. The coefficients are taken with `j` before `k`, `F(0, 0)` first, into the highest bit of the first byte onward.
+
+Every step is an addition, multiplication, division, square root, rounding up, or comparison of doubles in a fixed order, which IEEE 754 makes exact, so every build gives the same bytes. `recognition/photos.jsonl` holds this method's vectors, from `card.rgba`.
+
+The pixels are refused with `recognition.picture_invalid` (`pixels`) when the width or the height is 0 or the pixels are not four bytes for each.
+
+Why the DCT's low frequencies, why 256 bits, and how far the hash moves under turning, tilting, blur, light, noise, and a finder's error, on drawn cards, are in `core/crates/recognition/README.md`. No threshold or margin is part of the method: they are measured for each index, on labelled photographs.
+
 ## The fixture
 
 `index.json` is a made-up index of seven entries with eight-byte fingerprints compared bit by bit, and `fixture.index` is the file the core writes from it. `vectors.jsonl` holds scans against it. Its threshold, margin, and weights were written for the vectors and were not measured on anything.
 
 Each vector has a `name`, the `fingerprint` as base64url text without padding, the `signals` that were read, the session's `settings`, and `expected`, the `scan` result without its stamp.
+
+`card.rgba` is a picture for `photos.jsonl`: 64 by 80 pixels, as red, green, blue, and alpha bytes a row at a time from the top, of a drawn card turned on a table. A vector names it as its `card`'s `pixels`, with the `width`, the `height`, and the `corners`.

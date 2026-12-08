@@ -99,7 +99,7 @@ fn take(client: &mut Client, service: &mut Memory, tally: &mut Tally, step: &Ste
     match step {
         Step::Acquire { quantity } => {
             let new = tally.new_lot();
-            let fields = json!({"entries": [entry(&new, *quantity)], "holdings": [lot(&new)]});
+            let fields = json!({"date": "2026-12-01", "entries": [entry(&new, *quantity)], "holdings": [lot(&new)]});
             client.apply(LEDGER, None, "acquire", fields);
             tally.acquired += quantity;
         }
@@ -109,7 +109,7 @@ fn take(client: &mut Client, service: &mut Memory, tally: &mut Tally, step: &Ste
                     LEDGER,
                     None,
                     "acquire",
-                    json!({"entries": [entry(&held, *quantity)]}),
+                    json!({"date": "2026-12-01", "entries": [entry(&held, *quantity)]}),
                 );
                 if applied.problems.is_empty() {
                     tally.acquired += quantity;
@@ -122,7 +122,7 @@ fn take(client: &mut Client, service: &mut Memory, tally: &mut Tally, step: &Ste
                     LEDGER,
                     None,
                     "dispose",
-                    json!({"entries": [entry(&held, -1)]}),
+                    json!({"date": "2026-12-01", "entries": [entry(&held, -1)]}),
                 );
                 if applied.problems.is_empty() {
                     tally.disposed += 1;
@@ -145,6 +145,7 @@ fn take(client: &mut Client, service: &mut Memory, tally: &mut Tally, step: &Ste
             {
                 let (one, rest) = (tally.new_lot(), tally.new_lot());
                 let fields = json!({
+                    "date": "2026-12-01",
                     "entries": [entry(&held, -quantity), entry(&one, 1), entry(&rest, quantity - 1)],
                     "holdings": [lot(&one), lot(&rest)],
                 });
@@ -163,6 +164,7 @@ fn take(client: &mut Client, service: &mut Memory, tally: &mut Tally, step: &Ste
             {
                 let joined = tally.new_lot();
                 let fields = json!({
+                    "date": "2026-12-01",
                     "entries": [entry(&one, -first), entry(&two, -second), entry(&joined, first + second)],
                     "holdings": [lot(&joined)],
                 });

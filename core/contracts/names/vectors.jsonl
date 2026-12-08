@@ -1,20 +1,20 @@
-{"expected":"lightning bolt","form":"fold","input":"Lightning Bolt","name":"case goes"}
-{"expected":"lim-dul's vault","form":"fold","input":"Lim-Dûl's Vault","name":"accents go"}
-{"expected":"lim-dul's vault","form":"fold","input":"Lim-Dûl's Vault","name":"accents go whether composed or not"}
-{"expected":"fire fiend æther","form":"fold","input":"Ｆｉｒｅ ﬁend Æther","name":"compatibility ligatures and widths go, and a letter such as æ stays"}
-{"expected":"lim-dul's \"vault\"","form":"fold","input":"Lim–Dûl’s “Vault”","name":"typographic quotes and dashes become plain"}
-{"expected":"fire // ice","form":"fold","input":"  Fire   //\tIce  ","name":"spaces collapse"}
-{"expected":"strasse","form":"fold","input":"Straße","name":"a sharp s becomes two letters"}
-{"expected":"οσοσ","form":"fold","input":"ΌΣΟΣ","name":"a final sigma is a sigma"}
-{"expected":"稲妻","form":"fold","input":"稲妻","name":"letters with no case stay"}
-{"expected":"atraxa, praetors' voice","form":"fold","input":"Atraxa, Praetors' Voice","name":"punctuation stays"}
-{"expected":"","form":"fold","input":"","name":"the empty name"}
-{"expected":"limdûls vault","form":"seed","input":"Lim-Dûl's Vault","name":"case goes and accents stay"}
-{"expected":"fire ice","form":"seed","input":"Fire // Ice!","name":"punctuation goes"}
-{"expected":"my seed","form":"seed","input":"  my   seed\n","name":"spaces collapse"}
-{"expected":"dûl","form":"seed","input":"Dûl","name":"composed and decomposed letters agree"}
-{"expected":"稲妻 2024","form":"seed","input":"稲妻 2024","name":"letters with no case stay"}
-{"expected":"playerone","form":"handle","input":"PlayerOne","name":"case goes"}
-{"expected":"player_one-2","form":"handle","input":"Ｐlayer_One-2","name":"width goes and punctuation stays"}
-{"expected":"player one","form":"handle","input":"  Player   One ","name":"spaces collapse"}
-{"expected":"zoë","form":"handle","input":"Zoë","name":"accents stay"}
+{"expected":{"text":"lightning bolt"},"form":"fold","input":"Lightning Bolt","name":"case goes"}
+{"expected":{"text":"lim-dul's vault"},"form":"fold","input":"Lim-Dûl's Vault","name":"accents go"}
+{"expected":{"text":"lim-dul's vault"},"form":"fold","input":"Lim-Dûl's Vault","name":"accents go whether composed or not"}
+{"expected":{"text":"fire fiend æther"},"form":"fold","input":"Ｆｉｒｅ ﬁend Æther","name":"compatibility ligatures and widths go, and a letter such as æ stays"}
+{"expected":{"text":"lim-dul's \"vault\""},"form":"fold","input":"Lim–Dûl’s “Vault”","name":"typographic quotes and dashes become plain"}
+{"expected":{"text":"fire // ice"},"form":"fold","input":"  Fire   //\tIce  ","name":"spaces collapse"}
+{"expected":{"text":"strasse"},"form":"fold","input":"Straße","name":"a sharp s becomes two letters"}
+{"expected":{"text":"οσοσ"},"form":"fold","input":"ΌΣΟΣ","name":"a final sigma is a sigma"}
+{"expected":{"text":"稲妻"},"form":"fold","input":"稲妻","name":"letters with no case stay"}
+{"expected":{"text":"atraxa, praetors' voice"},"form":"fold","input":"Atraxa, Praetors' Voice","name":"punctuation stays"}
+{"expected":{"text":""},"form":"fold","input":"","name":"the empty name"}
+{"expected":{"text":"limdûls vault"},"form":"seed","input":"Lim-Dûl's Vault","name":"case goes and accents stay"}
+{"expected":{"text":"fire ice"},"form":"seed","input":"Fire // Ice!","name":"punctuation goes"}
+{"expected":{"text":"my seed"},"form":"seed","input":"  my   seed\n","name":"spaces collapse"}
+{"expected":{"text":"dûl"},"form":"seed","input":"Dûl","name":"composed and decomposed letters agree"}
+{"expected":{"text":"稲妻 2024"},"form":"seed","input":"稲妻 2024","name":"letters with no case stay"}
+{"expected":{"text":"playerone"},"form":"handle","input":"PlayerOne","name":"case goes"}
+{"expected":{"text":"player_one-2"},"form":"handle","input":"Ｐlayer_One-2","name":"width goes and punctuation stays"}
+{"expected":{"text":"player one"},"form":"handle","input":"  Player   One ","name":"spaces collapse"}
+{"expected":{"text":"zoë"},"form":"handle","input":"Zoë","name":"accents stay"}

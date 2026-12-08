@@ -28,7 +28,7 @@ The games read as lists of cards are `mtg`, `fab`, and `hs`.
 | Header | Section |
 | --- | --- |
 | `Deck`, `Main`, `Mainboard`, `Maindeck`, `Main deck` | `main` |
-| `Sideboard`, `Side` | `sideboard` |
+| `Sideboard`, `Side` | `sideboard`; `inventory` in `fab` |
 | `Maybeboard`, `Maybe`, `Considering` | `maybeboard` |
 | `About` | the list's own description; see below |
 | `Commander`, `Commanders` (`mtg`) | `commander` |
@@ -36,6 +36,8 @@ The games read as lists of cards are `mtg`, `fab`, and `hs`.
 | `Hero`, `Weapons`, `Equipment`, `Inventory` (`fab`) | the same name |
 
 A comment that holds a header, such as `// Sideboard`, is that header.
+
+A Flesh and Blood list has no sideboard: the cards a player may bring in between games are its inventory (Tournament Rules and Policy 3.3). So in `fab`, every way of naming the sideboard below, a header, `SB:`, or a blank line, puts the entry in `inventory`.
 
 Any other line that has no count and ends in a colon or in a count in parentheses, such as `Creatures (14)` or `Lands:`, starts a section of the list's own inside the current top section: `main/creatures`, `sideboard/hate`.
 
@@ -93,7 +95,7 @@ A unit with a count of zero is left out with its options.
 `resolve_list` takes a read list and the rows of a release: every name each item goes by, in any language, and the products a line can be pinned to. For each entry it tries, in order:
 
 1. An identifier the host already holds for the line (`external_id`, as `<scheme>:<value>`). List text never carries one. An identifier the release does not know gives the warning `list.external_id_unknown`, and matching goes on.
-2. The set and collector number, when the line has both and the product found is an item that goes by the line's name. A printing the release lacks gives `list.printing_unknown`, and one that belongs to another item gives `list.printing_mismatch`. Both are warnings, and matching goes on by name.
+2. The set and collector number, when the line has both and the product found is an item that goes by the line's name. A line that names an edition, as a row of a collection does for Flesh and Blood, names its printing whole: the product must have that edition and the line's art variation, none meaning the normal art. A printing the release lacks gives `list.printing_unknown`, and one that belongs to another item gives `list.printing_mismatch`. Both are warnings, and matching goes on by name. Several printings of one item that fit the line, such as a Flesh and Blood card id's Alpha and Unlimited printings when the line names no edition, give the warning `list.printing_ambiguous`: the line is matched to the item, with no product, and the printings are its alternatives, in order of their product ids.
 3. The name. Names are compared in their folded form, so case, accents, width, typographic quotes and dashes, and extra spaces do not matter. A qualifier on the line keeps only the items that carry it.
 
 A name that fits no item gives `list.name_unknown`. A name that fits more than one gives `list.name_ambiguous` and the alternatives, in order of their identifiers. Either way the entry stays in the list without an item.

@@ -81,6 +81,8 @@ pub(crate) fn entry(line: u32, input: &str, count: u32, name: &str, section: &st
         options: Vec::new(),
         tags: Vec::new(),
         external_id: None,
+        edition: None,
+        art_variation: None,
     }
 }
 

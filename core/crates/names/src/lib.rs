@@ -12,6 +12,7 @@
 //! a WebAssembly build give the same string.
 
 #![forbid(unsafe_code)]
+#![warn(missing_docs)]
 
 use unicode_normalization::UnicodeNormalization;
 use unicode_normalization::char::is_combining_mark;
@@ -22,6 +23,23 @@ use unicode_normalization::char::is_combining_mark;
 ///
 /// "Lim-Dul's", "Lim-Dûl’s", and a full-width spelling fold to one string.
 pub fn fold(name: &str) -> String {
+    if name.is_ascii() {
+        ascii_fold(name)
+    } else {
+        unicode_fold(name)
+    }
+}
+
+/// Fold text that is all ASCII, which has no compatibility forms, marks, or typographic
+/// punctuation, and whose case folds to its lower case: the same string [`unicode_fold`]
+/// gives, a few times sooner.
+fn ascii_fold(name: &str) -> String {
+    let mut folded = collapse_spaces(name);
+    folded.make_ascii_lowercase();
+    folded
+}
+
+fn unicode_fold(name: &str) -> String {
     let decomposed: String = name.nfkd().collect();
     let folded = caseless::default_case_fold_str(&decomposed);
     // Case folding can itself produce marks and compatibility forms, so decompose again.
@@ -65,7 +83,14 @@ fn case_fold(text: &str) -> String {
 }
 
 fn collapse_spaces(text: &str) -> String {
-    text.split_whitespace().collect::<Vec<_>>().join(" ")
+    let mut collapsed = String::with_capacity(text.len());
+    for word in text.split_whitespace() {
+        if !collapsed.is_empty() {
+            collapsed.push(' ');
+        }
+        collapsed.push_str(word);
+    }
+    collapsed
 }
 
 #[cfg(test)]
@@ -122,6 +147,13 @@ mod tests {
             prop_assert_eq!(fold(&fold(&text)), fold(&text));
             prop_assert_eq!(seed(&seed(&text)), seed(&text));
             prop_assert_eq!(handle(&handle(&text)), handle(&text));
+        }
+
+        #[test]
+        fn the_ascii_shortcut_folds_as_the_unicode_fold_does(
+            text in prop_oneof!["[\\x00-\\x7f]*", any::<String>()],
+        ) {
+            prop_assert_eq!(fold(&text), unicode_fold(&text));
         }
     }
 }

@@ -130,5 +130,6 @@ test("signing out leaves none of a person's values in the browser's storage", as
 
   assert.equal(core.sync_sign_out(database).problems, undefined);
   assert.deepEqual(leftBehind(), []);
-  assert.equal(core.sync_status(database).applied, 0);
+  const gone = core.sync_status(database).problems.map((problem) => problem.code);
+  assert.deepEqual(gone, ["store.unavailable"]);
 });

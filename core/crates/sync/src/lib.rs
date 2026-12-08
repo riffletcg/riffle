@@ -20,6 +20,15 @@
 //! 4. [`verify`] holds the device's digests against the service's.
 //!
 //! [`status`] says what comes next at any time.
+//!
+//! # Rotating a space's key
+//!
+//! New writes use the keyring's current key. [`reseal`] queues the rows still sealed under
+//! an older key to be sent again under the current one, and names the older keys rows are
+//! still under; a key it no longer names can be dropped.
+
+#![forbid(unsafe_code)]
+#![warn(missing_docs)]
 
 mod device;
 mod fields;
@@ -32,7 +41,7 @@ pub mod standin;
 
 use riffle_core_api::{
     Answer, Applied, AppliedAll, Code, EntityDigest, Keyring, Operation, Outgoing, Problem,
-    Progress, Pulled, Rows, Stamp, SyncState, Verification,
+    Progress, Pulled, Resealed, Rows, Stamp, Verification,
 };
 use riffle_core_store::{Result, Store};
 
@@ -46,85 +55,59 @@ pub const PROTOCOL: u32 = 1;
 
 /// A result that says only that something went wrong.
 pub trait Failed {
+    /// The result of a step that gave this problem and nothing else.
     fn failed(problem: Problem) -> Self;
 }
 
-impl Failed for Applied {
-    fn failed(problem: Problem) -> Self {
-        Self {
-            stamp: Stamp::new(None),
-            row_id: None,
-            problems: vec![problem],
-        }
-    }
+/// Each result says it failed by its problem alone, with every other field at its default.
+macro_rules! failed {
+    ( $( $result:ty ),* ) => {
+        $(
+            impl Failed for $result {
+                fn failed(problem: Problem) -> Self {
+                    Self {
+                        problems: vec![problem],
+                        ..Self::default()
+                    }
+                }
+            }
+        )*
+    };
 }
 
-impl Failed for AppliedAll {
-    fn failed(problem: Problem) -> Self {
-        Self {
-            stamp: Stamp::new(None),
-            row_ids: Vec::new(),
-            failed_at: None,
-            problems: vec![problem],
-        }
-    }
-}
-
-impl Failed for Outgoing {
-    fn failed(problem: Problem) -> Self {
-        Self {
-            stamp: Stamp::new(None),
-            changes: Vec::new(),
-            problems: vec![problem],
-        }
-    }
-}
+failed!(
+    Applied,
+    AppliedAll,
+    Outgoing,
+    Progress,
+    Resealed,
+    Rows,
+    Verification
+);
 
 /// Progress on a database that holds nothing: one that could not be read, or one that is gone.
 fn nothing_held(problems: Vec<Problem>) -> Progress {
     Progress {
-        stamp: Stamp::new(None),
-        state: SyncState::Idle,
-        applied: 0,
-        queued: 0,
-        notices: 0,
         problems,
+        ..Progress::default()
     }
 }
 
-impl Failed for Progress {
-    fn failed(problem: Problem) -> Self {
-        nothing_held(vec![problem])
-    }
-}
-
-impl Failed for Verification {
-    fn failed(problem: Problem) -> Self {
-        Self {
-            stamp: Stamp::new(None),
-            matches: false,
-            entities: Vec::new(),
-            unsent: None,
-            problems: vec![problem],
-        }
-    }
-}
-
-impl Failed for Rows {
-    fn failed(problem: Problem) -> Self {
-        Self {
-            stamp: Stamp::new(None),
-            rows: Vec::new(),
-            notices: Vec::new(),
-            problems: vec![problem],
-        }
-    }
-}
-
-/// Open the database at a path and do one step against it. A database that cannot be
-/// opened is the step's problem.
+/// Open the database at a path, making it when there is none, and do one step against
+/// it. Only the step that binds a new database, [`begin`], is done this way. A database
+/// that cannot be opened is the step's problem.
 pub fn with<T: Failed>(database: &str, step: impl FnOnce(&mut Store) -> T) -> T {
-    match Store::open(database) {
+    opened(Store::open(database), step)
+}
+
+/// Open the database at a path that holds one already and do one step against it. A path
+/// that holds no database is the step's problem, and nothing is made there.
+pub fn with_existing<T: Failed>(database: &str, step: impl FnOnce(&mut Store) -> T) -> T {
+    opened(Store::open_existing(database), step)
+}
+
+fn opened<T: Failed>(store: Result<Store>, step: impl FnOnce(&mut Store) -> T) -> T {
+    match store {
         Ok(mut store) => step(&mut store),
         Err(problem) => T::failed(problem),
     }
@@ -136,10 +119,49 @@ fn step<T, R: Failed>(
     work: impl FnOnce(&Device) -> Result<T>,
     done: impl FnOnce(T) -> R,
 ) -> R {
-    match store.transaction(|tables| work(&Device::open(tables)?)) {
+    stepped(store, false, work, done)
+}
+
+/// Do a step that is one thing the person did, as `step` does, with every change it queues
+/// naming it.
+fn act<T, R: Failed>(
+    store: &mut Store,
+    work: impl FnOnce(&Device) -> Result<T>,
+    done: impl FnOnce(T) -> R,
+) -> R {
+    stepped(store, true, work, done)
+}
+
+fn stepped<T, R: Failed>(
+    store: &mut Store,
+    acting: bool,
+    work: impl FnOnce(&Device) -> Result<T>,
+    done: impl FnOnce(T) -> R,
+) -> R {
+    let worked = store.transaction(|tables| {
+        let device = if acting {
+            Device::acting(tables)?
+        } else {
+            Device::open(tables)?
+        };
+        work(&device)
+    });
+    match worked {
         Ok(worked) => done(worked),
         Err(problem) => R::failed(problem),
     }
+}
+
+/// Queue the rows still sealed under an older key of the space to be sent again under the
+/// keyring's current key, and name the older keys rows are still sealed under.
+pub fn reseal(store: &mut Store, keyring: &Keyring) -> Resealed {
+    let resealed = |(queued, held)| Resealed {
+        stamp: Stamp::default(),
+        queued,
+        held,
+        problems: Vec::new(),
+    };
+    act(store, |device| device.reseal(keyring), resealed)
 }
 
 /// Where the device stands, with the problem of the step that led here when it had one.
@@ -150,6 +172,7 @@ fn progress(store: &mut Store, worked: Result<()>) -> Progress {
             state: standing.state,
             applied: standing.applied,
             queued: standing.queued,
+            things_waiting: standing.things_waiting,
             notices: standing.notices,
             problems: worked.err().into_iter().collect(),
         },
@@ -180,7 +203,7 @@ pub fn apply(store: &mut Store, operation: &Operation) -> Applied {
         row_id: Some(row_id),
         problems: Vec::new(),
     };
-    step(store, |device| device.apply(operation), applied)
+    act(store, |device| device.apply(operation), applied)
 }
 
 /// Apply operations together, as one transaction: every one is applied and queued, or, when
@@ -188,7 +211,7 @@ pub fn apply(store: &mut Store, operation: &Operation) -> Applied {
 pub fn apply_all(store: &mut Store, operations: &[Operation]) -> AppliedAll {
     let mut failed_at = None;
     let applied = store.transaction(|tables| {
-        let device = Device::open(tables)?;
+        let device = Device::acting(tables)?;
         let mut row_ids = Vec::new();
         for (place, operation) in operations.iter().enumerate() {
             failed_at = u32::try_from(place).ok();

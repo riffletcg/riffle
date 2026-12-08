@@ -13,10 +13,13 @@
 
 use std::collections::HashMap;
 
-use riffle_core_api::{Shape, ShapeCard, Stamp, Swaps, TypeShare, Zone};
+use riffle_core_api::{Code, Distance, Problem, Shape, ShapeCard, Stamp, Swaps, TypeShare, Zone};
 
 /// The mana value whose share holds it and every higher one.
 pub const TOP: usize = 7;
+/// The most zones whose swaps are measured at once. Their table holds the square of this
+/// many counts, 400 MB at the most, which a browser can still hold.
+pub const MOST_ZONES: usize = 10_000;
 /// The card types a shape counts, in the order it gives them.
 pub const TYPES: [&str; 8] = [
     "creature",
@@ -30,8 +33,20 @@ pub const TYPES: [&str; 8] = [
 ];
 
 /// The swaps between every two of the zones, by their places: the larger of the two sides'
-/// own cards.
+/// own cards. More than [`MOST_ZONES`] zones are refused.
 pub fn swaps(zones: &[Zone]) -> Swaps {
+    if zones.len() > MOST_ZONES {
+        let params = [
+            ("name", "zones".into()),
+            ("value", zones.len().into()),
+            ("maximum", MOST_ZONES.into()),
+        ];
+        return Swaps {
+            stamp: Stamp::default(),
+            swaps: Vec::new(),
+            problems: vec![Problem::new(Code::MathTooLarge, "/zones", &params)],
+        };
+    }
     let sorted: Vec<Vec<(&str, u32)>> = zones
         .iter()
         .map(|zone| {
@@ -53,39 +68,41 @@ pub fn swaps(zones: &[Zone]) -> Swaps {
         }
     }
     Swaps {
-        stamp: Stamp::new(None),
+        stamp: Stamp::default(),
         swaps,
+        problems: Vec::new(),
     }
 }
 
-/// The copies each of two zones, each sorted by name, holds that the other does not.
+/// The copies each of two zones, each sorted by name, holds that the other does not. A count
+/// past the largest a swap can hold stays at that largest.
 fn own(a: &[(&str, u32)], b: &[(&str, u32)]) -> (u32, u32) {
-    let (mut ours, mut theirs) = (0, 0);
+    let (mut ours, mut theirs) = (0_u32, 0_u32);
     let (mut a, mut b) = (a.iter().peekable(), b.iter().peekable());
     loop {
         match (a.peek(), b.peek()) {
             (Some((name, count)), Some((other, held))) => match name.cmp(other) {
                 std::cmp::Ordering::Less => {
-                    ours += count;
+                    ours = ours.saturating_add(*count);
                     a.next();
                 }
                 std::cmp::Ordering::Greater => {
-                    theirs += held;
+                    theirs = theirs.saturating_add(*held);
                     b.next();
                 }
                 std::cmp::Ordering::Equal => {
-                    ours += count.saturating_sub(*held);
-                    theirs += held.saturating_sub(*count);
+                    ours = ours.saturating_add(count.saturating_sub(*held));
+                    theirs = theirs.saturating_add(held.saturating_sub(*count));
                     a.next();
                     b.next();
                 }
             },
             (Some((_, count)), None) => {
-                ours += count;
+                ours = ours.saturating_add(*count);
                 a.next();
             }
             (None, Some((_, held))) => {
-                theirs += held;
+                theirs = theirs.saturating_add(*held);
                 b.next();
             }
             (None, None) => return (ours, theirs),
@@ -93,35 +110,38 @@ fn own(a: &[(&str, u32)], b: &[(&str, u32)]) -> (u32, u32) {
     }
 }
 
-/// A main deck's shape, from its cards.
+/// A main deck's shape, from its cards. The copies are counted in 64 bits, so no list of
+/// cards a host can hold overflows them.
 pub fn shape(cards: &[ShapeCard]) -> Shape {
-    let mut curve = [0u32; TOP + 1];
-    let mut types: HashMap<&str, u32> = HashMap::new();
+    let mut curve = [0u64; TOP + 1];
+    let mut types: HashMap<&str, u64> = HashMap::new();
     let (mut counted, mut spells) = (0, 0);
     for card in cards {
         let words = card_types(card);
+        let count = u64::from(card.count);
         if !words.is_empty() {
-            counted += card.count;
+            counted += count;
             for kind in TYPES.iter().filter(|kind| words.contains(kind)) {
-                *types.entry(kind).or_default() += card.count;
+                *types.entry(kind).or_default() += count;
             }
             if !words.contains(&"land") {
-                spells += card.count;
+                spells += count;
                 // Truncated toward zero, so a cost of one half is in the share of none.
+                #[allow(
+                    clippy::cast_possible_truncation,
+                    clippy::cast_sign_loss,
+                    reason = "a float casts by saturating, so a cost below nought falls in the first share"
+                )]
                 let bucket = (card.mana_value.trunc() as usize).min(TOP);
-                curve[bucket] += card.count;
+                curve[bucket] += count;
             }
         }
     }
-    let share = |held: u32, of: u32| {
-        if of > 0 {
-            f64::from(held) / f64::from(of)
-        } else {
-            0.0
-        }
+    let share = |held: u64, of: u64| {
+        if of > 0 { held as f64 / of as f64 } else { 0.0 }
     };
     Shape {
-        stamp: Stamp::new(None),
+        stamp: Stamp::default(),
         curve: curve.iter().map(|held| share(*held, spells)).collect(),
         types: TYPES
             .iter()
@@ -157,10 +177,36 @@ fn card_types(card: &ShapeCard) -> Vec<&'static str> {
 /// The squares are summed exactly as pairs of doubles, after scaling by a power of two so
 /// that nothing overflows or underflows, and the square root is corrected once by Newton's
 /// step (the method of CPython's `math.dist`, so a host in Python gets the same bits).
-/// Shapes of different lengths are compared over the parts both have.
-pub fn shape_distance(a: &[f64], b: &[f64]) -> f64 {
+/// Shapes of different lengths are refused, as `math.dist` refuses them, with the longer
+/// named and the shorter's length as its most.
+pub fn distance(a: &[f64], b: &[f64]) -> Distance {
+    if a.len() != b.len() {
+        let ((name, longer), shorter) = if a.len() > b.len() {
+            (("a", a.len()), b.len())
+        } else {
+            (("b", b.len()), a.len())
+        };
+        let params = [
+            ("name", name.into()),
+            ("value", longer.into()),
+            ("maximum", shorter.into()),
+        ];
+        return Distance {
+            stamp: Stamp::default(),
+            distance: None,
+            problems: vec![Problem::new(
+                Code::MathOutOfRange,
+                format!("/{name}"),
+                &params,
+            )],
+        };
+    }
     let differences: Vec<f64> = a.iter().zip(b).map(|(a, b)| (a - b).abs()).collect();
-    norm(&differences)
+    Distance {
+        stamp: Stamp::default(),
+        distance: Some(norm(&differences)),
+        problems: Vec::new(),
+    }
 }
 
 /// The Euclidean norm of a vector of magnitudes.
@@ -242,8 +288,55 @@ mod tests {
 
     #[test]
     fn the_distance_of_a_three_four_five_triangle_is_five() {
-        assert_eq!(shape_distance(&[0.0, 0.0], &[3.0, 4.0]), 5.0);
-        assert_eq!(shape_distance(&[1.0], &[0.25]), 0.75);
-        assert_eq!(shape_distance(&[], &[]), 0.0);
+        assert_eq!(distance(&[0.0, 0.0], &[3.0, 4.0]).distance, Some(5.0));
+        assert_eq!(distance(&[1.0], &[0.25]).distance, Some(0.75));
+        assert_eq!(distance(&[], &[]).distance, Some(0.0));
+    }
+
+    #[test]
+    fn shapes_of_different_lengths_are_refused_by_the_longer() {
+        let refused = distance(&[0.0], &[0.0, 1.0, 2.0]);
+        assert_eq!(refused.distance, None);
+        let problem = &refused.problems[0];
+        assert_eq!(
+            (problem.code.as_str(), problem.path.as_str()),
+            ("math.out_of_range", "/b")
+        );
+        assert_eq!(problem.params["value"], 3_u32.into());
+        assert_eq!(problem.params["maximum"], 1_u32.into());
+    }
+
+    #[test]
+    fn counts_at_their_largest_neither_overflow_a_shape_nor_a_swap() {
+        let card = |type_line: &str| ShapeCard {
+            count: u32::MAX,
+            type_line: Some(type_line.to_owned()),
+            mana_value: 2.0,
+            basic: false,
+        };
+        let shaped = shape(&[card("Instant"), card("Instant"), card("Land")]);
+        assert_eq!(shaped.curve[2], 1.0);
+        assert_eq!(shaped.types[3].share, 2.0 / 3.0);
+        let zone = |names: &[&str]| Zone {
+            cards: names
+                .iter()
+                .map(|name| ((*name).to_owned(), u32::MAX))
+                .collect(),
+        };
+        let swapped = swaps(&[zone(&["a", "b"]), zone(&[])]);
+        assert_eq!(swapped.swaps[0][1], u32::MAX);
+    }
+
+    #[test]
+    fn more_zones_than_a_table_can_hold_are_refused() {
+        let zones = vec![
+            Zone {
+                cards: HashMap::new()
+            };
+            MOST_ZONES + 1
+        ];
+        let refused = swaps(&zones);
+        assert!(refused.swaps.is_empty());
+        assert_eq!(refused.problems[0].code, "math.too_large");
     }
 }

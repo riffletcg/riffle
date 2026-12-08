@@ -1,5 +1,7 @@
 //! The fields a search expression can name: the shared ones, and each game's own.
 
+use std::sync::LazyLock;
+
 /// The games the core knows, by code.
 pub const GAMES: &[&str] = &["mtg", "fab", "swl", "wh40k", "hs"];
 
@@ -17,7 +19,9 @@ pub enum Kind {
     /// A set of single-letter colours, each with its name. `:` means "at least these" unless
     /// `within` is set, where it means "no others than these".
     Colors {
+        /// The letters of the game's colours, each with its name.
         letters: &'static [(char, &'static str)],
+        /// Whether `:` means "no others than these".
         within: bool,
     },
     /// A legality by format, and by market when the value says `format@market`: the row's
@@ -27,13 +31,29 @@ pub enum Kind {
     Price(&'static str),
     /// A date, compared in order; a year or a year and month stands for its whole span.
     Date,
+    /// A yes-or-no column, asked about by its word, as `is:promo` asks whether `promo` is
+    /// true.
+    Flag(&'static str),
+}
+
+impl Kind {
+    /// Whether the field compares its values folded, as names are compared.
+    pub(crate) fn folds(self) -> bool {
+        matches!(
+            self,
+            Self::Text | Self::Keyword | Self::Ordered(_) | Self::Colors { .. }
+        )
+    }
 }
 
 /// A field: the names it is written by, the column of a row it reads, and how it compares.
 #[derive(Debug, PartialEq)]
 pub struct Field {
+    /// The names the field is written by; errors name it by the first.
     pub names: &'static [&'static str],
+    /// The column of a row the field reads.
     pub column: &'static str,
+    /// How the field's values are compared.
     pub kind: Kind,
 }
 
@@ -109,6 +129,9 @@ const MTG: &[Field] = &[
     field(&["power", "pow"], "power", Kind::Number),
     field(&["toughness", "tou"], "toughness", Kind::Number),
     field(&["loyalty", "loy"], "loyalty", Kind::Number),
+    field(&["frame"], "frame", Kind::Keyword),
+    field(&["border"], "border", Kind::Keyword),
+    field(&["is"], "promo", Kind::Flag("promo")),
     field(
         &["rarity", "r"],
         "rarity",
@@ -169,6 +192,23 @@ pub fn all(game: &str) -> Option<impl Iterator<Item = &'static Field>> {
     };
     let shared = SHARED.iter().filter(move |field| !replaced(field));
     Some(own.iter().chain(shared))
+}
+
+/// Every column that a field of some game compares folded, each once.
+pub(crate) fn folded_columns() -> &'static [&'static str] {
+    static COLUMNS: LazyLock<Vec<&'static str>> = LazyLock::new(|| {
+        let mut columns: Vec<&'static str> = GAMES
+            .iter()
+            .filter_map(|game| all(game))
+            .flatten()
+            .filter(|field| field.kind.folds())
+            .map(|field| field.column)
+            .collect();
+        columns.sort_unstable();
+        columns.dedup();
+        columns
+    });
+    &COLUMNS
 }
 
 #[cfg(test)]

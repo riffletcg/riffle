@@ -3,9 +3,11 @@
 //! list plays.
 //!
 //! The crate owns no storage. [`parse`] needs only the text; [`resolve`] and [`check`] take
-//! the rows of a release from whoever calls them.
+//! the rows of a release from whoever calls them, and a [`Resolver`] keeps a release's rows
+//! ready to match many lists against.
 
 #![forbid(unsafe_code)]
+#![warn(missing_docs)]
 
 mod check;
 pub mod format;
@@ -15,8 +17,8 @@ mod rules;
 mod text;
 
 pub use check::check;
-pub use measures::{shape, shape_distance, swaps};
-pub use resolve::resolve;
+pub use measures::{distance, shape, swaps};
+pub use resolve::{Resolver, resolve};
 pub use text::parse;
 
 #[cfg(test)]

@@ -1,11 +1,19 @@
 [package]
 name = "riffle-core-pairings"
 version = "0.1.0"
-description = "An event's standings, and its next round paired by the Swiss system"
+description = "An event's standings, its next round paired by the Swiss system, and each player's chance of making its cut"
 edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
 repository.workspace = true
+# The core is released as one package per host language, not to crates.io.
+publish = false
 
 [dependencies]
 riffle-core-api.workspace = true
+
+[dev-dependencies]
+proptest = "1.12.0"
+
+[lints]
+workspace = true

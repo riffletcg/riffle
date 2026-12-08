@@ -1,8 +1,10 @@
 //! The indexes a host has loaded, each under a name the host chose, usually the game's.
 //!
-//! A scan runs many times a second, so an index is loaded once and then named. An index
-//! given as bytes is kept in memory; an index given as a path is mapped, so its pages are
-//! read from the file as the search touches them and nothing is copied.
+//! A scan runs many times a second, so an index is loaded once and then named. An index is
+//! kept in memory, whether it was given as bytes or read from a file. A file is read whole
+//! rather than mapped: every scan reads every fingerprint, so a mapping would bring the
+//! whole file into memory all the same, and a mapped file cut short underneath would crash
+//! the host where a read file is only refused.
 
 use std::collections::BTreeMap;
 use std::sync::{Arc, PoisonError, RwLock};
@@ -14,69 +16,38 @@ use riffle_core_api::{
 use crate::index::{Index, Layout};
 use crate::{decide, describe};
 
-/// The bytes of an index, wherever they are.
-enum Bytes {
-    Held(Vec<u8>),
-    #[cfg(not(target_family = "wasm"))]
-    Mapped(memmap2::Mmap),
-}
-
-impl Bytes {
-    fn as_slice(&self) -> &[u8] {
-        match self {
-            Self::Held(bytes) => bytes,
-            #[cfg(not(target_family = "wasm"))]
-            Self::Mapped(map) => map,
-        }
-    }
-}
-
 struct Loaded {
-    bytes: Bytes,
+    bytes: Vec<u8>,
     layout: Layout,
 }
 
 static SHELF: RwLock<BTreeMap<String, Arc<Loaded>>> = RwLock::new(BTreeMap::new());
 
-fn shelve(name: &str, bytes: Bytes) -> IndexInfo {
-    let layout = match Layout::read(bytes.as_slice()) {
+/// Load an index from its bytes and keep it under a name, in place of any index there.
+pub fn load(name: &str, bytes: Vec<u8>) -> IndexInfo {
+    let layout = match Layout::read(&bytes) {
         Ok(layout) => layout,
         Err(problem) => return describe(Err(problem)),
     };
     let loaded = Arc::new(Loaded { bytes, layout });
-    let info = describe(Ok(Index::new(loaded.bytes.as_slice(), &loaded.layout)));
+    let info = describe(Ok(Index::new(&loaded.bytes, &loaded.layout)));
     let mut shelf = SHELF.write().unwrap_or_else(PoisonError::into_inner);
     shelf.insert(name.to_owned(), loaded);
     info
 }
 
-/// Load an index from its bytes and keep it under a name, in place of any index there.
-pub fn load(name: &str, bytes: Vec<u8>) -> IndexInfo {
-    shelve(name, Bytes::Held(bytes))
-}
-
-/// Load an index from a file and keep it under a name. The file is mapped, not read, and
-/// must not change while it is loaded.
+/// Load an index from a file and keep it under a name, as [`load`] keeps its bytes.
 pub fn open(name: &str, path: &str) -> IndexInfo {
-    let unreadable = |_| {
-        let params = [("what", "file".into())];
-        describe(Err(Problem::new(
-            Code::RecognitionIndexInvalid,
-            "",
-            &params,
-        )))
-    };
-    #[cfg(not(target_family = "wasm"))]
-    let bytes = std::fs::File::open(path).and_then(|file| {
-        // SAFETY: the mapping is read-only, and the host keeps the file unchanged while the
-        // index is loaded, as this function's contract says.
-        unsafe { memmap2::Mmap::map(&file) }.map(Bytes::Mapped)
-    });
-    #[cfg(target_family = "wasm")]
-    let bytes = std::fs::read(path).map(Bytes::Held);
-    match bytes {
-        Ok(bytes) => shelve(name, bytes),
-        Err(error) => unreadable(error),
+    match std::fs::read(path) {
+        Ok(bytes) => load(name, bytes),
+        Err(_) => {
+            let params = [("what", "file".into())];
+            describe(Err(Problem::new(
+                Code::RecognitionIndexInvalid,
+                "",
+                &params,
+            )))
+        }
     }
 }
 
@@ -111,7 +82,7 @@ pub(crate) fn with_index<T>(name: &str, read: impl FnOnce(&Index) -> T) -> Resul
         shelf.get(name).cloned()
     };
     match loaded {
-        Some(loaded) => Ok(read(&Index::new(loaded.bytes.as_slice(), &loaded.layout))),
+        Some(loaded) => Ok(read(&Index::new(&loaded.bytes, &loaded.layout))),
         None => Err(Problem::new(
             Code::RecognitionIndexMissing,
             "",

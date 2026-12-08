@@ -6,6 +6,8 @@ edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
 repository.workspace = true
+# The core is released as one package per host language, not to crates.io.
+publish = false
 
 [dependencies]
 argon2 = { version = "0.6", default-features = false, features = ["alloc"] }
@@ -25,4 +27,8 @@ zeroize = "1"
 getrandom = { version = "0.4", features = ["wasm_js"] }
 
 [dev-dependencies]
+proptest = "1.12.0"
 serde_json = "1"
+
+[lints]
+workspace = true

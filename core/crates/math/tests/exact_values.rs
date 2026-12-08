@@ -4,7 +4,7 @@
 use std::collections::HashMap;
 
 use proptest::prelude::*;
-use riffle_core_api::{CardGroup, Cost, Exact, Look, Source};
+use riffle_core_api::{CardGroup, Cost, Exact, Hybrid, Look, Source};
 use riffle_core_math::{
     MAX_POPULATION, cards_seen, castable, draw, draw_groups, draw_table, mulligans,
 };
@@ -148,13 +148,15 @@ fn choose(n: u128, k: u128) -> u128 {
 }
 
 /// Whether sources can pay a cost, by trying every way to give each named resource a source.
-fn can_pay(sources: &[&[&str]], named: &[&str], generic: usize) -> bool {
-    fn assign(sources: &[&[&str]], used: &mut Vec<bool>, named: &[&str]) -> bool {
-        let Some((kind, rest)) = named.split_first() else {
+/// Whether sources can pay symbols, each by a source of its own that makes one of the
+/// symbol's kinds, and as many more of any kind.
+fn can_pay(sources: &[&[&str]], named: &[&[&str]], generic: usize) -> bool {
+    fn assign(sources: &[&[&str]], used: &mut Vec<bool>, named: &[&[&str]]) -> bool {
+        let Some((kinds, rest)) = named.split_first() else {
             return true;
         };
         for at in 0..sources.len() {
-            if !used[at] && sources[at].contains(kind) {
+            if !used[at] && kinds.iter().any(|kind| sources[at].contains(kind)) {
                 used[at] = true;
                 let paid = assign(sources, used, rest);
                 used[at] = false;
@@ -188,6 +190,7 @@ fn paying_a_cost_agrees_with_listing_every_hand() {
     let cost = Cost {
         kinds: HashMap::from([("g".to_owned(), 1), ("u".to_owned(), 1)]),
         generic: 1,
+        hybrid: Vec::new(),
     };
     let all = hands(&deck, 5);
     let seen_sources = |hand: &[Option<&'static [&'static str]>]| {
@@ -195,7 +198,7 @@ fn paying_a_cost_agrees_with_listing_every_hand() {
     };
     let payable = all
         .iter()
-        .filter(|hand| can_pay(&seen_sources(hand), &["g", "u"], 1))
+        .filter(|hand| can_pay(&seen_sources(hand), &[&["g"], &["u"]], 1))
         .count();
     let enough = all
         .iter()
@@ -220,6 +223,88 @@ fn paying_a_cost_agrees_with_listing_every_hand() {
 }
 
 #[test]
+fn paying_hybrid_symbols_agrees_with_listing_every_hand() {
+    // The twelve cards above. The cost is {g}{g/u}{2/r}{u/P}: life pays the Phyrexian
+    // symbol, and {2/r} is paid by an r or by two of any kind.
+    let groups: [(&[&str], u32); 4] = [(&["g"], 3), (&["g", "u"], 2), (&["u"], 2), (&["r"], 1)];
+    let mut deck: Vec<Option<&[&str]>> = vec![None; 4];
+    for (makes, count) in groups {
+        deck.extend(std::iter::repeat_n(Some(makes), count as usize));
+    }
+    let sources: Vec<Source> = groups
+        .iter()
+        .map(|(makes, count)| Source {
+            makes: makes.iter().map(|kind| (*kind).to_owned()).collect(),
+            count: *count,
+        })
+        .collect();
+    let hybrid = |kinds: &[&str], generic, life| Hybrid {
+        kinds: kinds.iter().map(|kind| (*kind).to_owned()).collect(),
+        generic,
+        life,
+    };
+    let cost = Cost {
+        kinds: HashMap::from([("g".to_owned(), 1)]),
+        generic: 0,
+        hybrid: vec![
+            hybrid(&["g", "u"], 0, false),
+            hybrid(&["r"], 2, false),
+            hybrid(&["u"], 0, true),
+        ],
+    };
+    for seen in [4, 6] {
+        let all = hands(&deck, seen);
+        let sources_in = |hand: &Vec<Option<&'static [&'static str]>>| {
+            hand.iter().flatten().copied().collect::<Vec<_>>()
+        };
+        let payable = all
+            .iter()
+            .filter(|hand| {
+                let seen = sources_in(hand);
+                can_pay(&seen, &[&["g"], &["g", "u"], &["r"]], 0)
+                    || can_pay(&seen, &[&["g"], &["g", "u"]], 2)
+            })
+            .count();
+        let enough = all
+            .iter()
+            .filter(|hand| sources_in(hand).len() >= 3)
+            .count();
+        let result = castable(12, &sources, &cost, u32::try_from(seen).unwrap());
+        assert_is(
+            &result.castable.unwrap(),
+            payable as u128,
+            all.len() as u128,
+        );
+        assert_is(
+            &result.enough_sources.unwrap(),
+            enough as u128,
+            all.len() as u128,
+        );
+    }
+}
+
+#[test]
+fn a_symbol_no_source_and_no_other_way_can_pay_is_never_paid() {
+    let sources = [Source {
+        makes: vec!["R".to_owned()],
+        count: 20,
+    }];
+    let cost = Cost {
+        kinds: HashMap::new(),
+        generic: 0,
+        hybrid: vec![Hybrid {
+            kinds: Vec::new(),
+            generic: 0,
+            life: false,
+        }],
+    };
+    assert_eq!(
+        castable(60, &sources, &cost, 7).castable.unwrap().numerator,
+        "0"
+    );
+}
+
+#[test]
 fn a_cost_of_one_kind_is_a_draw_of_that_kind_s_sources_and_of_all_sources() {
     // Two of one kind and one more: at least two of the 14 red sources and three of the 24
     // sources in all, among nine cards of sixty.
@@ -236,6 +321,7 @@ fn a_cost_of_one_kind_is_a_draw_of_that_kind_s_sources_and_of_all_sources() {
     let cost = Cost {
         kinds: HashMap::from([("r".to_owned(), 2)]),
         generic: 1,
+        hybrid: Vec::new(),
     };
     let mut payable = 0;
     for red in 2..=9 {
@@ -254,6 +340,34 @@ fn the_cards_seen_by_a_turn_count_the_hand_and_the_draws() {
     assert_eq!(cards_seen(7, 1, true), 7);
     assert_eq!(cards_seen(7, 1, false), 8);
     assert_eq!(cards_seen(7, 4, true), 10);
+}
+
+#[test]
+fn numbers_at_their_largest_give_an_answer_and_never_overflow() {
+    assert_eq!(cards_seen(u32::MAX, u32::MAX, false), u32::MAX);
+    assert_eq!(cards_seen(u32::MAX, 1, true), u32::MAX);
+    let sources = [Source {
+        makes: vec!["R".to_owned(), "G".to_owned()],
+        count: 20,
+    }];
+    let cost = |kinds: &[(&str, u32)], generic| Cost {
+        kinds: kinds
+            .iter()
+            .map(|(kind, count)| ((*kind).to_owned(), *count))
+            .collect(),
+        generic,
+        hybrid: Vec::new(),
+    };
+    let never = [
+        cost(&[("R", 1)], u32::MAX),
+        cost(&[("R", u32::MAX), ("G", u32::MAX)], 0),
+        cost(&[("R", u32::MAX)], u32::MAX),
+    ];
+    for cost in never {
+        let paid = castable(60, &sources, &cost, 7);
+        assert!(paid.problems.is_empty(), "{:?}", paid.problems);
+        assert_eq!(paid.castable.unwrap().numerator, "0");
+    }
 }
 
 #[test]

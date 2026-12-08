@@ -1,21 +1,25 @@
 //! Recognition's decision: which product a card is, from the fingerprint of its picture and
 //! the text that was read from it.
 //!
-//! The crate does not make fingerprints or read text. A host hands it a fingerprint, made by
+//! The crate does not read text, and it makes fingerprints by two methods only (see
+//! [`fingerprint_card`] and [`fingerprint_picture`]). A host hands it a fingerprint, made by
 //! whatever method the index was built with, and the lines its platform's text reader
 //! found, which [`read_printed`] turns into what each game prints. The crate looks the
 //! fingerprint up in the game's index, scores each candidate, and accepts the best, asks
 //! the person, or refuses. It also counts a stack of cards frame by frame, and measures an
-//! index's threshold and margin on labelled cards by the same rule a scan is decided by. The threshold, the margin, and the
-//! weight of each reading are the index's own data, measured on labelled photographs, and
-//! none of them is in this code.
+//! index's threshold and margin on labelled cards by the same rule a scan is decided by.
+//! The threshold, the margin, and the weight of each reading are the index's own data,
+//! measured on labelled photographs, and none of them is in this code.
 //!
-//! The decision owns nothing. The shelf of loaded indexes owns memory, and on a device a
-//! read-only mapping of an index file at a path its host gives; it never touches the
-//! network.
+//! The decision owns nothing. The shelf of loaded indexes owns memory, which it fills from
+//! bytes or from a file at a path its host gives; it never touches the network.
+
+#![forbid(unsafe_code)]
+#![warn(missing_docs)]
 
 mod calibrate;
 pub mod index;
+mod perceptual;
 mod photo;
 mod printed;
 mod shelf;
@@ -28,7 +32,8 @@ use riffle_core_api::{
 
 pub use calibrate::calibrate;
 use index::{Entry, Index, Metric, fold_language, fold_printed};
-pub use photo::{EXACT_BYTES, fingerprint_picture, read_photo};
+pub use perceptual::CARD_DCT;
+pub use photo::{EXACT_BYTES, fingerprint_card, fingerprint_picture, read_card, read_photo};
 pub use printed::read_printed;
 pub use shelf::{load, open, recognize, unload};
 pub use stack::{see_frame, start_stack, tap_frame};
@@ -77,11 +82,11 @@ impl Scored {
         }
     }
 
-    /// Whether this candidate comes before another: by rank, and then by the order of
-    /// their strings, so that equal ranks always list the same way.
+    /// Whether this candidate comes before another: by rank, the higher first, and then by
+    /// the order of their strings, so that equal ranks always list the same way.
     fn before(&self, other: &Self) -> bool {
         let key = |scored: &Self| (scored.entry.product, scored.entry.finish);
-        self.rank() > other.rank() || (self.rank() == other.rank() && key(self) < key(other))
+        (self.rank(), key(other)) > (other.rank(), key(self))
     }
 }
 
@@ -94,7 +99,7 @@ struct Best {
 impl Best {
     fn new(most: usize) -> Self {
         Self {
-            kept: Vec::with_capacity(most + 1),
+            kept: Vec::with_capacity(most.saturating_add(1)),
             most,
         }
     }
@@ -124,7 +129,7 @@ fn likeness(metric: Metric, one: &[u8], other: &[u8]) -> f64 {
             1.0 - f64::from(differing) / (one.len() * 8) as f64
         }
         Metric::Cosine => {
-            let signed = |byte: &u8| i64::from(*byte as i8);
+            let signed = |byte: &u8| i64::from(byte.cast_signed());
             let (mut dot, mut one_squared, mut other_squared) = (0, 0, 0);
             for (one, other) in one.iter().map(signed).zip(other.iter().map(signed)) {
                 dot += one * other;
@@ -216,7 +221,9 @@ pub fn decide(
             .filter_map(|(read, weight)| read.map(|_| weight))
             .sum::<f64>();
 
-    let mut eligible = Best::new(settings.candidates.max(2) as usize);
+    // No more can be kept than the index holds, whatever number the host asked for.
+    let most = usize::try_from(settings.candidates.max(2)).unwrap_or(usize::MAX);
+    let mut eligible = Best::new(most.min(index.len()));
     let mut excluded = Best::new(1);
     let fingerprints = index.fingerprints().chunks_exact(index.width());
     for (at, other) in fingerprints.enumerate() {

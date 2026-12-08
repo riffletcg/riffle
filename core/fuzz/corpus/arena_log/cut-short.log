@@ -1,0 +1,35 @@
+Mono path[0] = '/synthetic/MTGA_Data/Managed'
+Initialize engine version: 0000.0.0f0 (synthetic)
+
+DETAILED LOGS: ENABLED
+[UnityCrossThreadLogger]==> Authenticate {"id":"00000000-0000-4000-8000-000000000001","request":"{\"ClientVersion\":\"2026.1.0.1\",\"Token\":\"synthetic-token\"}"}
+{"authenticateResponse":{"clientId":"SYNTHETICUSER2","sessionId":"00000000-0000-4000-8000-000000000007","screenName":"Synthetic Two#00002"}}
+<== StartHook(00000000-0000-4000-8000-000000000002)
+{"InventoryInfo":{"Gems":1200,"Gold":3450,"TotalVaultProgress":215,"WildCardCommons":12,"WildCardUnCommons":8,"WildCardRares":3,"WildCardMythics":1,"DraftTokens":0,"Boosters":[{"CollationId":100031,"SetCode":"ABC","Count":3}]},"DeckSummariesV2":[]}
+<== Rank_GetCombinedRankInfo(00000000-0000-4000-8000-000000000003)
+{"constructedSeasonOrdinal":80,"constructedClass":"Gold","constructedLevel":2,"constructedStep":3,"limitedSeasonOrdinal":80,"limitedClass":"Silver","limitedLevel":4,"limitedStep":0}
+<== PlayerInventory.GetPlayerCardsV3(00000000-0000-4000-8000-000000000004)
+{"70001":4,"70002":1,"70003":2}
+[UnityCrossThreadLogger]==> Event_Join {"id":"00000000-0000-4000-8000-000000000005","request":"{\"EventName\":\"PremierDraft_ABC_20260101\",\"EntryCurrencyType\":\"Gem\"}"}
+[UnityCrossThreadLogger]Draft.Notify {"draftId":"00000000-0000-4000-8000-000000000800","SelfPick":1,"SelfPack":1,"PackCards":"90001,90002,90003"}
+[UnityCrossThreadLogger]==> Event_PlayerDraftMakePick {"id":"00000000-0000-4000-8000-000000000006","request":"{\"DraftId\":\"00000000-0000-4000-8000-000000000800\",\"GrpId\":90002,\"Pack\":1,\"Pick\":1}"}
+[UnityCrossThreadLogger]Draft.Notify {"draftId":"00000000-0000-4000-8000-000000000800","SelfPick":2,"SelfPack":1,"PackCards":"90011,90012"}
+[UnityCrossThreadLogger]==> Event_PlayerDraftMakePick {"id":"00000000-0000-4000-8000-000000000007","request":"{\"DraftId\":\"00000000-0000-4000-8000-000000000800\",\"GrpId\":90011,\"Pack\":1,\"Pick\":2}"}
+<== BotDraft_DraftStatus(00000000-0000-4000-8000-000000000008)
+{"CurrentModule":"BotDraft","Payload":"{\"Result\":\"Success\",\"EventName\":\"QuickDraft_ABC_20260101\",\"DraftStatus\":\"PickNext\",\"PackNumber\":0,\"PickNumber\":0,\"DraftPack\":[\"91001\",\"91002\",\"91003\"],\"PickedCards\":[]}"}
+[UnityCrossThreadLogger]==> BotDraft_DraftPick {"id":"00000000-0000-4000-8000-000000000009","request":"{\"EventName\":\"QuickDraft_ABC_20260101\",\"PickInfo\":{\"EventName\":\"QuickDraft_ABC_20260101\",\"CardId\":\"91002\",\"PackNumber\":0,\"PickNumber\":0}}"}
+<== BotDraft_DraftPick(00000000-0000-4000-8000-000000000010)
+{"CurrentModule":"BotDraft","Payload":"{\"Result\":\"Success\",\"EventName\":\"QuickDraft_ABC_20260101\",\"DraftStatus\":\"PickNext\",\"PackNumber\":0,\"PickNumber\":1,\"DraftPack\":[\"91011\",\"91012\"],\"PickedCards\":[\"91002\"]}"}
+[UnityCrossThreadLogger]==> BotDraft_DraftPick {"id":"00000000-0000-4000-8000-000000000011","request":"{\"EventName\":\"QuickDraft_ABC_20260101\",\"PickInfo\":{\"EventName\":\"QuickDraft_ABC_20260101\",\"CardIds\":[\"91011\",\"91012\"],\"PackNumber\":0,\"PickNumber\":1}}"}
+[UnityCrossThreadLogger]==> Quest_GetQuests {"id":"00000000-0000-4000-8000-000000000012","request":"{}"}
+<== Quest_GetQuests(00000000-0000-4000-8000-000000000013)
+{"quests":[]}
+[UnityCrossThreadLogger]==> Event_SetDeckV2 {"id":"00000000-0000-4000-8000-000000000014","request":"{\"EventName\":\"Traditional_Ladder\",\"Summary\":{\"Name\":\"Synthetic deck\"},\"Deck\":{\"MainDeck\":[{\"cardId\":70001,\"quantity\":4},{\"cardId\":70002,\"quantity\":1},{\"cardId\":70003,\"quantity\":2},{\"cardId\":70001,\"quantity\":1}],\"Sideboard\":[{\"cardId\":70004,\"quantity\":2}],\"CommandZone\":[],\"Companions\":[]}}"}
+[UnityCrossThreadLogger]1/2/2026 12:00:00 AM: MatchGameRoomStateChangedEvent
+{"transactionId":"00000000-0000-4000-8000-000000000015","requestId":2,"timestamp":"1767312000000","matchGameRoomStateChangedEvent":{"gameRoomInfo":{"gameRoomConfig":{"reservedPlayers":[{"userId":"SYNTHETICUSER1","playerName":"Synthetic One#00001","systemSeatId":1,"teamId":1,"eventId":"Traditional_Ladder"},{"userId":"SYNTHETICUSER2","playerName":"Synthetic Two#00002","systemSeatId":2,"teamId":2,"eventId":"Traditional_Ladder"}],"matchId":"00000000-0000-4000-8000-000000000900"},"stateType":"MatchGameRoomStateType_Playing"}}}
+[UnityCrossThreadLogger]1/2/2026 12:00:05 AM: Match to 00000000-0000-4000-8000-000000000900: GreToClientEvent
+{"transactionId":"00000000-0000-4000-8000-000000000016","requestId":1,"timestamp":"639000000000000000","greToClientEvent":{"greToClientMessages":[{"type":"GREMessageType_ConnectResp","connectResp":{"status":"ConnectionStatus_Success","deckMessage":{"deckCards":[70001,70001,70001,70001,70002,70003,70003],"sideboardCards":[70004,70004]}},"systemSeatIds":[2],"msgId":1},{"type":"GREMessageType_GameStateMessage","gameStateMessage":{"type":"GameStateType_Diff","gameInfo":{"matchID":"00000000-0000-4000-8000-000000000900","gameNumber":1,"stage":"GameStage_Start","type":"GameType_Duel","matchWinCondition":"MatchWinCondition_Best2of3"},"players":[{"lifeTotal":20,"systemSeatNumber":1,"teamId":1,"controllerSeatId":1},{"lifeTotal":20,"systemSeatNumber":2,"teamId":2,"controllerSeatId":2}]},"systemSeatIds":[2],"msgId":2}]}}
+[UnityCrossThreadLogger]1/2/2026 12:00:05 AM: Match to 00000000-0000-4000-8000-000000000900: GreToClientEvent
+{"transactionId":"00000000-0000-4000-8000-000000000017","requestId":1,"timestamp":"639000000000000000","greToClientEvent":{"greToClientMessages":[{"type":"GREMessageType_GameStateMessage","gameStateMessage":{"type":"GameStateType_Diff","turnInfo":{"phase":"Phase_Main1","turnNumber":1,"activePlayer":1,"priorityPlayer":1},"gameObjects":[{"instanceId":301,"grpId":80001,"type":"GameObjectType_Card","zoneId":28,"visibility":"Visibility_Public","ownerSeatId":1,"controllerSeatId":1},{"instanceId":302,"grpId":70001,"type":"GameObjectType_Card","zoneId":28,"visibility":"Visibility_Public","ownerSeatId":2,"controllerSeatId":2}]},"systemSeatIds":[2],"msgId":1}]}}
+[UnityCrossThreadLogger]1/2/2026 12:00:05 AM: Match to 00000000-0000-4000-8000-000000000900: GreToClientEvent
+{"transactionId":"00000000-0000-4000-8000-000000000018","requestId":1,"timestamp":"639000000000000000","greToClientEvent":{"greToClientMessages":[{"type":"GREMessageType_GameStateMessage","gameStateMessage":{"type":"GameStateType_Diff","turnInfo":{"phase":"Phase_Main1","turnNumber":4,"activePlayer":2,"priorityPlayer":2},"gameObjects":[{"instanceId":303,"grpId":80002,"type":"GameObjectType_Card","zoneId":28,"visibility":"Visibility_Public","ownerSeatId":1,"controllerSeatId":1},{"instanceId":304,"grpId":80001,"type":"GameObjectType_Card","zon

@@ -12,12 +12,14 @@ members = [
     "core/crates/recognition",
     "core/crates/store",
     "core/crates/sync",
+    "core/crates/scan",
     "core/bindings",
     "engine/crates/engine",
     "engine/crates/games/mtg",
     "engine/crates/games/fab",
     "engine/crates/runner",
     "engine/crates/parser",
+    "engine/crates/testing",
     "engine/bindings",
     "service/crates/kernel",
     "service/crates/outbox",
@@ -26,11 +28,13 @@ members = [
     "service/crates/flags",
     "service/crates/channel",
     "service/crates/mail",
+    "service/crates/egress",
     "service/crates/testing",
     "service/crates/releases",
     "service/crates/changes",
     "service/crates/consented",
     "service/crates/payments",
+    "service/crates/telemetry",
     "service/crates/areas/accounts",
     "service/crates/areas/catalog",
     "service/crates/areas/notifications",
@@ -39,6 +43,7 @@ members = [
     "service/crates/areas/search",
     "service/crates/areas/lists",
     "service/crates/areas/collection",
+    "service/crates/areas/store",
     "service/crates/areas/market",
     "service/crates/areas/play",
     "service/crates/areas/metagame",
@@ -46,6 +51,8 @@ members = [
     "service/crates/areas/events",
     "service/crates/areas/overlays",
     "service/crates/areas/models",
+    "service/crates/compat",
+    "service/crates/mcp",
     "service/crates/app",
     "companion/crates/companion",
     "companion/crates/app",
@@ -71,6 +78,7 @@ riffle-core-imports = { path = "core/crates/imports", version = "0.1.0" }
 riffle-core-recognition = { path = "core/crates/recognition", version = "0.1.0" }
 riffle-core-store = { path = "core/crates/store", version = "0.1.0" }
 riffle-core-sync = { path = "core/crates/sync", version = "0.1.0" }
+riffle-core-scan = { path = "core/crates/scan", version = "0.1.0" }
 riffle-engine = { path = "engine/crates/engine", version = "0.1.0" }
 riffle-engine-mtg = { path = "engine/crates/games/mtg", version = "0.1.0" }
 riffle-engine-fab = { path = "engine/crates/games/fab", version = "0.1.0" }
@@ -82,11 +90,13 @@ riffle-service-limits = { path = "service/crates/limits", version = "0.1.0" }
 riffle-service-flags = { path = "service/crates/flags", version = "0.1.0" }
 riffle-service-channel = { path = "service/crates/channel", version = "0.1.0" }
 riffle-service-mail = { path = "service/crates/mail", version = "0.1.0" }
+riffle-service-egress = { path = "service/crates/egress", version = "0.1.0" }
 riffle-service-testing = { path = "service/crates/testing", version = "0.1.0" }
 riffle-service-releases = { path = "service/crates/releases", version = "0.1.0" }
 riffle-service-changes = { path = "service/crates/changes", version = "0.1.0" }
 riffle-service-consented = { path = "service/crates/consented", version = "0.1.0" }
 riffle-service-payments = { path = "service/crates/payments", version = "0.1.0" }
+riffle-service-telemetry = { path = "service/crates/telemetry", version = "0.1.0" }
 riffle-service-accounts = { path = "service/crates/areas/accounts", version = "0.1.0" }
 riffle-service-catalog = { path = "service/crates/areas/catalog", version = "0.1.0" }
 riffle-service-notifications = { path = "service/crates/areas/notifications", version = "0.1.0" }
@@ -95,6 +105,7 @@ riffle-service-social = { path = "service/crates/areas/social", version = "0.1.0
 riffle-service-search = { path = "service/crates/areas/search", version = "0.1.0" }
 riffle-service-lists = { path = "service/crates/areas/lists", version = "0.1.0" }
 riffle-service-collection = { path = "service/crates/areas/collection", version = "0.1.0" }
+riffle-service-store = { path = "service/crates/areas/store", version = "0.1.0" }
 riffle-service-market = { path = "service/crates/areas/market", version = "0.1.0" }
 riffle-service-play = { path = "service/crates/areas/play", version = "0.1.0" }
 riffle-service-metagame = { path = "service/crates/areas/metagame", version = "0.1.0" }
@@ -102,13 +113,24 @@ riffle-service-trading = { path = "service/crates/areas/trading", version = "0.1
 riffle-service-events = { path = "service/crates/areas/events", version = "0.1.0" }
 riffle-service-overlays = { path = "service/crates/areas/overlays", version = "0.1.0" }
 riffle-service-models = { path = "service/crates/areas/models", version = "0.1.0" }
+riffle-service-compat = { path = "service/crates/compat", version = "0.1.0" }
+riffle-service-mcp = { path = "service/crates/mcp", version = "0.1.0" }
 riffle-companion = { path = "companion/crates/companion", version = "0.1.0" }
+
+[workspace.lints.clippy]
+# The casting lints that catch real bugs in odds and money code; the rest of clippy::pedantic
+# stays off. A crate takes them with `[lints] workspace = true`.
+cast_possible_truncation = "warn"
+cast_sign_loss = "warn"
+cast_possible_wrap = "warn"
+float_cmp = "warn"
 
 [profile.release]
 lto = true
 codegen-units = 1
 
-# The browser downloads the core, so its build is made small before it is made fast.
+# The browser downloads the core, so its build is made small before it is made fast. Level
+# "z" was measured smaller still but searched 15 to 20% slower, so "s" stays.
 [profile.wasm]
 inherits = "release"
 opt-level = "s"

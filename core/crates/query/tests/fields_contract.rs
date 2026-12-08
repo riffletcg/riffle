@@ -23,6 +23,7 @@ fn kind(kind: &Kind) -> Value {
         Kind::Legality(statuses) => json!({"kind": "legality", "values": statuses}),
         Kind::Price(currency) => json!({"kind": "price", "currency": currency}),
         Kind::Date => json!({"kind": "date"}),
+        Kind::Flag(word) => json!({"kind": "flag", "values": [word]}),
     }
 }
 

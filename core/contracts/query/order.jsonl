@@ -1,0 +1,3 @@
+{"name":"the item named what the search asks for comes first, then those whose names start with it, then the rest, each by folded name and then by id","asked":"bolt","items":[{"id":"a","name":"Lightning Bolt"},{"id":"e","name":"Boltt"},{"id":"d","name":"Bolt"},{"id":"b","name":"BOLT of Lightning"},{"id":"c","name":"Bolt"}],"expected":{"ids":["c","d","b","e","a"]}}
+{"name":"names are folded before they are compared","asked":"lim-dul's vault","items":[{"id":"x","name":"Lim-Dûl’s Vault"},{"id":"y","name":"Lim-Dûl the Necromancer"}],"expected":{"ids":["x","y"]}}
+{"name":"with no name asked for, items are in the order of their folded names","items":[{"id":"2","name":"Shock"},{"id":"1","name":"anger"},{"id":"3","name":"Ánger"}],"expected":{"ids":["1","3","2"]}}

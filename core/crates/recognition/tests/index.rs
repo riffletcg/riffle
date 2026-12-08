@@ -144,24 +144,69 @@ fn a_loaded_index_is_scanned_by_name_until_it_is_unloaded() {
 }
 
 #[test]
-fn an_index_file_is_scanned_where_it_lies() {
+fn a_header_that_claims_the_largest_sizes_is_refused_and_never_overflows() {
+    let metadata = serde_json::json!({
+        "game": "mtg", "model_version": "bits-1", "metric": "hamming",
+        "fingerprint_bytes": u32::MAX, "entries": u32::MAX, "strings": u32::MAX,
+        "string_bytes": u32::MAX, "threshold": 0.8, "margin": 0.1,
+        "weights": {"picture": 1.0, "code": 0.0, "number": 0.0, "language": 0.0},
+        "code_vetoes": false,
+    });
+    let header = serde_json::to_vec(&metadata).unwrap();
+    let mut bytes = b"RIFFLEIX".to_vec();
+    bytes.extend_from_slice(&[1, 0, 0, 0]);
+    bytes.extend_from_slice(&u32::try_from(header.len()).unwrap().to_le_bytes());
+    bytes.extend_from_slice(&header);
+    let problem = Layout::read(&bytes).expect_err("a header larger than its file is refused");
+    assert_eq!(problem.params["what"], "length".into());
+
+    let mut claimed = built();
+    claimed[12..16].copy_from_slice(&u32::MAX.to_le_bytes());
+    let problem = Layout::read(&claimed).expect_err("metadata past the file is refused");
+    assert_eq!(problem.params["what"], "metadata".into());
+}
+
+#[test]
+fn a_scan_that_asks_for_the_most_candidates_lists_what_the_index_holds() {
+    load("index-test-candidates", built());
+    let settings = riffle_core_api::ScanSettings {
+        candidates: u32::MAX,
+        ..settings()
+    };
+    let scan = recognize(
+        "index-test-candidates",
+        &bytes_to_text(&BOLT),
+        &read(None, None),
+        &settings,
+    );
+    assert!(scan.problems.is_empty(), "{:?}", scan.problems);
+    assert_eq!(scan.candidates.len(), entries().len());
+    unload("index-test-candidates");
+}
+
+#[test]
+fn an_index_file_is_read_and_scanned_and_a_file_cut_short_is_refused() {
     let folder = std::env::temp_dir().join(format!("riffle-index-{}", std::process::id()));
     std::fs::create_dir_all(&folder).unwrap();
     let path = folder.join("mtg.index");
     std::fs::write(&path, built()).unwrap();
 
-    let info = open("index-test-mapped", path.to_str().unwrap());
+    let info = open("index-test-file", path.to_str().unwrap());
     assert!(info.problems.is_empty(), "{:?}", info.problems);
+    // The file is read whole, so cutting it short afterwards changes nothing loaded.
+    std::fs::write(&path, &built()[..40]).unwrap();
     let scan = recognize(
-        "index-test-mapped",
+        "index-test-file",
         &bytes_to_text(&BOLT),
         &read(None, None),
         &settings(),
     );
     assert_eq!(scan.product_id.as_deref(), Some("lightning-bolt-sta-42"));
-    unload("index-test-mapped");
+    let cut = open("index-test-file", path.to_str().unwrap());
+    assert_eq!(cut.problems[0].code, Code::RecognitionIndexInvalid.as_str());
+    unload("index-test-file");
 
-    let missing = open("index-test-mapped", folder.join("none").to_str().unwrap());
+    let missing = open("index-test-file", folder.join("none").to_str().unwrap());
     assert_eq!(
         missing.problems[0].code,
         Code::RecognitionIndexInvalid.as_str()

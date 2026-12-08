@@ -96,17 +96,13 @@ pub(crate) fn open(
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    fn hex(text: &str) -> Vec<u8> {
-        let digit = |at: usize| u8::from_str_radix(&text[at..at + 2], 16).unwrap();
-        (0..text.len()).step_by(2).map(digit).collect()
-    }
+    use crate::text::hex;
 
     /// The example of the XChaCha20-Poly1305 draft (draft-irtf-cfrg-xchacha, appendix A.3.1).
     #[test]
     fn sealing_gives_the_published_example_of_the_cipher() {
-        let key: [u8; 32] = std::array::from_fn(|at| 0x80 + at as u8);
-        let nonce: [u8; 24] = std::array::from_fn(|at| 0x40 + at as u8);
+        let key: [u8; 32] = std::array::from_fn(|at| 0x80 + u8::try_from(at).unwrap());
+        let nonce: [u8; 24] = std::array::from_fn(|at| 0x40 + u8::try_from(at).unwrap());
         let associated = hex("50515253c0c1c2c3c4c5c6c7");
         let plaintext = b"Ladies and Gentlemen of the class of '99: If I could offer you only \
                           one tip for the future, sunscreen would be it.";

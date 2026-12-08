@@ -10,7 +10,7 @@ use hpke::kem::X25519HkdfSha256;
 use hpke::{Deserializable, Kem, OpModeR, OpModeS, Serializable};
 use riffle_core_api::{
     AccountKeys, Code, DeviceKeys, KdfParams, NewAccount, NewSpaceKey, Opened, PassphraseWrap,
-    Problem, Sealed, SpaceKey, Stamp,
+    Problem, Sealed, SpaceKey, Stamp, saturate,
 };
 use sha2::Sha256;
 use unicode_normalization::UnicodeNormalization;
@@ -20,6 +20,10 @@ use crate::envelope::{Key, associated, open, seal};
 use crate::text::{decode, encode, key, new_id, problem, random, random_key};
 use crate::{opened, sealed};
 
+/// What every client asks a passkey's pseudo-random function for, and the purpose of the key
+/// derived from what it gives, which wraps the master key. Every client must ask for the same
+/// input, or a passkey made on one will not unlock on another; a new input is a new version.
+pub const PRF_INPUT: &str = "riffle.kek.prf.v1";
 const WRAP: &str = "riffle.wrap.v1";
 const APPROVAL: &str = "riffle.approval.v1";
 /// The version of the approval form: the sender's one-time public key, then the ciphertext.
@@ -31,6 +35,11 @@ const MEMORY_KIB: u32 = 64 * 1024;
 const ITERATIONS: u32 = 3;
 const PARALLELISM: u32 = 4;
 const SALT_BYTES: usize = 16;
+/// The fewest and most characters a new passphrase may have. Fifteen is the least NIST
+/// SP 800-63B-4 allows for a password used alone, as this one is when it unlocks the master
+/// key; 256 is well past the 64 it asks to be allowed.
+const PASSPHRASE_LEAST: u32 = 15;
+const PASSPHRASE_MOST: u32 = 256;
 /// The most a stored stretch may ask of a device, so that a wrong record cannot exhaust it.
 const MOST_MEMORY_KIB: u32 = 1024 * 1024;
 const MOST_ITERATIONS: u32 = 64;
@@ -167,7 +176,7 @@ pub fn wrap_by_prf(
     credential_id: &str,
 ) -> Sealed {
     sealed((|| {
-        let by_prf = derive(&decode(prf_output, "prf_output")?, "riffle.kek.prf.v1");
+        let by_prf = derive(&decode(prf_output, "prf_output")?, PRF_INPUT);
         let belongs = belongs("prf", user_id, key_id, credential_id.as_bytes());
         seal(&by_prf, &belongs, key(master_key, "master_key")?.as_ref())
     })())
@@ -182,7 +191,7 @@ pub fn unlock_by_prf(
     credential_id: &str,
 ) -> Opened {
     opened((|| {
-        let by_prf = derive(&decode(prf_output, "prf_output")?, "riffle.kek.prf.v1");
+        let by_prf = derive(&decode(prf_output, "prf_output")?, PRF_INPUT);
         let belongs = belongs("prf", user_id, key_id, credential_id.as_bytes());
         let master = open(
             &by_prf,
@@ -194,7 +203,9 @@ pub fn unlock_by_prf(
     })())
 }
 
-/// Wrap the master key by a passphrase, stretched with Argon2id and a new salt.
+/// Wrap the master key by a passphrase, stretched with Argon2id and a new salt. A passphrase
+/// of fewer than 15 characters or more than 256, counted after its letters are put in one
+/// Unicode form, is refused; one already set still unlocks, whatever its length.
 pub fn wrap_by_passphrase(
     user_id: &str,
     key_id: &str,
@@ -230,6 +241,14 @@ pub(crate) fn wrap_by_passphrase_with(
     passphrase: &str,
     params: KdfParams,
 ) -> Result<(String, KdfParams), Problem> {
+    let length = passphrase.nfkc().count();
+    if !(PASSPHRASE_LEAST..=PASSPHRASE_MOST).contains(&saturate(length)) {
+        let params = [
+            ("least", PASSPHRASE_LEAST.into()),
+            ("most", PASSPHRASE_MOST.into()),
+        ];
+        return Err(Problem::new(Code::CryptoPassphraseLength, "", &params));
+    }
     let by_passphrase = stretch(passphrase, &params)?;
     let belongs = belongs("passphrase", user_id, key_id, &[]);
     let master = key(master_key, "master_key")?;
@@ -431,11 +450,7 @@ pub fn unwrap_space_key(space_id: &str, key_id: &str, master_key: &str, wrapped:
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    fn hex(text: &str) -> Vec<u8> {
-        let digit = |at: usize| u8::from_str_radix(&text[at..at + 2], 16).unwrap();
-        (0..text.len()).step_by(2).map(digit).collect()
-    }
+    use crate::text::hex;
 
     /// Test case 1 of RFC 5869, which this crate's derivation must be able to reproduce
     /// with the same library call.
@@ -477,6 +492,23 @@ mod tests {
         let decomposed = stretch("cafe\u{301}", &params).unwrap();
         assert_eq!(composed, decomposed);
         assert_ne!(composed, stretch("cafe", &params).unwrap());
+    }
+
+    #[test]
+    fn a_new_passphrase_has_from_15_to_256_characters_in_one_unicode_form() {
+        let master = encode(&[7; 32]);
+        let wrap = |passphrase: &str| {
+            wrap_by_passphrase_with("user", "key", &master, passphrase, light()).map(|_| ())
+        };
+        // Fifteen code points, but fourteen characters once the accent joins its letter.
+        let short = "cafe\u{301} au lait 4";
+        assert_eq!(wrap(short).unwrap_err().code, "crypto.passphrase_length");
+        assert_eq!(wrap("caf\u{e9} au lait, 4"), Ok(()));
+        assert_eq!(wrap(&"x".repeat(256)), Ok(()));
+        assert_eq!(
+            wrap(&"x".repeat(257)).unwrap_err().code,
+            "crypto.passphrase_length"
+        );
     }
 
     #[test]

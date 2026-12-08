@@ -34,10 +34,20 @@ fn more_successes_than_tries_is_a_problem_with_no_share() {
     assert_eq!(share.problems[0].path, "/successes");
 }
 
+/// A part of `n` tries, rounded down.
+#[allow(
+    clippy::cast_possible_truncation,
+    clippy::cast_sign_loss,
+    reason = "the part is between nought and one, so the result is between none and the tries"
+)]
+fn part_of(n: u64, part: f64) -> u64 {
+    (n as f64 * part) as u64
+}
+
 proptest! {
     #[test]
     fn the_interval_holds_the_share_within_nought_and_one(n in 1u64..=1_000_000, part in 0.0..=1.0f64) {
-        let successes = (n as f64 * part) as u64;
+        let successes = part_of(n, part);
         let share = wilson(successes, n);
         let (value, low, high) = (share.value.unwrap(), share.interval_low.unwrap(), share.interval_high.unwrap());
         prop_assert!(0.0 <= low && low <= value && value <= high && high <= 1.0);
@@ -45,7 +55,7 @@ proptest! {
 
     #[test]
     fn failures_have_the_interval_of_successes_turned_over(n in 1u64..=100_000, part in 0.0..=1.0f64) {
-        let successes = (n as f64 * part) as u64;
+        let successes = part_of(n, part);
         let (won, lost) = (wilson(successes, n), wilson(n - successes, n));
         prop_assert!((won.interval_low.unwrap() - (1.0 - lost.interval_high.unwrap())).abs() < 1e-12);
         prop_assert!((won.interval_high.unwrap() - (1.0 - lost.interval_low.unwrap())).abs() < 1e-12);

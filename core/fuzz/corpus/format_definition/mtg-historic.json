@@ -1,0 +1,31 @@
+{
+  "schema": 1,
+  "game": "mtg",
+  "format": "historic",
+  "name": "Historic",
+  "version": "1.0.0",
+  "author": "riffle",
+  "kind": "deck",
+  "markets": [
+    "arena"
+  ],
+  "sections": [
+    {
+      "name": "main",
+      "min": 1
+    },
+    {
+      "name": "sideboard",
+      "max": 7
+    }
+  ],
+  "limits": [
+    {
+      "limit": "copies",
+      "max": 4,
+      "where": "-t:basic -o:\"a deck can have any number of cards named\""
+    }
+  ],
+  "banned": "legalities",
+  "restricted": "legalities"
+}

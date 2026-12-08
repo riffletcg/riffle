@@ -3,10 +3,11 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use riffle_core_api::{
-    AcceptedChange, Answer, AnswerKind, Change, Code, EntityDigest, Keyring, Notice, Operation,
-    Problem, PullKind, Pulled, Record, SyncState, VERSION,
+    AcceptedChange, Answer, AnswerKind, Change, Code, EntityDigest, Keyring, LedgerTransaction,
+    Notice, Operation, Problem, PullKind, Pulled, Record, SyncState, VERSION, saturate,
 };
 use riffle_core_crypto::{decrypt_row, encrypt_row, new_id};
+use riffle_core_math::ledger;
 use riffle_core_store::{Queued, Result, Row, Tables};
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
@@ -31,12 +32,16 @@ pub(crate) fn problem(code: Code, params: &[(&str, riffle_core_api::Value)]) -> 
 
 /// The digest of an entity's rows: how many there are, and SHA-256, in hexadecimal, over a
 /// line `id`, a tab, the version, and a newline for each row, in the order of the ids' bytes.
+/// The rows may come in any order; they are put in that order here.
 pub fn digest<'a>(entity: &str, rows: impl IntoIterator<Item = (&'a str, u32)>) -> EntityDigest {
-    let (mut count, mut hash) = (0, Sha256::new());
-    for (id, version) in rows {
-        count += 1;
+    let mut rows: Vec<(&str, u32)> = rows.into_iter().collect();
+    // Text is ordered by its bytes.
+    rows.sort_unstable();
+    let mut hash = Sha256::new();
+    for (id, version) in &rows {
         hash.update(format!("{id}\t{version}\n"));
     }
+    let count = saturate(rows.len());
     let hex = |byte: &u8| format!("{byte:02x}");
     EntityDigest {
         entity: entity.to_owned(),
@@ -50,13 +55,19 @@ pub(crate) struct Standing {
     pub state: SyncState,
     pub applied: u64,
     pub queued: u32,
+    pub things_waiting: u32,
     pub notices: u32,
 }
 
 /// Where the device stands. This needs no space, so it also answers for a database that
 /// was erased.
 pub(crate) fn standing(tables: &Tables) -> Result<Standing> {
-    let queued = tables.queue()?.len();
+    let queue = tables.queue()?;
+    let queued = queue.len();
+    // The changes of one thing the person did count once; a change that names none, alone.
+    let things: BTreeSet<&str> = (queue.iter())
+        .map(|change| change.act.as_deref().unwrap_or(&change.change_id))
+        .collect();
     let state = match tables.meta(STATE)?.as_deref() {
         Some(ERASED) => SyncState::Erased,
         Some(DOWNLOAD) => SyncState::Download,
@@ -70,22 +81,37 @@ pub(crate) fn standing(tables: &Tables) -> Result<Standing> {
     Ok(Standing {
         state,
         applied: applied.unwrap_or(0),
-        queued: u32::try_from(queued).unwrap_or(u32::MAX),
-        notices: u32::try_from(tables.notices()?.len()).unwrap_or(u32::MAX),
+        queued: saturate(queued),
+        things_waiting: saturate(things.len()),
+        notices: saturate(tables.notices()?.len()),
     })
 }
 
-/// A device's tables and the space they hold.
+/// A device's tables and the space they hold, and the thing the person is doing, when a
+/// step is one, which every change the step queues names.
 pub(crate) struct Device<'a> {
     tables: &'a Tables<'a>,
     space: String,
+    act: Option<String>,
 }
 
 impl<'a> Device<'a> {
     pub fn open(tables: &'a Tables<'a>) -> Result<Self> {
         let unbound = || problem(Code::StoreWrongSpace, &[("space_id", "".into())]);
         let space = tables.meta(SPACE)?.ok_or_else(unbound)?;
-        Ok(Self { tables, space })
+        Ok(Self {
+            tables,
+            space,
+            act: None,
+        })
+    }
+
+    /// Open the device for one thing the person does, with a new id for it.
+    pub fn acting(tables: &'a Tables<'a>) -> Result<Self> {
+        Ok(Self {
+            act: Some(new_id()?),
+            ..Self::open(tables)?
+        })
     }
 
     fn contents(row: &Row) -> Fields {
@@ -106,9 +132,20 @@ impl<'a> Device<'a> {
     }
 
     fn enqueue(&self, row: (&str, &str), operation: &str, needs: Option<&str>) -> Result<String> {
+        self.enqueue_for(self.act.as_deref(), row, operation, needs)
+    }
+
+    /// Queue a change as part of a thing the person did, if it is one.
+    fn enqueue_for(
+        &self,
+        act: Option<&str>,
+        row: (&str, &str),
+        operation: &str,
+        needs: Option<&str>,
+    ) -> Result<String> {
         let change_id = new_id()?;
-        self.tables
-            .enqueue(&change_id, row.0, row.1, operation, needs)?;
+        let (entity, row_id) = row;
+        (self.tables).enqueue(&change_id, entity, row_id, operation, needs, act)?;
         Ok(change_id)
     }
 
@@ -234,6 +271,16 @@ impl<'a> Device<'a> {
                     .and_then(|id| id.as_str().map(str::to_owned));
                 opened.push((lot_id.ok_or_else(invalid)?, lot));
             }
+            // A transaction names its kind, which is the operation that wrote it.
+            let kind = contents.entry("kind").or_insert_with(|| operation.into());
+            if kind.as_str() != Some(operation) {
+                return Err(invalid());
+            }
+            let transaction: LedgerTransaction =
+                serde_json::from_value(Value::Object(contents.clone())).map_err(|_| invalid())?;
+            if let Some(problem) = ledger::check(&transaction).into_iter().next() {
+                return Err(problem);
+            }
             entries = fields::entries(&contents).ok_or_else(invalid)?;
             self.affordable(&entries)?;
         }
@@ -336,24 +383,29 @@ impl<'a> Device<'a> {
         client_version: &str,
     ) -> Result<Change> {
         let deleting = queued.operation == DELETE;
-        let record = match &queued.sent {
-            Some(sent) => sent.clone(),
+        let readable = keyring.readable.contains(&row.entity);
+        let current = (!deleting && !readable).then(|| keyring.current.clone());
+        // A change is sent again as it was first sent, under the key it was first sealed
+        // under, so that the service's answer to either sending is true of both.
+        let (record, key_id) = match &queued.sent {
+            Some(sent) => (sent.clone(), queued.key_id.clone().or(current)),
             None => {
                 let record = if deleting {
                     String::new()
                 } else {
                     row.record.clone()
                 };
-                self.tables.set_sent(queued.position, Some(&record))?;
-                record
+                self.tables
+                    .set_sent(queued.position, Some(&record), current.as_deref())?;
+                (record, current)
             }
         };
         let appended = kinds::appended(&queued.entity);
         let version = if appended { 1 } else { row.version + 1 };
-        let (key_id, payload) = if deleting {
-            (None, None)
-        } else {
-            self.seal(keyring, row, version, &record)?
+        let payload = match (deleting, &key_id) {
+            (true, _) => None,
+            (false, Some(key_id)) => Some(self.seal(keyring, key_id, row, version, &record)?),
+            (false, None) => Some(record.clone()),
         };
         let consumes = if queued.entity == LEDGER && kinds::consuming(&queued.operation) {
             let entries = fields::read(&record).and_then(|contents| fields::entries(&contents));
@@ -378,33 +430,28 @@ impl<'a> Device<'a> {
         })
     }
 
-    /// A row's contents as they are sent: ciphertext under the space's current key, or as
-    /// they are for data the owner made readable.
+    /// A row's contents as ciphertext under a key of the space.
     fn seal(
         &self,
         keyring: &Keyring,
+        key_id: &str,
         row: &Row,
         version: u32,
         record: &str,
-    ) -> Result<(Option<String>, Option<String>)> {
-        if keyring.readable.contains(&row.entity) {
-            return Ok((None, Some(record.to_owned())));
-        }
-        let current = keyring
-            .keys
-            .iter()
-            .find(|key| key.key_id == keyring.current);
-        let unknown = || {
-            problem(
-                Code::CryptoKeyUnknown,
-                &[("key_id", keyring.current.as_str().into())],
-            )
-        };
-        let key = current.ok_or_else(unknown)?;
-        let sealed = encrypt_row(key, &self.space, &row.id, version, record);
-        match sealed.problems.into_iter().next() {
-            Some(problem) => Err(problem),
-            None => Ok((Some(key.key_id.clone()), sealed.sealed)),
+    ) -> Result<String> {
+        let unknown = || problem(Code::CryptoKeyUnknown, &[("key_id", key_id.into())]);
+        let key = keyring.keys.iter().find(|key| key.key_id == key_id);
+        let sealed = encrypt_row(
+            key.ok_or_else(unknown)?,
+            &self.space,
+            &row.id,
+            version,
+            record,
+        );
+        match (sealed.sealed, sealed.problems.into_iter().next()) {
+            (Some(sealed), None) => Ok(sealed),
+            (_, Some(problem)) => Err(problem),
+            (None, None) => Err(unknown()),
         }
     }
 
@@ -450,7 +497,7 @@ impl<'a> Device<'a> {
                     // The whole queue is kept as it is, to be sent again once the client
                     // is one the service takes writes from.
                     for queued in self.tables.queue()? {
-                        self.tables.set_sent(queued.position, None)?;
+                        self.tables.set_sent(queued.position, None, None)?;
                     }
                     return self.tables.set_meta(STATE, UPDATE_REQUIRED);
                 }
@@ -477,14 +524,16 @@ impl<'a> Device<'a> {
                 row.version = version;
                 row.number = answer.number.unwrap_or(row.number);
                 row.base = queued.sent.clone();
-                self.tables.put_row(&row)
+                self.tables.put_row(&row)?;
+                self.tables
+                    .set_row_key(&row.entity, &row.id, queued.key_id.as_deref())
             }
             (AnswerKind::Stale, Some(version)) => {
                 let payload = answer.payload.as_deref().unwrap_or_default();
                 let key_id = answer.key_id.as_deref();
                 let theirs =
                     self.unsealed(keyring, (&row.entity, &row.id), version, key_id, payload)?;
-                self.rebase(row, version, answer.number, &theirs)
+                self.rebase(row, (version, answer.number, key_id), &theirs)
             }
             (AnswerKind::Gone, _) => self.gone(&row),
             (AnswerKind::Refused, _) => {
@@ -499,15 +548,18 @@ impl<'a> Device<'a> {
     /// The two are merged field by field against the row both started from, and what the
     /// merge left of this device's edits is queued again, as a new change on the new version.
     /// A row this device deleted comes back as the other device left it, since an accepted
-    /// edit stands over a deletion that was not.
+    /// edit stands over a deletion that was not. `accepted` is the newer version, its number
+    /// when the service gave one, and the key it is sealed under.
     fn rebase(
         &self,
         mut row: Row,
-        version: u32,
-        number: Option<u64>,
+        accepted: (u32, Option<u64>, Option<&str>),
         theirs: &Fields,
     ) -> Result<()> {
-        self.drop_queued(&row.entity, &row.id)?;
+        let (version, number, key_id) = accepted;
+        let dropped = self.drop_queued(&row.entity, &row.id)?;
+        // What is left of the edits is still part of the thing the person did.
+        let act = dropped.first().and_then(|change| change.act.as_deref());
         let key = (row.entity.as_str(), row.id.as_str());
         if row.deleted {
             self.notify("delete_conflict", key.0, key.1, json!({}))?;
@@ -528,7 +580,7 @@ impl<'a> Device<'a> {
                 )?;
             }
             if &merged != theirs {
-                self.enqueue(key, SET_FIELDS, None)?;
+                self.enqueue_for(act, key, SET_FIELDS, None)?;
             }
             row.record = fields::write(&merged);
         }
@@ -536,7 +588,8 @@ impl<'a> Device<'a> {
         row.base = Some(fields::write(theirs));
         row.version = version;
         row.number = number.unwrap_or(row.number);
-        self.tables.put_row(&row)
+        self.tables.put_row(&row)?;
+        self.tables.set_row_key(&row.entity, &row.id, key_id)
     }
 
     /// A row the service no longer has: it goes from here too, and edits that were waiting
@@ -709,13 +762,18 @@ impl<'a> Device<'a> {
             base: Some(fields::write(&theirs)),
             ..Self::new_row(entity, id, &theirs)
         };
+        let key_id = change.key_id.as_deref();
+        let keep = |row: &Row| {
+            self.tables.put_row(row)?;
+            self.tables.set_row_key(entity, id, key_id)
+        };
         if !kinds::appended(entity) {
             return match local {
                 Some(row) if row.version >= change.version => Ok(()),
                 Some(row) if !self.tables.queued_for(entity, id)?.is_empty() => {
-                    self.rebase(row, change.version, Some(change.number), &theirs)
+                    self.rebase(row, (change.version, Some(change.number), key_id), &theirs)
                 }
-                _ => self.tables.put_row(&accepted),
+                _ => keep(&accepted),
             };
         }
         match local {
@@ -725,10 +783,10 @@ impl<'a> Device<'a> {
                 if let Some(queued) = self.tables.queued_for(entity, id)?.first() {
                     self.refused(queued, &row, Code::SyncRowExists.as_str())?;
                 }
-                self.tables.put_row(&accepted)?;
+                keep(&accepted)?;
             }
             Some(_) => {}
-            None => self.tables.put_row(&accepted)?,
+            None => keep(&accepted)?,
         }
         self.derive(change, &theirs, live, touched)
     }
@@ -767,6 +825,40 @@ impl<'a> Device<'a> {
             }
         }
         Ok(())
+    }
+
+    /// Queue every accepted row this device can send again, and that is not sealed under the
+    /// space's current key, to be sent again under it: how many were queued, and every other
+    /// key an accepted row is still sealed under.
+    ///
+    /// A versioned row is sent whole as a new version. An appended row is written once, so
+    /// it keeps its key, and a row with a change already waiting is sealed under the current
+    /// key when that change is sent. A row this device accepted before it kept keys may be
+    /// under any of the space's other keys, so it holds them all.
+    pub fn reseal(&self, keyring: &Keyring) -> Result<(u32, Vec<String>)> {
+        let current = keyring.current.as_str();
+        let others = keyring.keys.iter().map(|key| key.key_id.as_str());
+        let others: Vec<&str> = others.filter(|key| *key != current).collect();
+        let (mut queued, mut held) = (0, BTreeSet::new());
+        for row in self.tables.every_row()? {
+            let sealed = row.version > 0 && !keyring.readable.contains(&row.entity);
+            let key = self.tables.row_key(&row.entity, &row.id)?;
+            if sealed && key.as_deref() != Some(current) {
+                match key {
+                    Some(key) => drop(held.insert(key)),
+                    None => held.extend(others.iter().map(|key| (*key).to_owned())),
+                }
+                let waiting = !self.tables.queued_for(&row.entity, &row.id)?.is_empty();
+                if !kinds::appended(&row.entity) && !waiting {
+                    self.enqueue((&row.entity, &row.id), SET_FIELDS, None)?;
+                    queued += 1;
+                }
+            }
+        }
+        for change in self.tables.queue()? {
+            held.extend(change.key_id.filter(|key| key != current));
+        }
+        Ok((queued, held.into_iter().collect()))
     }
 
     // The check after a round, and what a host reads.

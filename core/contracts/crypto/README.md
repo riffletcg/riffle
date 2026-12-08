@@ -55,9 +55,11 @@ A person has a **master key** of 32 random bytes, made on their first device by 
 | The master key, for a passphrase | Argon2id of the passphrase | `passphrase` | account | empty |
 | A space's key | HKDF of the master key, `riffle.master.wrap.v1` | `space` | space | empty |
 
+Every client asks a passkey's pseudo-random function for the same input, the UTF-8 bytes of `riffle.kek.prf.v1`, so that a passkey made on one client unlocks on every other; the same text names the key derived from the output. It is defined once, as the core's `prf_input()`, which every client reads rather than keeping a copy. A new input would be a new version, `riffle.kek.prf.v2`, with the master key wrapped again under it.
+
 The recovery key is shown to the person once as 24 words. Words are read whatever their case and the white space between them.
 
-A passphrase is put in Unicode's NFKC form before it is stretched, so that two keyboards that compose a letter differently give one key. How it was stretched is stored beside the wrapped key as `kdf_params`: the algorithm (`argon2id`), the memory in kibibytes, the iterations, the parallelism, and a 16-byte random salt. A new wrap uses 64 MiB, 3 iterations, and 4 lanes. A stored stretch that asks for more than 1 GiB, 64 iterations, or 16 lanes is refused as malformed, so that a wrong record cannot exhaust a device.
+A passphrase is put in Unicode's NFKC form before it is stretched, so that two keyboards that compose a letter differently give one key. A new passphrase must have from 15 to 256 characters, counted in that form, with no rule about which characters: 15 is the least NIST SP 800-63B-4 allows for a password used alone, as this one is, and the wrapped key it guards could be attacked offline. Anything else is refused with `crypto.passphrase_length`, and nothing is wrapped. A passphrase set before the rule still unlocks. How it was stretched is stored beside the wrapped key as `kdf_params`: the algorithm (`argon2id`), the memory in kibibytes, the iterations, the parallelism, and a 16-byte random salt. A new wrap uses 64 MiB, 3 iterations, and 4 lanes. A stored stretch that asks for more than 1 GiB, 64 iterations, or 16 lanes is refused as malformed, so that a wrong record cannot exhaust a device.
 
 The person's **public key** is the X25519 public key that HPKE's `DeriveKeyPair` gives for HKDF of the master key with `riffle.master.keypair.v1`. It needs no storage of its own.
 

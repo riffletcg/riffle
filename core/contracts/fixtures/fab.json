@@ -10,6 +10,10 @@
     {"item_id": "leg-tap-red", "name": "Leg Tap", "qualifier": "red"}
   ],
   "products": [
+    {"product_id": "WTR159:alpha:none:en", "item_id": "enlightened-strike-red", "set_code": "WTR", "collector_number": "WTR159", "card_id": "WTR159", "edition": "alpha", "pitch": 1},
+    {"product_id": "WTR167:alpha:none:en", "item_id": "snatch-red", "set_code": "WTR", "collector_number": "WTR167", "card_id": "WTR167", "edition": "alpha", "pitch": 1},
+    {"product_id": "WTR167:unlimited:none:en", "item_id": "snatch-red", "set_code": "WTR", "collector_number": "WTR167", "card_id": "WTR167", "edition": "unlimited", "pitch": 1},
+    {"product_id": "WTR167:unlimited:extended_art:en", "item_id": "snatch-red", "set_code": "WTR", "collector_number": "WTR167", "card_id": "WTR167", "edition": "unlimited", "art_variation": "extended_art", "pitch": 1}
   ],
   "rows": [
     {"id": "bravo", "fields": {"name": "Bravo, Showstopper", "type": "Guardian Hero", "classes": ["guardian"], "component": "card"}},

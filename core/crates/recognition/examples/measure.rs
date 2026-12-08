@@ -22,6 +22,10 @@ impl Random {
         self.0
     }
 
+    #[allow(
+        clippy::cast_possible_truncation,
+        reason = "the low byte of each random number is wanted"
+    )]
     fn bytes(&mut self, length: usize) -> Vec<u8> {
         (0..length).map(|_| self.next() as u8).collect()
     }
@@ -67,7 +71,7 @@ fn main() {
                 release: None,
                 model_version: "measure".to_owned(),
                 metric: metric.to_owned(),
-                fingerprint_bytes: width as u32,
+                fingerprint_bytes: u32::try_from(width).unwrap(),
                 threshold: 0.8,
                 margin: 0.1,
                 picture_weight: 0.6,

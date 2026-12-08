@@ -15,6 +15,7 @@
 //! from the operating system or, in a browser, from the browser.
 
 #![forbid(unsafe_code)]
+#![warn(missing_docs)]
 
 mod envelope;
 mod keys;
@@ -24,7 +25,7 @@ mod text;
 use riffle_core_api::{Opened, Problem, Sealed, Stamp};
 
 pub use keys::{
-    approve_device, new_account, new_device_keys, new_space_key, recovery_words,
+    PRF_INPUT, approve_device, new_account, new_device_keys, new_space_key, recovery_words,
     unlock_by_approval, unlock_by_passphrase, unlock_by_prf, unlock_by_recovery, unwrap_space_key,
     wrap_by_passphrase, wrap_by_prf,
 };

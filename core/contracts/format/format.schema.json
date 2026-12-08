@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://riffletcg.gg/contracts/format/format.schema.json",
+  "$id": "https://riffle.gg/contracts/format/format.schema.json",
   "title": "A format definition",
   "description": "What a list must be to be legal in a format: its sections, its pool, its limits, and the named rules it requires. A format is data; it can ask for a rule of the core by name and cannot add one.",
   "type": "object",

@@ -153,7 +153,7 @@ fn messages_the_reader_does_not_know_are_counted_and_stop_nothing() {
     assert_eq!(log.unknown, 4);
     assert_eq!(
         log.lines,
-        SAMPLE.lines().filter(|line| !line.is_empty()).count() as u32
+        u32::try_from(SAMPLE.lines().filter(|line| !line.is_empty()).count()).unwrap()
     );
     assert!(log.problems.is_empty());
 }

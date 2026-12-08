@@ -1,6 +1,6 @@
 //! The parser: search text to an expression tree, or the errors that stopped it.
 
-use riffle_core_api::{Code, QueryError, Span, Value};
+use riffle_core_api::{Code, QueryError, Span, Value, saturate};
 use riffle_core_names::fold;
 
 use crate::fields::{self, Field, Kind};
@@ -13,11 +13,17 @@ pub const MAX_DEPTH: u32 = 32;
 pub enum Operator {
     /// `:`, whose meaning the field's kind decides.
     Has,
+    /// `=`.
     Equal,
+    /// `!=`.
     NotEqual,
+    /// `<`.
     Less,
+    /// `<=`.
     LessOrEqual,
+    /// `>`.
     Greater,
+    /// `>=`.
     GreaterOrEqual,
 }
 
@@ -55,29 +61,42 @@ pub enum Colors {
 pub enum Operand {
     /// Folded text, for a text or keyword field.
     Text(String),
+    /// A number, for a number field.
     Number(f64),
     /// A position in an ordered field's ranks.
     Rank(usize),
+    /// The colours asked for, for a colours field.
     Colors(Colors),
+    /// A format, and a market when the value says `format@market`, for a legality field.
     Legality {
+        /// The format's code.
         format: String,
+        /// The market, when the value names one.
         market: Option<String>,
     },
     /// A decimal scaled by a million.
     Price(i128),
     /// The first and last day the written date covers.
     Date {
+        /// The first day, as `YYYY-MM-DD`.
         from: String,
+        /// The last day, as `YYYY-MM-DD`.
         to: String,
     },
+    /// A flag field's word.
+    Flag,
 }
 
 /// One comparison of a field with a value.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Term {
+    /// The field the term names.
     pub field: &'static Field,
+    /// The comparison the term makes.
     pub operator: Operator,
+    /// The value the field is compared with.
     pub operand: Operand,
+    /// Where the term is in the search text.
     pub span: Span,
 }
 
@@ -86,16 +105,22 @@ pub struct Term {
 pub enum Expr {
     /// The empty expression, which every row matches.
     All,
+    /// Expressions that must all match.
     And(Vec<Expr>),
+    /// Expressions of which any one must match.
     Or(Vec<Expr>),
+    /// An expression that must not match.
     Not(Box<Expr>),
+    /// One comparison of a field with a value.
     Term(Term),
 }
 
 /// A search expression read for one game.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Query {
+    /// The code of the game the expression was read for.
     pub game: String,
+    /// The expression.
     pub expr: Expr,
 }
 
@@ -147,10 +172,9 @@ pub fn decimal(text: &str) -> Option<i128> {
 }
 
 fn span(start: usize, end: usize) -> Span {
-    let narrow = |at: usize| u32::try_from(at).unwrap_or(u32::MAX);
     Span {
-        start: narrow(start),
-        end: narrow(end),
+        start: saturate(start),
+        end: saturate(end),
     }
 }
 
@@ -315,7 +339,9 @@ impl Parser<'_> {
                     Operator::Has | Operator::Equal | Operator::NotEqual
                 )
             }
-            Kind::Legality(_) => matches!(operator, Operator::Has | Operator::Equal),
+            Kind::Legality(_) | Kind::Flag(_) => {
+                matches!(operator, Operator::Has | Operator::Equal)
+            }
             _ => true,
         };
         if !allowed {
@@ -450,6 +476,9 @@ fn operand(kind: &Kind, value: &str) -> Result<Operand, Code> {
             .map(Operand::Price)
             .ok_or(Code::QueryNotANumber),
         Kind::Date => date(value).ok_or(Code::QueryNotADate),
+        Kind::Flag(word) => (folded == *word)
+            .then_some(Operand::Flag)
+            .ok_or(Code::QueryUnknownValue),
     }
 }
 

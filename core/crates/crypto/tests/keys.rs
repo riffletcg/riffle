@@ -111,8 +111,12 @@ fn a_passkey_that_can_derive_a_key_unlocks_the_master_key() {
 #[test]
 fn a_passphrase_unlocks_the_master_key_with_the_stretch_stored_beside_it() {
     let account = account();
-    let wrapped =
-        crypto::wrap_by_passphrase(USER, &account.key_id, &account.master_key, "correct horse");
+    let wrapped = crypto::wrap_by_passphrase(
+        USER,
+        &account.key_id,
+        &account.master_key,
+        "correct horse battery",
+    );
     assert_eq!(wrapped.problems, []);
     let params = wrapped.kdf_params.unwrap();
     assert_eq!(
@@ -125,11 +129,21 @@ fn a_passphrase_unlocks_the_master_key_with_the_stretch_stored_beside_it() {
         ("argon2id", 65_536, 3, 4)
     );
     let sealed = wrapped.sealed.unwrap();
-    let unlocked =
-        crypto::unlock_by_passphrase(USER, &account.key_id, &sealed, &params, "correct horse");
+    let unlocked = crypto::unlock_by_passphrase(
+        USER,
+        &account.key_id,
+        &sealed,
+        &params,
+        "correct horse battery",
+    );
     assert_eq!(unlocked.opened, Some(account.master_key.clone()));
-    let wrong =
-        crypto::unlock_by_passphrase(USER, &account.key_id, &sealed, &params, "correct house");
+    let wrong = crypto::unlock_by_passphrase(
+        USER,
+        &account.key_id,
+        &sealed,
+        &params,
+        "correct house battery",
+    );
     assert_eq!(code(&wrong.problems), "crypto.cannot_open");
 }
 

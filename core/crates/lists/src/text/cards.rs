@@ -1,6 +1,6 @@
 //! Lists of cards: a count, a name, and sometimes a printing, under section headers.
 
-use riffle_core_api::{Code, Entry};
+use riffle_core_api::{Code, Entry, saturate};
 use riffle_core_names::fold;
 
 use super::{Reading, comment, entry, leading_count, trailing_group};
@@ -14,6 +14,9 @@ pub(crate) struct Shapes {
     keyed: &'static [(&'static str, &'static str, bool)],
     /// Words in parentheses after a name that tell two items of one name apart.
     qualifiers: &'static [&'static str],
+    /// The section a sideboard's cards go to: a `Sideboard` header, an `SB:` line, or the
+    /// cards after a blank line in a list with no headers.
+    sideboard: &'static str,
 }
 
 /// Keys of `Key: value` lines that describe the list and name no entry.
@@ -41,6 +44,7 @@ pub(crate) const PLAIN: Shapes = Shapes {
     ],
     keyed: &[],
     qualifiers: &[],
+    sideboard: SIDEBOARD,
 };
 
 pub(crate) const MTG: Shapes = Shapes {
@@ -54,6 +58,7 @@ pub(crate) const MTG: Shapes = Shapes {
     ],
     keyed: &[],
     qualifiers: &[],
+    sideboard: SIDEBOARD,
 };
 
 pub(crate) const FAB: Shapes = Shapes {
@@ -70,6 +75,9 @@ pub(crate) const FAB: Shapes = Shapes {
         ("equipment", "equipment", true),
     ],
     qualifiers: &["red", "yellow", "blue"],
+    // A Flesh and Blood list's sideboard is its inventory: the cards a player may bring in
+    // between games (Tournament Rules and Policy 3.3).
+    sideboard: "inventory",
 };
 
 impl Shapes {
@@ -80,7 +88,10 @@ impl Shapes {
             .iter()
             .chain(PLAIN.sections)
             .find(|(spelling, _)| *spelling == header);
-        found.map(|(_, section)| *section)
+        found.map(|&(_, section)| match section {
+            SIDEBOARD => self.sideboard,
+            named => named,
+        })
     }
 
     fn qualifies(&self, word: &str) -> bool {
@@ -93,12 +104,12 @@ pub(crate) fn read(shapes: &Shapes, text: &str, list: &mut Reading) {
     let mut saw_header = false;
     let mut saw_main = false;
     for (index, raw) in text.lines().enumerate() {
-        let number = u32::try_from(index + 1).unwrap_or(u32::MAX);
+        let number = saturate(index + 1);
         let line = raw.trim();
         if line.is_empty() {
             // A list with no headers puts its sideboard after a blank line.
             if saw_main && !saw_header {
-                section = SIDEBOARD.to_owned();
+                section = shapes.sideboard.to_owned();
             }
         } else if let Some(body) = comment(line) {
             // `// Sideboard` is a header in the exports that write it.
@@ -214,7 +225,7 @@ fn card(shapes: &Shapes, line: &str) -> Result<Card, Code> {
     };
     let mut card = Card {
         entry: entry(0, "", count, "", ""),
-        section: sideboard.then_some(SIDEBOARD),
+        section: sideboard.then_some(shapes.sideboard),
     };
     // `1 [CMR] Sol Ring` writes the set before the name.
     let rest = match rest

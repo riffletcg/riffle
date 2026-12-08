@@ -1,4 +1,4 @@
-//! The nine cases, against the stand-in for the service.
+//! The ten cases, against the stand-in for the service.
 
 use riffle_core_sync::cases;
 use riffle_core_sync::standin::Memory;
@@ -22,12 +22,13 @@ against_the_stand_in! {
     an_old_client_meeting_a_new_service,
     a_refused_ledger_entry,
     the_account_erased_while_a_device_is_offline,
+    a_space_key_rotated,
 }
 
 #[test]
 fn the_list_of_cases_names_every_case() {
     let all = cases::all::<Memory>();
-    assert_eq!(all.len(), 9);
+    assert_eq!(all.len(), 10);
     for (name, case) in all {
         println!("{name}");
         case(&mut Memory::default());

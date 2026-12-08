@@ -217,7 +217,7 @@ fn vectors_are_compared_by_their_angle() {
         ..spec()
     };
     let vector = |product: &str, vector: [i8; 4]| IndexEntry {
-        fingerprint: riffle_core_api::bytes_to_text(&vector.map(|part| part as u8)),
+        fingerprint: riffle_core_api::bytes_to_text(&vector.map(i8::cast_unsigned)),
         ..entry(product, "SET", "1", [0; 8])
     };
     let entries = [
@@ -225,7 +225,7 @@ fn vectors_are_compared_by_their_angle() {
         vector("north", [0, 100, 0, 0]),
         vector("west", [-100, 0, 0, 0]),
     ];
-    let nearly_east = [90_i8, 10, 0, 0].map(|part| part as u8);
+    let nearly_east = [90_i8, 10, 0, 0].map(i8::cast_unsigned);
     let scan = scan_in(
         &spec,
         &entries,

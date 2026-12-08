@@ -10,6 +10,16 @@ set -eu
 cd "$(dirname "$0")/../.."
 bindings=core/bindings
 
+# The core's version is written once, in its Cargo manifest. A build at the commit tagged
+# core/v<version> is that version; any other is a development build of it, named by its commit.
+version=$(sed -n 's/^version = "\(.*\)"$/\1/p' $bindings/Cargo.toml)
+if git describe --exact-match --match "core/v$version" HEAD >/dev/null 2>&1; then
+    RIFFLE_CORE_VERSION=$version
+else
+    RIFFLE_CORE_VERSION=$version-dev+$(git rev-parse --short=12 HEAD 2>/dev/null || echo unknown)
+fi
+export RIFFLE_CORE_VERSION
+
 step() {
     printf '\n==> %s\n' "$1"
 }
@@ -81,10 +91,23 @@ wasm)
     archiver=$(rustc --print sysroot)/lib/rustlib/$host/bin/llvm-ar
     run env "AR_wasm32_unknown_unknown=${AR_wasm32_unknown_unknown:-$archiver}" \
         cargo build --profile wasm --package riffle-core --features wasm --target wasm32-unknown-unknown
+    step "Give the package the core's version"
+    run perl -pi -e 's/^  "version": ".*",$/  "version": "'"$version"'",/' $bindings/wasm/package.json
     step "Generate the JavaScript and TypeScript around it"
     run rm -rf $bindings/wasm/pkg
     run wasm-bindgen --target web --remove-name-section --remove-producers-section \
         --out-dir $bindings/wasm/pkg target/wasm32-unknown-unknown/wasm/riffle_core.wasm
+    # The profile builds for size ("s"). Building for the least size ("z") saved 133 KB but
+    # made a search 15 to 20 % slower, which a search's 100 ms promise cannot spare, so
+    # Binaryen's wasm-opt makes the size up at full speed. CI installs it; a machine without
+    # it gets a larger package that works the same.
+    if command -v wasm-opt >/dev/null 2>&1; then
+        step "Optimize the WebAssembly with Binaryen"
+        run wasm-opt -O3 --enable-bulk-memory -o $bindings/wasm/pkg/riffle_core_bg.wasm \
+            $bindings/wasm/pkg/riffle_core_bg.wasm
+    else
+        step "Leave the WebAssembly as built: wasm-opt is not installed"
+    fi
     ;;
 *)
     echo "usage: $0 swift|kotlin|wasm" >&2

@@ -1,35 +1,50 @@
-//! Exact probability for card games: draws, opening hands, and paying costs; and the
-//! interval every share is stated with.
+//! Exact probability for card games: draws, opening hands, and paying costs; the interval
+//! every share is stated with; the win rate an archetype can expect against a field; and a
+//! collection's money, whose ledger transactions are checked and whose gains and losses are
+//! worked out by lot, in whole millionths, never in floating point ([`ledger`]).
 //!
 //! Every chance is computed as a fraction of whole numbers, so it is exact, and is returned
 //! with its nearest double, found by integer arithmetic so a native build and a WebAssembly
-//! build give the same bits. A share's interval is computed in floating point by operations
-//! that are exactly rounded everywhere, so it too has the same bits in every build.
-//! Arguments that cannot be are answered with a problem, never a panic.
+//! build give the same bits. A share's interval and an expected win rate are computed in
+//! floating point by operations that are exactly rounded everywhere, in one order, so they
+//! too have the same bits in every build. Arguments that cannot be are answered with a
+//! problem, never a panic.
 
 #![forbid(unsafe_code)]
+#![warn(missing_docs)]
 
 mod costs;
 mod draws;
 mod exact;
+mod field;
 mod interval;
+pub mod ledger;
+mod mana;
+pub mod money;
+
+pub use field::{MAX_MATCHES, REPLICATES, ResampledMatchups, SEED, bootstrap, expected_win_rate};
+pub use mana::{MANA_KINDS, SNOW, mana_cost};
 
 use riffle_core_api::{
     CardGroup, Castability, Chance, Code, Cost, Distribution, Kept, Look, Mulligans, Odds, Problem,
-    Proportion, Source, Stamp,
+    Proportion, Source, Stamp, saturate,
 };
 
 /// The largest deck the functions accept, which bounds the time one call can take.
 pub const MAX_POPULATION: u32 = 10_000;
-/// The most named kinds a cost may have.
+/// The most kinds a cost's symbols may name.
 pub const MAX_KINDS: u32 = 6;
+/// The most hybrid symbols a cost may have, each of which may be paid in two ways.
+pub const MAX_HYBRID: u32 = 10;
 /// The level of every interval a share is stated with.
 pub const LEVEL: f64 = 0.95;
 
 /// The cards a player has seen by a turn: the opening hand and one draw a turn, less the
-/// first turn's draw for the player who goes first.
+/// first turn's draw for the player who goes first. A count past the largest a `u32` holds
+/// stays at that largest.
 pub fn cards_seen(hand: u32, turn: u32, on_the_play: bool) -> u32 {
-    (hand + turn).saturating_sub(u32::from(on_the_play))
+    let seen = (u64::from(hand) + u64::from(turn)).saturating_sub(u64::from(on_the_play));
+    u32::try_from(seen).unwrap_or(u32::MAX)
 }
 
 /// The chance of drawing `wanted` of a deck's `successes` in `draws` cards: exactly, at
@@ -144,17 +159,25 @@ pub fn mulligans(population: u32, wanted: u32, looks: &[Look]) -> Mulligans {
 
 /// Whether a cost can be paid from the sources among `seen` cards of a deck.
 ///
-/// Each source pays one resource of one kind it makes. With the cards seen by a turn (see
-/// [`cards_seen`]) and a cost no larger than the turn's number, this is the chance of
+/// Each source pays one resource of one kind it makes. A hybrid symbol is paid by a kind it
+/// names or in its other way, whichever lets the cost be paid; a symbol that life can pay is
+/// always paid with life, so it asks nothing of the sources. With the cards seen by a turn
+/// (see [`cards_seen`]) and a cost no larger than the turn's number, this is the chance of
 /// playing the card on curve.
 pub fn castable(population: u32, sources: &[Source], cost: &Cost, seen: u32) -> Castability {
     let in_deck = sources
         .iter()
         .fold(0u32, |sum, source| sum.saturating_add(source.count));
-    let kinds = cost.kinds.values().filter(|count| **count > 0).count();
     let checked = deck(population, seen)
         .and_then(|()| at_most("sources", in_deck, population))
-        .and_then(|()| at_most("kinds", u32::try_from(kinds).unwrap_or(u32::MAX), MAX_KINDS));
+        .and_then(|()| {
+            at_most(
+                "kinds",
+                saturate::<_, u32>(costs::kinds(cost).len()),
+                MAX_KINDS,
+            )
+        })
+        .and_then(|()| at_most("hybrid", saturate::<_, u32>(cost.hybrid.len()), MAX_HYBRID));
     let stamp = Stamp::new(None);
     match checked {
         Ok(()) => {

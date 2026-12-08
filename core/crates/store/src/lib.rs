@@ -16,16 +16,20 @@
 //! This crate holds the tables and how they are read and written. What a change means is
 //! the `sync` crate's.
 
+#![deny(unsafe_code)]
+#![warn(missing_docs)]
+
 use std::ffi::CString;
 use std::fmt::Display;
 
 use riffle_core_api::{Code, Problem};
-use rusqlite::{Connection, OptionalExtension, Transaction, ffi, params};
+use rusqlite::{Connection, OpenFlags, OptionalExtension, Transaction, ffi, params};
 
-/// The version of the tables this core reads and writes, kept in the database itself.
-const SCHEMA: u32 = 1;
+/// What each version of the tables adds to the one before it, from an empty database. The
+/// version a database has is kept in the database itself, as SQLite's `user_version`.
+const VERSIONS: [&str; 3] = [FIRST, KEYS, ACTS];
 
-const TABLES: &str = "
+const FIRST: &str = "
 CREATE TABLE meta (
     key TEXT PRIMARY KEY,
     value TEXT NOT NULL
@@ -82,8 +86,27 @@ CREATE TABLE notices (
 ) STRICT;
 ";
 
+/// The key each accepted row is sealed under, and the key each change was sent under, so
+/// that rows under an old key can be sealed again and the key dropped.
+const KEYS: &str = "
+CREATE TABLE row_keys (
+    entity TEXT NOT NULL,
+    id TEXT NOT NULL,
+    key_id TEXT NOT NULL,
+    PRIMARY KEY (entity, id)
+) STRICT, WITHOUT ROWID;
+
+ALTER TABLE queue ADD COLUMN key_id TEXT;
+";
+
+/// The thing the person did that queued each change, so the changes of one are counted as
+/// one.
+const ACTS: &str = "
+ALTER TABLE queue ADD COLUMN act TEXT;
+";
+
 /// Every table, for emptying the database.
-const NAMES: [&str; 7] = [
+const NAMES: [&str; 8] = [
     "meta",
     "rows",
     "queue",
@@ -91,8 +114,10 @@ const NAMES: [&str; 7] = [
     "consumed",
     "heads",
     "notices",
+    "row_keys",
 ];
 
+/// What a step on the database gives: its value, or the problem that stopped it.
 pub type Result<T> = std::result::Result<T, Problem>;
 
 fn unavailable(detail: impl Display) -> Problem {
@@ -101,45 +126,60 @@ fn unavailable(detail: impl Display) -> Problem {
 }
 
 /// One row as the device keeps it.
-///
-/// `version` is the version the service last accepted, and 0 for a row it has not accepted
-/// yet. `number` is the place in the space's sequence where that version was accepted.
-/// `record` is the row as the device shows it, with the device's own unsent edits, and
-/// `base` is the row as the service last accepted it. Both are JSON objects. `deleted`
-/// marks a row the device deleted and the service has not yet.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Row {
+    /// The kind of row, such as `holdings`.
     pub entity: String,
+    /// The row's identifier.
     pub id: String,
+    /// The version the service last accepted, and 0 for a row it has not accepted yet.
     pub version: u32,
+    /// The place in the space's sequence where that version was accepted.
     pub number: u64,
+    /// The row as the device shows it, with its own unsent edits, as a JSON object.
     pub record: String,
+    /// The row as the service last accepted it, as a JSON object.
     pub base: Option<String>,
+    /// Whether the device deleted the row and the service has not yet.
     pub deleted: bool,
 }
 
 /// One change waiting for the service.
-///
-/// `needs` names a change that must be accepted before this one is sent. `sent` holds the
-/// record as it was sent, from the moment it is handed over until it is answered.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Queued {
+    /// The change's place in the queue, which only grows.
     pub position: i64,
+    /// The change's identifier, which makes sending it twice harmless.
     pub change_id: String,
+    /// The entity of the row the change is to.
     pub entity: String,
+    /// The row the change is to.
     pub row_id: String,
+    /// The operation, such as `create` or `set_fields`.
     pub operation: String,
+    /// The change that must be accepted first, if there is one.
     pub needs: Option<String>,
+    /// The record as it was first sent.
     pub sent: Option<String>,
+    /// The key the record was first sealed under; none for a record sent as it is.
+    pub key_id: Option<String>,
+    /// The thing the person did that queued the change, one id for every change it queued;
+    /// none for a change queued before the queue kept it.
+    pub act: Option<String>,
 }
 
 /// Something the person should be told, kept until they dismiss it.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Notice {
+    /// The notice's number, by which it is dismissed.
     pub id: u32,
+    /// What happened, such as `resynced`.
     pub kind: String,
+    /// The entity of the row it is about, empty when it is about no row.
     pub entity: String,
+    /// The row it is about, empty when it is about no row.
     pub row_id: String,
+    /// What else the person should be told, as a JSON object.
     pub detail: String,
 }
 
@@ -164,22 +204,40 @@ pub struct Store {
 }
 
 impl Store {
-    /// Open the database at a path, making it and its tables when it is new. The path
-    /// `:memory:` is a database that lasts as long as the value.
+    /// Open the database at a path, making it when there is none. The path `:memory:` is a
+    /// database that lasts as long as the value.
     pub fn open(path: &str) -> Result<Self> {
-        let connection = Connection::open(path).map_err(unavailable)?;
+        Self::connect(Connection::open(path))
+    }
+
+    /// Open the database at a path that holds one already, and refuse a path that holds
+    /// none, so that a wrong path is a problem and not a new, empty database.
+    pub fn open_existing(path: &str) -> Result<Self> {
+        let flags = OpenFlags::default() - OpenFlags::SQLITE_OPEN_CREATE;
+        Self::connect(Connection::open_with_flags(path, flags))
+    }
+
+    /// Set up a connection: deletion that overwrites, and the tables brought up to this
+    /// core's version.
+    fn connect(connection: rusqlite::Result<Connection>) -> Result<Self> {
+        let connection = connection.map_err(unavailable)?;
         connection
             .pragma_update(None, "secure_delete", true)
             .map_err(unavailable)?;
         let version: u32 = connection
             .query_row("PRAGMA user_version", [], |row| row.get(0))
             .map_err(unavailable)?;
-        if version > SCHEMA {
+        let known = usize::try_from(version).ok();
+        let Some(missing) = known.and_then(|version| VERSIONS.get(version..)) else {
             let params = [("what", "store".into()), ("name", version.into())];
             return Err(Problem::new(Code::UpdateRequired, "", &params));
-        }
-        if version == 0 {
-            let made = format!("BEGIN; {TABLES} PRAGMA user_version = {SCHEMA}; COMMIT;");
+        };
+        if !missing.is_empty() {
+            let made = format!(
+                "BEGIN; {} PRAGMA user_version = {}; COMMIT;",
+                missing.concat(),
+                VERSIONS.len()
+            );
             connection.execute_batch(&made).map_err(unavailable)?;
         }
         Ok(Self { connection })
@@ -213,12 +271,17 @@ impl Store {
 /// pool empties the file and keeps the slot that held it.
 fn remove(file: &str) -> Result<()> {
     let name = CString::new(file).map_err(unavailable)?;
-    // SAFETY: with no name, `sqlite3_vfs_find` gives the default VFS, which stays registered
-    // while the store is used; the store has opened a database already, so SQLite is set up.
-    // Each method is given the VFS it belongs to and a name that outlives the call.
+    // SAFETY: with no name, `sqlite3_vfs_find` gives the default VFS, or null when none is
+    // registered, which is refused before it is read. The VFS stays registered while the
+    // store is used, and the store has opened a database already, so SQLite is set up. Each
+    // method is given the VFS it belongs to and a name that outlives the call.
+    #[allow(unsafe_code)]
     let code = unsafe {
         let vfs = ffi::sqlite3_vfs_find(std::ptr::null());
-        let (Some(access), Some(delete)) = ((*vfs).xAccess, (*vfs).xDelete) else {
+        let Some(found) = vfs.as_ref() else {
+            return Err(unavailable("the storage has no file system"));
+        };
+        let (Some(access), Some(delete)) = (found.xAccess, found.xDelete) else {
             return Err(unavailable("the storage cannot remove a file"));
         };
         let mut exists = 0;
@@ -265,12 +328,14 @@ fn queued(found: &rusqlite::Row) -> rusqlite::Result<Queued> {
         operation: found.get(4)?,
         needs: found.get(5)?,
         sent: found.get(6)?,
+        key_id: found.get(7)?,
+        act: found.get(8)?,
     })
 }
 
 const ROW: &str = "SELECT entity, id, version, number, record, base, deleted FROM rows";
 const QUEUED: &str =
-    "SELECT position, change_id, entity, row_id, operation, needs, sent FROM queue";
+    "SELECT position, change_id, entity, row_id, operation, needs, sent, key_id, act FROM queue";
 
 impl Tables<'_> {
     fn run(&self, sql: &str, values: impl rusqlite::Params) -> Result<usize> {
@@ -306,11 +371,13 @@ impl Tables<'_> {
         self.one(sql, [key], |found| found.get(0))
     }
 
+    /// Record a fact about the database itself.
     pub fn set_meta(&self, key: &str, value: &str) -> Result<()> {
         let sql = "INSERT OR REPLACE INTO meta (key, value) VALUES (?1, ?2)";
         self.run(sql, [key, value]).map(drop)
     }
 
+    /// The row with an entity and identifier, deleted or not.
     pub fn row(&self, entity: &str, id: &str) -> Result<Option<Row>> {
         let sql = format!("{ROW} WHERE entity = ?1 AND id = ?2");
         self.one(&sql, [entity, id], row)
@@ -344,12 +411,37 @@ impl Tables<'_> {
         self.run(sql, values).map(drop)
     }
 
+    /// Remove a row, and what is kept of the key it was sealed under.
     pub fn remove_row(&self, entity: &str, id: &str) -> Result<()> {
         let sql = "DELETE FROM rows WHERE entity = ?1 AND id = ?2";
-        self.run(sql, [entity, id]).map(drop)
+        self.run(sql, [entity, id])?;
+        self.set_row_key(entity, id, None)
     }
 
-    /// Add a change to the end of the queue.
+    /// Keep the key a row's accepted contents are sealed under, or forget it for a row
+    /// whose contents are not sealed.
+    pub fn set_row_key(&self, entity: &str, id: &str, key_id: Option<&str>) -> Result<()> {
+        match key_id {
+            Some(key_id) => {
+                let sql =
+                    "INSERT OR REPLACE INTO row_keys (entity, id, key_id) VALUES (?1, ?2, ?3)";
+                self.run(sql, [entity, id, key_id]).map(drop)
+            }
+            None => {
+                let sql = "DELETE FROM row_keys WHERE entity = ?1 AND id = ?2";
+                self.run(sql, [entity, id]).map(drop)
+            }
+        }
+    }
+
+    /// The key a row's accepted contents are sealed under, when it is known.
+    pub fn row_key(&self, entity: &str, id: &str) -> Result<Option<String>> {
+        let sql = "SELECT key_id FROM row_keys WHERE entity = ?1 AND id = ?2";
+        self.one(sql, [entity, id], |found| found.get(0))
+    }
+
+    /// Add a change to the end of the queue, as part of the thing the person did, if it is
+    /// one.
     pub fn enqueue(
         &self,
         change_id: &str,
@@ -357,10 +449,11 @@ impl Tables<'_> {
         row_id: &str,
         operation: &str,
         needs: Option<&str>,
+        act: Option<&str>,
     ) -> Result<()> {
-        let sql = "INSERT INTO queue (change_id, entity, row_id, operation, needs)
-                   VALUES (?1, ?2, ?3, ?4, ?5)";
-        let values = params![change_id, entity, row_id, operation, needs];
+        let sql = "INSERT INTO queue (change_id, entity, row_id, operation, needs, act)
+                   VALUES (?1, ?2, ?3, ?4, ?5, ?6)";
+        let values = params![change_id, entity, row_id, operation, needs, act];
         self.run(sql, values).map(drop)
     }
 
@@ -375,17 +468,25 @@ impl Tables<'_> {
         self.all(&sql, [entity, row_id], queued)
     }
 
+    /// The waiting change with an identifier.
     pub fn queued(&self, change_id: &str) -> Result<Option<Queued>> {
         let sql = format!("{QUEUED} WHERE change_id = ?1");
         self.one(&sql, [change_id], queued)
     }
 
-    /// Keep the record a change was sent with, or forget it so the change is sent afresh.
-    pub fn set_sent(&self, position: i64, record: Option<&str>) -> Result<()> {
-        let sql = "UPDATE queue SET sent = ?2 WHERE position = ?1";
-        self.run(sql, params![position, record]).map(drop)
+    /// Keep the record a change was sent with and the key it was sealed under, or forget
+    /// both so the change is sent afresh.
+    pub fn set_sent(
+        &self,
+        position: i64,
+        record: Option<&str>,
+        key_id: Option<&str>,
+    ) -> Result<()> {
+        let sql = "UPDATE queue SET sent = ?2, key_id = ?3 WHERE position = ?1";
+        self.run(sql, params![position, record, key_id]).map(drop)
     }
 
+    /// Change the operation of a waiting change.
     pub fn set_operation(&self, position: i64, operation: &str) -> Result<()> {
         let sql = "UPDATE queue SET operation = ?2 WHERE position = ?1";
         self.run(sql, params![position, operation]).map(drop)
@@ -397,6 +498,7 @@ impl Tables<'_> {
         self.run(sql, [position]).map(drop)
     }
 
+    /// Remove a change from the queue.
     pub fn dequeue(&self, position: i64) -> Result<()> {
         self.run("DELETE FROM queue WHERE position = ?1", [position])
             .map(drop)
@@ -460,6 +562,7 @@ impl Tables<'_> {
         })
     }
 
+    /// Record a list's current version and where in the sequence it was accepted.
     pub fn set_head(&self, list_id: &str, version_id: &str, number: u64) -> Result<()> {
         let sql = "INSERT OR REPLACE INTO heads (list_id, version_id, number) VALUES (?1, ?2, ?3)";
         let values = params![list_id, version_id, number.cast_signed()];
@@ -497,6 +600,7 @@ impl Tables<'_> {
         })
     }
 
+    /// Forget a notice the person has seen.
     pub fn dismiss(&self, id: u32) -> Result<()> {
         self.run("DELETE FROM notices WHERE id = ?1", [id])
             .map(drop)

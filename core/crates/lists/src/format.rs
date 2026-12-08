@@ -15,29 +15,44 @@ pub const SCHEMA: u32 = 1;
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Format {
+    /// The version of the schema the document is written in.
     pub schema: u32,
+    /// The code of the game the format is for, whose search language its expressions use.
     pub game: String,
+    /// The format's code, which is the key of an item's legality.
     pub format: String,
+    /// The format's name.
     pub name: String,
+    /// The version of the format document.
     pub version: String,
+    /// Who wrote the format document.
     pub author: String,
+    /// What kind of list the format is for.
     pub kind: Kind,
+    /// The markets the format is played in, such as paper or arena.
     #[serde(default)]
     pub markets: Vec<String>,
+    /// The edition of the rules whose points the format uses.
     #[serde(default)]
     pub edition: Option<String>,
+    /// The sections of a list the format knows; entries in other sections are not judged.
     pub sections: Vec<Section>,
     /// What may be played; a format with no pool allows everything.
     #[serde(default)]
     pub pool: Option<Pool>,
+    /// The limits on the entries of a list.
     #[serde(default)]
     pub limits: Vec<Limit>,
+    /// Items that may not be played.
     #[serde(default)]
     pub banned: ItemSet,
+    /// Items held to one copy.
     #[serde(default)]
     pub restricted: ItemSet,
+    /// The named rules of the core the format asks for.
     #[serde(default)]
     pub requires: Vec<Requirement>,
+    /// How a cube's packs are made.
     #[serde(default)]
     pub packs: Option<Packs>,
 }
@@ -46,8 +61,11 @@ pub struct Format {
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum Kind {
+    /// A deck.
     Deck,
+    /// An army.
     Army,
+    /// A cube.
     Cube,
 }
 
@@ -55,11 +73,15 @@ pub enum Kind {
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Section {
+    /// The section's name, as entries of a list name it.
     pub name: String,
+    /// The fewest copies the section may hold in all.
     #[serde(default)]
     pub min: u32,
+    /// The most copies the section may hold in all; with none, no upper bound.
     #[serde(default)]
     pub max: Option<u32>,
+    /// Whether the section's entries count toward the limits.
     #[serde(default = "yes")]
     pub counts: bool,
 }
@@ -73,10 +95,13 @@ fn yes() -> bool {
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Pool {
+    /// A search expression in the game's search language; written `where` in the document.
     #[serde(default, rename = "where")]
     pub filter: Option<String>,
+    /// Items allowed whether or not the expression matches them.
     #[serde(default)]
     pub add: Vec<String>,
+    /// Items not allowed, even when matched or added.
     #[serde(default)]
     pub remove: Vec<String>,
 }
@@ -87,27 +112,36 @@ pub struct Pool {
 pub enum Limit {
     /// At most `max` copies of one item, or of the items that share the field `by`.
     Copies {
+        /// The most copies allowed.
         max: u32,
+        /// A search expression in the game's search language; written `where` in the document.
         #[serde(default, rename = "where")]
         filter: Option<String>,
+        /// The field whose value groups items for counting; with none, each item counts alone.
         #[serde(default)]
         by: Option<String>,
     },
     /// Between `min` and `max` copies in all.
     Count {
+        /// A search expression in the game's search language; written `where` in the document.
         #[serde(default, rename = "where")]
         filter: Option<String>,
+        /// The fewest copies allowed; with none, zero.
         #[serde(default)]
         min: Option<u32>,
+        /// The most copies allowed; with none, no upper bound.
         #[serde(default)]
         max: Option<u32>,
     },
     /// Between `min` and `max` points in all.
     Points {
+        /// A search expression in the game's search language; written `where` in the document.
         #[serde(default, rename = "where")]
         filter: Option<String>,
+        /// The fewest points allowed; with none, zero.
         #[serde(default)]
         min: Option<u32>,
+        /// The most points allowed; with none, no upper bound.
         #[serde(default)]
         max: Option<u32>,
     },
@@ -127,7 +161,9 @@ impl Limit {
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(untagged)]
 pub enum ItemSet {
+    /// Each item's status in the format and market, taken from the release.
     From(Source),
+    /// The items, written out.
     Items(Vec<String>),
 }
 
@@ -141,6 +177,7 @@ impl Default for ItemSet {
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum Source {
+    /// The legalities the release records for each item; written `"legalities"` in the document.
     Legalities,
 }
 
@@ -148,7 +185,9 @@ pub enum Source {
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Requirement {
+    /// The rule's name.
     pub rule: String,
+    /// The rule's parameters, by name.
     #[serde(default)]
     pub params: BTreeMap<String, String>,
 }
@@ -157,8 +196,11 @@ pub struct Requirement {
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Packs {
+    /// The sets of items the slots draw from.
     pub sheets: Vec<Sheet>,
+    /// The groups of cards a pack is made of.
     pub slots: Vec<Slot>,
+    /// The items exchanged, when drafted, for a draw from a sheet.
     #[serde(default)]
     pub vouchers: Vec<Voucher>,
 }
@@ -167,9 +209,12 @@ pub struct Packs {
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Sheet {
+    /// The sheet's name, as slots and vouchers name it.
     pub name: String,
+    /// A search expression in the game's search language; written `where` in the document.
     #[serde(default, rename = "where")]
     pub filter: Option<String>,
+    /// Items on the sheet, written out.
     #[serde(default)]
     pub items: Vec<String>,
 }
@@ -179,14 +224,19 @@ pub struct Sheet {
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Slot {
+    /// How many cards the slot puts in a pack.
     pub count: u32,
+    /// The sheets the slot draws from, each with its weight.
     pub sheets: Vec<Weighted>,
 }
 
+/// A sheet a slot draws from, and its weight among the slot's sheets.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Weighted {
+    /// The name of the sheet.
     pub sheet: String,
+    /// The sheet's weight.
     pub weight: u32,
 }
 
@@ -194,13 +244,16 @@ pub struct Weighted {
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Voucher {
+    /// The item that is exchanged.
     pub item: String,
+    /// The name of the sheet it is exchanged for a draw from.
     pub opens: String,
 }
 
 /// A format with its expressions parsed, ready to judge lists.
 #[derive(Debug)]
 pub struct Prepared {
+    /// The format as read.
     pub format: Format,
     pub(crate) pool: Option<Query>,
     pub(crate) limits: Vec<Option<Query>>,

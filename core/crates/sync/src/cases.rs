@@ -19,9 +19,13 @@ use crate::standin::Service;
 
 /// One device: its local database, its keys, and the version of the app on it.
 pub struct Client {
+    /// The device's local database.
     pub store: Store,
+    /// The space's keys as the device holds them.
     pub keyring: Keyring,
+    /// The version of the app, which the service may refuse as too old.
     pub version: String,
+    /// The space the device syncs.
     pub space: String,
 }
 
@@ -99,6 +103,7 @@ impl Client {
     pub fn acquire(&mut self, product: &str, quantity: i64) -> String {
         let lot = new_id().expect("randomness");
         let fields = json!({
+            "date": "2026-12-01",
             "entries": [{"holding_id": lot, "qty": quantity}],
             "holdings": [{"id": lot, "product_id": product, "condition": "nm"}],
         });
@@ -152,6 +157,7 @@ impl Client {
         crate::checkpoint(&mut self.store, &self.keyring, &pulled)
     }
 
+    /// The rows of an entity as the device shows them.
     pub fn rows(&mut self, entity: &str) -> Vec<Record> {
         let rows = crate::rows(&mut self.store, entity);
         assert!(rows.problems.is_empty(), "{:?}", rows.problems);
@@ -181,6 +187,7 @@ impl Client {
             .sum()
     }
 
+    /// Everything sync did that the person should see.
     pub fn notices(&mut self) -> Vec<Notice> {
         crate::waiting_notices(&mut self.store).notices
     }
@@ -338,10 +345,12 @@ pub fn a_split_on_one_device_and_a_merge_of_the_same_lot_on_the_other(service: &
             .collect()
     };
     let split = json!({
+        "date": "2026-12-01",
         "entries": [{"holding_id": lot, "qty": -3}, {"holding_id": "part-one", "qty": 1}, {"holding_id": "part-two", "qty": 2}],
         "holdings": lots(&["part-one", "part-two"]),
     });
     let merge = json!({
+        "date": "2026-12-01",
         "entries": [{"holding_id": lot, "qty": -3}, {"holding_id": second, "qty": -2}, {"holding_id": "joined", "qty": 5}],
         "holdings": lots(&["joined"]),
     });
@@ -479,6 +488,7 @@ pub fn a_refused_ledger_entry(service: &mut impl Service) {
     let (mut one, mut other) = pair(service);
     let import = |lot: &str| {
         json!({
+            "date": "2026-12-01",
             "entries": [{"holding_id": lot, "qty": 4}],
             "holdings": [{"id": lot, "product_id": "lightning-bolt-sta-42"}],
             "source": "import",
@@ -540,11 +550,44 @@ pub fn the_account_erased_while_a_device_is_offline(service: &mut impl Service) 
     assert_eq!(here.sync(service).state, SyncState::Erased);
 }
 
+/// The space's key is rotated. The device that rotates it seals its versioned rows again
+/// under the new key, and a device that joins afterwards finds them under it. A ledger
+/// transaction is written once, so it stays under the old key, which stays held.
+pub fn a_space_key_rotated(service: &mut impl Service) {
+    let (space, keyring) = new_space();
+    let mut one = Client::new(&space, &keyring);
+    let folder = one.apply("folders", None, "create", json!({"name": "Trades"}));
+    one.acquire("sol-ring-m3c-283", 2);
+    one.sync(service);
+
+    let master = new_account("case-user").master_key.expect("a master key");
+    let rotated = new_space_key(&space, &master).key.expect("a space key");
+    let old = keyring.current;
+    one.keyring.current.clone_from(&rotated.key_id);
+    one.keyring.keys.push(rotated);
+    let resealed = crate::reseal(&mut one.store, &one.keyring);
+    assert!(resealed.problems.is_empty(), "{:?}", resealed.problems);
+    // The folder and the lot are sent again; the transaction cannot be.
+    assert_eq!((resealed.queued, &resealed.held), (2, &vec![old.clone()]));
+    one.sync(service);
+
+    let mut other = Client::join(&space, &one.keyring, service);
+    assert_converged(&mut one, &mut other, service);
+    assert_eq!(
+        other.fields("folders", &folder).expect("the folder")["name"],
+        "Trades"
+    );
+    for device in [&mut one, &mut other] {
+        let resealed = crate::reseal(&mut device.store, &device.keyring);
+        assert_eq!((resealed.queued, &resealed.held), (0, &vec![old.clone()]));
+    }
+}
+
 /// A case: what it shows, and the function that runs it.
 pub type Case<S> = (&'static str, fn(&mut S));
 
 /// Every case, for a test that runs each against a new service.
-pub fn all<S: Service>() -> [Case<S>; 9] {
+pub fn all<S: Service>() -> [Case<S>; 10] {
     [
         (
             "a new device for an existing account",
@@ -579,5 +622,6 @@ pub fn all<S: Service>() -> [Case<S>; 9] {
             "the account erased while a device is offline",
             the_account_erased_while_a_device_is_offline,
         ),
+        ("a space key rotated", a_space_key_rotated),
     ]
 }

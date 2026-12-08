@@ -4,7 +4,9 @@
 use riffle_core_api::{AcceptedChange, Code, Keyring, PullKind, Pulled, SyncState};
 use riffle_core_sync::cases::{Client, assert_converged, new_space};
 use riffle_core_sync::standin::{Memory, Recording, Service};
-use riffle_core_sync::{PROTOCOL, begin, checkpoint, outgoing, settle, status, verify};
+use riffle_core_sync::{
+    PROTOCOL, begin, checkpoint, digest, outgoing, settle, status, verify, with_existing,
+};
 use serde_json::{Value, json};
 
 const HOLDINGS: &str = "holdings";
@@ -34,7 +36,7 @@ fn what_a_device_cannot_do_is_refused_before_it_is_queued() {
     let (_, mut device) = alone();
     let lot = device.acquire("sol-ring-m3c-283", 2);
     let queued = status(&mut device.store).queued;
-    let entry = |quantity: i64| json!({"entries": [{"holding_id": lot, "qty": quantity}]});
+    let entry = |quantity: i64| json!({"date": "2026-12-01", "entries": [{"holding_id": lot, "qty": quantity}]});
     let refused = [
         (
             device.try_apply(HOLDINGS, None, "polish", json!({})),
@@ -242,7 +244,7 @@ fn a_whole_download_keeps_and_replays_what_was_waiting() {
         LEDGER,
         None,
         "dispose",
-        json!({"entries": [{"holding_id": lot, "qty": -1}]}),
+        json!({"date": "2026-12-01", "entries": [{"holding_id": lot, "qty": -1}]}),
     );
     there.apply(
         "folders",
@@ -540,7 +542,7 @@ fn a_lot_two_devices_both_emptied_says_it_holds_less_than_nothing() {
     let (mut service, mut one, mut other) = together();
     let lot = one.acquire("sol-ring-m3c-283", 1);
     assert_converged(&mut one, &mut other, &mut service);
-    let sale = json!({"entries": [{"holding_id": lot, "qty": -1}]});
+    let sale = json!({"date": "2026-12-01", "entries": [{"holding_id": lot, "qty": -1}]});
     one.apply(LEDGER, None, "dispose", sale.clone());
     other.apply(LEDGER, None, "dispose", sale);
     assert_converged(&mut one, &mut other, &mut service);
@@ -566,13 +568,13 @@ fn copies_put_in_a_lot_stay_counted_when_the_transaction_that_opened_it_is_refus
 
     let entry = |lot: &str, quantity: i64| json!({"holding_id": lot, "qty": quantity});
     let new = |id: &str| json!({"id": id, "product_id": "sol-ring-m3c-283"});
-    one.apply(LEDGER, None, "split", json!({"entries": [entry(&lot, -2), entry("half", 1), entry("other-half", 1)], "holdings": [new("half"), new("other-half")]}));
-    other.apply(LEDGER, None, "merge", json!({"entries": [entry(&lot, -2), entry(&second, -1), entry("joined", 3)], "holdings": [new("joined")]}));
+    one.apply(LEDGER, None, "split", json!({"date": "2026-12-01", "entries": [entry(&lot, -2), entry("half", 1), entry("other-half", 1)], "holdings": [new("half"), new("other-half")]}));
+    other.apply(LEDGER, None, "merge", json!({"date": "2026-12-01", "entries": [entry(&lot, -2), entry(&second, -1), entry("joined", 3)], "holdings": [new("joined")]}));
     other.apply(
         LEDGER,
         None,
         "acquire",
-        json!({"entries": [entry("joined", 4)]}),
+        json!({"date": "2026-12-01", "entries": [entry("joined", 4)]}),
     );
     one.sync(&mut service);
     assert_converged(&mut one, &mut other, &mut service);
@@ -585,4 +587,21 @@ fn copies_put_in_a_lot_stay_counted_when_the_transaction_that_opened_it_is_refus
         );
         assert_eq!(client.copies(), 3 + 4);
     }
+}
+
+#[test]
+fn a_digest_is_the_same_whatever_order_its_rows_come_in() {
+    let rows = [("b-row", 1), ("a-row", 2), ("é-row", 1), ("Z-row", 3)];
+    let mut ordered = rows;
+    ordered.sort_by(|one, other| one.0.as_bytes().cmp(other.0.as_bytes()));
+    assert_eq!(digest("folders", rows), digest("folders", ordered));
+    assert_eq!(digest("folders", rows).count, 4);
+}
+
+#[test]
+fn a_step_on_a_path_with_no_database_is_refused_and_makes_none() {
+    let path = std::env::temp_dir().join(format!("riffle-sync-missing-{}.db", std::process::id()));
+    let refused = with_existing(path.to_str().unwrap(), status);
+    assert_eq!(code(&refused.problems), Code::StoreUnavailable.as_str());
+    assert!(!path.exists());
 }
