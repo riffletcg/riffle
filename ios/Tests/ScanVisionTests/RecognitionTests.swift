@@ -6,13 +6,12 @@ import Testing
 
 @testable import ScanVision
 
-/// The index built once from the drawn photo folder, as the index tool builds it.
+/// An index of the drawn photo folder, as the index tool builds it, built once.
 private let files = Result {
     let folder = FileManager.default.temporaryDirectory.appendingPathComponent("riffle-photos-\(UUID().uuidString)")
     try TestSet.writePhotoFolder(to: folder)
     return try IndexBuilder.build(from: LabelledPhoto.all(in: folder))
 }
-
 private let built = Result {
     let files = try files.get()
     return try VisionMethod(index: RecognitionIndex(index: files.index, printings: files.printings))
@@ -28,7 +27,7 @@ struct RecognitionTests {
     func identified(number: Int) throws {
         let card = TestSet.distinct[number]
         guard case .accepted(let candidate) = try verdict(on: card) else {
-            Issue.record("\(card.printing.cardID) was not accepted.")
+            Issue.record("\(card.printing.cardId ?? "") was not accepted.")
             return
         }
         #expect(candidate.printing == card.printing)
@@ -49,6 +48,15 @@ struct RecognitionTests {
     @Test("A card outside the index is refused")
     func strangerIsRefused() throws {
         #expect(try verdict(on: TestSet.stranger)?.decision == .refused)
+    }
+
+    @Test("A card turned further, in dimmer light, is still identified", arguments: [-15.0, 20.0])
+    func turned(degrees: Double) throws {
+        let card = TestSet.distinct[2]
+        let verdict = try built.get().read(
+            card.frame(turnedBy: degrees, light: 0.7), cardFillsFrame: false, settings: .askOnDoubt)
+        #expect(verdict?.offered?.printing == card.printing)
+        #expect(verdict?.decision == .accepted)
     }
 
     @Test("A frame with no card in it is not a scan")
@@ -74,23 +82,38 @@ struct RecognitionTests {
         let other = try RecognitionIndex.build(
             game: "fab", modelVersion: "something-else-v9", metric: "cosine",
             numbers: try IndexBuilder.startingNumbers(),
-            references: [Reference(printing: TestSet.stranger.printing, finish: .normal, fingerprint: Data([1, 2]))])
+            references: [Reference(printing: TestSet.stranger.printing, finish: "normal", fingerprint: Data([1, 2]))])
         let index = try RecognitionIndex(index: other.index, printings: other.printings)
         #expect(throws: ReadingError.self) { try VisionMethod(index: index) }
     }
 
-    @Test("The index is the core's, with one fingerprint of 768 signed bytes for each photo, and no picture")
+    @Test("The index is the core's: 32 bytes for each photo, compared bit by bit, and no picture")
     func coreIndex() throws {
         let files = try files.get()
         let info = loadIndex(name: "recognition-tests", bytes: files.index)
         #expect(info.problems.isEmpty)
-        #expect(info.modelVersion == VisionMethod.name)
-        #expect(info.metric == "cosine")
-        #expect(info.fingerprintBytes == 768)
+        #expect(info.modelVersion == "card-dct256-1")
+        #expect(info.metric == "hamming")
+        #expect(info.fingerprintBytes == 32)
         #expect(info.entries == UInt32(TestSet.indexed.count * 2))
         #expect(unloadIndex(name: "recognition-tests"))
-        let printings = try JSONDecoder().decode([String: Printing].self, from: files.printings)
-        #expect(Set(printings.values) == Set(TestSet.indexed.map(\.printing)))
+        let printings = readPrintings(game: "fab", text: String(decoding: files.printings, as: UTF8.self))
+        #expect(printings.problems.isEmpty)
+        #expect(Set(printings.printings.map(\.printing)) == Set(TestSet.indexed.map(\.printing)))
+        // Each printing names the card it is of, as the core names one: the editions of a card
+        // are one card.
+        let alpha = try #require(printings.printings.first { $0.printing == TestSet.alpha.printing })
+        let unlimited = try #require(printings.printings.first { $0.printing == TestSet.unlimited.printing })
+        #expect(!alpha.itemId.isEmpty)
+        #expect(alpha.itemId == unlimited.itemId)
+    }
+
+    @Test("The fingerprint is the core's for the frame's pixels and the card's corners, the same each time")
+    func coreFingerprint() throws {
+        let card = try #require(try CardReader.findCard(in: TestSet.distinct[0].frame()))
+        let made = try IndexBuilder.fingerprint(card)
+        #expect(made.count == 32)
+        #expect(try IndexBuilder.fingerprint(card) == made)
     }
 }
 
@@ -119,18 +142,21 @@ struct ManifestTests {
         #expect(
             photos.map(\.printing) == [
                 Printing(
-                    cardID: "AAA001", name: "Placeholder Card, the First", setCode: "AAA", edition: "alpha",
-                    collectorNumber: "001", artVariation: "extended-art", pitch: 3, language: "fr")
+                    game: "fab", cardId: "AAA001", name: "Placeholder Card, the First", setCode: "AAA",
+                    edition: "alpha", collectorNumber: "001", artVariation: "extended-art", pitch: 3, language: "fr")
             ])
-        #expect(photos.map(\.finish) == [.coldFoil])
+        #expect(photos.map(\.finish) == ["cold-foil"])
     }
 
     @Test("The optional labels may be left out: a normal finish in English is assumed")
     func shortRow() throws {
         let photos = try LabelledPhoto.all(
             in: folder(manifest: "file,card_id,name,set_code,edition\na.png,AAA001,One,AAA,none\n"))
-        #expect(photos.map(\.printing) == [Printing(cardID: "AAA001", name: "One", setCode: "AAA", edition: "none")])
-        #expect(photos.map(\.finish) == [.normal])
+        #expect(
+            photos.map(\.printing) == [
+                Printing(game: "fab", cardId: "AAA001", name: "One", setCode: "AAA", edition: "none", language: "en")
+            ])
+        #expect(photos.map(\.finish) == ["normal"])
     }
 
     @Test(
@@ -165,7 +191,7 @@ struct SessionTests {
         let session = ScanSession(store: try Store(in: folder), method: try built.get())
         for card in TestSet.distinct {
             await show(card, to: session)
-            #expect(session.moment == .saved(Holding(card.printing)))
+            #expect(session.moment == .saved(Holding(printing: card.printing, finish: "normal")))
         }
         await show(TestSet.unlimited, to: session)
         guard case .question(let question) = session.moment else {
@@ -186,7 +212,7 @@ struct SessionTests {
         #expect(collection.count == 5)
         #expect(trace.count == 6)
         #expect(trace.dropFirst().map { $0[2] } == ["accepted", "accepted", "accepted", "asked", "refused"])
-        #expect(trace.dropFirst().allSatisfy { $0[5] == VisionMethod.name })
+        #expect(trace.dropFirst().allSatisfy { $0[5] == "card-dct256-1" })
         #expect(trace.last?[6] == "")
     }
 

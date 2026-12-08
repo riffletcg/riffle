@@ -1,0 +1,48 @@
+# The companion as a Flatpak, made from the Debian package that the same build makes, as
+# Tauri's guide does (https://v2.tauri.app/distribute/flatpak/). From the repository's top:
+#
+#   pnpm --dir companion tauri build --bundles deb
+#   flatpak-builder --user --install --force-clean flatpak-build companion/flatpak/com.riffletcg.companion.yml
+#
+# Flatpak keeps this copy up to date, so the program's own updater stays off inside it.
+id: com.riffletcg.companion
+runtime: org.gnome.Platform
+runtime-version: '51'
+sdk: org.gnome.Sdk
+command: riffle-companion
+finish-args:
+  - --socket=wayland
+  - --socket=fallback-x11
+  - --device=dri
+  - --share=ipc
+  # Arena's log, read only, where Steam's Proton keeps it: the usual place the companion
+  # looks on Linux. A log anywhere else needs `flatpak override --filesystem=PATH:ro`.
+  - --filesystem=~/.local/share/Steam/steamapps/compatdata/2141910:ro
+  # Where the person saves what they download.
+  - --filesystem=xdg-download
+  # No network: the companion opens no connection, and the sandbox holds it to that.
+modules:
+  - name: riffle-companion
+    buildsystem: simple
+    sources:
+      - type: dir
+        path: ../../target/release/bundle/deb
+        dest: deb
+      - type: file
+        path: com.riffletcg.companion.metainfo.xml
+      - type: file
+        path: ../crates/app/icons/32x32.png
+      - type: file
+        path: ../crates/app/icons/128x128.png
+      - type: file
+        path: ../crates/app/icons/128x128@2x.png
+    build-commands:
+      - ar -x deb/*.deb --output deb
+      - tar -C deb -xf deb/data.tar.gz
+      - install -Dm755 deb/usr/bin/riffle-companion /app/bin/riffle-companion
+      - install -Dm644 deb/usr/share/applications/*.desktop /app/share/applications/com.riffletcg.companion.desktop
+      - desktop-file-edit --set-icon=com.riffletcg.companion /app/share/applications/com.riffletcg.companion.desktop
+      - install -Dm644 32x32.png /app/share/icons/hicolor/32x32/apps/com.riffletcg.companion.png
+      - install -Dm644 128x128.png /app/share/icons/hicolor/128x128/apps/com.riffletcg.companion.png
+      - install -Dm644 128x128@2x.png /app/share/icons/hicolor/256x256/apps/com.riffletcg.companion.png
+      - install -Dm644 com.riffletcg.companion.metainfo.xml /app/share/metainfo/com.riffletcg.companion.metainfo.xml

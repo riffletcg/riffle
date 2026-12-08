@@ -7,8 +7,8 @@
 //! mistake.
 
 use std::collections::BTreeMap;
-use std::fs;
-use std::io::ErrorKind;
+use std::fs::{self, File};
+use std::io::{ErrorKind, Write};
 use std::path::{Path, PathBuf};
 
 use serde::{Deserialize, Serialize};
@@ -46,9 +46,23 @@ impl Settings {
         serde_json::from_str(&text).map_err(|error| Error::file(path, error))
     }
 
+    /// Save the settings whole or not at all: they are written to a file beside the old
+    /// one, which then takes its place, so a crash part way leaves the old file as it was.
     pub fn save(&self, path: &Path) -> Result<()> {
-        let text = serde_json::to_string_pretty(self).expect("settings are plain data");
-        fs::write(path, text + "\n").map_err(|error| Error::file(path, error))
+        let text = serde_json::to_string_pretty(self).expect("settings are plain data") + "\n";
+        let mut beside = path.as_os_str().to_owned();
+        beside.push(".new");
+        let beside = PathBuf::from(beside);
+        let write = || {
+            let mut file = File::create(&beside)?;
+            file.write_all(text.as_bytes())?;
+            file.sync_all()?;
+            fs::rename(&beside, path)
+        };
+        write().map_err(|error| {
+            let _ = fs::remove_file(&beside);
+            Error::file(path, error)
+        })
     }
 }
 
@@ -79,6 +93,42 @@ mod tests {
             Settings::load(&path).expect("the settings are read"),
             settings
         );
+    }
+
+    #[test]
+    fn saving_replaces_the_file_whole_and_leaves_nothing_beside_it() {
+        let folder = tempfile::tempdir().expect("a folder for the test");
+        let path = folder.path().join("settings.json");
+        // What a crash part way through an earlier save would have left.
+        fs::write(folder.path().join("settings.json.new"), "{").expect("a stray file");
+        fs::write(&path, r#"{"tournament_mode": false}"#).expect("the old settings");
+        let settings = Settings {
+            tournament_mode: true,
+            ..Settings::default()
+        };
+        settings.save(&path).expect("the settings are saved");
+        assert_eq!(Settings::load(&path).expect("they are read"), settings);
+        let files: Vec<_> = fs::read_dir(folder.path())
+            .expect("the folder is listed")
+            .map(|file| file.expect("a file").file_name())
+            .collect();
+        assert_eq!(files, ["settings.json"]);
+    }
+
+    #[test]
+    fn a_save_that_fails_leaves_the_old_file_as_it_was() {
+        let folder = tempfile::tempdir().expect("a folder for the test");
+        let path = folder.path().join("settings.json");
+        fs::write(&path, "{}\n").expect("the old settings");
+        // A folder where the new file would go makes the write fail before the old file
+        // is touched.
+        fs::create_dir(folder.path().join("settings.json.new")).expect("a folder in the way");
+        let settings = Settings {
+            tournament_mode: true,
+            ..Settings::default()
+        };
+        assert!(settings.save(&path).is_err());
+        assert_eq!(fs::read_to_string(&path).expect("the old file"), "{}\n");
     }
 
     #[test]

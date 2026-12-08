@@ -68,9 +68,74 @@ export interface Pick {
   picked: number[];
 }
 
+/** A pack of a draft that came back round to the person. */
+export interface Lap {
+  pack: number;
+  seen_at: number;
+  back_at: number;
+  wheeled: number[];
+  taken_by_others: number[];
+}
+
 export interface Draft extends Kept {
   event: string;
   picks: Pick[];
+  laps: Lap[];
+}
+
+/** How games went with one card in the deck they began with. */
+export interface CardRecord {
+  card: number;
+  games: Rate;
+}
+
+/** How games went after a number of mulligans. */
+export interface MulliganRecord {
+  mulligans: number;
+  or_more: boolean;
+  games: Rate;
+  on_the_play: Rate;
+  on_the_draw: Rate;
+}
+
+export interface Streak {
+  won: boolean;
+  matches: number;
+}
+
+/** One sitting: matches each begun soon after the one before. */
+export interface Session {
+  began: number;
+  last_began: number;
+  matches: Rate;
+  games: number;
+  longest_wins: number;
+  longest_losses: number;
+  streak: Streak | null;
+}
+
+export type Rarity = 'basic' | 'common' | 'uncommon' | 'rare' | 'mythic';
+
+export interface Missing extends Named {
+  copies: number;
+  rarity: Rarity | null;
+}
+
+export interface Wanted {
+  list: string;
+  copies: number;
+  missing: Missing[];
+  needs: Partial<Record<Rarity, number>>;
+  can_finish: boolean;
+  unknown: string[];
+}
+
+/** What a client's wanted lists still take to craft. */
+export interface Plan {
+  client: string;
+  held: Partial<Record<Rarity, number>> | null;
+  lists: Wanted[];
+  next: (Missing & {lists: number})[];
 }
 
 export interface Rank extends Kept {
@@ -109,18 +174,28 @@ export type LogState =
   | 'unreadable'
   | 'following';
 
+/** How the reader stands with a client's version. */
+export type Standing = 'working' | 'degraded' | 'broken' | 'unverified';
+
 export interface Client {
   client: string;
   allowed: {
     read_log: boolean;
     upload: boolean;
-    live: {allowed: boolean; forbidden_events: string[]};
+    live: {
+      allowed: boolean;
+      forbidden_events: string[];
+      opponent_guess: boolean;
+    };
   };
   log: string | null;
   log_named: boolean;
   state: LogState;
   detail?: string;
   client_version: string | null;
+  standing: Standing | null;
+  /** How many earlier logs of an unverified version are held to download. */
+  held: number;
   lines: number;
   unknown: number;
   detailed_logs_off: boolean;
@@ -128,7 +203,7 @@ export interface Client {
 
 export interface Opened {
   path: string;
-  what: 'settings' | 'database' | 'catalog' | 'log';
+  what: 'settings' | 'window' | 'catalog' | 'wanted' | 'log';
   written: boolean;
 }
 
@@ -137,11 +212,15 @@ export interface View {
   core_version: string;
   clients: Client[];
   records: {all: WinRecord; decks: DeckRecord[]};
+  cards: CardRecord[];
+  mulligans: MulliganRecord[];
+  sessions: Session[];
   matches: Match[];
   drafts: Draft[];
   ranks: Rank[];
   counters: Counters | null;
   collection: Collection | null;
+  crafting: Plan[];
   names: Record<string, string>;
   sharing: {chosen: boolean; signed_in: boolean; waiting: number};
   tournament_mode: boolean;
@@ -176,3 +255,9 @@ export type Overlay =
       shown: Named[];
       taken: Named[];
     };
+
+/** A guess at the rest of the opponent's deck from earlier opponents. */
+export interface Guess {
+  alike: number;
+  cards: (Named & {opponents: number})[];
+}

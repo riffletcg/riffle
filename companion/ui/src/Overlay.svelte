@@ -1,10 +1,11 @@
 <script lang="ts">
-  import {follow, overlay as read} from './lib/backend.ts';
+  import {follow, guess as readGuess, overlay as read} from './lib/backend.ts';
   import {cardName, percent} from './lib/format.ts';
-  import type {Named, Overlay} from './lib/types.ts';
+  import type {Guess, Named, Overlay} from './lib/types.ts';
   import {t} from './lib/words.ts';
 
   let overlay = $state<Overlay | null>(null);
+  let guess = $state<Guess | null>(null);
 
   follow(
     read,
@@ -13,6 +14,17 @@
     },
     () => {
       overlay = null;
+    },
+  );
+  // A program that gives no guess, or a publisher that does not allow one, leaves the
+  // overlay without it.
+  follow(
+    readGuess,
+    shown => {
+      guess = shown;
+    },
+    () => {
+      guess = null;
     },
   );
 
@@ -59,6 +71,24 @@
         ? names(overlay.opponent)
         : t('overlay.opponent.none')}
     </p>
+    {#if guess}
+      <h2>{t('overlay.guess')}</h2>
+      {#if guess.cards.length}
+        <p>{t('overlay.guess.alike', {alike: guess.alike})}</p>
+        <ul>
+          {#each guess.cards as guessed (guessed.card)}
+            <li>
+              {t('overlay.guess.card', {
+                card: name(guessed),
+                opponents: guessed.opponents,
+              })}
+            </li>
+          {/each}
+        </ul>
+      {:else}
+        <p>{t('overlay.guess.none')}</p>
+      {/if}
+    {/if}
   </main>
 {:else if overlay?.state === 'draft'}
   <main class="panel" aria-label={t('overlay.name')}>

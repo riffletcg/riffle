@@ -1,4 +1,9 @@
-//! The person's games, kept in the core's local database on their own computer.
+//! The person's games, kept in the core's local database, held in memory.
+//!
+//! Signed out, the companion saves nothing: what it reads lasts as long as the program
+//! runs, and the window offers to download it. The database is the core's all the same,
+//! so that saving a signed-in person's games, encrypted and synced, changes where it is
+//! kept and not how.
 //!
 //! A log is read again from its top whenever it grows, and the same log is read again
 //! after the companion restarts, so keeping is made safe to repeat: a match is kept under
@@ -275,11 +280,10 @@ pub struct History {
 }
 
 impl History {
-    /// Open the database at a path, making it when it is new. The path `:memory:` is a
-    /// database that lasts as long as the value.
-    pub fn open(path: &str) -> Result<Self> {
+    /// A database that lasts as long as the value and is written nowhere.
+    pub fn in_memory() -> Result<Self> {
         Ok(Self {
-            store: Store::open(path)?,
+            store: Store::open(":memory:")?,
         })
     }
 
@@ -317,15 +321,10 @@ impl History {
         Ok(self.store.transaction(|tables| tables.put_row(&row))?)
     }
 
-    /// Take one match from those waiting to be sent, or all of them when none is named.
-    pub fn unqueue(&mut self, match_id: Option<&str>) -> Result<()> {
-        let unqueue = |tables: &Tables| {
-            let named = |row: &&Row| match_id.is_none_or(|id| id == row.id);
-            let rows = tables.rows(UNSENT)?;
-            rows.iter()
-                .filter(named)
-                .try_for_each(|row| tables.remove_row(UNSENT, &row.id))
-        };
-        Ok(self.store.transaction(unqueue)?)
+    /// Take a match from those waiting to be sent.
+    pub fn unqueue(&mut self, match_id: &str) -> Result<()> {
+        Ok(self
+            .store
+            .transaction(|tables| tables.remove_row(UNSENT, match_id))?)
     }
 }

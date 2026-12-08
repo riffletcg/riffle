@@ -1,14 +1,16 @@
 //! Riffle's desktop companion, without its window.
 //!
 //! The companion follows the log a game client writes on the person's own computer, reads
-//! it with the core's reader, keeps the person's matches, decks, drafts, ranks, and
-//! collection in the core's local database, and says what they add up to. A window shows
-//! what [`Companion::view`] gives and calls [`Companion::step`] to look at the logs again;
-//! everything else is here and runs without one.
+//! it with the core's reader, holds the person's matches, decks, drafts, ranks, and
+//! collection in the core's local database in memory, and says what they add up to. A
+//! window shows what [`Companion::view`] gives and calls [`Companion::step`] to look at the
+//! logs again; everything else is here and runs without one.
 //!
 //! What it holds to:
 //!
 //! - It opens only the files [`Companion::paths`] lists, and it only reads a client's log.
+//! - Signed out, it saves none of the person's games. The one file it writes is their
+//!   settings.
 //! - A client is read only where the built-in permissions allow it, and the same file
 //!   decides whether anything may be shown during play.
 //! - Nothing is sent anywhere unless the person turned sharing on, the client's publisher
@@ -21,15 +23,18 @@
 pub mod analysis;
 pub mod catalog;
 pub mod clients;
+pub mod crafting;
 pub mod history;
 pub mod overlay;
 pub mod permissions;
 pub mod settings;
 pub mod tail;
+pub mod versions;
 
 use std::collections::BTreeMap;
 use std::fmt::{self, Display};
 use std::fs;
+use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
@@ -39,14 +44,16 @@ use riffle_core_api::{
 };
 use serde::Serialize;
 
-use analysis::Records;
+use analysis::{CardRecord, Lap, MulliganRecord, Records, Session};
 use catalog::{Catalog, Completion};
 use clients::{Client, System, default_log};
+use crafting::Plan;
 use history::{COLLECTIONS, COUNTERS, DRAFTS, History, Kept, MATCHES, RANKS, UNSENT};
-use overlay::{Live, Overlay};
+use overlay::{Guess, Live, Opponents, Overlay};
 use permissions::{Allowed, Permissions};
 use settings::Settings;
 use tail::{Change, Tail};
+use versions::{Standing, Versions};
 
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
 
@@ -115,7 +122,8 @@ pub fn rest(usual: Duration, worked: Duration) -> Duration {
 pub struct Folders {
     /// The person's home folder, under which clients keep their logs.
     pub home: PathBuf,
-    /// The companion's own folder: its settings, its database, and any catalog files.
+    /// The companion's own folder: its settings, and any catalog files and wanted lists
+    /// the person puts there.
     pub data: PathBuf,
 }
 
@@ -124,13 +132,38 @@ impl Folders {
         self.data.join("settings.json")
     }
 
-    fn history(&self) -> PathBuf {
-        self.data.join("history.sqlite")
-    }
-
     fn catalog(&self, client: Client) -> PathBuf {
         let file = format!("{}.json", client.code());
         self.data.join("catalog").join(file)
+    }
+
+    fn wanted(&self, client: Client) -> PathBuf {
+        self.data.join("wanted").join(client.code())
+    }
+
+    /// The lists a person wants from a client, each a text file in its folder, in the
+    /// order of their names.
+    fn wanted_lists(&self, client: Client) -> Result<Vec<(String, String)>> {
+        let folder = self.wanted(client);
+        let files = match fs::read_dir(&folder) {
+            Ok(files) => files,
+            Err(error) if error.kind() == ErrorKind::NotFound => return Ok(Vec::new()),
+            Err(error) => return Err(Error::file(&folder, error)),
+        };
+        let mut lists = Vec::new();
+        for file in files {
+            let path = file.map_err(|error| Error::file(&folder, error))?.path();
+            if path.extension().is_some_and(|kind| kind == "txt") {
+                let text = fs::read(&path).map_err(|error| Error::file(&path, error))?;
+                let name = path.file_name().unwrap_or_default().to_string_lossy();
+                lists.push((
+                    name.into_owned(),
+                    String::from_utf8_lossy(&text).into_owned(),
+                ));
+            }
+        }
+        lists.sort();
+        Ok(lists)
     }
 }
 
@@ -157,6 +190,10 @@ struct Followed {
     state: LogState,
     log: Vec<u8>,
     client_version: Option<String>,
+    standing: Option<Standing>,
+    /// Earlier logs of a client version the reader has not been checked against, the
+    /// oldest first, held in memory so that they can be downloaded.
+    held: Vec<Vec<u8>>,
     lines: u32,
     unknown: u32,
     detailed_logs_off: bool,
@@ -180,6 +217,8 @@ impl Followed {
             state,
             log: Vec::new(),
             client_version: None,
+            standing: None,
+            held: Vec::new(),
             lines: 0,
             unknown: 0,
             detailed_logs_off: false,
@@ -198,6 +237,7 @@ impl Followed {
             Ok(Change::TooLarge) => (LogState::TooLarge, false),
             Ok(Change::Same) => (LogState::Following, false),
             Ok(Change::Fresh(lines)) => {
+                self.let_go();
                 self.log = lines;
                 (LogState::Following, true)
             }
@@ -209,12 +249,27 @@ impl Followed {
         };
         if state != LogState::Following {
             // A log that cannot be read says nothing about what is under way.
-            self.log = Vec::new();
+            self.let_go();
             self.live = None;
         }
         let changed = grew || state != self.state;
         self.state = state;
         (grew, changed)
+    }
+
+    /// Let go of the log read so far, holding it when the reader has not been checked
+    /// against its version. The oldest held is let go of while all of them together are
+    /// larger than one log may be.
+    fn let_go(&mut self) {
+        let log = std::mem::take(&mut self.log);
+        if log.is_empty() || self.standing != Some(Standing::Unverified) {
+            return;
+        }
+        self.held.push(log);
+        let size = |held: &[Vec<u8>]| held.iter().map(Vec::len).sum::<usize>() as u64;
+        while self.held.len() > 1 && size(&self.held) > LOG_LIMIT {
+            self.held.remove(0);
+        }
     }
 }
 
@@ -237,6 +292,10 @@ pub struct ClientView {
     #[serde(flatten)]
     pub state: LogState,
     pub client_version: Option<String>,
+    /// How the reader stands with that version, once a log has named it.
+    pub standing: Option<Standing>,
+    /// How many earlier logs of a version not yet checked are held to download.
+    pub held: usize,
     /// The lines the last reading had, and how many of the client's messages among them
     /// the reader did not know.
     pub lines: u32,
@@ -264,6 +323,14 @@ pub struct SharingView {
     pub waiting: usize,
 }
 
+/// A draft as the window shows it: its picks, and the packs that came back round.
+#[derive(Clone, Debug, PartialEq, Serialize)]
+pub struct DraftView {
+    #[serde(flatten)]
+    pub draft: Kept<LoggedDraft>,
+    pub laps: Vec<Lap>,
+}
+
 /// Everything the window shows.
 #[derive(Clone, Debug, PartialEq, Serialize)]
 pub struct View {
@@ -271,12 +338,18 @@ pub struct View {
     pub core_version: &'static str,
     pub clients: Vec<ClientView>,
     pub records: Records,
+    pub cards: Vec<CardRecord>,
+    pub mulligans: Vec<MulliganRecord>,
+    /// The newest first.
+    pub sessions: Vec<Session>,
     /// The newest first.
     pub matches: Vec<Kept<LoggedMatch>>,
-    pub drafts: Vec<Kept<LoggedDraft>>,
+    pub drafts: Vec<DraftView>,
     pub ranks: Vec<Kept<RankReading>>,
     pub counters: Option<Kept<LoggedInventory>>,
     pub collection: Option<CollectionView>,
+    /// What the wanted lists still take, for each client that crafts and has a catalog.
+    pub crafting: Vec<Plan>,
     /// The names of the cards above, where a catalog has them.
     pub names: BTreeMap<u32, String>,
     pub sharing: SharingView,
@@ -288,10 +361,13 @@ pub struct Companion {
     folders: Folders,
     system: Option<System>,
     permissions: Permissions,
+    versions: Versions,
     settings: Settings,
     history: History,
     catalogs: BTreeMap<Client, Catalog>,
     followed: Vec<Followed>,
+    /// The cards each opponent showed, held for the guess at an opponent's deck.
+    opponents: BTreeMap<Client, Opponents>,
     service: Option<Box<dyn Service>>,
 }
 
@@ -308,11 +384,7 @@ impl Companion {
         fs::create_dir_all(&folders.data).map_err(|error| Error::file(&folders.data, error))?;
         only_the_person(&folders.data)?;
         let settings = Settings::load(&folders.settings())?;
-        let history = folders.history();
-        let history =
-            History::open(history.to_str().ok_or_else(|| {
-                Error::file(&history, "the path is not text the database can take")
-            })?)?;
+        let history = History::in_memory()?;
         let mut catalogs = BTreeMap::new();
         for client in Client::ALL {
             if let Some(catalog) = Catalog::load(&folders.catalog(client))? {
@@ -323,19 +395,15 @@ impl Companion {
             folders,
             system,
             permissions,
+            versions: Versions::built_in(),
             settings,
             history,
             catalogs,
             followed: Vec::new(),
+            opponents: BTreeMap::new(),
             service,
         };
         companion.followed = Client::ALL.map(|client| companion.follow(client)).into();
-        if !Client::ALL
-            .into_iter()
-            .any(|client| companion.shares(client))
-        {
-            companion.history.unqueue(None)?;
-        }
         Ok(companion)
     }
 
@@ -379,10 +447,21 @@ impl Companion {
                 .iter()
                 .try_for_each(|finished| self.history.queue(finished))?;
         }
+        let met = self.opponents.entry(client).or_default();
+        for played in &log.matches {
+            let shown = played.games.iter().flat_map(|game| &game.opponent_cards);
+            met.entry(played.match_id.clone())
+                .or_default()
+                .extend(shown);
+        }
         let off = Code::ImportsDetailedLogsOff.as_str();
         let followed = &mut self.followed[at];
         followed.live = overlay::live(&log);
         followed.detailed_logs_off = log.problems.iter().any(|problem| problem.code == off);
+        followed.standing = log
+            .client_version
+            .as_deref()
+            .map(|version| self.versions.of(client, version));
         followed.client_version = log.client_version;
         (followed.lines, followed.unknown) = (log.lines, log.unknown);
         Ok(())
@@ -399,7 +478,7 @@ impl Companion {
             if service.send(&waiting).is_err() {
                 break;
             }
-            self.history.unqueue(Some(&waiting.what.match_id))?;
+            self.history.unqueue(&waiting.what.match_id)?;
             sent = true;
         }
         Ok(sent)
@@ -423,6 +502,21 @@ impl Companion {
         } else {
             overlays.find(Overlay::shows).unwrap_or(first)
         }
+    }
+
+    /// A guess at the rest of the opponent's deck in the game under way, from the cards
+    /// earlier opponents showed, for the first client whose publisher allows one.
+    pub fn guess(&self) -> Option<Guess> {
+        let none = Opponents::new();
+        self.followed.iter().find_map(|followed| {
+            overlay::guess(
+                &followed.allowed.live,
+                self.settings.tournament_mode,
+                followed.live.as_ref(),
+                self.opponents.get(&followed.client).unwrap_or(&none),
+                self.catalogs.get(&followed.client),
+            )
+        })
     }
 
     /// Whether any client's publisher allows an overlay, so that there is any use in a
@@ -452,14 +546,32 @@ impl Companion {
         Ok(())
     }
 
-    /// Every file the companion opens. The database's own journal files beside it are the
-    /// database's.
+    /// The logs of client versions the reader has not been checked against, as one text
+    /// to download: the earlier logs held, then the one being followed when its version is
+    /// one of them.
+    pub fn held_log(&self, client: Client) -> String {
+        let Some(followed) = self
+            .followed
+            .iter()
+            .find(|followed| followed.client == client)
+        else {
+            return String::new();
+        };
+        let unverified = followed.standing == Some(Standing::Unverified);
+        let current = unverified.then_some(&followed.log);
+        let logs = followed.held.iter().chain(current);
+        logs.map(|log| String::from_utf8_lossy(log)).collect()
+    }
+
+    /// Every file the companion opens.
     pub fn paths(&self) -> Vec<Opened> {
-        let own = [
-            (self.folders.settings(), "settings", true),
-            (self.folders.history(), "database", true),
-        ];
-        let catalogs = Client::ALL.map(|client| (self.folders.catalog(client), "catalog", false));
+        let own = [(self.folders.settings(), "settings", true)];
+        let catalogs = Client::ALL.into_iter().flat_map(|client| {
+            [
+                (self.folders.catalog(client), "catalog", false),
+                (self.folders.wanted(client), "wanted", false),
+            ]
+        });
         let logs = self.followed.iter().filter_map(|followed| {
             let tail = followed.tail.as_ref()?;
             Some((tail.path().to_owned(), "log", false))
@@ -483,6 +595,22 @@ impl Companion {
         let drafts = self.history.rows::<LoggedDraft>(DRAFTS)?;
         let records = analysis::records(&matches);
         let held = self.history.rows::<LoggedInventory>(COLLECTIONS)?.pop();
+        let counters = self.history.rows::<LoggedInventory>(COUNTERS)?.pop();
+        let mut crafting = Vec::new();
+        for (client, catalog) in &self.catalogs {
+            if client.crafts() {
+                let ours = |held: &&Kept<LoggedInventory>| held.client == *client;
+                let owned = held.as_ref().filter(ours);
+                let counted = counters.as_ref().filter(ours);
+                crafting.push(crafting::plan(
+                    *client,
+                    self.folders.wanted_lists(*client)?,
+                    catalog,
+                    owned.map_or(&[], |held| &held.what.cards),
+                    counted.map(|held| &held.what.counters[..]),
+                ));
+            }
+        }
         let catalog = held
             .as_ref()
             .and_then(|held| self.catalogs.get(&held.client));
@@ -500,11 +628,8 @@ impl Companion {
             catalog_cards: catalog.map(Catalog::len),
         });
 
-        let in_decks = records
-            .decks
-            .iter()
-            .flat_map(|deck| &deck.main)
-            .map(|card| card.card);
+        let played = analysis::cards(&matches);
+        let in_decks = played.iter().map(|card| card.card);
         let in_games = matches.iter().flat_map(|kept| &kept.what.games);
         let in_drafts = drafts.iter().flat_map(|kept| &kept.what.picks);
         let shown = in_drafts.flat_map(|pick| pick.shown.iter().chain(&pick.picked));
@@ -527,6 +652,8 @@ impl Companion {
             log_named: followed.named,
             state: followed.state.clone(),
             client_version: followed.client_version.clone(),
+            standing: followed.standing,
+            held: followed.held.len(),
             lines: followed.lines,
             unknown: followed.unknown,
             detailed_logs_off: followed.detailed_logs_off,
@@ -536,11 +663,21 @@ impl Companion {
             core_version: CORE_VERSION,
             clients: self.followed.iter().map(client).collect(),
             records,
+            cards: played,
+            mulligans: analysis::mulligans(&matches),
+            sessions: analysis::sessions(&matches),
             names,
-            drafts,
+            drafts: drafts
+                .into_iter()
+                .map(|draft| DraftView {
+                    laps: analysis::laps(&draft.what),
+                    draft,
+                })
+                .collect(),
             ranks: self.history.rows(RANKS)?,
-            counters: self.history.rows(COUNTERS)?.pop(),
+            counters,
             collection,
+            crafting,
             sharing: SharingView {
                 chosen: self.settings.sharing.matches,
                 signed_in: self.service.is_some(),

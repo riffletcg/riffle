@@ -1,6 +1,8 @@
 @preconcurrency import AVFoundation
 import CoreImage
 import ImageIO
+import PhotosUI
+import ScanVision
 import SwiftUI
 
 /// Where the scan screen gets its frames: the camera, or a folder of pictures under test.
@@ -29,6 +31,10 @@ enum CardGuide {
 /// A frame is turned into a picture only when the scanner is ready for one, so nothing queues
 /// up behind a slow read and no frame is kept. Frames are turned as the preview is, to match
 /// the screen's orientation: always upright on a phone, and either way on an iPad.
+///
+/// The system may take the camera away for a while: when another app is beside Riffle on an
+/// iPad, during a call, or when another app is using it. The scanner then waits for frames
+/// rather than stopping, and says why the picture has stopped.
 @Observable
 final class Camera: NSObject, FrameSource, AVCaptureVideoDataOutputSampleBufferDelegate, @unchecked Sendable {
     enum Failure: Error {
@@ -41,6 +47,8 @@ final class Camera: NSObject, FrameSource, AVCaptureVideoDataOutputSampleBufferD
     let preview: AVCaptureVideoPreviewLayer
     /// Whether frames are taller than they are wide, as they are while the screen is upright.
     private(set) var upright = true
+    /// Why the system has taken the camera away, or nil while it is Riffle's.
+    private(set) var interruption: LocalizedStringResource?
     @ObservationIgnored private let output = AVCaptureVideoDataOutput()
     @ObservationIgnored private let queue = DispatchQueue(label: "camera")
     @ObservationIgnored private let context = CIContext()
@@ -50,6 +58,7 @@ final class Camera: NSObject, FrameSource, AVCaptureVideoDataOutputSampleBufferD
     // Touched only on the main thread.
     @ObservationIgnored private var rotation: AVCaptureDevice.RotationCoordinator?
     @ObservationIgnored private var turning: NSKeyValueObservation?
+    @ObservationIgnored private var observers: [NSObjectProtocol] = []
 
     override init() {
         let capture = AVCaptureSession()
@@ -57,6 +66,47 @@ final class Camera: NSObject, FrameSource, AVCaptureVideoDataOutputSampleBufferD
         preview = AVCaptureVideoPreviewLayer(session: capture)
         preview.videoGravity = .resizeAspect
         super.init()
+        let center = NotificationCenter.default
+        observers = [
+            center.addObserver(forName: AVCaptureSession.wasInterruptedNotification, object: capture, queue: .main) {
+                [weak self] note in
+                let reason = (note.userInfo?[AVCaptureSessionInterruptionReasonKey] as? Int)
+                    .flatMap(AVCaptureSession.InterruptionReason.init(rawValue:))
+                MainActor.assumeIsolated { self?.interruption = Self.explain(reason) }
+            },
+            center.addObserver(forName: AVCaptureSession.interruptionEndedNotification, object: capture, queue: .main) {
+                [weak self] _ in
+                MainActor.assumeIsolated { self?.interruption = nil }
+            },
+            // When the media services restart, a session stops and has to be started again.
+            center.addObserver(forName: AVCaptureSession.runtimeErrorNotification, object: capture, queue: nil) {
+                [weak self] note in
+                guard let self, (note.userInfo?[AVCaptureSessionErrorKey] as? AVError)?.code == .mediaServicesWereReset
+                else { return }
+                self.queue.async {
+                    if self.configured, !self.capture.isRunning {
+                        self.capture.startRunning()
+                    }
+                }
+            },
+        ]
+    }
+
+    deinit {
+        observers.forEach(NotificationCenter.default.removeObserver)
+    }
+
+    private static func explain(_ reason: AVCaptureSession.InterruptionReason?) -> LocalizedStringResource {
+        switch reason {
+        case .videoDeviceNotAvailableWithMultipleForegroundApps?:
+            "The camera cannot be used while another app is beside Riffle. Make Riffle full screen to scan."
+        case .videoDeviceInUseByAnotherClient?:
+            "Another app is using the camera. Scanning goes on when it lets go."
+        case .videoDeviceNotAvailableDueToSystemPressure?:
+            "The phone is too warm to use the camera. Scanning goes on when it has cooled."
+        default:
+            "The camera is paused. Scanning goes on when the system lets go of it."
+        }
     }
 
     /// Ask for the camera if needed, and start it.
@@ -88,7 +138,8 @@ final class Camera: NSObject, FrameSource, AVCaptureVideoDataOutputSampleBufferD
         await withCheckedContinuation { continuation in
             queue.async {
                 self.waiting?.resume(returning: nil)
-                self.waiting = self.capture.isRunning ? continuation : nil
+                // An interrupted session starts again by itself, so the frame is waited for.
+                self.waiting = self.capture.isRunning || self.capture.isInterrupted ? continuation : nil
                 if self.waiting == nil {
                     continuation.resume(returning: nil)
                 }
@@ -192,5 +243,27 @@ final class FolderFrames: FrameSource, @unchecked Sendable {
         let file = lock.withLock { files.isEmpty ? nil : files.removeFirst() }
         guard let file, let source = CGImageSourceCreateWithURL(file as CFURL, nil) else { return nil }
         return CGImageSourceCreateImageAtIndex(source, 0, nil)
+    }
+}
+
+/// The photos a person chose, read one at a time in place of the camera. The picker runs
+/// outside the app, so Riffle sees only the photos chosen and never asks for the library.
+final class PhotoFrames: FrameSource, @unchecked Sendable {
+    private let lock = NSLock()
+    private var items: [PhotosPickerItem]
+
+    init(_ items: [PhotosPickerItem]) {
+        self.items = items
+    }
+
+    func nextFrame() async -> CGImage? {
+        while let item = lock.withLock({ items.isEmpty ? nil : items.removeFirst() }) {
+            // A photo that cannot be read is passed over, as a frame with no card would be.
+            let data = try? await item.loadTransferable(type: Data.self)
+            if let data, let image = try? CardReader.image(data: data) {
+                return image
+            }
+        }
+        return nil
     }
 }

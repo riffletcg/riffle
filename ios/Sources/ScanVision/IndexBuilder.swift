@@ -6,9 +6,10 @@ import ScanCore
 public struct LabelledPhoto: Sendable {
     public var url: URL
     public var printing: Printing
-    public var finish: Finish
+    /// The finish, as `collection.csv` writes it, such as `normal`.
+    public var finish: String
 
-    public init(url: URL, printing: Printing, finish: Finish) {
+    public init(url: URL, printing: Printing, finish: String) {
         self.url = url
         self.printing = printing
         self.finish = finish
@@ -50,8 +51,8 @@ public struct LabelledPhoto: Sendable {
                 }
                 return text
             }
-            let pitch = try value("pitch").map { text -> Int in
-                guard let pitch = Int(text), (1...3).contains(pitch) else {
+            let pitch = try value("pitch").map { text -> UInt32 in
+                guard let pitch = UInt32(text), (1...3).contains(pitch) else {
                     throw ReadingError(
                         description: "\(manifestName), row \(offset + 2): pitch is \(text), not 1, 2, or 3.")
                 }
@@ -65,11 +66,11 @@ public struct LabelledPhoto: Sendable {
             return LabelledPhoto(
                 url: url,
                 printing: Printing(
-                    cardID: try required("card_id"), name: try required("name"),
+                    game: game, cardId: try required("card_id"), name: try required("name"),
                     setCode: try required("set_code"), edition: try required("edition"),
                     collectorNumber: value("collector_number"), artVariation: value("art_variation"),
                     pitch: pitch, language: value("language") ?? "en"),
-                finish: value("finish").map(Finish.init(rawValue:)) ?? .normal)
+                finish: value("finish") ?? "normal")
         }
     }
 }
@@ -102,16 +103,14 @@ public enum IndexBuilder {
         var texts: [[String]] = []
         for photo in photos {
             let picture = try CardReader.image(at: photo.url)
-            let card = try CardReader.findCard(in: picture)
-            if card == nil {
+            let found = try CardReader.findCard(in: picture)
+            if found == nil {
                 log("No card outline found in \(photo.url.lastPathComponent); the whole photo is used.")
             }
+            let card = found ?? .filling(picture)
             references.append(
-                Reference(
-                    printing: photo.printing, finish: photo.finish,
-                    fingerprint: try CardReader.fingerprint(of: card ?? picture)
-                ))
-            texts.append(try CardReader.text(on: card ?? picture))
+                Reference(printing: photo.printing, finish: photo.finish, fingerprint: try fingerprint(card)))
+            texts.append(try CardReader.text(on: card.flattened))
         }
         let starting = try startingNumbers()
         // An index whose threshold is 0 ranks every card, whatever the numbers to be measured.
@@ -124,7 +123,7 @@ public enum IndexBuilder {
             let built = try build(others, ranking)
             let index = try RecognitionIndex(index: built.index, printings: built.printings)
             let (best, score, margin) = try index.ranking(fingerprint: photo.fingerprint, text: texts[held])
-            let truth = others.contains { $0.printing == photo.printing } ? photo.printing : nil
+            let truth = others.contains { isSamePrinting(a: $0.printing, b: photo.printing) } ? photo.printing : nil
             return Probe(truth: truth?.productID, best: best?.productID, score: score, margin: margin)
         }
         var numbers = starting
@@ -146,8 +145,19 @@ public enum IndexBuilder {
 
     private static func build(_ references: [Reference], _ numbers: Numbers) throws -> (index: Data, printings: Data) {
         try RecognitionIndex.build(
-            game: game, modelVersion: VisionMethod.name, metric: VisionMethod.metric, numbers: numbers,
+            game: game, modelVersion: VisionMethod.fingerprint, metric: VisionMethod.metric, numbers: numbers,
             references: references)
+    }
+
+    /// The core's fingerprint of a found card, by the one method this build reads.
+    static func fingerprint(_ card: FoundCard) throws -> Data {
+        let reading = fingerprintCard(method: VisionMethod.fingerprint, card: try card.picture())
+        guard let text = reading.fingerprint, let fingerprint = Data(base64URL: text) else {
+            throw ReadingError(
+                description:
+                    "The core could not fingerprint the card: \(reading.problems.map(\.code).joined(separator: ", ")).")
+        }
+        return fingerprint
     }
 
     /// The numbers an index carries until its photos allow measuring them.

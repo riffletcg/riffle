@@ -18,9 +18,9 @@ private func bytes(_ values: Int8...) -> Data {
 
 /// Alpha and first edition share their art, and the second card has art of its own.
 private let references = [
-    Reference(printing: Cards.alpha, finish: .normal, fingerprint: bytes(100, 0, 0, 0)),
-    Reference(printing: Cards.first, finish: .normal, fingerprint: bytes(100, 0, 0, 0)),
-    Reference(printing: Cards.two, finish: .normal, fingerprint: bytes(0, 100, 0, 0)),
+    Reference(printing: Cards.alpha, finish: "normal", fingerprint: bytes(100, 0, 0, 0)),
+    Reference(printing: Cards.first, finish: "normal", fingerprint: bytes(100, 0, 0, 0)),
+    Reference(printing: Cards.two, finish: "normal", fingerprint: bytes(0, 100, 0, 0)),
 ]
 
 private func files(_ numbers: Numbers = numbers) throws -> (index: Data, printings: Data) {
@@ -119,7 +119,7 @@ struct IndexTests {
     func sharedProduct() throws {
         var renamed = Cards.two
         renamed.name = "Another Name"
-        let clash = references + [Reference(printing: renamed, finish: .normal, fingerprint: bytes(0, 0, 100, 0))]
+        let clash = references + [Reference(printing: renamed, finish: "normal", fingerprint: bytes(0, 0, 100, 0))]
         #expect(throws: ReadingError.self) {
             try RecognitionIndex.build(
                 game: "fab", modelVersion: "test-1", metric: "cosine", numbers: numbers, references: clash)

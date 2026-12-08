@@ -1,10 +1,11 @@
-//! What keeps the program from reaching anything but its own pages, its own folder, and
-//! the logs it is allowed to read.
+//! What keeps the program from reaching anything but its own pages, its own folder, the
+//! logs it is allowed to read, and the release page it updates from.
 //!
 //! The library sends nothing unless the person chose to share, which its own tests hold.
 //! These tests hold the rest: the program's code names no socket, its crates depend only
 //! on what is listed here, its pages are held to a policy that reaches nothing but the
-//! program, and each window may ask the program only for what it shows.
+//! program, each window may ask the program only for what it shows, and the updater asks
+//! only the release page and installs only what the release key signed.
 
 use std::collections::BTreeSet;
 use std::fs;
@@ -90,7 +91,11 @@ fn the_programs_own_code_names_no_socket_and_no_library_that_opens_one() {
 fn the_programs_crates_depend_only_on_what_is_listed_here() {
     // A new dependency is weighed here before it is added: none may open a connection, and
     // no plugin of the window toolkit that reaches a network or starts a program is among
-    // them.
+    // them, with one exception, the updater, which the last test holds to the release
+    // page. Of the other plugins, the dialogs ask where to save a download and show
+    // messages; the single instance finds a running copy through the system (a named
+    // mutex on Windows, the session bus on Linux, a socket file on a Mac); and the window
+    // state keeps the main window's size and place in a file the window lists.
     assert_eq!(
         dependencies("crates/companion/Cargo.toml"),
         names(&[
@@ -106,7 +111,16 @@ fn the_programs_crates_depend_only_on_what_is_listed_here() {
     );
     assert_eq!(
         dependencies("crates/app/Cargo.toml"),
-        names(&["riffle-companion", "serde_json", "tauri", "tauri-build"])
+        names(&[
+            "riffle-companion",
+            "serde_json",
+            "tauri",
+            "tauri-build",
+            "tauri-plugin-dialog",
+            "tauri-plugin-single-instance",
+            "tauri-plugin-updater",
+            "tauri-plugin-window-state",
+        ])
     );
 }
 
@@ -163,6 +177,7 @@ fn each_window_may_ask_the_program_only_for_what_it_shows() {
             "allow-view",
             "allow-set-tournament-mode",
             "allow-set-log",
+            "allow-held-log",
             listens[0],
             listens[1]
         ])
@@ -170,11 +185,46 @@ fn each_window_may_ask_the_program_only_for_what_it_shows() {
     assert_eq!(overlay["windows"], json!(["overlay"]));
     assert_eq!(
         overlay["permissions"],
-        json!(["allow-overlay", listens[0], listens[1]])
+        json!(["allow-overlay", "allow-guess", listens[0], listens[1]])
     );
     for capability in [&main, &overlay] {
         assert!(capability.get("remote").is_none(), "no page from elsewhere");
     }
     let used = &settings("crates/app/tauri.conf.json")["app"]["security"]["capabilities"];
     assert_eq!(used, &json!(["main", "overlay"]));
+}
+
+#[test]
+fn the_updater_asks_only_the_release_page_and_installs_only_what_the_release_key_signed() {
+    let settings = settings("crates/app/tauri.conf.json");
+    let updater = settings["plugins"]["updater"]
+        .as_object()
+        .expect("the updater is set");
+    let endpoints = updater["endpoints"]
+        .as_array()
+        .expect("it names its endpoints");
+    assert!(!endpoints.is_empty());
+    for endpoint in endpoints {
+        let endpoint = endpoint.as_str().unwrap_or_default();
+        assert!(
+            endpoint.starts_with("https://github.com/riffletcg/riffle/releases/"),
+            "{endpoint}"
+        );
+    }
+    // The public key's place is set, and its value is the release key's, which only its
+    // holder adds; without it the program does not update itself at all.
+    assert!(updater["pubkey"].is_string());
+    // An update signed for an older version is refused, so a forged answer cannot turn the
+    // program back to a version with a known fault.
+    assert_eq!(updater["requireSignedVersion"], true);
+    for loosened in [
+        "dangerousInsecureTransportProtocol",
+        "dangerousAcceptInvalidCerts",
+        "dangerousAcceptInvalidHostnames",
+        "allowDowngrades",
+    ] {
+        assert!(!updater.contains_key(loosened), "{loosened} is set");
+    }
+    // Every bundle is built with its update signed.
+    assert_eq!(settings["bundle"]["createUpdaterArtifacts"], true);
 }

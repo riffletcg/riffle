@@ -1,4 +1,0 @@
-scan_id,scanned_at,decision,offered,score,method,final,corrected,lot_id
-0192f3a0-7c1e-7a10-8000-000000000101,2026-12-01T19:02:11-05:00,accepted,AAA001/AAA/first/001//normal,0.97,owner-index-v0,AAA001/AAA/first/001//normal,no,0192f3a0-7c1e-7a10-8000-000000000001
-0192f3a0-7c1e-7a10-8000-000000000102,2026-12-01T19:03:05-05:00,asked,BBB002/BBB/first/002//normal,0.61,owner-index-v0,BBB002/BBB/unlimited/002//rainbow-foil,yes,0192f3a0-7c1e-7a10-8000-000000000002
-0192f3a0-7c1e-7a10-8000-000000000103,2026-12-01T19:03:50-05:00,refused,,0.12,owner-index-v0,,no,

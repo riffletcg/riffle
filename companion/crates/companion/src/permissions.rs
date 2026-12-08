@@ -21,6 +21,10 @@ pub struct Live {
     /// The events in which nothing may be shown, each by the start of its name in the
     /// client's log.
     pub forbidden_events: Vec<String>,
+    /// Whether a guess at the rest of the opponent's deck, from the cards they have shown,
+    /// may be shown during a game. Some publishers forbid it outright, as Riot does for
+    /// Legends of Runeterra.
+    pub opponent_guess: bool,
 }
 
 /// One client's permissions.
@@ -76,7 +80,7 @@ mod tests {
     fn the_built_in_permissions_allow_reading_arenas_log_and_nothing_live() {
         let arena = Permissions::built_in().of(Client::Arena);
         assert!(arena.read_log);
-        assert!(!arena.live.allowed);
+        assert!(!arena.live.allowed && !arena.live.opponent_guess);
         assert!(!arena.upload);
     }
 
@@ -103,6 +107,7 @@ mod tests {
         let live = Live {
             allowed: true,
             forbidden_events: vec!["Qualifier".to_owned()],
+            opponent_guess: false,
         };
         assert!(live.forbids("Qualifier_Weekend_20260101"));
         assert!(!live.forbids("Traditional_Ladder"));

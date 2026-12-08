@@ -6,6 +6,8 @@ use riffle_core_api::GameLog;
 use riffle_core_imports::mtg::arena;
 use serde::{Deserialize, Serialize};
 
+use crate::catalog::Rarity;
+
 /// A game client whose log the companion can read.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
@@ -28,6 +30,23 @@ impl Client {
     pub fn read(self, log: &[u8]) -> GameLog {
         match self {
             Self::Arena => arena::parse(log),
+        }
+    }
+
+    /// Whether the client crafts cards by rarity.
+    pub fn crafts(self) -> bool {
+        self.wildcard(Rarity::Common).is_some()
+    }
+
+    /// The counter in the client's inventory that holds what crafts a card of a rarity,
+    /// where the client crafts cards that way.
+    pub fn wildcard(self, rarity: Rarity) -> Option<&'static str> {
+        match (self, rarity) {
+            (Self::Arena, Rarity::Basic) => None,
+            (Self::Arena, Rarity::Common) => Some("WildCardCommons"),
+            (Self::Arena, Rarity::Uncommon) => Some("WildCardUnCommons"),
+            (Self::Arena, Rarity::Rare) => Some("WildCardRares"),
+            (Self::Arena, Rarity::Mythic) => Some("WildCardMythics"),
         }
     }
 }

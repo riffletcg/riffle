@@ -1,8 +1,8 @@
 <script lang="ts">
-  import {mostCards, rateWords, when} from '../lib/format.ts';
-  import type {Rate, View} from '../lib/types.ts';
+  import {mostCards, rateCell, when} from '../lib/format.ts';
+  import type {MulliganRecord, Rate, View} from '../lib/types.ts';
   import {t, type MessageKey} from '../lib/words.ts';
-  import Interval from './Interval.svelte';
+  import RateCells from './RateCells.svelte';
   import Wide from './Wide.svelte';
 
   const {view}: {view: View} = $props();
@@ -14,18 +14,10 @@
     ['record.on_the_draw', all.on_the_draw],
   ]);
 
-  function cell(rate: Rate): string {
-    const words = rateWords(rate);
-    return words.known
-      ? t('decks.cell', {
-          wins: rate.wins,
-          n: rate.n,
-          share: words.share,
-          low: words.low,
-          high: words.high,
-        })
-      : t('decks.cell.none');
-  }
+  const taken = (row: MulliganRecord) =>
+    row.or_more
+      ? t('mulligans.or_more', {mulligans: row.mulligans})
+      : t('mulligans.count', {mulligans: row.mulligans});
 </script>
 
 <section id="rates" aria-labelledby="rates-heading">
@@ -46,18 +38,9 @@
       </thead>
       <tbody>
         {#each rows as [label, rate] (label)}
-          {@const words = rateWords(rate)}
           <tr>
             <th scope="row">{t(label)}</th>
-            <td>{rate.wins}</td>
-            <td>{words.counted}</td>
-            {#if words.known}
-              <td>{words.share}</td>
-              <td>{words.range}</td>
-              <td><Interval {words} /></td>
-            {:else}
-              <td colspan="3">{t('record.unknown')}</td>
-            {/if}
+            <RateCells {rate} />
           </tr>
         {/each}
       </tbody>
@@ -91,14 +74,41 @@
                 })}
               </span>
             </th>
-            <td>{cell(deck.matches)}</td>
-            <td>{cell(deck.on_the_play)}</td>
-            <td>{cell(deck.on_the_draw)}</td>
+            <td>{rateCell(deck.matches)}</td>
+            <td>{rateCell(deck.on_the_play)}</td>
+            <td>{rateCell(deck.on_the_draw)}</td>
             <td>{when(deck.last_played)}</td>
           </tr>
         {/each}
       </tbody>
     </Wide>
     <p class="explain">{t('decks.explain')}</p>
+  {/if}
+
+  <h3>{t('mulligans.heading')}</h3>
+  {#if view.mulligans.every(row => row.games.n === 0)}
+    <p>{t('record.none')}</p>
+  {:else}
+    <Wide caption={t('mulligans.caption')}>
+      <thead>
+        <tr>
+          <th scope="col">{t('mulligans.taken')}</th>
+          <th scope="col">{t('mulligans.games')}</th>
+          <th scope="col">{t('record.on_the_play')}</th>
+          <th scope="col">{t('record.on_the_draw')}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {#each view.mulligans as row (row.mulligans)}
+          <tr>
+            <th scope="row">{taken(row)}</th>
+            <td>{rateCell(row.games)}</td>
+            <td>{rateCell(row.on_the_play)}</td>
+            <td>{rateCell(row.on_the_draw)}</td>
+          </tr>
+        {/each}
+      </tbody>
+    </Wide>
+    <p class="explain">{t('mulligans.explain')}</p>
   {/if}
 </section>

@@ -19,9 +19,11 @@ struct QuestionView: View {
                         .accessibilityHint("Saves the card as this printing.")
                     }
                 } header: {
-                    Text(reason).font(.body).foregroundStyle(.black).textCase(nil)
+                    Text(reason).font(.body).foregroundStyle(Color.primary).textCase(nil)
                 } footer: {
-                    Text("It will be saved as \(session.finish.label.lowercased()). Nothing is saved until you choose.")
+                    Text(
+                        "It will be saved with the finish \(Finish.label(session.finish)). Nothing is saved until you choose."
+                    )
                 }
                 Section {
                     NavigationLink("None of these") {
@@ -33,17 +35,19 @@ struct QuestionView: View {
                         .accessibilityIdentifier("leave-out")
                 }
             }
+            .screenStyle()
             .navigationTitle("Which printing is this?")
             .navigationBarTitleDisplayMode(.inline)
         }
         .accessibilityIdentifier("question")
     }
 
-    private var reason: String {
+    private var reason: LocalizedStringResource {
         switch question.doubt {
         case .lookAlike: "These printings look alike, and the scanner cannot tell them apart."
         case .codeVeto: "The code printed on the card names another printing than the picture matches."
-        case .lock: "The picture matches a printing outside the set or language this session is limited to."
+        case .lock:
+            "The picture matches a printing outside the set or language scans are limited to. The limits are in Settings."
         }
     }
 }

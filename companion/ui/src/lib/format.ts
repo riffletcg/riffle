@@ -76,6 +76,20 @@ export function rateWords(rate: Rate): Known | Unknown {
   };
 }
 
+/** A rate in one cell: wins of the number counted, the share, and its interval. */
+export function rateCell(rate: Rate): string {
+  const words = rateWords(rate);
+  return words.known
+    ? t('decks.cell', {
+        wins: rate.wins,
+        n: rate.n,
+        share: words.share,
+        low: words.low,
+        high: words.high,
+      })
+    : t('decks.cell.none');
+}
+
 /** The cards a deck has most of, by name, for telling decks apart. */
 export function mostCards(
   main: {card: number; count: number}[],

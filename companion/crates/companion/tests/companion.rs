@@ -11,14 +11,24 @@ use riffle_companion::clients::{Client, System};
 use riffle_companion::history::Kept;
 use riffle_companion::overlay::Overlay;
 use riffle_companion::permissions::Permissions;
+use riffle_companion::versions::{Standing, Versions};
 use riffle_companion::{Companion, Folders, LogState, Service, View};
 use riffle_core_api::LoggedMatch;
 use support::{Game, Match, PRIVATE, one_game};
 
 const CORE_SAMPLE: &str = include_str!("../../../../core/contracts/imports/arena/sample.log");
 const EVERYTHING: &str = r#"{"clients": {"arena": {
-    "read_log": true, "upload": true, "live": {"allowed": true, "forbidden_events": ["Qualifier"]}
+    "read_log": true, "upload": true,
+    "live": {"allowed": true, "forbidden_events": ["Qualifier"], "opponent_guess": true}
 }}}"#;
+/// The made-up session's catalog, with a rarity for each card.
+const CATALOG: &str = r#"{"playset": 4, "release": "made-up", "cards": [
+    {"card": 70001, "name": "Made-up Bear", "set": "ABC", "rarity": "common"},
+    {"card": 70002, "name": "Made-up Forest", "set": "ABC", "rarity": "basic"},
+    {"card": 70003, "name": "Made-up Growth", "set": "ABC", "rarity": "uncommon"},
+    {"card": 70004, "name": "Made-up Wurm", "set": "ABC", "rarity": "rare"},
+    {"card": 91002, "name": "Made-up Pick", "set": "DEF", "rarity": "common"}
+]}"#;
 
 /// What a stand-in for Riffle's service was sent, and whether it is taking anything.
 #[derive(Clone, Default)]
@@ -81,8 +91,14 @@ impl Computer {
     }
 
     fn settings(&self, json: &str) {
-        fs::create_dir_all(self.folders().data).expect("the data folder is made");
-        fs::write(self.folders().data.join("settings.json"), json).expect("settings are written");
+        self.put("settings.json", json);
+    }
+
+    /// Put a file in the companion's folder, as a person would.
+    fn put(&self, path: &str, text: &str) {
+        let path = self.folders().data.join(path);
+        fs::create_dir_all(path.parent().unwrap()).expect("the folder is made");
+        fs::write(path, text).expect("the file is written");
     }
 
     fn open(&self, permissions: &str, service: Option<Recording>) -> Companion {
@@ -194,20 +210,20 @@ fn a_log_is_followed_as_it_grows_and_kept_once_however_often_it_is_read() {
         view.counters.as_ref().map(|held| held.what.counters.len()),
         Some(3)
     );
-    let held = view.collection.expect("a collection was read");
+    let held = view.collection.as_ref().expect("a collection was read");
     assert_eq!((held.cards, held.copies, held.sets.len()), (2, 5, 0));
 
-    // Nothing new in the log, and then the companion itself starting again on the same
-    // log, add nothing.
+    // Nothing new in the log adds nothing. The companion starting again on the same log
+    // saved nothing, so it reads the same games from it again, each once.
     assert!(!computer.step(&mut companion));
     drop(companion);
     let mut companion = computer.open_as_shipped();
     let again = computer.view(&mut companion);
-    assert_eq!(again.matches, view.matches);
-    assert_eq!(
-        (again.ranks.len(), again.ranks[0].seen_at),
-        (2, view.ranks[0].seen_at)
-    );
+    let games = |view: &View| -> Vec<LoggedMatch> {
+        view.matches.iter().map(|kept| kept.what.clone()).collect()
+    };
+    assert_eq!(games(&again), games(&view));
+    assert_eq!(again.ranks.len(), 2);
 }
 
 #[test]
@@ -308,7 +324,14 @@ fn a_draft_keeps_every_pick_in_order_across_readings() {
     let event = "QuickDraft_ABC_20260101";
     computer.write(&(support::opening() + &support::draft_pick(event, 1, 1, &[1, 2, 3], Some(2))));
     computer.write(&support::draft_pick(event, 1, 2, &[4, 5], None));
-    assert_eq!(computer.view(&mut companion).drafts[0].what.picks.len(), 2);
+    assert_eq!(
+        computer.view(&mut companion).drafts[0]
+            .draft
+            .what
+            .picks
+            .len(),
+        2
+    );
 
     // The client restarts, and its new log holds the draft from its third pick on.
     computer.restart_client();
@@ -320,6 +343,7 @@ fn a_draft_keeps_every_pick_in_order_across_readings() {
         "the reader gives no id to join a draft's halves by"
     );
     let picks: Vec<_> = view.drafts[0]
+        .draft
         .what
         .picks
         .iter()
@@ -354,7 +378,7 @@ fn a_collection_is_counted_against_a_catalog_file_when_there_is_one() {
     computer.write(&best_of_three().played());
     let view = computer.view(&mut companion);
 
-    let held = view.collection.expect("a collection was read");
+    let held = view.collection.as_ref().expect("a collection was read");
     let [set] = &held.sets[..] else {
         panic!("one set is in the catalog: {:?}", held.sets);
     };
@@ -460,20 +484,36 @@ fn sharing_also_takes_the_publishers_leave_and_a_service_to_send_to() {
 }
 
 #[test]
-fn turning_sharing_off_drops_what_was_waiting_to_be_sent() {
+fn signed_out_nothing_is_saved_and_a_restart_remembers_no_match() {
     let mut computer = Computer::new();
     computer.settings(r#"{"sharing": {"matches": true}}"#);
     let service = Recording::default();
     *service.down.lock().unwrap() = true;
     let mut companion = computer.open(EVERYTHING, Some(service.clone()));
-    computer.write(&(support::opening() + &best_of_three().played()));
-    assert_eq!(computer.view(&mut companion).sharing.waiting, 1);
+    computer.write(&support::session().concat());
+    let view = computer.view(&mut companion);
+    assert_eq!((view.matches.len(), view.sharing.waiting), (7, 6));
+    companion
+        .set_tournament_mode(true)
+        .expect("the switch is saved");
+
+    // The person's settings are the one file in the companion's folder.
+    let data = computer.folders().data;
+    let made: Vec<_> = fs::read_dir(&data)
+        .unwrap()
+        .map(|file| file.unwrap().file_name().into_string().unwrap())
+        .collect();
+    assert_eq!(made, ["settings.json"]);
     drop(companion);
 
-    computer.settings("{}");
+    // The client starts again, and the companion with it: what the old log held is gone,
+    // and so is what was waiting to be sent.
+    computer.restart_client();
     *service.down.lock().unwrap() = false;
     let mut companion = computer.open(EVERYTHING, Some(service.clone()));
-    assert_eq!(computer.view(&mut companion).sharing.waiting, 0);
+    let view = computer.view(&mut companion);
+    assert_eq!((view.matches.len(), view.sharing.waiting), (0, 0));
+    assert!(view.tournament_mode, "the settings were kept");
     assert!(service.sent.lock().unwrap().is_empty());
 }
 
@@ -605,18 +645,141 @@ fn every_file_the_companion_opens_is_listed() {
         listed,
         [
             (data.join("settings.json").as_path(), "settings", true),
-            (data.join("history.sqlite").as_path(), "database", true),
             (data.join("catalog/arena.json").as_path(), "catalog", false),
+            (data.join("wanted/arena").as_path(), "wanted", false),
             (computer.log().as_path(), "log", false),
         ]
     );
-    // The companion's folder holds what the list says and nothing else.
-    let mut made: Vec<_> = fs::read_dir(&data)
-        .unwrap()
-        .map(|file| file.unwrap().file_name().into_string().unwrap())
+    // Until the person changes a setting, the companion writes nothing at all.
+    assert_eq!(fs::read_dir(&data).unwrap().count(), 0);
+}
+
+#[test]
+fn a_client_version_not_yet_checked_is_said_and_its_logs_are_held_to_download() {
+    let mut computer = Computer::new();
+    let mut companion = computer.open_as_shipped();
+    let view = computer.view(&mut companion);
+    assert_eq!((view.clients[0].standing, view.clients[0].held), (None, 0));
+
+    let first = support::opening() + &best_of_three().played();
+    computer.write(&first);
+    let view = computer.view(&mut companion);
+    assert_eq!(view.clients[0].standing, Some(Standing::Unverified));
+    assert_eq!(view.clients[0].held, 0);
+    assert_eq!(companion.held_log(Client::Arena), first);
+
+    // The client starts again and moves the log aside, where its next start overwrites
+    // it. The companion still holds what the old log said, in memory only.
+    computer.restart_client();
+    let view = computer.view(&mut companion);
+    assert_eq!(view.clients[0].held, 1);
+    assert_eq!(
+        companion.held_log(Client::Arena),
+        first + &support::opening()
+    );
+    assert_eq!(fs::read_dir(computer.folders().data).unwrap().count(), 0);
+}
+
+#[test]
+fn every_version_listed_as_checked_has_a_sample_log_that_reads_as_listed() {
+    let samples = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../core/contracts/imports");
+    for (client, version, standing) in Versions::built_in().listed() {
+        let folder = samples.join(client.code());
+        let read: Vec<_> = fs::read_dir(&folder)
+            .unwrap_or_else(|error| panic!("{}: {error}", folder.display()))
+            .map(|file| file.unwrap().path())
+            .filter(|file| file.extension().is_some_and(|kind| kind == "log"))
+            .map(|file| client.read(&fs::read(file).unwrap()))
+            .filter(|log| log.client_version.as_deref() == Some(version))
+            .collect();
+        assert!(!read.is_empty(), "no sample log of {client:?} {version}");
+        if standing == Standing::Working {
+            assert!(
+                read.iter().all(|log| log.unknown == 0),
+                "{version} misses lines"
+            );
+        }
+    }
+}
+
+#[test]
+fn the_window_has_each_analysis_of_the_session() {
+    let mut computer = Computer::new();
+    computer.put("catalog/arena.json", CATALOG);
+    computer.put(
+        "wanted/arena/wurms.txt",
+        "Deck\n4 Made-up Bear (ABC) 1\n4 Made-up Wurm (ABC) 4\n20 Made-up Forest\n",
+    );
+    computer.put("wanted/arena/notes.md", "not a list");
+    computer.write(&support::session().concat());
+    let mut companion = computer.open_as_shipped();
+    let view = computer.view(&mut companion);
+
+    let bear = view.cards.iter().find(|card| card.card == 70_001);
+    let bear = bear.expect("a card of the best of three's deck");
+    assert_eq!((bear.games.wins, bear.games.n), (2, 3));
+    assert_eq!(view.mulligans.len(), 3);
+    assert_eq!(view.mulligans[0].games.n, 8);
+    // The matches begin an hour apart, then about three hours after the last.
+    let sessions: Vec<_> = view
+        .sessions
+        .iter()
+        .map(|session| (session.matches.wins, session.matches.n))
         .collect();
-    made.sort();
-    assert_eq!(made, ["history.sqlite"]);
+    assert_eq!(sessions, [(1, 1), (3, 5)]);
+
+    let laps = &view.drafts[0].laps;
+    assert_eq!((laps.len(), laps[0].seen_at, laps[0].back_at), (1, 1, 3));
+    assert_eq!(laps[0].wheeled, [91_003]);
+
+    let [plan] = &view.crafting[..] else {
+        panic!("one plan, for Arena: {:?}", view.crafting);
+    };
+    assert_eq!(plan.lists.len(), 1, "only text files are lists");
+    let wurms = &plan.lists[0];
+    assert_eq!((wurms.list.as_str(), wurms.copies), ("wurms.txt", 28));
+    assert_eq!(wurms.missing.len(), 1);
+    assert_eq!(wurms.missing[0].card.name.as_deref(), Some("Made-up Wurm"));
+    assert!(!wurms.can_finish, "four rares, and three wildcards held");
+    assert!(
+        view.paths
+            .iter()
+            .any(|opened| opened.what == "wanted" && !opened.written)
+    );
+}
+
+#[test]
+fn the_guess_at_an_opponents_deck_comes_from_earlier_opponents_where_it_is_allowed() {
+    let mut computer = Computer::new();
+    computer.write(&support::session().concat());
+    let mut shipped = computer.open_as_shipped();
+    computer.step(&mut shipped);
+    assert_eq!(shipped.guess(), None);
+    drop(shipped);
+
+    let no_guess = EVERYTHING.replace(r#""opponent_guess": true"#, r#""opponent_guess": false"#);
+    let mut companion = computer.open(&no_guess, None);
+    computer.step(&mut companion);
+    assert!(companion.overlay().shows());
+    assert_eq!(companion.guess(), None);
+    drop(companion);
+
+    let mut companion = computer.open(EVERYTHING, None);
+    computer.step(&mut companion);
+    let guess = companion.guess().expect("a guess is allowed");
+    let cards: Vec<_> = guess
+        .cards
+        .iter()
+        .map(|guessed| (guessed.card.card, guessed.opponents))
+        .collect();
+    assert_eq!(
+        (guess.alike, &cards[..]),
+        (6, &[(80_004, 3), (80_003, 2)][..])
+    );
+    companion
+        .set_tournament_mode(true)
+        .expect("the switch is saved");
+    assert_eq!(companion.guess(), None);
 }
 
 #[test]
@@ -636,16 +799,11 @@ fn a_log_with_detailed_logs_off_says_so() {
 fn the_pages_are_tested_on_what_the_library_gives_for_the_made_up_session() {
     let mut computer = Computer::new();
     computer.time = 1_767_400_000_000;
-    let catalog = computer.folders().data.join("catalog");
-    fs::create_dir_all(&catalog).expect("the catalog folder is made");
-    let cards = r#"{"playset": 4, "release": "made-up", "cards": [
-        {"card": 70001, "name": "Made-up Bear", "set": "ABC"},
-        {"card": 70002, "name": "Made-up Forest", "set": "ABC"},
-        {"card": 70003, "name": "Made-up Growth", "set": "ABC"},
-        {"card": 70004, "name": "Made-up Wurm", "set": "ABC"},
-        {"card": 91002, "name": "Made-up Pick", "set": "DEF"}
-    ]}"#;
-    fs::write(catalog.join("arena.json"), cards).expect("the catalog is written");
+    computer.put("catalog/arena.json", CATALOG);
+    computer.put(
+        "wanted/arena/wurms.txt",
+        "Deck\n4 Made-up Bear (ABC) 1\n4 Made-up Wurm (ABC) 4\n20 Made-up Forest\n",
+    );
     computer.write(&support::session().concat());
 
     let mut shipped = computer.open_as_shipped();
@@ -655,6 +813,8 @@ fn the_pages_are_tested_on_what_the_library_gives_for_the_made_up_session() {
     computer.step(&mut allowed);
     let overlay = allowed.overlay();
     assert!(overlay.shows(), "a game is under way: {overlay:?}");
+    let guess = allowed.guess();
+    assert!(guess.is_some(), "a guess is allowed");
 
     let folder = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../tests/fixtures");
     let write = std::env::var_os("RIFFLE_COMPANION_FIXTURES").is_some_and(|ask| ask == "write");
@@ -662,6 +822,7 @@ fn the_pages_are_tested_on_what_the_library_gives_for_the_made_up_session() {
     let fixtures = [
         ("view.json", serde_json::to_string_pretty(&view)),
         ("overlay.json", serde_json::to_string_pretty(&overlay)),
+        ("guess.json", serde_json::to_string_pretty(&guess)),
     ];
     for (name, given) in fixtures {
         let given = given

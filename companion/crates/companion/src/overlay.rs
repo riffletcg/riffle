@@ -7,9 +7,13 @@
 //!
 //! Whether anything may be shown is the publisher's to say. Where a client's permissions
 //! do not allow it there is no overlay at all; where they do, the person's tournament
-//! mode hides it, and so does an event the permissions name.
+//! mode hides it, and so does an event the permissions name. A guess at the rest of the
+//! opponent's deck needs the publisher's leave of its own.
 
-use riffle_core_api::{GameLog, LoggedGame, LoggedPick};
+use std::cmp::Reverse;
+use std::collections::{BTreeMap, BTreeSet};
+
+use riffle_core_api::{GameLog, LoggedGame, LoggedPick, saturate};
 use riffle_core_math::{cards_seen, draw};
 use serde::Serialize;
 
@@ -19,10 +23,14 @@ use crate::permissions;
 /// The cards a player of Magic begins a game with.
 const OPENING_HAND: u32 = 7;
 
+/// The most cards a guess at the opponent's deck names.
+const GUESSED: usize = 10;
+
 /// What is under way in a client, as far as its log says.
 #[derive(Clone, Debug, PartialEq)]
 pub enum Live {
     Game {
+        match_id: String,
         event: Option<String>,
         game: LoggedGame,
     },
@@ -51,6 +59,7 @@ pub fn live(log: &GameLog) -> Option<Live> {
         .filter(|played| played.won.is_none())
         .and_then(|played| {
             Some(Live::Game {
+                match_id: played.match_id.clone(),
                 event: played.event.clone(),
                 game: played.games.last()?.clone(),
             })
@@ -182,6 +191,65 @@ pub fn overlay(
     }
 }
 
+/// The cards each opponent showed in a match, by the match's id.
+pub type Opponents = BTreeMap<String, BTreeSet<u32>>;
+
+/// A card the opponent has not shown, and how many alike opponents did show it.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+pub struct Guessed {
+    #[serde(flatten)]
+    pub card: Named,
+    pub opponents: u32,
+}
+
+/// A guess at the rest of the opponent's deck from the person's own games: the other
+/// opponents met who showed any card this one has shown, and the cards they showed that
+/// this one has not, the most often shown first.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+pub struct Guess {
+    /// How many opponents met before showed a card this one has.
+    pub alike: u32,
+    pub cards: Vec<Guessed>,
+}
+
+/// The guess for the game under way, where the publisher allows one and nothing hides
+/// the overlay.
+pub fn guess(
+    allowed: &permissions::Live,
+    tournament_mode: bool,
+    live: Option<&Live>,
+    met: &Opponents,
+    catalog: Option<&Catalog>,
+) -> Option<Guess> {
+    let shows = overlay(allowed, tournament_mode, live, catalog).shows();
+    let Some(Live::Game { match_id, game, .. }) = live.filter(|_| shows) else {
+        return None;
+    };
+    if !allowed.opponent_guess {
+        return None;
+    }
+    let shown: BTreeSet<u32> = game.opponent_cards.iter().copied().collect();
+    let alike: Vec<&BTreeSet<u32>> = met
+        .iter()
+        .filter(|(id, cards)| *id != match_id && !cards.is_disjoint(&shown))
+        .map(|(_, cards)| cards)
+        .collect();
+    let mut counted: BTreeMap<u32, u32> = BTreeMap::new();
+    for card in alike.iter().flat_map(|cards| cards.difference(&shown)) {
+        *counted.entry(*card).or_default() += 1;
+    }
+    let mut cards: Vec<(u32, u32)> = counted.into_iter().collect();
+    cards.sort_by_key(|(card, opponents)| (Reverse(*opponents), *card));
+    let guessed = |(card, opponents)| Guessed {
+        card: named(catalog, card),
+        opponents,
+    };
+    Some(Guess {
+        alike: saturate(alike.len()),
+        cards: cards.into_iter().take(GUESSED).map(guessed).collect(),
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use riffle_core_api::{CardCount, LoggedDeck};
@@ -195,12 +263,14 @@ mod tests {
                 .iter()
                 .map(|event| (*event).to_owned())
                 .collect(),
+            opponent_guess: true,
         }
     }
 
     fn playing(turn: u32, on_the_play: bool) -> Live {
         let held = |card, count| CardCount { card, count };
         Live::Game {
+            match_id: "under-way".to_owned(),
             event: Some("Traditional_Ladder".to_owned()),
             game: LoggedGame {
                 number: 2,
@@ -300,5 +370,43 @@ mod tests {
             panic!("a draft is shown");
         };
         assert_eq!((pack, pick, shown.len(), taken[0].card), (1, 2, 2, 4));
+    }
+
+    #[test]
+    fn the_guess_counts_what_alike_opponents_showed_that_this_one_has_not() {
+        let met = |cards: &[&[u32]]| -> Opponents {
+            cards
+                .iter()
+                .enumerate()
+                .map(|(at, cards)| (at.to_string(), cards.iter().copied().collect()))
+                .collect()
+        };
+        // The opponent under way has shown card 9. Two earlier opponents showed it too, one
+        // did not, and the match under way is among those met.
+        let mut opponents = met(&[&[9, 10, 11], &[9, 10], &[20, 21]]);
+        opponents.insert("under-way".to_owned(), BTreeSet::from([9, 30]));
+        let game = playing(3, true);
+        let guess =
+            guess(&allowed(&[]), false, Some(&game), &opponents, None).expect("a guess is allowed");
+        assert_eq!(guess.alike, 2);
+        let cards: Vec<_> = guess
+            .cards
+            .iter()
+            .map(|guessed| (guessed.card.card, guessed.opponents))
+            .collect();
+        assert_eq!(cards, [(10, 2), (11, 1)]);
+    }
+
+    #[test]
+    fn no_guess_is_made_without_the_publishers_leave_or_while_the_overlay_is_hidden() {
+        let game = playing(3, true);
+        let none = Opponents::new();
+        let mut no_guess = allowed(&[]);
+        no_guess.opponent_guess = false;
+        assert_eq!(guess(&no_guess, false, Some(&game), &none, None), None);
+        assert_eq!(guess(&allowed(&[]), true, Some(&game), &none, None), None);
+        let event = allowed(&["Traditional"]);
+        assert_eq!(guess(&event, false, Some(&game), &none, None), None);
+        assert_eq!(guess(&allowed(&[]), false, None, &none, None), None);
     }
 }

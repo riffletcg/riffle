@@ -4,6 +4,7 @@ import {
   cardName,
   mostCards,
   percent,
+  rateCell,
   rateWords,
   when,
 } from '../../ui/src/lib/format.ts';
@@ -40,6 +41,13 @@ test('a rate counted from nothing has no share, and is never said as zero', () =
     interval_high: null,
   };
   expect(rateWords(none)).toEqual({known: false, counted: '0 matches'});
+});
+
+test('a rate in one cell gives wins of the count, the share, and its interval', () => {
+  expect(rateCell(view.records.all.matches)).toBe('4 of 6, 67% (30% to 90%)');
+  expect(rateCell({...view.records.all.matches, n: 0, value: null})).toBe(
+    'None counted',
+  );
 });
 
 test('one of something is counted in the singular', () => {

@@ -2,7 +2,12 @@ import {readFileSync} from 'node:fs';
 import {IntlMessageFormat} from 'intl-messageformat';
 import {expect, test} from 'vitest';
 import english from '../../ui/messages/en.json';
-import type {LogState, Opened} from '../../ui/src/lib/types.ts';
+import type {
+  LogState,
+  Opened,
+  Rarity,
+  Standing,
+} from '../../ui/src/lib/types.ts';
 import {locale, t, type MessageKey} from '../../ui/src/lib/words.ts';
 
 const keys = Object.keys(english) as MessageKey[];
@@ -25,6 +30,15 @@ test('a message takes its values and its plural', () => {
   );
 });
 
+test('a run of wins or losses is said as one', () => {
+  expect(t('sessions.streak', {won: 'true', matches: 3})).toBe(
+    'You have won your last 3 matches.',
+  );
+  expect(t('sessions.streak', {won: 'false', matches: 1})).toBe(
+    'You have lost your last match.',
+  );
+});
+
 test('every state of a log and every kind of file has its words', () => {
   const states: LogState[] = [
     'not_allowed',
@@ -34,10 +48,20 @@ test('every state of a log and every kind of file has its words', () => {
     'unreadable',
     'following',
   ];
-  const files: Opened['what'][] = ['settings', 'database', 'catalog', 'log'];
+  const files: Opened['what'][] = [
+    'settings',
+    'window',
+    'catalog',
+    'wanted',
+    'log',
+  ];
+  const standings: Standing[] = ['working', 'degraded', 'broken', 'unverified'];
+  const rarities: Rarity[] = ['basic', 'common', 'uncommon', 'rare', 'mythic'];
   const needed = [
     ...states.map(state => `status.${state}`),
+    ...standings.map(standing => `status.${standing}`),
     ...files.map(what => `privacy.what.${what}`),
+    ...rarities.map(rarity => `rarity.${rarity}`),
   ];
   expect(keys).toEqual(expect.arrayContaining(needed));
 });
@@ -49,12 +73,16 @@ test('every message is used by a page, and every page’s message exists', () =>
     'App.svelte',
     'Overlay.svelte',
     'lib/format.ts',
+    'parts/Cards.svelte',
     'parts/Collection.svelte',
+    'parts/Crafting.svelte',
     'parts/Drafts.svelte',
     'parts/Interval.svelte',
     'parts/Matches.svelte',
     'parts/Privacy.svelte',
+    'parts/RateCells.svelte',
     'parts/Rates.svelte',
+    'parts/Sessions.svelte',
     'parts/Status.svelte',
   ]
     .map(source)

@@ -96,6 +96,19 @@ td {
   fill: var(--color-brand);
 }
 
+/* With the system's own colours forced, as Windows' contrast themes do, the picture
+ * takes the text's colour so that it can still be seen. */
+@media (forced-colors: active) {
+  .interval .scale,
+  .interval .range {
+    stroke: CanvasText;
+  }
+
+  .interval .share {
+    fill: CanvasText;
+  }
+}
+
 .switch {
   display: flex;
   gap: var(--space-1);

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- What Android 10 and 11 back up: the saved cards with no account, and nothing else. An index
+     loaded from the phone's files is the person's to load again, and the files shared are copies. -->
+<full-backup-content>
+    <include domain="file" path="saved/" />
+</full-backup-content>

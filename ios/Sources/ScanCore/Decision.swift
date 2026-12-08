@@ -59,7 +59,3 @@ public enum Verdict: Hashable, Sendable {
         return offered?.score
     }
 }
-
-public enum Decision: String, Codable, Sendable {
-    case accepted, asked, refused
-}

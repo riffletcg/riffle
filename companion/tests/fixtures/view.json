@@ -9,14 +9,17 @@
         "upload": false,
         "live": {
           "allowed": false,
-          "forbidden_events": []
+          "forbidden_events": [],
+          "opponent_guess": false
         }
       },
       "log": "/made-up/home/Library/Logs/Wizards Of The Coast/MTGA/Player.log",
       "log_named": false,
       "state": "following",
       "client_version": "2026.1.0.1",
-      "lines": 97,
+      "standing": "unverified",
+      "held": 0,
+      "lines": 100,
       "unknown": 1,
       "detailed_logs_off": false
     }
@@ -197,6 +200,237 @@
       }
     ]
   },
+  "cards": [
+    {
+      "card": 7,
+      "games": {
+        "wins": 2,
+        "n": 3,
+        "unit": "games",
+        "value": 0.6666666666666666,
+        "interval_low": 0.20765960080204776,
+        "interval_high": 0.9385080552796037,
+        "level": 0.95,
+        "method": "wilson",
+        "method_version": "1"
+      }
+    },
+    {
+      "card": 70001,
+      "games": {
+        "wins": 2,
+        "n": 3,
+        "unit": "games",
+        "value": 0.6666666666666666,
+        "interval_low": 0.20765960080204776,
+        "interval_high": 0.9385080552796037,
+        "level": 0.95,
+        "method": "wilson",
+        "method_version": "1"
+      }
+    },
+    {
+      "card": 70002,
+      "games": {
+        "wins": 2,
+        "n": 3,
+        "unit": "games",
+        "value": 0.6666666666666666,
+        "interval_low": 0.20765960080204776,
+        "interval_high": 0.9385080552796037,
+        "level": 0.95,
+        "method": "wilson",
+        "method_version": "1"
+      }
+    },
+    {
+      "card": 70003,
+      "games": {
+        "wins": 2,
+        "n": 3,
+        "unit": "games",
+        "value": 0.6666666666666666,
+        "interval_low": 0.20765960080204776,
+        "interval_high": 0.9385080552796037,
+        "level": 0.95,
+        "method": "wilson",
+        "method_version": "1"
+      }
+    },
+    {
+      "card": 8,
+      "games": {
+        "wins": 1,
+        "n": 2,
+        "unit": "games",
+        "value": 0.5,
+        "interval_low": 0.09453120573423074,
+        "interval_high": 0.9054687942657693,
+        "level": 0.95,
+        "method": "wilson",
+        "method_version": "1"
+      }
+    }
+  ],
+  "mulligans": [
+    {
+      "mulligans": 0,
+      "or_more": false,
+      "games": {
+        "wins": 5,
+        "n": 8,
+        "unit": "games",
+        "value": 0.625,
+        "interval_low": 0.30574239460262737,
+        "interval_high": 0.8631557141764026,
+        "level": 0.95,
+        "method": "wilson",
+        "method_version": "1"
+      },
+      "on_the_play": {
+        "wins": 3,
+        "n": 5,
+        "unit": "games",
+        "value": 0.6,
+        "interval_low": 0.23072428127601302,
+        "interval_high": 0.882379225767352,
+        "level": 0.95,
+        "method": "wilson",
+        "method_version": "1"
+      },
+      "on_the_draw": {
+        "wins": 2,
+        "n": 3,
+        "unit": "games",
+        "value": 0.6666666666666666,
+        "interval_low": 0.20765960080204776,
+        "interval_high": 0.9385080552796037,
+        "level": 0.95,
+        "method": "wilson",
+        "method_version": "1"
+      }
+    },
+    {
+      "mulligans": 1,
+      "or_more": false,
+      "games": {
+        "wins": 0,
+        "n": 0,
+        "unit": "games",
+        "value": null,
+        "interval_low": null,
+        "interval_high": null,
+        "level": 0.95,
+        "method": "wilson",
+        "method_version": "1"
+      },
+      "on_the_play": {
+        "wins": 0,
+        "n": 0,
+        "unit": "games",
+        "value": null,
+        "interval_low": null,
+        "interval_high": null,
+        "level": 0.95,
+        "method": "wilson",
+        "method_version": "1"
+      },
+      "on_the_draw": {
+        "wins": 0,
+        "n": 0,
+        "unit": "games",
+        "value": null,
+        "interval_low": null,
+        "interval_high": null,
+        "level": 0.95,
+        "method": "wilson",
+        "method_version": "1"
+      }
+    },
+    {
+      "mulligans": 2,
+      "or_more": true,
+      "games": {
+        "wins": 0,
+        "n": 0,
+        "unit": "games",
+        "value": null,
+        "interval_low": null,
+        "interval_high": null,
+        "level": 0.95,
+        "method": "wilson",
+        "method_version": "1"
+      },
+      "on_the_play": {
+        "wins": 0,
+        "n": 0,
+        "unit": "games",
+        "value": null,
+        "interval_low": null,
+        "interval_high": null,
+        "level": 0.95,
+        "method": "wilson",
+        "method_version": "1"
+      },
+      "on_the_draw": {
+        "wins": 0,
+        "n": 0,
+        "unit": "games",
+        "value": null,
+        "interval_low": null,
+        "interval_high": null,
+        "level": 0.95,
+        "method": "wilson",
+        "method_version": "1"
+      }
+    }
+  ],
+  "sessions": [
+    {
+      "began": 1767340000000,
+      "last_began": 1767340000000,
+      "matches": {
+        "wins": 1,
+        "n": 1,
+        "unit": "matches",
+        "value": 1.0,
+        "interval_low": 0.2065493143772375,
+        "interval_high": 1.0,
+        "level": 0.95,
+        "method": "wilson",
+        "method_version": "1"
+      },
+      "games": 4,
+      "longest_wins": 1,
+      "longest_losses": 0,
+      "streak": {
+        "won": true,
+        "matches": 1
+      }
+    },
+    {
+      "began": 1767315600000,
+      "last_began": 1767330000000,
+      "matches": {
+        "wins": 3,
+        "n": 5,
+        "unit": "matches",
+        "value": 0.6,
+        "interval_low": 0.23072428127601302,
+        "interval_high": 0.882379225767352,
+        "level": 0.95,
+        "method": "wilson",
+        "method_version": "1"
+      },
+      "games": 5,
+      "longest_wins": 2,
+      "longest_losses": 2,
+      "streak": {
+        "won": true,
+        "matches": 1
+      }
+    }
+  ],
   "matches": [
     {
       "client": "arena",
@@ -353,7 +587,8 @@
             ]
           },
           "opponent_cards": [
-            80001
+            80001,
+            80004
           ]
         }
       ]
@@ -383,7 +618,8 @@
             ]
           },
           "opponent_cards": [
-            80001
+            80001,
+            80003
           ]
         }
       ]
@@ -413,7 +649,8 @@
             ]
           },
           "opponent_cards": [
-            80001
+            80001,
+            80004
           ]
         }
       ]
@@ -443,7 +680,8 @@
             ]
           },
           "opponent_cards": [
-            80001
+            80001,
+            80003
           ]
         }
       ]
@@ -473,7 +711,8 @@
             ]
           },
           "opponent_cards": [
-            80001
+            80001,
+            80004
           ]
         }
       ]
@@ -508,6 +747,29 @@
           ],
           "picked": [
             91011
+          ]
+        },
+        {
+          "pack": 1,
+          "pick": 3,
+          "shown": [
+            91003
+          ],
+          "picked": [
+            91003
+          ]
+        }
+      ],
+      "laps": [
+        {
+          "pack": 1,
+          "seen_at": 1,
+          "back_at": 3,
+          "wheeled": [
+            91003
+          ],
+          "taken_by_others": [
+            91001
           ]
         }
       ]
@@ -578,6 +840,42 @@
     "catalog_release": "made-up",
     "catalog_cards": 5
   },
+  "crafting": [
+    {
+      "client": "arena",
+      "held": {
+        "rare": 3
+      },
+      "lists": [
+        {
+          "list": "wurms.txt",
+          "copies": 28,
+          "missing": [
+            {
+              "card": 70004,
+              "name": "Made-up Wurm",
+              "copies": 4,
+              "rarity": "rare"
+            }
+          ],
+          "needs": {
+            "rare": 4
+          },
+          "can_finish": false,
+          "unknown": []
+        }
+      ],
+      "next": [
+        {
+          "card": 70004,
+          "name": "Made-up Wurm",
+          "rarity": "rare",
+          "lists": 1,
+          "copies": 4
+        }
+      ]
+    }
+  ],
   "names": {
     "70001": "Made-up Bear",
     "70002": "Made-up Forest",
@@ -597,13 +895,13 @@
       "written": true
     },
     {
-      "path": "/made-up/data/history.sqlite",
-      "what": "database",
-      "written": true
-    },
-    {
       "path": "/made-up/data/catalog/arena.json",
       "what": "catalog",
+      "written": false
+    },
+    {
+      "path": "/made-up/data/wanted/arena",
+      "what": "wanted",
       "written": false
     },
     {

@@ -9,7 +9,12 @@ export default defineConfig({
   forbidOnly: Boolean(process.env.CI),
   reporter: 'list',
   use: {baseURL: pages},
-  projects: [{name: 'chromium', use: devices['Desktop Chrome']}],
+  // The program shows its pages in the system's own web view: WebView2, which is
+  // Chromium, on Windows, and WebKit on macOS and Linux.
+  projects: [
+    {name: 'chromium', use: devices['Desktop Chrome']},
+    {name: 'webkit', use: devices['Desktop Safari']},
+  ],
   webServer: {
     command: 'pnpm build && pnpm exec vite preview',
     url: pages,

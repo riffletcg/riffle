@@ -1,12 +1,14 @@
 import Foundation
+import RiffleCore
 import ScanCore
 import ScanVision
 
 let usage = """
     Usage:
       riffle-index build <photo-folder> <index-folder>
-          Fingerprint the labelled photos in a folder and write the recognition index into another:
-          \(RecognitionIndex.indexFile), the core's index, and \(RecognitionIndex.printingsFile), what each printing is.
+          Fingerprint the labelled photos in a folder by \(VisionMethod.fingerprint) and write the recognition index into
+          another: \(RecognitionIndex.indexFile), the core's index, and \(RecognitionIndex.printingsFile), what each
+          printing is.
       riffle-index evaluate <index-folder> <photo-folder>
           Decide labelled photos that are not in the index, and count what the scanner would do.
 
@@ -26,7 +28,7 @@ func describe(_ numbers: Numbers) -> String {
 
 func build(photos folder: String, index path: String) throws {
     let photos = try LabelledPhoto.all(in: URL(fileURLWithPath: folder))
-    say("Reading \(photos.count) photos from \(folder).")
+    say("Reading \(photos.count) photos from \(folder), fingerprinted by \(VisionMethod.fingerprint).")
     let built = try IndexBuilder.build(from: photos, log: say)
     try built.write(to: URL(fileURLWithPath: path))
     let printings = Set(photos.map(\.printing)).count
@@ -44,11 +46,11 @@ func evaluate(index path: String, photos folder: String) throws {
     var (right, wrong, asked, refused) = (0, 0, 0, 0)
     for (photo, verdict) in zip(photos, verdicts) {
         switch verdict {
-        case .accepted(let candidate) where candidate.printing == photo.printing: right += 1
+        case .accepted(let candidate) where isSamePrinting(a: candidate.printing, b: photo.printing): right += 1
         case .accepted(let candidate):
             wrong += 1
             say(
-                "Wrong: \(photo.url.lastPathComponent) was accepted as \(Holding(candidate.printing, finish: photo.finish).traceForm)."
+                "Wrong: \(photo.url.lastPathComponent) was accepted as \(candidate.printing.productID), \(photo.finish)."
             )
         case .asked: asked += 1
         case .refused, nil: refused += 1

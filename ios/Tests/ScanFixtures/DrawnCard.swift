@@ -2,6 +2,7 @@ import CoreGraphics
 import CoreText
 import Foundation
 import ImageIO
+import RiffleCore
 import ScanCore
 
 /// A stand-in for a card, drawn from a seed. It is no real card and shows no real art.
@@ -14,8 +15,8 @@ public struct DrawnCard: Sendable {
 
     public init(_ cardID: String, _ name: String, edition: String = "none", art: UInt64, footer: String? = nil) {
         printing = Printing(
-            cardID: cardID, name: name, setCode: String(cardID.prefix(3)), edition: edition,
-            collectorNumber: String(cardID.suffix(3)))
+            game: game, cardId: cardID, name: name, setCode: String(cardID.prefix(3)), edition: edition,
+            collectorNumber: String(cardID.suffix(3)), language: "en")
         self.art = art
         self.footer = footer ?? cardID
     }

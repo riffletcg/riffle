@@ -1,6 +1,7 @@
 #!/bin/sh
 # Build the core for the phones the app runs on, into app/src/main/jniLibs, where the app loads
-# it from. Needs the Android NDK (ANDROID_NDK_HOME), cargo-ndk, and the two Rust targets:
+# it from.
+# Needs the Android NDK (ANDROID_NDK_HOME), cargo-ndk, and the two Rust targets:
 #
 #   cargo install cargo-ndk
 #   rustup target add aarch64-linux-android x86_64-linux-android

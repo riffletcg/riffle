@@ -1,117 +1,223 @@
 package com.riffletcg.riffle
 
+import android.content.Intent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.ListItem
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import com.riffletcg.riffle.scan.Condition
-import com.riffletcg.riffle.scan.Lot
-import com.riffletcg.riffle.scan.ScanError
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.riffletcg.riffle.scan.ScanSession
+import kotlinx.coroutines.launch
+import uniffi.riffle_core.printingChoices
+import uniffi.riffle_core_api.Lot
 
-/** The finishes a copy can be saved in. */
-private val finishes = listOf("normal", "rainbow-foil", "cold-foil", "foil")
-
-/** What is saved: one row per lot, each correctable in two taps, and loading an index. */
+/**
+ * What is saved on the phone: one row per lot, each correctable in two taps and counted up or down
+ * with a price, the export, the imports, the gains and losses, and the index.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun SavedScreen(session: ScanSession, library: Library, modifier: Modifier = Modifier) {
-    val state by session.state.collectAsState()
+fun SavedScreen(
+    model: RiffleModel,
+    session: ScanSession,
+    onType: (Lot) -> Unit,
+    onImports: () -> Unit,
+    onGains: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val state by session.state.collectAsStateWithLifecycle()
+    // The lot is kept by its id, which outlives a rotation; the dialog closes if the lot is gone.
+    var counting by rememberSaveable { mutableStateOf<String?>(null) }
     val pickIndex = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
         if (uris.isNotEmpty()) {
-            try {
-                session.use(library.importIndex(uris))
-            } catch (error: ScanError) {
-                session.report("Those files could not be used as a recognition index. ${error.message}")
-            }
+            model.importIndex(uris)
         }
     }
-    Column(modifier.fillMaxSize().padding(16.dp)) {
-        Row {
-            OutlinedButton(onClick = { pickIndex.launch(arrayOf("*/*")) }) { Text("Load index") }
-            Choice("Finish for new copies", state.finish, finishes) { session.setFinish(it) }
-            Choice("Condition for new copies", state.condition?.code ?: "unset", Condition.entries.map { it.code }) {
-                session.setCondition(Condition.of(it))
-            }
-        }
+    Scaffold(
+        modifier = modifier,
+        topBar = {
+            TopAppBar(
+                title = { Text(stringResource(R.string.tab_saved)) },
+                actions = {
+                    ExportMenu(model, enabled = state.lots.isNotEmpty() || state.scans.isNotEmpty())
+                    MoreMenu(model, onImports, onGains) { pickIndex.launch(arrayOf("*/*")) }
+                },
+            )
+        },
+    ) { padding ->
         if (state.lots.isEmpty()) {
-            Text("Nothing is saved yet. Cards you scan are listed here, where you can correct them.")
-        }
-        LazyColumn {
-            items(state.lots, key = { it.id }) { lot ->
-                LotRow(session, lot)
-                HorizontalDivider()
-            }
-        }
-    }
-}
-
-/** One lot: what it is, how many copies, and the menus that correct it. */
-@Composable
-private fun LotRow(session: ScanSession, lot: Lot) {
-    val state by session.state.collectAsState()
-    val printing = state.index?.printings?.get(lot.holding.productId)
-    ListItem(
-        headlineContent = { Text("${lot.quantity} × ${printing?.name ?: lot.holding.productId}") },
-        supportingContent = {
-            Column {
-                printing?.let { Text(describe(it)) }
-                Row {
-                    Choice("Finish", lot.holding.finish, finishes) { session.correct(lot, lot.holding.copy(finish = it)) }
-                    Choice("Condition", lot.holding.condition?.code ?: "unset", Condition.entries.map { it.code }) {
-                        session.correct(lot, lot.holding.copy(condition = Condition.of(it)))
-                    }
-                    val printings = state.index?.printings.orEmpty()
-                    val others = session.alternatives(lot.holding.productId).associateWith { other ->
-                        printings[other]?.let(::describe) ?: other
-                    }
-                    if (others.isNotEmpty()) {
-                        Choice("Printing", "another", others) { session.correct(lot, lot.holding.copy(productId = it)) }
-                    }
-                    TextButton(onClick = { session.removeCopy(lot) }) { Text("Take one out") }
+            Box(Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(24.dp), contentAlignment = Alignment.TopCenter) {
+                Notice(stringResource(R.string.saved_empty_title), stringResource(R.string.saved_empty_detail), Modifier.widthIn(max = 560.dp)) {
+                    OutlinedButton(onClick = onImports) { Text(stringResource(R.string.imports_open)) }
                 }
             }
-        },
-    )
+        } else {
+            LazyColumn(Modifier.fillMaxSize().padding(padding), contentPadding = PaddingValues(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                items(state.lots, key = { it.id }) { lot ->
+                    Column(Modifier.widthIn(max = 640.dp).fillMaxWidth()) {
+                        LotRow(lot, session, model::act, onCount = { counting = lot.id }) { onType(lot) }
+                        HorizontalDivider()
+                    }
+                }
+            }
+        }
+    }
+    state.lots.firstOrNull { it.id == counting }?.let { lot -> CopiesDialog(lot, model::act) { counting = null } }
 }
 
-/** A value chosen from a menu: one tap opens it, and one more chooses. */
+/** Share `collection.csv`, alone or with `scan-trace.csv`, through the system's share sheet. */
 @Composable
-private fun Choice(label: String, shown: String, options: List<String>, choose: (String) -> Unit) =
-    Choice(label, shown, options.associateWith { it }, choose)
-
-/** A value chosen from a menu of labelled options. */
-@Composable
-private fun Choice(label: String, shown: String, options: Map<String, String>, choose: (String) -> Unit) {
-    var open by remember { mutableStateOf(false) }
+private fun ExportMenu(model: RiffleModel, enabled: Boolean) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val title = stringResource(R.string.export_title)
+    var open by rememberSaveable { mutableStateOf(false) }
+    fun export(withTrace: Boolean) {
+        open = false
+        scope.launch {
+            model.export(withTrace)?.let { context.startActivity(Intent.createChooser(it, title)) }
+        }
+    }
     Box {
-        TextButton(onClick = { open = true }) { Text("$label: $shown") }
+        IconButton(onClick = { open = true }, enabled = enabled) {
+            Icon(Icons.Filled.Share, contentDescription = stringResource(R.string.export))
+        }
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
-            for ((value, text) in options) {
-                DropdownMenuItem(text = { Text(text) }, onClick = {
+            DropdownMenuItem(text = { Text(stringResource(R.string.export_collection)) }, onClick = { export(withTrace = false) })
+            DropdownMenuItem(text = { Text(stringResource(R.string.export_collection_and_trace)) }, onClick = { export(withTrace = true) })
+        }
+    }
+}
+
+/** The imports, the gains and losses, and the index: load one from the phone, or stop using the one loaded. */
+@Composable
+private fun MoreMenu(model: RiffleModel, onImports: () -> Unit, onGains: () -> Unit, load: () -> Unit) {
+    val imported by model.hasImportedIndex.collectAsStateWithLifecycle()
+    var open by rememberSaveable { mutableStateOf(false) }
+    Box {
+        IconButton(onClick = { open = true }) {
+            Icon(Icons.Filled.MoreVert, contentDescription = stringResource(R.string.more))
+        }
+        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            DropdownMenuItem(text = { Text(stringResource(R.string.imports)) }, onClick = {
+                open = false
+                onImports()
+            })
+            DropdownMenuItem(text = { Text(stringResource(R.string.gains)) }, onClick = {
+                open = false
+                onGains()
+            })
+            DropdownMenuItem(text = { Text(stringResource(R.string.load_index)) }, onClick = {
+                open = false
+                load()
+            })
+            if (imported) {
+                DropdownMenuItem(text = { Text(stringResource(R.string.remove_index)) }, onClick = {
                     open = false
-                    choose(value)
+                    model.removeImportedIndex()
                 })
             }
         }
+    }
+}
+
+/** One lot: what it is, how many copies, the menus that correct it, and the way to count copies bought or sold. */
+@Composable
+private fun LotRow(lot: Lot, session: ScanSession, act: Act, onCount: () -> Unit, onType: () -> Unit) {
+    val copies = lot.quantity.toInt()
+    Column(Modifier.padding(vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        // The count wraps under the name when the text is large, so neither is cut off.
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Text(lot.holding.printing.name, style = MaterialTheme.typography.titleMedium)
+            val description = pluralStringResource(R.plurals.copies, copies, copies)
+            Text(
+                stringResource(R.string.lot_quantity, copies),
+                style = MaterialTheme.typography.titleMedium,
+                modifier = Modifier.semantics { contentDescription = description },
+            )
+        }
+        Text(listed(listOf(identifiers(lot.holding.printing), finishLabel(lot.holding.finish), conditionLabel(lot.holding.condition))))
+        if (copies > 1) {
+            Text(stringResource(R.string.one_copy_at_a_time), style = MaterialTheme.typography.bodySmall)
+        }
+        Corrections(lot, session, act, onType)
+        OutlinedButton(onClick = onCount) { Text(stringResource(R.string.copies_title)) }
+    }
+}
+
+/**
+ * The menus that correct the newest copy in a lot, each in two taps: open a menu, choose the
+ * right value. The copy moves to the lot that matches.
+ *
+ * @param onType opens the form to type the right printing; null where typing is not offered.
+ */
+@Composable
+fun Corrections(lot: Lot, session: ScanSession, act: Act, onType: (() -> Unit)?) {
+    val choices = remember(lot.holding.printing.game) { printingChoices(lot.holding.printing.game) }
+    var open by rememberSaveable { mutableStateOf(false) }
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Box {
+            OutlinedButton(onClick = { open = true }) { Text(stringResource(R.string.change_printing)) }
+            DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+                for (printing in session.alternatives(lot.holding.printing)) {
+                    DropdownMenuItem(text = { Text(listed(listOf(printing.name, identifiers(printing)))) }, onClick = {
+                        open = false
+                        act { correct(lot, lot.holding.copy(printing = printing)) }
+                    })
+                }
+                onType?.let { type ->
+                    DropdownMenuItem(text = { Text(stringResource(R.string.type_printing)) }, onClick = {
+                        open = false
+                        type()
+                    })
+                }
+                DropdownMenuItem(text = { Text(stringResource(R.string.remove_copy)) }, onClick = {
+                    open = false
+                    act { removeCopy(lot) }
+                })
+            }
+        }
+        FinishChoice(lot.holding.finish, choices.finishes) { act { correct(lot, lot.holding.copy(finish = it)) } }
+        ConditionChoice(lot.holding.condition, choices.conditions) { act { correct(lot, lot.holding.copy(condition = it)) } }
     }
 }

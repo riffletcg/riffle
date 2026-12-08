@@ -1,0 +1,15 @@
+{
+  "alike": 6,
+  "cards": [
+    {
+      "card": 80004,
+      "name": null,
+      "opponents": 3
+    },
+    {
+      "card": 80003,
+      "name": null,
+      "opponents": 2
+    }
+  ]
+}

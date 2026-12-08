@@ -5,8 +5,8 @@
 //! each set. Without one, everything still works and cards are shown by number.
 //!
 //! The file is JSON: `playset`, the most copies of a card worth owning; `cards`, each with
-//! its `card` number, `name`, and `set`; and, when it was made from one, the `release` it
-//! came from.
+//! its `card` number, `name`, `set`, and, where it is known, `rarity`; and, when it was
+//! made from one, the `release` it came from.
 
 use std::collections::BTreeMap;
 use std::fs;
@@ -18,12 +18,26 @@ use serde::{Deserialize, Serialize};
 
 use crate::{Error, Result};
 
+/// How rare a printing is, which decides what crafting it costs in a client that crafts.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Rarity {
+    /// A basic land, which clients give without crafting.
+    Basic,
+    Common,
+    Uncommon,
+    Rare,
+    Mythic,
+}
+
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct Card {
     card: u32,
     name: String,
     set: String,
+    #[serde(default)]
+    rarity: Option<Rarity>,
 }
 
 #[derive(Deserialize)]
@@ -40,6 +54,16 @@ pub struct Catalog {
     pub release: Option<String>,
     playset: u32,
     cards: BTreeMap<u32, Card>,
+    /// Each card's numbers under its name, and under its front face's name where it has
+    /// two faces, since a list may name it either way.
+    names: BTreeMap<String, Vec<u32>>,
+}
+
+/// One printing of a card.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Printing {
+    pub card: u32,
+    pub rarity: Option<Rarity>,
 }
 
 /// A card as it is shown: by its name where the catalog has it, and by its number.
@@ -70,6 +94,14 @@ impl Catalog {
             Err(error) => return Err(Error::file(path, error)),
         };
         let file: File = serde_json::from_str(&text).map_err(|error| Error::file(path, error))?;
+        let mut names: BTreeMap<String, Vec<u32>> = BTreeMap::new();
+        for card in &file.cards {
+            let front = card.name.split(" // ").next().unwrap_or_default();
+            names.entry(card.name.clone()).or_default().push(card.card);
+            if front != card.name {
+                names.entry(front.to_owned()).or_default().push(card.card);
+            }
+        }
         Ok(Some(Self {
             release: file.release,
             playset: file.playset,
@@ -78,7 +110,18 @@ impl Catalog {
                 .into_iter()
                 .map(|card| (card.card, card))
                 .collect(),
+            names,
         }))
+    }
+
+    /// Every printing of the card with a name, or with that name on its front face.
+    pub fn printings(&self, name: &str) -> Vec<Printing> {
+        let numbers = self.names.get(name).map_or(&[][..], Vec::as_slice);
+        let printing = |card: &u32| Printing {
+            card: *card,
+            rarity: self.cards[card].rarity,
+        };
+        numbers.iter().map(printing).collect()
     }
 
     pub fn len(&self) -> usize {
@@ -128,7 +171,9 @@ mod tests {
             {"card": 70001, "name": "First", "set": "ABC"},
             {"card": 70002, "name": "Second", "set": "ABC"},
             {"card": 70003, "name": "Third", "set": "ABC"},
-            {"card": 80001, "name": "Other", "set": "XYZ"}
+            {"card": 80001, "name": "Other", "set": "XYZ", "rarity": "rare"},
+            {"card": 80002, "name": "Other", "set": "XYZ", "rarity": "mythic"},
+            {"card": 80003, "name": "Front // Back", "set": "XYZ"}
         ]
     }"#;
 
@@ -179,6 +224,17 @@ mod tests {
                 )
             })
             .collect();
-        assert_eq!(counts, [("ABC", 2, 3, 5, 12), ("XYZ", 0, 1, 0, 4)]);
+        assert_eq!(counts, [("ABC", 2, 3, 5, 12), ("XYZ", 0, 3, 0, 12)]);
+    }
+
+    #[test]
+    fn a_card_is_found_by_its_name_or_its_front_face_in_every_printing() {
+        let catalog = catalog();
+        let printings = catalog.printings("Other");
+        let rarities: Vec<_> = printings.iter().map(|printing| printing.rarity).collect();
+        assert_eq!(rarities, [Some(Rarity::Rare), Some(Rarity::Mythic)]);
+        assert_eq!(catalog.printings("Front")[0].card, 80003);
+        assert_eq!(catalog.printings("Front // Back")[0].rarity, None);
+        assert!(catalog.printings("Back").is_empty());
     }
 }

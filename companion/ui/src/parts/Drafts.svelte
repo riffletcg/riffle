@@ -42,6 +42,33 @@
         {/each}
       </tbody>
     </Wide>
+    {#if draft.laps.length}
+      <Wide caption={t('drafts.laps')}>
+        <thead>
+          <tr>
+            <th scope="col">{t('drafts.lap.what')}</th>
+            <th scope="col">{t('drafts.wheeled')}</th>
+            <th scope="col">{t('drafts.taken_by_others')}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {#each draft.laps as lap (`${lap.pack}/${lap.back_at}`)}
+            <tr>
+              <th scope="row">
+                {t('drafts.lap', {
+                  pack: lap.pack,
+                  seen: lap.seen_at,
+                  back: lap.back_at,
+                })}
+              </th>
+              <td>{cards(lap.wheeled)}</td>
+              <td>{cards(lap.taken_by_others)}</td>
+            </tr>
+          {/each}
+        </tbody>
+      </Wide>
+      <p class="explain">{t('drafts.laps.explain')}</p>
+    {/if}
   {:else}
     <p>{t('drafts.none')}</p>
   {/each}

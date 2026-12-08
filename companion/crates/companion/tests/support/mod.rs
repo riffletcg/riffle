@@ -151,7 +151,7 @@ impl Match {
         )
     }
 
-    fn info(&self, game: u32, stage: &str, winners: &[u32]) -> Value {
+    fn info(&self, game: usize, stage: &str, winners: &[u32]) -> Value {
         let results: Vec<Value> = winners
             .iter()
             .map(|team| json!({"scope": "MatchScope_Game", "winningTeamId": team}))
@@ -187,7 +187,7 @@ impl Match {
             "connectResp": {"deckMessage": {"deckCards": game.deck, "sideboardCards": []}},
         });
         let start = state(json!({
-            "gameInfo": self.info(number as u32, "GameStage_Start", &[]),
+            "gameInfo": self.info(number, "GameStage_Start", &[]),
             "players": players,
         }));
         let opened = state(json!({"turnInfo": {"turnNumber": 1, "activePlayer": first}}));
@@ -199,7 +199,7 @@ impl Match {
     }
 
     fn game_over(&self, number: usize) -> String {
-        let info = self.info(number as u32, "GameStage_GameOver", &self.winners(number));
+        let info = self.info(number, "GameStage_GameOver", &self.winners(number));
         self.engine(vec![json!({
             "type": "GREMessageType_GameStateMessage",
             "gameStateMessage": {"gameInfo": info},
@@ -250,8 +250,8 @@ pub fn one_game(number: u32, deck: u32, on_the_play: bool, won: bool) -> Match {
 }
 
 /// A session in the parts a client would write it in: an inventory, a rank, a collection,
-/// two picks of a draft, six finished matches with two decks, and a seventh match left
-/// under way.
+/// three picks of a draft whose first pack comes back round, six finished matches with two
+/// decks, and a seventh match left under way.
 pub fn session() -> Vec<String> {
     let event = "QuickDraft_ABC_20260101";
     let mut parts = vec![
@@ -259,6 +259,7 @@ pub fn session() -> Vec<String> {
         collection(&[(70_001, 4), (70_002, 1), (70_003, 2)]),
         draft_pick(event, 1, 1, &[91_001, 91_002, 91_003], Some(91_002)),
         draft_pick(event, 1, 2, &[91_011, 91_012], Some(91_011)),
+        draft_pick(event, 1, 3, &[91_003], Some(91_003)),
     ];
     let results = [
         (7, true, true),
@@ -268,7 +269,9 @@ pub fn session() -> Vec<String> {
         (8, true, true),
     ];
     for (number, (deck, on_the_play, won)) in (1..).zip(results) {
-        parts.push(one_game(number, deck, on_the_play, won).played());
+        let mut played = one_game(number, deck, on_the_play, won);
+        played.games[0].opponent.push(80_003 + number % 2);
+        parts.push(played.played());
     }
     let game = |on_the_play, won| Game {
         deck: [vec![70_001; 4], vec![70_002; 24], vec![70_003; 32]].concat(),

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import {download} from '../lib/download.ts';
   import {when} from '../lib/format.ts';
   import type {Game, View} from '../lib/types.ts';
   import {t} from '../lib/words.ts';
@@ -12,6 +13,13 @@
       return t('matches.open');
     }
     return won ? t('matches.won') : t('matches.lost');
+  }
+
+  /** Offers the matches and the win rates they add up to, to keep. */
+  function keep(): void {
+    const kept = {matches: view.matches, records: view.records};
+    const text = JSON.stringify(kept, null, 2) + '\n';
+    download('riffle-matches.json', text, 'application/json');
   }
 
   function seat(game: Game): string {
@@ -56,5 +64,7 @@
         {/each}
       </tbody>
     </Wide>
+    <p class="explain">{t('matches.download.explain')}</p>
+    <button type="button" onclick={keep}>{t('matches.download')}</button>
   {/if}
 </section>

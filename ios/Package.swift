@@ -20,9 +20,12 @@ let package = Package(
         .target(
             name: "ScanVision", dependencies: ["ScanCore", .product(name: "RiffleCore", package: "swift")],
             resources: [.process("Resources")]),
-        .executableTarget(name: "riffle-index", dependencies: ["ScanVision"]),
+        .executableTarget(
+            name: "riffle-index", dependencies: ["ScanVision", .product(name: "RiffleCore", package: "swift")]),
         // Drawn stand-ins for cards, shared by the package's tests and the app's interface tests.
-        .target(name: "ScanFixtures", dependencies: ["ScanCore"], path: "Tests/ScanFixtures"),
+        .target(
+            name: "ScanFixtures", dependencies: ["ScanCore", .product(name: "RiffleCore", package: "swift")],
+            path: "Tests/ScanFixtures"),
         .testTarget(
             name: "ScanCoreTests", dependencies: ["ScanCore", .product(name: "RiffleCore", package: "swift")]),
         .testTarget(

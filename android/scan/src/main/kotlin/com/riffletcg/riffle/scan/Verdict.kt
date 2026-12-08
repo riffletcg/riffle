@@ -1,5 +1,7 @@
 package com.riffletcg.riffle.scan
 
+import uniffi.riffle_core_api.Decision
+import uniffi.riffle_core_api.Printing
 import uniffi.riffle_core_api.ScanMode
 import uniffi.riffle_core_api.ScanReason
 import uniffi.riffle_core_api.ScanSettings
@@ -7,11 +9,16 @@ import uniffi.riffle_core_api.ScanSettings
 /** A product the scanner offers for a card, with its printing and its score from 0 to 1. */
 data class Candidate(val productId: String, val printing: Printing, val score: Double)
 
-/** Why the scanner asks instead of accepting. */
-enum class Doubt(val reason: String) {
-    LOOK_ALIKE("These printings look alike, and the scanner cannot tell them apart."),
-    CODE_VETO("The code printed on the card names another printing than the picture matches."),
-    LOCK("The picture matches a printing outside the set or language this session is limited to."),
+/** Why the scanner asks instead of accepting. The app says it in words of its own. */
+enum class Doubt {
+    /** Two or more printings score too close to tell apart. */
+    LOOK_ALIKE,
+
+    /** The code read from the card names another printing than the picture matches. */
+    CODE_VETO,
+
+    /** The picture matches a printing the session's limits rule out. */
+    LOCK,
     ;
 
     companion object {
@@ -43,12 +50,11 @@ sealed interface Verdict {
     val score: Double?
         get() = if (this is Refused) bestScore else offered?.score
 
-    /** The decision as the scan trace records it. */
-    val decision: String
+    val decision: Decision
         get() = when (this) {
-            is Accepted -> "accepted"
-            is Asked -> "asked"
-            is Refused -> "refused"
+            is Accepted -> Decision.ACCEPTED
+            is Asked -> Decision.ASKED
+            is Refused -> Decision.REFUSED
         }
 }
 

@@ -38,10 +38,10 @@ struct ScanSessionTests {
     @Test("A clear card is saved with no question, in the session's finish and condition")
     func accepted() throws {
         let session = try session()
-        session.finish = .rainbowFoil
+        session.finish = "rainbow-foil"
         session.condition = .nearMint
         show(session, clear)
-        let saved = Holding(Cards.two, finish: .rainbowFoil, condition: .nearMint)
+        let saved = held(Cards.two, finish: "rainbow-foil", condition: .nearMint)
         #expect(session.moment == .saved(saved))
         #expect(session.lots.map(\.holding) == [saved])
         #expect(session.scans.map(\.decision) == [.accepted])
@@ -60,9 +60,9 @@ struct ScanSessionTests {
         #expect(question.doubt == .lookAlike)
         #expect(session.lots.isEmpty)
         session.answer(Cards.first)
-        #expect(session.lots.map(\.holding) == [Holding(Cards.first)])
+        #expect(session.lots.map(\.holding) == [held(Cards.first)])
         #expect(session.scans.map(\.decision) == [.asked])
-        #expect(session.scans.map(\.offered) == [Holding(Cards.alpha)])
+        #expect(session.scans.map(\.offered) == [held(Cards.alpha)])
         #expect(session.scans.map(\.corrected) == [true])
     }
 
@@ -99,8 +99,8 @@ struct ScanSessionTests {
         show(session, unknown)
         #expect(session.lots.isEmpty)
         #expect(session.scans.map(\.decision) == [.refused])
-        session.save(Holding(Cards.two))
-        #expect(session.lots.map(\.holding) == [Holding(Cards.two)])
+        session.save(held(Cards.two))
+        #expect(session.lots.map(\.holding) == [held(Cards.two)])
         #expect(session.scans.map(\.decision) == [.refused])
         #expect(session.scans.map(\.corrected) == [true])
     }
@@ -123,8 +123,8 @@ struct ScanSessionTests {
         session.take(clear)
         session.take(clear)
         #expect(session.scans.isEmpty)
-        session.save(Holding(Cards.alpha, finish: .coldFoil))
-        #expect(session.lots.map(\.holding) == [Holding(Cards.alpha, finish: .coldFoil)])
+        session.save(held(Cards.alpha, finish: "cold-foil"))
+        #expect(session.lots.map(\.holding) == [held(Cards.alpha, finish: "cold-foil")])
         #expect(session.scans.map(\.method) == ["manual"])
         #expect(session.scans.map(\.decision) == [.asked])
         #expect(session.scans.map(\.offered) == [nil])
@@ -135,8 +135,8 @@ struct ScanSessionTests {
         let session = try session()
         show(session, clear)
         show(session, clear)
-        session.correct(session.lots[0], to: Holding(Cards.two, finish: .coldFoil))
-        #expect(session.lots.map(\.holding) == [Holding(Cards.two), Holding(Cards.two, finish: .coldFoil)])
+        session.correct(session.lots[0], to: held(Cards.two, finish: "cold-foil"))
+        #expect(session.lots.map(\.holding) == [held(Cards.two), held(Cards.two, finish: "cold-foil")])
         #expect(session.lots.map(\.quantity) == [1, 1])
     }
 
@@ -144,8 +144,8 @@ struct ScanSessionTests {
     func correctingTheLastSaved() throws {
         let session = try session()
         show(session, clear)
-        session.correct(session.lots[0], to: Holding(Cards.two, finish: .rainbowFoil))
-        #expect(session.moment == .saved(Holding(Cards.two, finish: .rainbowFoil)))
+        session.correct(session.lots[0], to: held(Cards.two, finish: "rainbow-foil"))
+        #expect(session.moment == .saved(held(Cards.two, finish: "rainbow-foil")))
         session.removeCopy(from: session.lots[0])
         #expect(session.moment == .looking)
     }
@@ -169,21 +169,37 @@ struct ScanSessionTests {
         #expect(try session(method: nil).alternatives(to: Cards.alpha).isEmpty)
     }
 
-    @Test("The session's finish, condition, and first-run mark are kept across a reopening")
+    @Test("The scan settings, finish, condition, and first-run mark are kept across a reopening")
     func remembered() throws {
         do {
             let session = try session()
-            #expect(session.finish == .normal)
+            #expect(session.settings == .askOnDoubt)
+            #expect(session.finish == "normal")
             #expect(session.condition == nil)
             #expect(!session.welcomed)
-            session.finish = .coldFoil
+            session.settings.mode = .firstMatch
+            session.settings.setLock = "BBB"
+            session.settings.languageLock = "en"
+            session.finish = "cold-foil"
             session.condition = .lightlyPlayed
             session.welcomed = true
         }
         let reopened = try session()
-        #expect(reopened.finish == .coldFoil)
+        #expect(reopened.settings == ScanSettings(mode: .firstMatch, setLock: "BBB", languageLock: "en", candidates: 3))
+        #expect(reopened.finish == "cold-foil")
         #expect(reopened.condition == .lightlyPlayed)
         #expect(reopened.welcomed)
+        #expect(reopened.problem == nil)
+    }
+
+    @Test("The sets and languages a scan can be limited to are the index's, and the limit in place")
+    func lockable() throws {
+        let indexed = try session()
+        #expect(indexed.lockableSets == ["AAA", "BBB"])
+        #expect(indexed.lockableLanguages == ["en"])
+        indexed.settings.setLock = "CCC"
+        #expect(indexed.lockableSets == ["AAA", "BBB", "CCC"])
+        #expect(try session(method: nil).lockableSets == ["CCC"])
     }
 
     @Test("The exported files are what the store holds")

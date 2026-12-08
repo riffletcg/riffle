@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- What Android 12 and later back up and move to a new phone: the saved cards with no account, and
+     nothing else, as backup_rules.xml says for earlier versions. -->
+<data-extraction-rules>
+    <cloud-backup>
+        <include domain="file" path="saved/" />
+    </cloud-backup>
+    <device-transfer>
+        <include domain="file" path="saved/" />
+    </device-transfer>
+</data-extraction-rules>

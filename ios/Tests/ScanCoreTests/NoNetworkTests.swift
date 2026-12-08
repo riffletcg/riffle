@@ -15,18 +15,26 @@ private func swiftFiles(under folder: String) throws -> [URL] {
     return files.filter { $0.pathExtension == "swift" }
 }
 
+/// The one address the app may name: its source, which a link opens in the browser, outside
+/// the app. The app itself opens no connection to it.
+private let sourceLink = #"Link("Source", destination: URL(string: "https://github.com/riffletcg/riffle")!)"#
+
 @Suite("Nothing leaves the phone")
 struct NoNetworkTests {
     @Test("No source file of the package or the app names anything that can open a connection")
     func noNetworkCode() throws {
         let files = try swiftFiles(under: "Sources") + swiftFiles(under: "App/Riffle")
         #expect(files.count > 10, "The check found too few files to mean anything.")
+        var links = 0
         for file in files {
-            let text = try String(contentsOf: file, encoding: .utf8)
+            var text = try String(contentsOf: file, encoding: .utf8)
+            links += text.components(separatedBy: sourceLink).count - 1
+            text = text.replacingOccurrences(of: sourceLink, with: "")
             for name in networkNames {
                 #expect(!text.contains(name), "\(file.lastPathComponent) names \(name)")
             }
         }
+        #expect(links <= 1, "The source is linked \(links) times; once is enough.")
     }
 
     @Test("The package depends on no other package than the core's binding, which opens no connection")

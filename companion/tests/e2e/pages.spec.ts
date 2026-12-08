@@ -1,5 +1,12 @@
+import {readFile} from 'node:fs/promises';
 import AxeBuilder from '@axe-core/playwright';
-import {expect, overlay, test, view} from './program.ts';
+import type {Download} from '@playwright/test';
+import {expect, guess, overlay, test, view} from './program.ts';
+
+/** What a file the page offered holds. */
+async function kept(download: Download): Promise<string> {
+  return readFile(await download.path(), 'utf8');
+}
 
 // The rules for the Web Content Accessibility Guidelines 2.2 at level AA.
 const rules = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
@@ -14,7 +21,131 @@ test('the window says which log it follows and how it was read', async ({
     'Following the log at /made-up/home/Library/Logs/Wizards Of The Coast/MTGA/Player.log.',
   );
   await expect(status).toContainText('The game’s version is 2026.1.0.1.');
-  await expect(status).toContainText('has not been checked against a log');
+  await expect(status).toContainText(
+    'has not been checked against logs of this version',
+  );
+});
+
+test('the logs of a version not yet checked can be kept', async ({
+  page,
+  program,
+}) => {
+  const shown = view();
+  shown.clients[0].held = 2;
+  const held = 'the held logs\n';
+  await program.open('/', {view: shown, held_log: held});
+  const status = page.getByRole('region', {name: 'Game logs'});
+  await expect(status).toContainText('2 earlier logs are held');
+  const downloading = page.waitForEvent('download');
+  await status
+    .getByRole('button', {name: 'Download the logs of this version'})
+    .click();
+  const file = await downloading;
+  expect(file.suggestedFilename()).toBe('arena-2026.1.0.1.log');
+  expect(await kept(file)).toBe(held);
+  expect(await program.asked()).toEqual([
+    {command: 'held_log', values: {client: 'arena'}},
+  ]);
+});
+
+test('a version that has been checked is said to be, with nothing held', async ({
+  page,
+  program,
+}) => {
+  const shown = view();
+  shown.clients[0].standing = 'working';
+  await program.open('/', {view: shown});
+  const status = page.getByRole('region', {name: 'Game logs'});
+  await expect(status).toContainText('reads them whole');
+  await expect(status.getByRole('button')).toHaveCount(0);
+});
+
+test('nothing is saved, so the matches are offered to download', async ({
+  page,
+  program,
+}) => {
+  const shown = view();
+  await program.open('/', {view: shown});
+  await expect(
+    page.getByRole('region', {name: 'Privacy and settings'}),
+  ).toContainText('it saves none of your games');
+  const downloading = page.waitForEvent('download');
+  await page.getByRole('button', {name: 'Download these matches'}).click();
+  const file = await downloading;
+  expect(file.suggestedFilename()).toBe('riffle-matches.json');
+  const matches = JSON.parse(await kept(file)) as typeof shown;
+  expect(matches.matches).toEqual(shown.matches);
+  expect(matches.records).toEqual(shown.records);
+});
+
+test('cards, mulligans, sessions, and crafting are each in a table', async ({
+  page,
+  program,
+}) => {
+  const shown = view();
+  await program.open('/', {view: shown});
+  const cards = page.getByRole('table', {
+    name: /^How your games went with each card/,
+  });
+  await expect(cards.getByRole('row')).toHaveCount(shown.cards.length + 1);
+  await expect(cards.getByRole('row', {name: /^Made-up Bear/})).toContainText(
+    '3 games',
+  );
+
+  const mulligans = page.getByRole('table', {name: /^How games went after/});
+  await expect(mulligans.getByRole('row', {name: /^None/})).toContainText(
+    /\d of \d+, \d+%/,
+  );
+  await expect(mulligans.getByRole('row', {name: /^2 or more/})).toContainText(
+    'None counted',
+  );
+
+  const sessions = page.getByRole('region', {name: 'Sessions'});
+  await expect(sessions.getByRole('status')).toHaveText(
+    'You have won your last match.',
+  );
+  await expect(sessions.getByRole('table').getByRole('row')).toHaveCount(
+    shown.sessions.length + 1,
+  );
+
+  const lists = page.getByRole('table', {name: /^Your wanted lists/});
+  await expect(lists.getByRole('row', {name: /^wurms\.txt/})).toHaveText(
+    /28\s*4 rare\s*No/,
+  );
+  const crafting = page.getByRole('region', {name: 'Crafting'});
+  await expect(crafting).toContainText('Wildcards held: 3 rare.');
+  const next = page.getByRole('table', {name: /^The cards missing/});
+  await expect(next.getByRole('row', {name: /^Made-up Wurm/})).toContainText(
+    'rare',
+  );
+});
+
+test('crafting says what it needs when it has no catalog or no list', async ({
+  page,
+  program,
+}) => {
+  const bare = view();
+  bare.crafting[0].lists = [];
+  await program.open('/', {view: bare});
+  const crafting = page.getByRole('region', {name: 'Crafting'});
+  await expect(crafting).toContainText(
+    'No wanted list is in /made-up/data/wanted/arena.',
+  );
+  bare.crafting = [];
+  await program.open('/', {view: bare});
+  await expect(crafting).toContainText(
+    'a catalog file that gives each card’s rarity',
+  );
+});
+
+test('a draft’s pack that came back round says what wheeled', async ({
+  page,
+  program,
+}) => {
+  await program.open('/', {view: view()});
+  const laps = page.getByRole('table', {name: /^Packs of this draft/});
+  const lap = laps.getByRole('row', {name: /^Pack 1, pick 1 and pick 3/});
+  await expect(lap.getByRole('cell')).toHaveText(['Card 91003', 'Card 91001']);
 });
 
 test('a win rate comes with what it was counted from and its interval', async ({
@@ -101,6 +232,12 @@ test('the window lists every file it opens and says nothing is sent', async ({
   program,
 }) => {
   const shown = view();
+  // The program adds the file it keeps the window's size and place in.
+  shown.paths.push({
+    path: '/made-up/data/window-state.json',
+    what: 'window',
+    written: true,
+  });
   await program.open('/', {view: shown});
   const files = page.getByRole('table', {
     name: 'Every file the companion opens',
@@ -109,8 +246,12 @@ test('the window lists every file it opens and says nothing is sent', async ({
   await expect(files.getByRole('row', {name: /Player\.log/})).toContainText(
     'Read only',
   );
+  await expect(
+    files.getByRole('row', {name: /window-state\.json/}),
+  ).toContainText('The window’s size and place');
   const privacy = page.getByRole('region', {name: 'Privacy and settings'});
-  await expect(privacy).toContainText('Nothing is sent to Riffle');
+  await expect(privacy).toContainText('Nothing of yours is sent to Riffle');
+  await expect(privacy).toContainText('carries nothing of yours');
   await expect(privacy).toContainText('No overlay is shown during a game');
   await expect(page.getByRole('checkbox')).toHaveCount(0);
 });
@@ -193,6 +334,23 @@ test('the overlay shows the game under way in words and numbers', async ({
   const bear = panel.getByRole('row', {name: /^Made-up Bear/});
   await expect(bear.getByRole('cell')).toHaveText(['4', '57%']);
   await expect(panel).toContainText('Card 80001, Card 80002');
+  await expect(panel.getByRole('heading', {level: 2})).toHaveCount(1);
+});
+
+test('the overlay adds a guess at the opponent’s deck where one is given', async ({
+  page,
+  program,
+}) => {
+  await program.open('/overlay.html', {overlay: overlay(), guess: guess()});
+  const panel = page.getByRole('main', {name: 'Riffle Companion overlay'});
+  await expect(
+    panel.getByRole('heading', {name: 'Also shown by opponents like this one'}),
+  ).toBeVisible();
+  await expect(panel).toContainText('Of 6 earlier opponents');
+  await expect(panel.getByRole('listitem')).toHaveText([
+    'Card 80004: 3 of them',
+    'Card 80003: 2 of them',
+  ]);
 });
 
 for (const state of [
@@ -224,7 +382,11 @@ for (const [path, name] of [
   }) => {
     const allowed = view();
     allowed.clients[0].allowed.live.allowed = true;
-    await program.open(path, {view: allowed, overlay: overlay()});
+    await program.open(path, {
+      view: allowed,
+      overlay: overlay(),
+      guess: guess(),
+    });
     await expect(page.getByRole('heading', {level: 1})).toBeVisible();
     const scan = await new AxeBuilder({page}).withTags(rules).analyze();
     console.log(
@@ -245,6 +407,28 @@ test('the keyboard reaches a skip link first, and it leads to the content', asyn
   await expect(skip).toBeInViewport();
   await page.keyboard.press('Enter');
   await expect(page.getByRole('main')).toBeFocused();
+});
+
+test('with forced colours the pictures take the text’s colour', async ({
+  page,
+  program,
+}) => {
+  await page.emulateMedia({forcedColors: 'active'});
+  await program.open('/', {view: view()});
+  const colours = await page
+    .locator('.interval')
+    .first()
+    .evaluate(picture => {
+      const paint = (part: string) =>
+        getComputedStyle(picture.querySelector(part)!);
+      return {
+        text: getComputedStyle(document.body).color,
+        range: paint('.range').stroke,
+        share: paint('.share').fill,
+      };
+    });
+  expect(colours.range).toBe(colours.text);
+  expect(colours.share).toBe(colours.text);
 });
 
 test('a narrow window scrolls its tables, never the page, sideways', async ({

@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>com.riffletcg.companion</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>AGPL-3.0-or-later</project_license>
+  <name>Riffle Companion</name>
+  <summary>Deck, match, draft, and collection analysis from your own game logs</summary>
+  <developer id="com.riffletcg">
+    <name>Riffle</name>
+  </developer>
+  <description>
+    <p>
+      Riffle Companion reads the log a digital card game writes on your computer, and shows
+      your matches, drafts, win rates, card performance, and collection. Its first game is
+      Magic: The Gathering Arena.
+    </p>
+    <p>
+      It reads the game's log and nothing else: never the game's memory, and it never
+      changes the game or plays for you. Everything it reads stays on your computer, and it
+      saves none of your games unless you download them.
+    </p>
+  </description>
+  <launchable type="desktop-id">com.riffletcg.companion.desktop</launchable>
+  <url type="homepage">https://github.com/riffletcg/riffle</url>
+  <url type="vcs-browser">https://github.com/riffletcg/riffle</url>
+  <url type="bugtracker">https://github.com/riffletcg/riffle/issues</url>
+  <categories>
+    <category>Utility</category>
+  </categories>
+  <supports>
+    <control>keyboard</control>
+    <control>pointing</control>
+  </supports>
+  <requires>
+    <display_length compare="ge">360</display_length>
+  </requires>
+  <content_rating type="oars-1.1"/>
+  <releases>
+    <release version="0.1.0" type="development"/>
+  </releases>
+</component>

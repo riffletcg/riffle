@@ -1,21 +1,31 @@
+import OSLog
 import ScanCore
 import SwiftUI
+
+/// Keep the detail of a failure in the system log, where a developer reads it, while the
+/// screen says what happened in a sentence.
+func logFailure(_ failure: String, _ error: Error) {
+    Logger(subsystem: "com.riffletcg.riffle", category: "app").error(
+        "\(failure, privacy: .public): \(String(describing: error), privacy: .public)")
+}
 
 @main
 struct RiffleApp: App {
     private let library: Library
-    @State private var session: Result<ScanSession, Error>
+    /// The session every screen shares, once the saved cards are open.
+    @State private var opened: Result<ScanSession, Error>
 
     init() {
         let library = Library()
         self.library = library
-        _session = State(
+        _opened = State(
             initialValue: Result {
                 let session = ScanSession(store: try Store(in: library.storeFolder))
                 do {
                     session.use(try library.method())
                 } catch {
-                    session.problem = "The recognition index could not be loaded, so cards are typed by hand. \(error)"
+                    session.problem = .indexNotLoaded
+                    logFailure("The recognition index could not be loaded", error)
                 }
                 return session
             })
@@ -24,18 +34,17 @@ struct RiffleApp: App {
     var body: some Scene {
         WindowGroup {
             Group {
-                switch session {
+                switch opened {
                 case .success(let session):
                     RootView(library: library).environment(session)
                 case .failure(let error):
-                    ContentUnavailableView(
-                        "The saved cards could not be opened", systemImage: "exclamationmark.triangle",
-                        description: Text(
-                            "Nothing was changed. Close the app and open it again.\n\(String(describing: error))"))
+                    Message(
+                        title: "The saved cards could not be opened", symbol: "exclamationmark.triangle",
+                        detail: "Nothing was changed. Close the app and open it again."
+                    )
+                    .onAppear { logFailure("The store could not be opened", error) }
                 }
             }
-            .preferredColorScheme(.light)
-            .tint(.black)
         }
     }
 }
@@ -51,17 +60,59 @@ struct RootView: View {
                 .tabItem { Label("Scan", systemImage: "viewfinder") }
             SavedView(library: library)
                 .tabItem { Label("Saved", systemImage: "square.stack.3d.up") }
-                .badge(session.lots.reduce(0) { $0 + $1.quantity })
+                .badge(session.lots.reduce(0) { $0 + Int($1.quantity) })
         }
-        .fullScreenCover(isPresented: .constant(!session.welcomed)) {
+        .fullScreenCover(isPresented: Binding(get: { !session.welcomed }, set: { session.welcomed = !$0 })) {
             // A screen shown over the app does not always inherit the session, so it is handed over.
             WelcomeView().environment(session)
         }
-        .alert("Something went wrong", isPresented: .constant(session.problem != nil)) {
-            Button("OK") { session.problem = nil }
+        .alert(
+            "Something went wrong",
+            isPresented: Binding(get: { session.problem != nil }, set: { if !$0 { session.problem = nil } })
+        ) {
+            Button("OK") {}
         } message: {
-            Text(session.problem ?? "")
+            Text(verbatim: session.problem.map(\.explained) ?? "")
         }
+        .onChange(of: session.problem) { _, problem in
+            if let problem {
+                logFailure("Something went wrong", problem)
+            }
+        }
+    }
+}
+
+extension SessionProblem {
+    /// What went wrong, in a sentence a person can act on. The detail goes to the system log.
+    var sentence: String {
+        switch self {
+        case .frameUnreadable:
+            String(localized: "The camera's picture could not be read. Hold the card in view again.")
+        case .indexNotLoaded:
+            String(localized: "The recognition index could not be loaded, so cards are entered by hand.")
+        case .indexFilesUnusable:
+            String(
+                localized:
+                    "Those files could not be used as a recognition index. Choose the two files of one index, recognition.index and printings.json."
+            )
+        case .notSaved:
+            String(localized: "That change could not be saved. Try again.")
+        case .notRead:
+            String(localized: "The saved cards could not be read. Close the app and open it again.")
+        case .settingNotKept:
+            String(localized: "That setting could not be saved. Try again.")
+        case .settingsNotRead:
+            String(localized: "Your settings could not be read, so the usual ones are in use.")
+        case .notImported:
+            String(localized: "That file was not imported.")
+        case .importNotChanged:
+            String(localized: "That import was not changed.")
+        }
+    }
+
+    /// The sentence, and below it the core's own words for why, when it gave a reason.
+    var explained: String {
+        [sentence, cause.map(CoreWords.text)].compactMap { $0 }.joined(separator: "\n\n")
     }
 }
 
@@ -76,7 +127,7 @@ struct WelcomeView: View {
                     .font(.system(size: 56))
                     .foregroundStyle(Color.riffle)
                     .accessibilityHidden(true)
-                Text("Riffle scanner").font(.largeTitle.bold())
+                Text("Riffle scanner").font(.largeTitle.bold()).accessibilityAddTraits(.isHeader)
                 Text("A test build for Flesh and Blood cards.").font(.title3)
                 point("viewfinder", "Hold a card in the frame. A card the scanner is sure of is saved at once.")
                 point(
@@ -95,11 +146,11 @@ struct WelcomeView: View {
             .padding(24)
             .readableWidth()
         }
-        .background(.white)
+        .screenStyle()
         .interactiveDismissDisabled()
     }
 
-    private func point(_ symbol: String, _ text: String) -> some View {
+    private func point(_ symbol: String, _ text: LocalizedStringKey) -> some View {
         Label {
             Text(text).font(.body)
         } icon: {

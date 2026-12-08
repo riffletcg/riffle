@@ -17,10 +17,20 @@ path = "src/main.rs"
 custom-protocol = ["tauri/custom-protocol"]
 
 [build-dependencies]
-tauri-build = { version = "2.7", features = [] }
+# Held to the minor version of the window toolkit below.
+tauri-build = { version = "~2.7", features = [] }
 
 [dependencies]
 riffle-companion.workspace = true
 serde_json = "1"
-# A window that lets the game show through needs the feature on a Mac.
-tauri = { version = "2.12", features = ["macos-private-api"] }
+# Held to the minor version of the pages' @tauri-apps/api and of the command line tool,
+# which the toolkit checks agree. A window that lets the game show through needs the
+# feature on a Mac.
+tauri = { version = "~2.12", features = ["macos-private-api"] }
+tauri-plugin-dialog = "2.8"
+tauri-plugin-single-instance = "2.5"
+tauri-plugin-updater = "2.14"
+tauri-plugin-window-state = "2.5"
+
+[lints]
+workspace = true

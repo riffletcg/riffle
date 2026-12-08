@@ -6,7 +6,7 @@
  */
 import {readFileSync} from 'node:fs';
 import {test as base, expect, type Page} from '@playwright/test';
-import type {Overlay, View} from '../../ui/src/lib/types.ts';
+import type {Guess, Overlay, View} from '../../ui/src/lib/types.ts';
 
 export {expect};
 
@@ -17,6 +17,15 @@ function fixture<T>(name: string): T {
 
 export const view = () => fixture<View>('view');
 export const overlay = () => fixture<Overlay>('overlay');
+export const guess = () => fixture<Guess>('guess');
+
+/** What the program answers each question the pages ask it. */
+export interface Answers {
+  view?: View;
+  overlay?: Overlay;
+  guess?: Guess | null;
+  held_log?: string;
+}
 
 /** What the pages asked the program to do, in order. */
 export type Asked = {command: string; values: Record<string, unknown>}[];
@@ -44,7 +53,7 @@ export class Program {
   }
 
   /** Opens a page with the program answering as given. */
-  async open(path: string, answers: {view?: View; overlay?: Overlay}) {
+  async open(path: string, answers: Answers) {
     await this.page.addInitScript(given => {
       const asked: {command: string; values: unknown}[] = [];
       const listeners: ((event: {payload: null}) => void)[] = [];
@@ -60,12 +69,11 @@ export class Program {
           transformCallback: (tell: (event: {payload: null}) => void) =>
             listeners.push(tell),
           invoke: async (command: string, values: unknown) => {
-            if (command === 'view') return given.view;
-            if (command === 'overlay') return given.overlay;
-            if (!command.startsWith('plugin:event|')) {
+            const reads = ['view', 'overlay', 'guess'];
+            if (!reads.includes(command) && !command.startsWith('plugin:')) {
               asked.push({command, values});
             }
-            return null;
+            return given[command as keyof typeof given] ?? null;
           },
         },
       });

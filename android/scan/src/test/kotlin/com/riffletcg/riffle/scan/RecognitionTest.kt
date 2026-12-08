@@ -36,19 +36,24 @@ class RecognitionTest {
 
     @Test
     fun `a file that is not an index is refused`() {
-        assertFailsWith<ScanError> { RecognitionIndex("not an index".toByteArray(), emptyMap()) }
+        assertFailsWith<ScanError> { RecognitionIndex("not an index".toByteArray(), "{}") }
     }
 
     @Test
     fun `a product the printings file does not hold is reported, not guessed`() {
-        val bare = RecognitionIndex(indexFile("fab", TestSet.distinct), emptyMap())
+        val bare = RecognitionIndex(indexFile("fab", TestSet.distinct), "{}")
         assertFailsWith<ScanError> { bare.verdict(picture("TST001"), emptyList()) }
     }
 
     @Test
-    fun `a printings file reads back as it was written`() {
-        val printings = (TestSet.distinct + TestSet.alpha + MagicSet.japanese).associate { it.id to it.printing }
-        assertEquals(printings, readPrintings(writePrintings(printings)))
+    fun `a printings file the core cannot read is refused`() {
+        assertFailsWith<ScanError> { RecognitionIndex(indexFile("fab", TestSet.distinct), "not a printings file") }
+    }
+
+    @Test
+    fun `each printing takes the index's game from the printings file, which names none`() {
+        assertEquals(TestSet.distinct.associate { it.id to it.printing }, index("fab", TestSet.distinct).printings)
+        assertEquals(setOf("mtg"), MagicSet.index().printings.values.map { it.game }.toSet())
     }
 }
 

@@ -31,11 +31,13 @@ public enum TestSet {
                 let file = "card-\(number)-\(take).png"
                 try DrawnCard.write(image, to: folder.appendingPathComponent(file))
                 rows.append([
-                    file, card.printing.cardID ?? "", card.printing.name, card.printing.setCode,
+                    file, card.printing.cardId ?? "", card.printing.name, card.printing.setCode,
                     card.printing.edition ?? "", card.printing.collectorNumber ?? "", "normal", "en",
                 ])
             }
         }
-        try CSV.write(rows).write(to: folder.appendingPathComponent("manifest.csv"))
+        // No label of the test set holds a comma, a quote, or a line break, so none is quoted.
+        let manifest = rows.map { $0.joined(separator: ",") + "\n" }.joined()
+        try Data(manifest.utf8).write(to: folder.appendingPathComponent("manifest.csv"))
     }
 }

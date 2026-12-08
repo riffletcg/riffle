@@ -3,8 +3,13 @@ import Testing
 
 import struct RiffleCore.IndexEntry
 import struct RiffleCore.IndexSpec
+import struct RiffleCore.Lot
+import struct RiffleCore.Printing
+import struct RiffleCore.ScanRecord
 import struct RiffleCore.ScanSettings
 import func RiffleCore.buildIndex
+import func RiffleCore.collectionCsv
+import func RiffleCore.scanTraceCsv
 
 @testable import ScanCore
 
@@ -61,7 +66,8 @@ struct PlatformPrintingsTests {
         let read = try RecognitionIndex(index: index(game: "mtg", products: products), printings: magic)
         #expect(
             read.printings[products[0]]
-                == Printing(game: "mtg", name: "Llanowar Elves", setCode: "M19", collectorNumber: "314"))
+                == Printing(
+                    game: "mtg", name: "Llanowar Elves", setCode: "M19", collectorNumber: "314", language: "en"))
         #expect(read.printings[products[1]]?.collectorNumber == nil)
         #expect(read.printings[products[1]]?.language == "ja")
         let verdict = try read.verdict(fingerprint: Data([100, 0, 0, 0]), text: [], settings: .askOnDoubt)
@@ -75,22 +81,29 @@ struct PlatformPrintingsTests {
         #expect(
             read.printings[products[0]]
                 == Printing(
-                    cardID: "TST020", name: "Gilded Wing", setCode: "TST", edition: "first", collectorNumber: "020",
-                    artVariation: "extended_art", pitch: 2))
+                    game: "fab", cardId: "TST020", name: "Gilded Wing", setCode: "TST", edition: "first",
+                    collectorNumber: "020", artVariation: "extended_art", pitch: 2, language: "en"))
         #expect(
             read.printings[products[1]]
                 == Printing(
-                    cardID: "TST001", name: "Stand-in One", setCode: "TST", edition: "alpha", collectorNumber: "001"))
+                    game: "fab", cardId: "TST001", name: "Stand-in One", setCode: "TST", edition: "alpha",
+                    collectorNumber: "001", language: "en"))
     }
 
     @Test("A Magic copy is exported with its game, and empty where Magic prints nothing")
     func magicExport() throws {
-        let printing = Printing(game: "mtg", name: "Llanowar Elves", setCode: "M19", collectorNumber: "314")
+        let printing = Printing(
+            game: "mtg", name: "Llanowar Elves", setCode: "M19", collectorNumber: "314", language: "en")
+        let time = "2026-12-01T19:02:11.000-05:00"
         let lot = Lot(
-            id: UUID.v7(), holding: Holding(printing), quantity: 1, firstSaved: stamp("2026-12-01T19:02:11-05:00"),
-            lastChanged: stamp("2026-12-01T19:02:11-05:00"))
-        let row = try #require(CSV.read(Export.collection([lot])).last)
+            id: "0192f3a0-7c1e-7a10-8000-000000000001", holding: held(printing), quantity: 1, firstSaved: time,
+            lastChanged: time, newestScan: nil)
+        let row = try #require(CSV.read(Data(collectionCsv(lots: [lot]).text.utf8)).last)
         #expect(Array(row[1...5]) == ["mtg", "", "Llanowar Elves", "M19", ""])
-        #expect(Holding(printing).traceForm == "/M19//314//normal")
+        let scan = ScanRecord(
+            id: "0192f3a0-7c1e-7a10-8000-000000000101", scannedAt: time, decision: .accepted, offered: held(printing),
+            score: 1, method: "test-1", saved: held(printing), lotId: lot.id, corrected: false)
+        let trace = try #require(CSV.read(Data(scanTraceCsv(scans: [scan]).text.utf8)).last)
+        #expect(trace[3] == "/M19//314//normal")
     }
 }
