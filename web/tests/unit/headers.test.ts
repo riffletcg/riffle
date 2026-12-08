@@ -10,6 +10,7 @@ const directives = [
     "'unsafe-hashes' 'sha256-S8qMpvofolR8Mpjy4kQvEm7m1q8clzU4dfDH0AmvZjo='",
   ],
   ['img-src', "'self'"],
+  ['font-src', "'self'"],
   ['connect-src', "'self'"],
   ['form-action', "'self'"],
   ['base-uri', "'none'"],
@@ -40,6 +41,7 @@ describe('the other headers', () => {
     ['Strict-Transport-Security', 'max-age=31536000; includeSubDomains'],
     ['X-Content-Type-Options', 'nosniff'],
     ['Referrer-Policy', 'same-origin'],
+    ['Cross-Origin-Opener-Policy', 'same-origin'],
     [
       'Permissions-Policy',
       'camera=(), geolocation=(), microphone=(), payment=(), browsing-topics=()',
@@ -52,13 +54,12 @@ describe('the other headers', () => {
     expect(staticHeaders()['Content-Security-Policy']).toBe(policyHeader());
   });
 
-  it.each([
-    'Cross-Origin-Opener-Policy',
-    'Cross-Origin-Embedder-Policy',
-    'Cross-Origin-Resource-Policy',
-  ])('leave out %s', name => {
-    expect(staticHeaders()).not.toHaveProperty(name);
-  });
+  it.each(['Cross-Origin-Embedder-Policy', 'Cross-Origin-Resource-Policy'])(
+    'leave out %s',
+    name => {
+      expect(staticHeaders()).not.toHaveProperty(name);
+    },
+  );
 });
 
 describe('the headers file for static files', () => {

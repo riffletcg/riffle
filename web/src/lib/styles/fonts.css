@@ -1,0 +1,10 @@
+/*
+ * Inter, the site's typeface, served from the site itself.
+ *
+ * Each face is split by script, and a browser fetches only the parts the
+ * page's text uses. Text shows at once in the fallback font and changes to
+ * Inter when it arrives. The font's licence is written into `licences.txt`
+ * with the other packages built into the site.
+ */
+@import '@fontsource-variable/inter/wght.css';
+@import '@fontsource-variable/inter/wght-italic.css';

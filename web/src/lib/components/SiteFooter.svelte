@@ -11,6 +11,7 @@
   import {page} from '$app/state';
   import {games, type Game} from '#lib/games.ts';
   import {about, project, type NavigationLink} from '#lib/navigation.ts';
+  import {resolveStatic} from '#lib/paths.ts';
   import {site} from '#lib/site.ts';
   import {t} from '#lib/words.ts';
   import Message from './Message.svelte';
@@ -28,7 +29,7 @@
   }
 
   const pages = (links: NavigationLink[]): Link[] =>
-    links.map(link => ({href: resolve(link.path), text: t(link.label)}));
+    links.map(link => ({href: resolveStatic(link.path), text: t(link.label)}));
   const gameLinks = $derived(
     (Object.keys(games) as Game[]).map(game => ({
       href: resolve('/[game=game]/search', {game}),
@@ -88,6 +89,7 @@
       <p>{t(siteNotice)}</p>
       {#if !bare}
         <p><Message id="layout.version" values={{version: site.version}} /></p>
+        <p>{t('layout.copyright')}</p>
       {/if}
     </div>
   </div>

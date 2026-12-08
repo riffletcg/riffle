@@ -1,6 +1,5 @@
 <script lang="ts">
   import {enhance} from '$app/forms';
-  import {onMount} from 'svelte';
   import type {Tone} from '#lib/components/Badge.svelte';
   import EmptyState from '#lib/components/EmptyState.svelte';
   import Head from '#lib/components/Head.svelte';
@@ -11,30 +10,40 @@
   import Fields from '#lib/components/play/Fields.svelte';
   import SignedOut from '#lib/components/SignedOut.svelte';
   import Status from '#lib/components/play/Status.svelte';
-  import {loadSearchData, type SearchData} from '#lib/catalog.ts';
-  import {describe, printingOf} from '#lib/collection.ts';
-  import {loadCore} from '#lib/core.ts';
+  import {printingCode} from '#lib/components/collection/printing.ts';
+  import type {Printing} from '#lib/collection.ts';
+  import {askWorker} from '#lib/core.ts';
   import {games as named, type Game} from '#lib/games.ts';
   import {person, type Place} from '#lib/people.ts';
   import type {MessageKey} from '#lib/i18n.ts';
   import type {TradeLine, TradeView} from '#lib/trades.ts';
+  import {latest} from '#lib/worker.ts';
   import {t} from '#lib/words.ts';
+  import {reportHref} from '../report/moderated.ts';
   import type {PageProps} from './$types';
 
   const {data, form}: PageProps = $props();
 
   const games = Object.keys(named) as Game[];
   let game = $state<Game>('mtg');
-  // The search tables of every game, once the page has read them, to name printings by.
-  let catalogs = $state.raw<SearchData[]>([]);
+  // The printings the trades name, once the core's worker has named them from the search tables.
+  let printings = $state.raw<Record<string, Printing>>({});
   let unmatched = $state<string[]>([]);
 
-  onMount(() => {
+  const naming = latest((release: string, products: string[]) =>
+    askWorker('printings', release, products),
+  );
+
+  // The trades change as they are offered and answered, so their printings are named again each time.
+  $effect(() => {
     const release = data.me && data.search;
     if (release) {
-      void Promise.all(games.map(each => loadSearchData(each, release))).then(
-        read => (catalogs = read),
+      const products = data.trades.flatMap(trade =>
+        trade.lines.flatMap(line => line.product_id ?? []),
       );
+      void naming(release, [...new Set(products)]).then(named => {
+        printings = named ?? printings;
+      });
     }
   });
 
@@ -44,12 +53,15 @@
   /** A line of a trade, in words: copies of a printing, or an amount of money. */
   function lineWords(line: TradeLine): string {
     if (line.product_id) {
-      const printing = describe(line.product_id, catalogs);
+      const printing = printings[line.product_id];
       return t('trades.copies', {
         count: line.qty ?? 0,
-        name: printing?.code
-          ? t('trades.printing', printing)
-          : (printing?.name ?? t('trades.printingId', {id: line.product_id})),
+        name: printing
+          ? t('trades.printing', {
+              name: printing.name,
+              code: printingCode(printing),
+            })
+          : t('trades.printingId', {id: line.product_id}),
       });
     }
     return t('trades.cash', {
@@ -91,24 +103,21 @@
     formData: FormData;
     cancel: () => void;
   }) {
-    const core = await loadCore();
-    const catalog = await loadSearchData(game, data.search!);
     const lines: TradeLine[] = [];
     const missed: string[] = [];
     for (const side of ['proposer', 'counterparty'] as const) {
       const text = String(formData.get(`${side}-cards`) ?? '');
-      const resolved = core.resolve_list(
-        core.parse_list(game, text),
-        catalog.listNames,
-        catalog.listProducts,
-        catalog.release,
+      const matched = await askWorker(
+        'linePrintings',
+        game,
+        data.search!,
+        text,
       );
-      for (const line of resolved.entries) {
-        const product = printingOf(line, catalog);
-        if (product) {
-          lines.push({side, product_id: product, qty: line.entry.count});
+      for (const {entry, product_id} of matched) {
+        if (product_id) {
+          lines.push({side, product_id, qty: entry.count});
         } else {
-          missed.push(line.entry.input);
+          missed.push(entry.input);
         }
       }
     }
@@ -124,8 +133,8 @@
 <Head
   title={t('layout.title', {page: t('trades.title')})}
   description={t('trades.description')}
+  indexed={false}
 />
-<svelte:head><meta name="robots" content="noindex" /></svelte:head>
 
 <PageHeader title={t('trades.title')} subtitle={t('trades.description')}>
   {#snippet actions()}
@@ -171,6 +180,19 @@
               </div>
               {#if trade.moderation === 'held'}
                 <p class="small">{t('trades.held')}</p>
+              {/if}
+              {#if !yours}
+                <!-- eslint-disable svelte/no-navigation-without-resolve -- reportHref resolves the report page -->
+                <a
+                  class="small"
+                  href={reportHref(
+                    {kind: 'trading.trade', id: trade.trade_id},
+                    trade.proposer_id,
+                  )}
+                >
+                  {t('trades.report')}
+                </a>
+                <!-- eslint-enable svelte/no-navigation-without-resolve -->
               {/if}
               {#if trade.note}
                 <blockquote><bdi>{trade.note}</bdi></blockquote>

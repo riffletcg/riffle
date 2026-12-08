@@ -1,3 +1,4 @@
+import {sectionsOf} from '#lib/components/social/lists.ts';
 import {readProblem} from '#lib/problems.ts';
 import type {Grouped} from '#lib/server/pages.ts';
 import {readJson} from '#lib/server/release.ts';
@@ -27,19 +28,12 @@ function nextRead(headers: Headers): number {
 
 /** A list's lines, by section in the order the list gives them. */
 function listShown(list: SharedList) {
-  const sections = new Map<string, Array<{count: number; name: string}>>();
-  for (const entry of list.version?.entries ?? []) {
-    if (!sections.has(entry.section)) {
-      sections.set(entry.section, []);
-    }
-    sections.get(entry.section)!.push({count: entry.count, name: entry.name});
-  }
   return {
     kind: 'list' as const,
     name: list.name,
     game: list.game,
     updated: new Date(list.updated_at),
-    sections: [...sections].map(([section, entries]) => ({section, entries})),
+    sections: sectionsOf(list.version),
   };
 }
 

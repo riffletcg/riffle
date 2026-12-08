@@ -24,10 +24,7 @@
   );
   const stats = $derived([
     {label: t('card.printings'), value: data.printings.length},
-    {
-      label: t('set.cards'),
-      value: new Set(data.printings.map(printing => printing.item_id)).size,
-    },
+    {label: t('set.cards'), value: data.cards ?? t('set.noCount')},
     {label: t('set.released'), value: released},
   ]);
   const rarities = $derived.by(() => {

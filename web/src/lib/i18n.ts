@@ -1,14 +1,59 @@
 /**
- * The site's own words, one file per language under `messages/`.
+ * The site's own words: a folder for each language under `messages/`, and in
+ * it a file for each area of the site, such as `messages/en/cards.json`.
  *
  * A message is written in ICU MessageFormat. A language is added by adding
- * its file; each file becomes its own chunk, so a reader downloads one.
+ * its folder with the same files. The build joins each language's files into
+ * one, so a reader downloads only their language's words, in one file.
  */
 import type {MessageFormatElement} from '@formatjs/icu-messageformat-parser';
 import {IntlMessageFormat} from 'intl-messageformat';
-import type english from '../../messages/en.json';
+import type account from '../../messages/en/account.json';
+import type cards from '../../messages/en/cards.json';
+import type collection from '../../messages/en/collection.json';
+import type data from '../../messages/en/data.json';
+import type events from '../../messages/en/events.json';
+import type home from '../../messages/en/home.json';
+import type legal from '../../messages/en/legal.json';
+import type lists from '../../messages/en/lists.json';
+import type metagame from '../../messages/en/metagame.json';
+import type moderation from '../../messages/en/moderation.json';
+import type notifications from '../../messages/en/notifications.json';
+import type overlays from '../../messages/en/overlays.json';
+import type photos from '../../messages/en/photos.json';
+import type playtest from '../../messages/en/playtest.json';
+import type prices from '../../messages/en/prices.json';
+import type rules from '../../messages/en/rules.json';
+import type search from '../../messages/en/search.json';
+import type site from '../../messages/en/site.json';
+import type social from '../../messages/en/social.json';
+import type tools from '../../messages/en/tools.json';
+import type trades from '../../messages/en/trades.json';
 
-export type MessageKey = keyof typeof english;
+/** Every English message, from all the areas' files. */
+type English = typeof account &
+  typeof cards &
+  typeof collection &
+  typeof data &
+  typeof events &
+  typeof home &
+  typeof legal &
+  typeof lists &
+  typeof metagame &
+  typeof moderation &
+  typeof notifications &
+  typeof overlays &
+  typeof photos &
+  typeof playtest &
+  typeof prices &
+  typeof rules &
+  typeof search &
+  typeof site &
+  typeof social &
+  typeof tools &
+  typeof trades;
+
+export type MessageKey = keyof English;
 /** A message as written, or as the parser read it. */
 export type Message = string | MessageFormatElement[];
 export type Catalogue = Record<MessageKey, Message>;
@@ -23,19 +68,26 @@ export const sourceLocale = 'en';
 export const pseudoLocales = {accented: 'en-XA', mirrored: 'en-XB'} as const;
 const pseudoTags: readonly string[] = Object.values(pseudoLocales);
 
-const files = import.meta.glob<Record<MessageKey, string>>(
-  '../../messages/*.json',
-  {import: 'default'},
-);
-const loaders = new Map(
-  Object.entries(files).map(([path, load]) => [
-    path.slice(path.lastIndexOf('/') + 1, -'.json'.length),
-    load,
-  ]),
-);
+type Words = Record<MessageKey, string>;
+
+const files = import.meta.glob<Words>('../../messages/*/*.json', {
+  import: 'default',
+});
+// Each language's area files, by the folder they are in.
+const loaders = new Map<string, Array<() => Promise<Words>>>();
+for (const [path, load] of Object.entries(files)) {
+  const locale = path.split('/').at(-2)!;
+  loaders.set(locale, [...(loaders.get(locale) ?? []), load]);
+}
 
 /** The languages the site has words for. */
 export const locales = [...loaders.keys()];
+
+/** Loads one language's messages as they are written, every area's together. */
+export async function loadWords(locale: string): Promise<Words> {
+  const areas = await Promise.all(loaders.get(locale)!.map(load => load()));
+  return Object.assign({}, ...areas);
+}
 
 // The core's words for the codes its results carry, one file per language.
 const coreFiles = import.meta.glob<Record<string, string>>(
@@ -59,7 +111,7 @@ export async function loadCoreCatalogue(
   const english = await coreLoaders.get(sourceLocale)!();
   if (pseudoTags.includes(locale)) {
     const {pseudoCatalogue} = await import('./pseudo.ts');
-    return pseudoCatalogue(locale, english as Record<MessageKey, string>);
+    return pseudoCatalogue(locale, english as Words);
   }
   return (await coreLoaders.get(locale)?.()) ?? english;
 }
@@ -68,9 +120,9 @@ export async function loadCoreCatalogue(
 export async function loadCatalogue(locale: string): Promise<Catalogue> {
   if (pseudoTags.includes(locale)) {
     const {pseudoCatalogue} = await import('./pseudo.ts');
-    return pseudoCatalogue(locale, await loaders.get(sourceLocale)!());
+    return pseudoCatalogue(locale, await loadWords(sourceLocale));
   }
-  return loaders.get(locale)!();
+  return loadWords(locale);
 }
 
 const rightToLeftScripts = new Set([
@@ -132,8 +184,12 @@ const formats = {
   date: {
     day: {dateStyle: 'long', timeZone: 'UTC'},
     minute: {dateStyle: 'long', timeStyle: 'short', timeZone: 'UTC'},
+    month: {year: 'numeric', month: 'long', timeZone: 'UTC'},
   },
 } as const;
+
+// A size is written in the largest of these units it fills.
+const sizeUnits = ['byte', 'kilobyte', 'megabyte', 'gigabyte'] as const;
 
 // Parsed messages are kept for as long as their catalogue is loaded.
 const compiled = new WeakMap<object, Map<string, IntlMessageFormat>>();
@@ -141,6 +197,9 @@ const compiled = new WeakMap<object, Map<string, IntlMessageFormat>>();
 /** One language's messages, ready to be put into words. */
 export class Messages {
   readonly direction: 'ltr' | 'rtl';
+  // Each way of writing a number is made once, by its options.
+  private readonly numberFormats = new Map<string, Intl.NumberFormat>();
+  private listFormat: Intl.ListFormat | undefined;
 
   constructor(
     readonly locale: string,
@@ -166,6 +225,11 @@ export class Messages {
       cache.set(key, message);
     }
     return message;
+  }
+
+  /** Says whether the site has words for a key. */
+  has(key: string): key is MessageKey {
+    return Object.hasOwn(this.catalogue, key);
   }
 
   /** Says whether the core has words for a code. */
@@ -213,5 +277,76 @@ export class Messages {
     );
     const formatted = this.message(key).format<Part>({...values, ...wrap});
     return Array.isArray(formatted) ? formatted : [formatted];
+  }
+
+  // A decimal string is written exactly, whatever its length, as the core
+  // gives an exact count past what a JavaScript number holds.
+  private written(
+    value: number | string,
+    options: Intl.NumberFormatOptions,
+  ): string {
+    if (
+      typeof value === 'string'
+        ? !/^-?\d+(\.\d+)?$/.test(value)
+        : !Number.isFinite(value)
+    ) {
+      return this.text('value.unknown');
+    }
+    const key = JSON.stringify(options);
+    let format = this.numberFormats.get(key);
+    if (!format) {
+      format = new Intl.NumberFormat(this.locale, options);
+      this.numberFormats.set(key, format);
+    }
+    // A string reaches here only as a plain decimal, which the format writes exactly.
+    return format.format(value as Intl.StringNumericLiteral);
+  }
+
+  /** Joins items as the language says a list of them, such as "a, b, and c". */
+  list(items: readonly string[]): string {
+    this.listFormat ??= new Intl.ListFormat(this.locale);
+    return this.listFormat.format(items);
+  }
+
+  /**
+   * Writes a number, to at most two decimal places. This and the writers
+   * below write a number that is not finite as unknown.
+   */
+  number(value: number | string): string {
+    return this.written(value, {maximumFractionDigits: 2});
+  }
+
+  /** Writes a share from 0 to 1 as a percentage, to at most one decimal place. */
+  percent(share: number): string {
+    return this.written(share, {style: 'percent', maximumFractionDigits: 1});
+  }
+
+  /**
+   * Writes an amount of money in a currency named by its ISO 4217 code, such
+   * as `USD`, to that currency's minor unit (two places for dollars, none
+   * for yen), rounding half to even as the core does. A decimal string, as
+   * the core gives money, is rounded from its exact value. A code ISO 4217
+   * does not hold, such as `TIX`, is written as the code, to two places.
+   */
+  money(amount: number | string, currency: string): string {
+    return this.written(amount, {
+      style: 'currency',
+      currency,
+      roundingMode: 'halfEven',
+    });
+  }
+
+  /** Writes a number of bytes in the largest unit it fills, as a reader would say it. */
+  size(bytes: number): string {
+    const step = Math.min(
+      sizeUnits.length - 1,
+      Math.max(0, Math.floor(Math.log10(bytes) / 3)),
+    );
+    return this.written(bytes / 1000 ** step, {
+      style: 'unit',
+      unit: sizeUnits[step],
+      unitDisplay: 'narrow',
+      maximumFractionDigits: step ? 1 : 0,
+    });
   }
 }

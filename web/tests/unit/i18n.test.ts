@@ -87,3 +87,44 @@ describe('a message', async () => {
     ]);
   });
 });
+
+describe('a number', async () => {
+  const english = new Messages('en', await loadCatalogue('en'));
+  const german = new Messages('de', await loadCatalogue('en'));
+
+  it('is written to at most two decimal places', () => {
+    expect(english.number(1234.567)).toBe('1,234.57');
+    expect(english.number(12)).toBe('12');
+  });
+
+  it('is written as a percentage when it is a share', () => {
+    expect(english.percent(0.1234)).toBe('12.3%');
+  });
+
+  it('is written as money in the currency it is in', () => {
+    expect(english.money(3.5, 'USD')).toBe('$3.50');
+    expect(english.money(3.5, 'EUR')).toBe('€3.50');
+  });
+
+  it('is written as money to its currency’s minor unit, rounded half to even as the core rounds', () => {
+    expect(english.money('2.125000', 'USD')).toBe('$2.12');
+    expect(english.money('2.135000', 'USD')).toBe('$2.14');
+    expect(english.money('1234.5', 'JPY')).toBe('¥1,234');
+    expect(english.money('0.125', 'TIX')).toBe('TIX\u00a00.12');
+  });
+
+  it('is written as a size in the largest unit it fills', () => {
+    expect(english.size(512)).toBe('512B');
+    expect(english.size(1_234_567)).toBe('1.2MB');
+  });
+
+  it('is written as the reader’s language writes it', () => {
+    expect(german.number(1234.5)).toBe('1.234,5');
+    expect(german.money(3.5, 'EUR')).toBe('3,50\u00a0€');
+  });
+
+  it('is unknown when it is not finite', () => {
+    expect(english.number(Number.NaN)).toBe('Unknown');
+    expect(english.percent(Number.POSITIVE_INFINITY)).toBe('Unknown');
+  });
+});

@@ -1,5 +1,6 @@
 import {fail} from '@sveltejs/kit';
 import type {Problem} from '#lib/problems.ts';
+import {takeReturn} from '#lib/server/account.ts';
 import {ask} from '#lib/server/service.ts';
 import type {Actions, PageServerLoadEvent} from './$types';
 
@@ -19,7 +20,10 @@ export function load({url, setHeaders}: PageServerLoadEvent) {
 }
 
 export const actions = {
-  /** Redeems the link, with the age of someone it makes an account for. */
+  /**
+   * Redeems the link, with the age of someone it makes an account for. A
+   * link that confirms a new address signs nobody in, and says so.
+   */
   default: async event => {
     const token = event.url.searchParams.get('token') ?? '';
     const given = (await event.request.formData()).get('age');
@@ -33,7 +37,9 @@ export const actions = {
       body: {token, age},
     });
     if (!('problem' in answer)) {
-      return {step: 'done' as const};
+      return answer.data === undefined
+        ? {step: 'changed' as const}
+        : {step: 'done' as const, back: takeReturn(event.cookies)};
     }
     const {status, problem} = answer;
     if (problem.code === 'accounts.age_required') {

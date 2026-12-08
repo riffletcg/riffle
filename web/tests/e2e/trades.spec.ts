@@ -1,6 +1,5 @@
-import type {Browser} from '@playwright/test';
-import {servers} from '../../playwright.config.ts';
-import {signIn, startService} from './service.ts';
+import {startService} from './service.ts';
+import {personAt} from './stand-in-accounts.ts';
 import {expect, expectNoViolation, openRunning, test} from './site.ts';
 
 // The stand-in service listens on one port, so these tests share one worker.
@@ -25,17 +24,6 @@ function newGroup(...names: string[]) {
   const run = ++runs;
   const people = names.map(name => `${name}${run}`);
   return {run, people, ids: service.addGroup(`Group ${run}`, people)};
-}
-
-/** A browser of its own for one person, signed in. */
-async function personAt(browser: Browser, name: string, scripts = true) {
-  const context = await browser.newContext({
-    baseURL: servers.released,
-    javaScriptEnabled: scripts,
-  });
-  const page = await context.newPage();
-  await signIn(page, `rfl_known_${name}`, scripts);
-  return page;
 }
 
 test('a signed-out reader is asked to sign in', async ({page}) => {
@@ -83,6 +71,13 @@ test('a trade of cards and money is offered with its cards matched in the browse
   await expect(answering.getByRole('button', {name: 'Withdraw'})).toHaveCount(
     0,
   );
+  // The one offered a trade may report it; the one who offered it may not.
+  await expect(
+    answering.getByRole('link', {name: 'Report this trade'}),
+  ).toHaveAttribute('href', /report\?kind=trading\.trade&/);
+  await expect(
+    alice.getByRole('link', {name: 'Report this trade'}),
+  ).toHaveCount(0);
   await answering.getByRole('button', {name: 'Accept'}).click();
   await expect(
     answering.getByRole('list', {name: 'Your trades'}),

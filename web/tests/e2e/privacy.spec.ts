@@ -1,7 +1,7 @@
 import {expect, pages, test} from './site.ts';
 
 // A page's canonical address names the released site, wherever a test serves it.
-const released = 'https://riffletcg.gg';
+const released = 'https://riffle.gg';
 
 test('the site sets no cookie and keeps only the router’s record of the tab', async ({
   page,

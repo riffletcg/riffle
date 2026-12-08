@@ -1,28 +1,8 @@
-<script lang="ts">
-  import {tick} from 'svelte';
+<!-- A game in progress as the person's seat sees it: where it stands, every place's cards, the decision put to them, and their choices so far. -->
+<script lang="ts" module>
   import type {MessageKey} from '#lib/i18n.ts';
-  import {
-    kindOf,
-    type Decided,
-    type Named,
-    type Observation,
-    type Offered,
-    type Seen,
-  } from '#lib/playtest.ts';
+  import {engine, type Observation} from '#lib/playtest/types.ts';
   import {t} from '#lib/words.ts';
-  import Scrolling from './Scrolling.svelte';
-
-  interface Props {
-    observed: Observation;
-    /** The person's choices so far, oldest first. */
-    decided: Decided[];
-    /** Whether the engine is still working out the last choice. */
-    busy: boolean;
-    /** Gives the engine the person's choice, and settles once it has answered. */
-    onchoose: (place: number) => Promise<void>;
-  }
-
-  const {observed, decided, busy, onchoose}: Props = $props();
 
   // Each game's steps, by the name the engine gives them.
   const stepsOf: Record<string, Record<string, MessageKey>> = {
@@ -53,6 +33,59 @@
       close: 'playtest.step.fab.close',
     },
   };
+
+  /** Names a step of a game. */
+  export function stepWords(game: string, step: string): string {
+    const key = stepsOf[game]?.[step];
+    return key ? t(key) : t('playtest.step.other', {step});
+  }
+
+  /** Says where a game stands; before the first turn, the players are choosing their opening hands. */
+  export function whereWords({view, state}: Observation): string {
+    return view.step
+      ? t('playtest.where', {
+          turn: view.turn,
+          active: view.active === view.seat ? 'you' : 'other',
+          step: stepWords(state.game, view.step),
+        })
+      : t('playtest.beforeGame');
+  }
+
+  /** Says how a game ended. */
+  export function overWords({winner, view}: Observation): string {
+    return t('playtest.over', {
+      winner:
+        winner === null ? 'none' : winner === view.seat ? 'you' : 'opponent',
+    });
+  }
+</script>
+
+<script lang="ts">
+  import {tick} from 'svelte';
+  import {
+    kindOf,
+    type Decided,
+    type Named,
+    type Offered,
+    type Seen,
+    type SeenPlayer,
+    type SeenZone,
+    zoneOf,
+  } from '#lib/playtest/types.ts';
+  import Scrolling from './Scrolling.svelte';
+
+  interface Props {
+    observed: Observation;
+    /** The person's choices so far, oldest first. */
+    decided: Decided[];
+    /** Whether the engine is still working out the last choice. */
+    busy: boolean;
+    /** Gives the engine the person's choice, and settles once it has answered. */
+    onchoose: (place: number) => Promise<void>;
+  }
+
+  const {observed, decided, busy, onchoose}: Props = $props();
+
   // The decisions whose words name no object.
   const questions: Record<string, MessageKey> = {
     priority: 'playtest.asked.priority',
@@ -95,38 +128,54 @@
   };
 
   const view = $derived(observed.view);
-  const you = $derived(view.players[view.seat]);
-  const steps = $derived(stepsOf[observed.state.game] ?? {});
-  // Flesh and Blood pitches cards for resources, keeps an arsenal, and counts
-  // action points; the engine leaves each out of the view while it is empty.
-  const resources = $derived(observed.state.game === 'fab');
+  // A game that pitches cards for resources, as Flesh and Blood does, also
+  // counts action points; the engine leaves them out of the view while a
+  // player has none.
+  const actions = $derived(
+    'pitch' in (engine.played[observed.state.game]?.zones ?? {}),
+  );
+  // Every player has the zones the game declares, in the same order.
+  const columns = $derived(view.players[0]?.zones ?? []);
+  /** A zone's name in the game being played. */
+  const zoneName = (zone: SeenZone) => t('playtest.zone', {zone: zone.called});
   // Every object this seat can see, by its number, so a decision can name it.
   const seen = $derived(
     new Map(
       [
-        ...view.battlefield,
-        ...view.stack,
-        ...view.exile,
-        ...view.players.flatMap(player => [
-          ...player.graveyard,
-          ...(player.cards ?? []),
-          ...(player.pitch ?? []),
-          ...(player.arsenal_cards ?? []),
-        ]),
+        ...[
+          ...view.zones,
+          ...view.players.flatMap(player => player.zones),
+        ].flatMap(zone => zone.cards ?? []),
+        ...view.players.flatMap(player => player.revealed ?? []),
       ].map(object => [object.id, object.name]),
     ),
   );
+  const battlefield = $derived(zoneOf(view.zones, 'battlefield'));
   const mine = $derived(
-    view.battlefield.filter(object => object.controller === view.seat),
+    (battlefield?.cards ?? []).filter(
+      object => object.controller === view.seat,
+    ),
   );
   const theirs = $derived(
-    view.battlefield.filter(object => object.controller !== view.seat),
+    (battlefield?.cards ?? []).filter(
+      object => object.controller !== view.seat,
+    ),
   );
+  /**
+   * The zones of a player's that the seat can see into and that hold cards,
+   * and the person's own hand however few it holds. A seat that controls
+   * another player's turn sees that player's hand too.
+   */
+  const shownZones = (player: SeenPlayer, seat: number) =>
+    player.zones.filter(
+      zone =>
+        zone.cards &&
+        (zone.cards.length > 0 || (seat === view.seat && zone.zone === 'hand')),
+    );
 
   const who = (seat: number) => (seat === view.seat ? 'you' : 'other');
-  const nameOf = (id: unknown) => seen.get(Number(id)) ?? t('playtest.aCard');
-  const stepWords = (step: string) =>
-    steps[step] ? t(steps[step]) : t('playtest.step.other', {step});
+  // A face-down card the seat may not look at has no name.
+  const nameOf = (id: unknown) => seen.get(Number(id)) || t('playtest.aCard');
 
   /** The decision put to the person, in words. */
   function question(asked: Named): string {
@@ -200,38 +249,17 @@
     });
   });
 
-  const names = (list: Seen[]) =>
-    list.map(object => object.name).join(', ') || t('playtest.nothing');
-
   const objectWords = (object: Seen) =>
     t('playtest.object', {
-      name: object.name,
+      name: object.name || t('playtest.faceDown'),
       tapped: object.tapped ? 'yes' : 'no',
       strength: object.power === null ? 'no' : 'yes',
       power: object.power ?? 0,
       toughness: object.toughness ?? 0,
     });
 
-  // Before the first turn, the players are choosing their opening hands.
-  const where = $derived(
-    view.step
-      ? t('playtest.where', {
-          turn: view.turn,
-          active: who(view.active),
-          step: stepWords(view.step),
-        })
-      : t('playtest.beforeGame'),
-  );
-  const over = $derived(
-    t('playtest.over', {
-      winner:
-        observed.winner === null
-          ? 'none'
-          : observed.winner === view.seat
-            ? 'you'
-            : 'opponent',
-    }),
-  );
+  const where = $derived(whereWords(observed));
+  const over = $derived(overWords(observed));
 
   let heading = $state<HTMLElement>();
 
@@ -256,7 +284,6 @@
   {/if}
 {/snippet}
 
-<p class="visually-hidden" aria-live="polite">{observed.over ? over : where}</p>
 <p class="where">{where}</p>
 
 <h3 id="players">{t('playtest.players')}</h3>
@@ -266,12 +293,10 @@
       <tr>
         <th scope="col">{t('playtest.player')}</th>
         <th scope="col" class="number">{t('playtest.life')}</th>
-        <th scope="col" class="number">{t('playtest.library')}</th>
-        <th scope="col" class="number">{t('playtest.handCount')}</th>
-        <th scope="col">{t('playtest.graveyard')}</th>
-        {#if resources}
-          <th scope="col">{t('playtest.pitch')}</th>
-          <th scope="col" class="number">{t('playtest.arsenal')}</th>
+        {#each columns as zone (zone.zone)}
+          <th scope="col" class="number">{zoneName(zone)}</th>
+        {/each}
+        {#if actions}
           <th scope="col" class="number">{t('playtest.actions')}</th>
         {/if}
       </tr>
@@ -281,12 +306,10 @@
         <tr>
           <th scope="row">{t('playtest.who', {who: who(seat)})}</th>
           <td class="number">{player.life}</td>
-          <td class="number">{player.library}</td>
-          <td class="number">{player.hand}</td>
-          <td>{names(player.graveyard)}</td>
-          {#if resources}
-            <td>{names(player.pitch ?? [])}</td>
-            <td class="number">{player.arsenal ?? 0}</td>
+          {#each player.zones as zone (zone.zone)}
+            <td class="number">{zone.count}</td>
+          {/each}
+          {#if actions}
             <td class="number">{player.actions ?? 0}</td>
           {/if}
         </tr>
@@ -295,27 +318,31 @@
   </table>
 </Scrolling>
 
-<h3 id="hand">{t('playtest.hand')}</h3>
-{@render objects(you.cards ?? [], 'hand')}
-{#if resources}
-  <h3 id="arsenal">{t('playtest.yourArsenal')}</h3>
-  {@render objects(you.arsenal_cards ?? [], 'arsenal')}
-{/if}
+{#each view.players as player, seat (seat)}
+  {#each shownZones(player, seat) as zone (zone.zone)}
+    <h3 id="zone-{seat}-{zone.zone}">
+      {t('playtest.zoneOf', {who: who(seat), zone: zone.called})}
+    </h3>
+    {@render objects(zone.cards ?? [], `zone-${seat}-${zone.zone}`)}
+  {/each}
+  {#if player.revealed?.length}
+    <h3 id="revealed-{seat}">{t('playtest.revealed', {who: who(seat)})}</h3>
+    {@render objects(player.revealed, `revealed-${seat}`)}
+  {/if}
+{/each}
 
-<h3>{t('playtest.battlefield')}</h3>
-<h4 id="mine">{t('playtest.yours')}</h4>
-{@render objects(mine, 'mine')}
-<h4 id="theirs">{t('playtest.theirs')}</h4>
-{@render objects(theirs, 'theirs')}
-
-{#if view.stack.length}
-  <h3 id="stack">{t('playtest.stack')}</h3>
-  {@render objects(view.stack, 'stack')}
-{/if}
-{#if view.exile.length}
-  <h3 id="exile">{t('playtest.exile')}</h3>
-  {@render objects(view.exile, 'exile')}
-{/if}
+{#each view.zones as zone (zone.zone)}
+  {#if zone.zone === 'battlefield'}
+    <h3>{zoneName(zone)}</h3>
+    <h4 id="mine">{t('playtest.yours')}</h4>
+    {@render objects(mine, 'mine')}
+    <h4 id="theirs">{t('playtest.theirs')}</h4>
+    {@render objects(theirs, 'theirs')}
+  {:else if zone.cards?.length}
+    <h3 id="zone-{zone.zone}">{zoneName(zone)}</h3>
+    {@render objects(zone.cards, `zone-${zone.zone}`)}
+  {/if}
+{/each}
 
 <section class="decision" aria-labelledby="decision">
   {#if observed.over}
@@ -346,7 +373,7 @@
           when: each.step
             ? t('playtest.turnStep', {
                 turn: each.turn,
-                step: stepWords(each.step),
+                step: stepWords(observed.state.game, each.step),
               })
             : t('playtest.beforeGame'),
           asked: question(each.asked),

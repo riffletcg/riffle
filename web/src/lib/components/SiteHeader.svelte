@@ -5,6 +5,7 @@
   import {page} from '$app/state';
   import {games, isGame, type Game} from '#lib/games.ts';
   import {areas, currentness} from '#lib/navigation.ts';
+  import {resolveStatic} from '#lib/paths.ts';
   import {t} from '#lib/words.ts';
   import CardSearch from './CardSearch.svelte';
   import GameSwitcher from './GameSwitcher.svelte';
@@ -72,8 +73,9 @@
       <ul>
         {#each areas as area (area.path)}
           <li>
+            <!-- eslint-disable svelte/no-navigation-without-resolve -- resolveStatic is resolve, typed for a page with no parameter -->
             <a
-              href={resolve(area.path)}
+              href={resolveStatic(area.path)}
               aria-current={currentness(
                 area.path,
                 page.url.pathname,
@@ -82,6 +84,7 @@
             >
               {t(area.label)}
             </a>
+            <!-- eslint-enable svelte/no-navigation-without-resolve -->
           </li>
         {/each}
       </ul>

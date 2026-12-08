@@ -3,7 +3,7 @@
   import type {Game} from '#lib/games.ts';
   import {t} from '#lib/words.ts';
   import Stats, {type Stat} from '../Stats.svelte';
-  import {measures, type summarize} from './deck.ts';
+  import {measures, type summarize} from '#lib/deck.ts';
 
   interface Props {
     game: Game;

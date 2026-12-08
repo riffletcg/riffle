@@ -1,8 +1,15 @@
 import type {GroupEvent} from '#lib/events.ts';
 import {games, type Game} from '#lib/games.ts';
 import {signedInAs} from '#lib/server/account.ts';
-import {act, answered, ask, type GroupView} from '#lib/server/service.ts';
+import {
+  act,
+  answered,
+  ask,
+  every,
+  type GroupView,
+} from '#lib/server/service.ts';
 import type {Actions, PageServerLoadEvent} from './$types';
+import {planOf} from './read.server.ts';
 
 /** Reads the events of the reader's groups, soonest first, and the groups they can hold one for. */
 export async function load(event: PageServerLoadEvent) {
@@ -11,7 +18,7 @@ export async function load(event: PageServerLoadEvent) {
     return {me: undefined};
   }
   const [events, groups] = await Promise.all([
-    ask<GroupEvent[]>(event, '/events', {area: 'events'}),
+    every<GroupEvent>(event, '', 'events'),
     ask<GroupView[]>(event, '/playgroups', {area: 'social'}),
   ]);
   return {
@@ -29,7 +36,7 @@ export const actions = {
     const field = (name: string) => String(form.get(name) ?? '');
     // The form's time has no zone of its own, and the page says it is UTC.
     const starts = new Date(`${field('starts')}Z`);
-    const {refused, data} = await act<GroupEvent>(event, '/events', {
+    const {refused, data} = await act<GroupEvent>(event, '', {
       method: 'POST',
       area: 'events',
       body: {
@@ -39,6 +46,7 @@ export const actions = {
         kind: field('kind'),
         name: field('name'),
         starts_at: Number.isNaN(starts.getTime()) ? '' : starts.toISOString(),
+        ...planOf(form),
       },
     });
     return refused ?? {held: data.event_id};

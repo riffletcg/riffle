@@ -7,6 +7,7 @@
   import Head from '#lib/components/Head.svelte';
   import Icon from '#lib/components/Icon.svelte';
   import PageHeader from '#lib/components/PageHeader.svelte';
+  import PlayerHandle from '#lib/components/PlayerHandle.svelte';
   import Panel from '#lib/components/Panel.svelte';
   import Scrolling from '#lib/components/Scrolling.svelte';
   import Stats from '#lib/components/Stats.svelte';
@@ -15,6 +16,8 @@
   import type {PageProps} from './$types';
 
   const {data, params}: PageProps = $props();
+  // The players' column shows only where the service shows some player's handle.
+  const handled = $derived(data.lists.some(list => list.handle));
   const total = $derived(
     data.archetypes.reduce((sum, bar) => sum + bar.estimate.successes, 0),
   );
@@ -40,7 +43,7 @@
 <PageHeader eyebrow={t(games[params.game].name)} title={data.name}>
   <p class="format">
     <span class="visually-hidden">{t('event.format')}</span>
-    <Badge tone="info"><bdi>{data.format}</bdi></Badge>
+    <Badge tone="info"><bdi>{data.formatName}</bdi></Badge>
   </p>
 </PageHeader>
 
@@ -55,6 +58,9 @@
             <tr>
               <th scope="col" class="number">{t('event.rank')}</th>
               <th scope="col">{t('event.archetype')}</th>
+              {#if handled}
+                <th scope="col">{t('event.player')}</th>
+              {/if}
               <th scope="col" class="number">{t('event.record')}</th>
               <th scope="col">{t('event.list')}</th>
             </tr>
@@ -64,8 +70,35 @@
               <tr>
                 <td class="number rank">{shown(list.rank)}</td>
                 <th scope="row" class:unknown={!list.archetype}>
-                  {shown(list.archetype)}
+                  {#if list.archetype}
+                    <a
+                      href={resolve(
+                        '/[game=game]/archetype/[format]/[archetype]',
+                        {
+                          game: params.game,
+                          format: encodeURIComponent(data.format),
+                          archetype: encodeURIComponent(list.archetype),
+                        },
+                      )}
+                    >
+                      <bdi>{list.archetype}</bdi>
+                    </a>
+                  {:else}
+                    {shown(list.archetype)}
+                  {/if}
                 </th>
+                {#if handled}
+                  <td>
+                    {#if list.handle}
+                      <PlayerHandle
+                        handle={list.handle}
+                        profile={list.profile}
+                      />
+                    {:else}
+                      {t('event.noHandle')}
+                    {/if}
+                  </td>
+                {/if}
                 <td class="number">
                   {t('event.wins', {
                     wins: list.wins,

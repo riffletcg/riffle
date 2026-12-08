@@ -8,6 +8,7 @@
   import {games, type Game} from '#lib/games.ts';
   import type {MessageKey} from '#lib/i18n.ts';
   import {areas, gamePages} from '#lib/navigation.ts';
+  import {resolveStatic} from '#lib/paths.ts';
   import {t} from '#lib/words.ts';
 
   const shown = Object.keys(games) as Game[];
@@ -48,7 +49,7 @@
   <Panel>
     <LinkTiles
       tiles={areas.map(area => ({
-        href: resolve(area.path),
+        href: resolveStatic(area.path),
         icon: area.icon,
         title: t(area.label),
         text: t(area.description),

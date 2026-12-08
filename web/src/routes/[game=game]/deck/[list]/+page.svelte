@@ -12,7 +12,7 @@
   import Scrolling from '#lib/components/Scrolling.svelte';
   import Curve from '#lib/components/lists/Curve.svelte';
   import DeckStats from '#lib/components/lists/DeckStats.svelte';
-  import {measures, sideboardSection} from '#lib/components/lists/deck.ts';
+  import {measures, sideboardSection} from '#lib/deck.ts';
   import {games} from '#lib/games.ts';
   import {t} from '#lib/words.ts';
   import type {PageProps} from './$types';
@@ -63,12 +63,23 @@
 
 <PageHeader eyebrow={t(games[params.game].name)} {title}>
   <div class="facts">
-    {#if data.archetype}
+    {#if data.archetype && data.event.format}
+      <a
+        href={resolve('/[game=game]/archetype/[format]/[archetype]', {
+          game: params.game,
+          format: encodeURIComponent(data.event.format),
+          archetype: encodeURIComponent(data.archetype),
+        })}
+      >
+        <Badge tone="brand"><bdi>{data.archetype}</bdi></Badge>
+        <span class="visually-hidden">{t('deck.archetype')}</span>
+      </a>
+    {:else if data.archetype}
       <Badge tone="brand"><bdi>{data.archetype}</bdi></Badge>
     {/if}
     <Badge>{t('deck.record', data.record)}</Badge>
-    {#if data.event.format}
-      <Badge tone="info"><bdi>{data.event.format}</bdi></Badge>
+    {#if data.event.formatName}
+      <Badge tone="info"><bdi>{data.event.formatName}</bdi></Badge>
     {/if}
     <a
       class="event"
@@ -88,6 +99,18 @@
       <span class="small">
         {t('set.day', {day: new Date(data.event.date)})}
       </span>
+    {/if}
+    {#if data.player}
+      <a
+        class="event"
+        href={resolve('/[game=game]/player/[player]', {
+          game: params.game,
+          player: data.player,
+        })}
+      >
+        <Icon name="account" size={16} />
+        {t('deck.player')}
+      </a>
     {/if}
   </div>
   {#snippet actions()}

@@ -1,5 +1,6 @@
 <script lang="ts">
   import Document from '#lib/components/Document.svelte';
+  import Draft from '../Draft.svelte';
 </script>
 
 <Document
@@ -18,4 +19,6 @@
     },
     {heading: 'notices.rights.heading', paragraphs: ['notices.rights.body']},
   ]}
-/>
+>
+  <Draft />
+</Document>

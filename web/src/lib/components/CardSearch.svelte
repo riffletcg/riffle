@@ -1,6 +1,7 @@
 <!-- The header's search box, which opens a game's search page with the words typed; the / key reaches it. -->
 <script lang="ts">
   import {resolve} from '$app/paths';
+  import {longestSearch} from '#lib/catalog.ts';
   import {games, type Game} from '#lib/games.ts';
   import {t} from '#lib/words.ts';
   import Icon from './Icon.svelte';
@@ -46,6 +47,7 @@
     autocomplete="off"
     spellcheck="false"
     enterkeyhint="search"
+    maxlength={longestSearch}
   />
   <kbd aria-hidden="true">/</kbd>
 </form>

@@ -1,37 +1,64 @@
 <script lang="ts">
-  import {onMount} from 'svelte';
-  import Badge, {type Tone} from '#lib/components/Badge.svelte';
-  import Counter from '#lib/components/Counter.svelte';
+  import {onMount, untrack} from 'svelte';
+  import {SvelteMap} from 'svelte/reactivity';
+  import {resolve} from '$app/paths';
+  import type {Tone} from '#lib/components/Badge.svelte';
+  import Callout from '#lib/components/Callout.svelte';
   import EmptyState from '#lib/components/EmptyState.svelte';
   import Head from '#lib/components/Head.svelte';
   import Icon from '#lib/components/Icon.svelte';
   import PageHeader from '#lib/components/PageHeader.svelte';
-  import Panel from '#lib/components/Panel.svelte';
   import Refusal from '#lib/components/Refusal.svelte';
-  import Scrolling from '#lib/components/Scrolling.svelte';
-  import Stats from '#lib/components/Stats.svelte';
-  import Toolbar from '#lib/components/Toolbar.svelte';
-  import Unlock from '#lib/components/Unlock.svelte';
   import SignedOut from '#lib/components/SignedOut.svelte';
-  import Status from '#lib/components/play/Status.svelte';
-  import {loadSearchData, type SearchData} from '#lib/catalog.ts';
+  import Stats, {type Stat} from '#lib/components/Stats.svelte';
+  import Unlock from '#lib/components/Unlock.svelte';
+  import Adding from '#lib/components/collection/Adding.svelte';
+  import Gains from '#lib/components/collection/Gains.svelte';
+  import Imports from '#lib/components/collection/Imports.svelte';
+  import Lots from '#lib/components/collection/Lots.svelte';
+  import Moving from '#lib/components/collection/Moving.svelte';
+  import Notices from '#lib/components/collection/Notices.svelte';
+  import Recording from '#lib/components/collection/Recording.svelte';
   import {
-    acquisitions,
+    printingCode,
+    printingName,
+  } from '#lib/components/collection/printing.ts';
+  import Status from '#lib/components/play/Status.svelte';
+  import {amount} from '#lib/components/prices/amount.ts';
+  import {
+    applied,
+    askCollection,
     change,
-    csvAsListText,
-    describe,
-    toCsv,
-    type Holding,
-    type Matched,
+    choosable,
+    ledgerChanges,
+    ledgerRows,
+    now,
+    shownPrinting,
+    worth,
+    type Choice,
+    type Fit,
+    type ImportRecord,
+    type ImportRowRecord,
+    type Lot,
+    type LotRecord,
+    type Matching,
+    type Paid,
+    type Printing,
+    type Reading,
     type Transaction,
   } from '#lib/collection.ts';
-  import {loadCore} from '#lib/core.ts';
-  import {games, type Game} from '#lib/games.ts';
+  import {askCore} from '#lib/core.ts';
+  import {download} from '#lib/download.ts';
+  import type {Game} from '#lib/games.ts';
+  import {currenciesOf, inMarket, ItemPrices} from '#lib/prices.ts';
+  import type {Problem} from '#lib/problems.ts';
   import {
     apply,
+    applyAll,
     dismiss,
     isUnlocked,
-    newId,
+    collectionGains,
+    localDatabase,
     notices,
     rows,
     sync,
@@ -39,63 +66,142 @@
     type Shown,
     type Standing,
   } from '#lib/saved.ts';
-  import {finishName, shown, t} from '#lib/words.ts';
-  import type {Notice} from 'riffle-core';
+  import {latest} from '#lib/worker.ts';
+  import {t} from '#lib/words.ts';
+  import type {Gains as Gained, Imported, Notice} from 'riffle-core';
   import type {PageProps} from './$types';
 
   const {data}: PageProps = $props();
 
   let scripts = $state(false);
   let open = $state(false);
-  let lots = $state<Shown<Holding>[]>([]);
+  // Every lot, those whose copies are all gone among them, which the gains still name.
+  let held = $state<Lot[]>([]);
+  // Signed out, the transactions the lots in this tab were made by.
+  let ledger = $state<Transaction[]>([]);
+  let gains = $state<Gained>();
+  let imports = $state<Array<Shown<ImportRecord>>>([]);
+  let importRows = $state<Array<Shown<ImportRowRecord>>>([]);
+  // The cards and printings each import row a person may choose for could be, by the row's id.
+  let importFits = $state<Record<string, Fit[]>>({});
   let waiting = $state<Notice[]>([]);
   let standing = $state<Standing>();
-  let catalog = $state<SearchData[]>([]);
-  let game = $state<Game>('mtg');
-  let adding = $state('');
-  let report = $state<Matched[]>();
+  let refused = $state<Problem>();
+  let refusedImport = $state<{id: string; problem: Problem}>();
   let announced = $state('');
   // Whether the lots have been read from the local database once.
   let loaded = $state(false);
-  let query = $state('');
+  // Whether a signed-out reader has downloaded the lots as they stand.
+  let downloaded = $state(true);
+  let chosen = $state<string>();
 
+  // Each lot's product and item, once the worker has matched it; one no dataset holds is undefined.
+  const matched = new SvelteMap<string, Matching | undefined>();
+  const read = new ItemPrices();
+
+  // Signed in, the lots are the local database's once it is unlocked; signed
+  // out, they are a price check kept in this tab alone.
+  const working = $derived(scripts && (!data.account || open));
+
+  const lots = $derived(held.filter(lot => (lot.quantity ?? 0) > 0));
   // Each lot with the printing it is of, by the card's name; lots of one
   // printing keep the order they were saved in.
   const named = $derived(
     lots
       .map(lot => {
-        const printing = describe(lot.record.product_id, catalog);
-        return {lot, printing, name: printing?.name ?? lot.record.product_id};
+        const printing = shownPrinting(lot, matched.get(lot.id));
+        return {lot, printing, name: printing.name};
       })
       .sort((a, b) => a.name.localeCompare(b.name)),
   );
-  const found = $derived.by(() => {
-    const words = query.trim().toLocaleLowerCase();
-    return named.filter(({name, printing}) =>
-      `${name} ${printing?.set ?? ''} ${printing?.number ?? ''}`
-        .toLocaleLowerCase()
-        .includes(words),
-    );
+  // How many printings the lots hold, as the core tells printings apart,
+  // counted in the core's worker; only the latest count is kept.
+  let printingsHeld = $state<number>();
+  const countPrintings = latest((printings: Printing[]) =>
+    askCollection('countPrintings', printings),
+  );
+  $effect(() => {
+    // The worker is given plain copies: the page's state cannot be sent to it.
+    const printings = $state.snapshot(named.map(({printing}) => printing));
+    untrack(() => {
+      void countPrintings(printings).then(count => {
+        if (count !== undefined) {
+          printingsHeld = count;
+        }
+      });
+    });
   });
-  const stats = $derived([
-    {
-      label: t('collection.cards'),
-      value: lots.reduce((sum, lot) => sum + (lot.quantity ?? 0), 0),
-    },
-    {
-      label: t('collection.unique'),
-      value: new Set(named.map(({name}) => name)).size,
-    },
-    {
-      label: t('collection.printings'),
-      value: new Set(lots.map(lot => lot.record.product_id)).size,
-    },
-    {
-      label: t('collection.sets'),
-      value: new Set(named.map(({printing}) => printing?.set).filter(Boolean))
-        .size,
-    },
-  ]);
+  // Every lot by its id, as the gains name it.
+  const lotNames = $derived(
+    new Map(
+      held.map(lot => [
+        lot.id,
+        printingName(shownPrinting(lot, matched.get(lot.id))),
+      ]),
+    ),
+  );
+  // The card each lot holds, by the lot's id, once it is matched.
+  const lotItems = $derived(
+    new Map(
+      lots.flatMap(({id}) => {
+        const item = matched.get(id)?.item_id;
+        return item ? [[id, item] as const] : [];
+      }),
+    ),
+  );
+  const currencies = $derived(
+    currenciesOf(
+      lots.map(({id, record}) => {
+        const item = matched.get(id)?.item_id;
+        const sold = (item && read.prices.get(item)) || [];
+        return inMarket(sold, data.vendors, record.market ?? 'paper');
+      }),
+    ),
+  );
+  const currency = $derived(
+    chosen && currencies.includes(chosen) ? chosen : (currencies[0] ?? 'USD'),
+  );
+  const valued = $derived(
+    data.market
+      ? worth(lots, matched, read.prices, data.vendors, currency)
+      : undefined,
+  );
+  const stats = $derived.by(() => {
+    const shown: Stat[] = [
+      {
+        label: t('collection.cards'),
+        value: lots.reduce((sum, lot) => sum + (lot.quantity ?? 0), 0),
+      },
+      {
+        label: t('collection.unique'),
+        value: new Set(named.map(({name}) => name)).size,
+      },
+      {
+        label: t('collection.printings'),
+        value: printingsHeld ?? t('value.unknown'),
+      },
+      {
+        label: t('collection.sets'),
+        value: new Set(named.map(({printing}) => printing.set_code)).size,
+      },
+    ];
+    if (valued) {
+      shown.push({
+        label: t('collection.value'),
+        // With no lot priced, the value is unknown, never zero.
+        value: amount(
+          valued.lots.size > valued.unknown ? valued.total : undefined,
+          currency,
+        ),
+        note: read.reading.size
+          ? t('collection.valuing')
+          : valued.unknown
+            ? t('collection.unpriced', {count: valued.unknown})
+            : undefined,
+      });
+    }
+    return shown;
+  });
   const standingTone = $derived<Tone>(
     standing?.state === 'erased' || (standing && !standing.reached)
       ? 'warning'
@@ -103,6 +209,21 @@
         ? 'info'
         : 'good',
   );
+
+  // Each lot new to the collection is matched to its product once, in the
+  // core's worker, an emptied one too, as the gains name it.
+  $effect(() => {
+    const unmatched = held.filter(lot => !matched.has(lot.id));
+    untrack(() => void match(unmatched));
+  });
+
+  // Each item new to the collection has its prices read once.
+  $effect(() => {
+    const items = lots.flatMap(({id}) => matched.get(id)?.item_id ?? []);
+    if (data.market) {
+      untrack(() => read.read(data.market!, items));
+    }
+  });
 
   // Another device's change is taken as soon as the service accepts it.
   let stopWatching = () => {};
@@ -115,9 +236,10 @@
       void refresh(true);
     }
     // A change still queued when the tab closes is lost where the local
-    // database is kept in memory.
+    // database is kept in memory, and a price check is lost unless downloaded.
     const leaving = (event: BeforeUnloadEvent) => {
-      if (standing?.queued && !standing.kept) {
+      const unsent = standing?.queued && !standing.kept;
+      if (unsent || (!data.account && lots.length && !downloaded)) {
         event.preventDefault();
       }
     };
@@ -131,20 +253,85 @@
     };
   });
 
-  async function refresh(withSync: boolean) {
-    if (data.search && !catalog.length) {
-      catalog = await Promise.all(
-        Object.keys(games).map(each => loadSearchData(each, data.search!)),
+  async function match(unmatched: Lot[]) {
+    if (data.search && unmatched.length) {
+      // The worker is given plain copies: the page's state cannot be sent to it.
+      const found = await askCollection(
+        'matching',
+        data.search,
+        $state.snapshot(unmatched),
       );
+      for (const {id} of unmatched) {
+        matched.set(id, found[id]);
+      }
     }
-    if (withSync) {
-      standing = await sync();
+  }
+
+  const reckoned = latest(() =>
+    data.account
+      ? collectionGains()
+      : askCore('ledger_gains', ledgerRows($state.snapshot(ledger))),
+  );
+  /**
+   * Reads the gains again, from the local database's ledger or the tab's,
+   * without holding up what a change shows; only the latest answer is kept.
+   */
+  function reckon() {
+    void reckoned().then(answer => {
+      if (answer) {
+        gains = answer;
+      }
+    });
+  }
+
+  async function refresh(withSync: boolean) {
+    if (data.account) {
+      if (withSync) {
+        standing = await sync();
+      }
+      [held, imports, importRows, waiting] = await Promise.all([
+        rows<LotRecord>('holdings'),
+        rows<ImportRecord>('imports'),
+        rows<ImportRowRecord>('import_rows'),
+        notices(),
+      ]);
+      reckon();
+      if (data.search) {
+        void fitRows(data.search);
+      }
+      loaded = true;
     }
-    lots = (await rows<Holding>('holdings')).filter(
-      lot => (lot.quantity ?? 0) !== 0,
+  }
+
+  /** Shows what the local database holds after a change, then sends the change on without waiting. */
+  async function changed() {
+    await refresh(false);
+    void refresh(true);
+  }
+
+  /** Reads the cards and printings each import row a person may choose for could be, a game at a time. */
+  async function fitRows(release: string) {
+    const gameOf = new Map(imports.map(each => [each.id, each.record.game]));
+    const fitting = Map.groupBy(
+      $state
+        .snapshot(importRows)
+        .filter(
+          row => choosable(row.record) && gameOf.has(row.record.import_id),
+        ),
+      row => gameOf.get(row.record.import_id)!,
     );
-    waiting = await notices();
-    loaded = true;
+    const read = await Promise.all(
+      [...fitting].map(async ([game, each]) => {
+        const fits = await askCollection(
+          'importFits',
+          game,
+          release,
+          each.map(row => row.record.alternatives ?? []),
+        );
+        return each.map((row, at) => [row.id, fits[at]] as const);
+      }),
+    );
+    importFits = Object.fromEntries(read.flat());
   }
 
   async function unlocked() {
@@ -153,63 +340,217 @@
     await refresh(true);
   }
 
-  async function record(transactions: Transaction[]) {
-    for (const transaction of transactions) {
-      await apply('ledger_transactions', transaction.kind, transaction);
+  /**
+   * Records transactions: in the local database all together, or none when
+   * one cannot be applied, then sent on without waiting for the service; or,
+   * signed out, in this tab alone.
+   */
+  async function record(transactions: Transaction[]): Promise<boolean> {
+    if (!data.account) {
+      held = applied(held, transactions);
+      ledger = [...ledger, ...transactions];
+      downloaded = false;
+      reckon();
+      return true;
     }
-    await refresh(false);
-    await refresh(true);
+    refused = await applyAll(ledgerChanges(transactions));
+    if (!refused) {
+      await changed();
+    }
+    return !refused;
   }
 
-  async function add(event: SubmitEvent) {
-    event.preventDefault();
-    const core = await loadCore();
-    const ofGame = catalog[Object.keys(games).indexOf(game)];
-    const resolved = core.resolve_list(
-      core.parse_list(game, adding),
-      ofGame.listNames,
-      ofGame.listProducts,
-      ofGame.release,
+  async function bring(game: Game, text: string, how: Reading | 'hand') {
+    const made = await askCollection('bring', game, data.search!, text, how);
+    if (await record(made.transactions)) {
+      const count = made.transactions.length;
+      announced =
+        how === 'hand'
+          ? t('collection.added', {count})
+          : t('collection.imported', {count});
+      return made.report;
+    }
+    return undefined;
+  }
+
+  /** Adds a line's copies as the printing chosen for it. */
+  async function choose(choice: Choice) {
+    const saved = await record([choice.transaction]);
+    if (saved) {
+      announced = t('collection.added', {count: 1});
+    }
+    return saved;
+  }
+
+  /** The first problem a core function's result carries, if any. */
+  const problemOf = (result: {
+    problems?: Array<{code: string; params?: object}>;
+  }): Problem | undefined => {
+    const [problem] = result.problems ?? [];
+    return problem && {code: problem.code, params: {...problem.params}};
+  };
+
+  /** What importing a collection file would do, with nothing kept, or nothing when it is refused. */
+  async function previewFile(game: Game, text: string, currency?: string) {
+    const result: Imported = await askCollection(
+      'previewFile',
+      await localDatabase(),
+      game,
+      data.search!,
+      text,
+      currency,
     );
-    const made = acquisitions(resolved, ofGame, 'hand', newId);
-    report = made.report;
-    await record(made.transactions);
-    announced = t('collection.added', {count: made.transactions.length});
-    if (!made.report.some(line => line.status === 'unmatched')) {
-      adding = '';
-    }
+    refused = problemOf(result);
+    return refused ? undefined : result;
   }
 
-  async function importFile(event: Event) {
-    const file = (event.currentTarget as HTMLInputElement).files?.[0];
-    if (!file) {
-      return;
-    }
-    const core = await loadCore();
-    const ofGame = catalog[Object.keys(games).indexOf(game)];
-    const {listText, products} = csvAsListText(await file.text(), ofGame);
-    const resolved = core.resolve_list(
-      core.parse_list(game, listText),
-      ofGame.listNames,
-      ofGame.listProducts,
-      ofGame.release,
+  /** Imports a collection file into the local database, as one transaction the core keeps with each row. */
+  async function importFile(
+    game: Game,
+    text: string,
+    name: string,
+    currency?: string,
+  ) {
+    const result: Imported = await askCollection(
+      'importFile',
+      await localDatabase(),
+      game,
+      data.search!,
+      text,
+      name,
+      currency,
+      now(),
     );
-    for (const entry of resolved.entries) {
-      entry.product_id = products.get(entry.entry.line) ?? entry.product_id;
+    refused = problemOf(result);
+    if (refused) {
+      return undefined;
     }
-    const made = acquisitions(resolved, ofGame, 'import', newId);
-    report = made.report;
-    await record(made.transactions);
-    announced = t('collection.imported', {count: made.transactions.length});
+    announced = t('collection.imported', {count: result.matched});
+    await changed();
+    return result;
   }
 
-  async function step(lot: Shown<Holding>, qty: number) {
-    await record([change(lot.id, qty)]);
-    announced = t('collection.changed', {
-      name:
-        describe(lot.record.product_id, catalog)?.name ?? lot.record.product_id,
-      quantity: (lot.quantity ?? 0) + qty,
-    });
+  /** Undoes an import, or matches its unsettled rows again, and says so. */
+  async function step(
+    id: string,
+    done: Promise<Imported>,
+    said: 'undone' | 'rerun' | 'chosen' | 'corrected',
+  ) {
+    const result = await done;
+    const problem = problemOf(result);
+    refusedImport = problem && {id, problem};
+    if (!problem) {
+      announced = t('collection.imports.done', {said, copies: result.copies});
+      await changed();
+    }
+  }
+
+  async function undo(id: string) {
+    await step(
+      id,
+      askCore('undo_import', await localDatabase(), id, now()),
+      'undone',
+    );
+  }
+
+  async function rerun(id: string, game: string) {
+    await step(
+      id,
+      askCollection(
+        'rerunImport',
+        await localDatabase(),
+        id,
+        game,
+        data.search!,
+        now(),
+      ),
+      'rerun',
+    );
+  }
+
+  /**
+   * Matches an import's row that fits several cards to the card and printing
+   * chosen, or moves a matched row's copies to the printing chosen instead.
+   */
+  async function settle(row: ImportRowRecord, game: string, fit: Fit) {
+    await step(
+      row.import_id,
+      askCollection(
+        'settleImport',
+        await localDatabase(),
+        game,
+        data.search!,
+        // The row and the fit are the page's state, which a worker is sent only as plain values.
+        {import_id: row.import_id, row: row.row},
+        {item_id: fit.item_id, product_id: fit.product_id},
+        now(),
+      ),
+      row.status === 'matched' ? 'corrected' : 'chosen',
+    );
+  }
+
+  /**
+   * Adds copies to a lot or takes them from it, with the money paid or got
+   * for them: in the local database by the core, as one ledger transaction it
+   * balances against the person's cash, or, signed out, in this tab alone.
+   */
+  async function counted(lot: Lot, qty: number, paid?: Paid, date?: string) {
+    if (!data.account) {
+      return record([change(lot.id, qty, paid, date)]);
+    }
+    const booked = await askCore(
+      'count_copies',
+      await localDatabase(),
+      lot.id,
+      qty,
+      paid,
+      date,
+      now(),
+    );
+    refused = problemOf(booked);
+    if (!refused) {
+      await changed();
+    }
+    return !refused;
+  }
+
+  /**
+   * Moves copies from a lot to the lot of another printing of its card, with
+   * the same finish and condition, as a correction the core writes in the
+   * ledger with no money: a lot that holds the printing takes them, or one
+   * is opened.
+   */
+  async function move(lot: Lot, copies: number, fit: Fit) {
+    const booked = await askCore(
+      'move_copies',
+      await localDatabase(),
+      lot.id,
+      copies,
+      // The lot and the printing are the page's state, which the worker is sent only as plain values.
+      $state.snapshot({...lot.record.holding, printing: fit.printing}),
+      now(),
+    );
+    refused = problemOf(booked);
+    if (!refused) {
+      announced = t('collection.moved', {
+        copies,
+        name: fit.printing.name,
+        code: printingCode(fit.printing),
+      });
+      await changed();
+    }
+    return !refused;
+  }
+
+  async function count(lot: Lot, qty: number, paid?: Paid, date?: string) {
+    const saved = await counted(lot, qty, paid, date);
+    if (saved) {
+      announced = t('collection.changed', {
+        name: lot.record.holding.printing.name,
+        quantity: (lot.quantity ?? 0) + qty,
+      });
+    }
+    return saved;
   }
 
   /** Keeps the value the other device saved, which already stands. */
@@ -231,21 +572,26 @@
     standing = await sync();
   }
 
-  function download() {
-    const file = new Blob([toCsv(lots, catalog)], {type: 'text/csv'});
-    const link = document.createElement('a');
-    link.href = URL.createObjectURL(file);
-    link.download = 'collection.csv';
-    link.click();
-    URL.revokeObjectURL(link.href);
+  async function save() {
+    // The worker is given plain copies: neither the page's state nor its map can be sent to it.
+    const kept = data.account
+      ? (await rows<Transaction>('ledger_transactions')).map(row => row.record)
+      : $state.snapshot(ledger);
+    const file = await askCollection(
+      'collectionFile',
+      $state.snapshot(lots),
+      kept,
+    );
+    download(file, 'collection.csv', 'text/csv');
+    downloaded = true;
   }
 </script>
 
 <Head
   title={t('layout.title', {page: t('collection.title')})}
   description={t('collection.description')}
+  indexed={false}
 />
-<svelte:head><meta name="robots" content="noindex" /></svelte:head>
 
 <PageHeader
   title={t('collection.title')}
@@ -270,8 +616,8 @@
     </p>
   {/if}
   {#snippet actions()}
-    {#if open && lots.length}
-      <button type="button" class="quiet" onclick={download}>
+    {#if working && lots.length}
+      <button type="button" class="quiet" onclick={save}>
         <Icon name="data" size={18} />
         {t('collection.export')}
       </button>
@@ -279,7 +625,7 @@
   {/snippet}
 </PageHeader>
 
-{#if !data.account}
+{#if !data.account && !scripts}
   <SignedOut
     icon="collection"
     title={t('collection.signedOut')}
@@ -287,12 +633,21 @@
   />
 {:else if !scripts}
   <EmptyState title={t('collection.needsScripts')} icon="collection" />
-{:else if !open}
+{:else if !working && data.account}
   <div class="locked">
     <span class="mark"><Icon name="collection" size={24} /></span>
     <Unlock account={data.account} onunlocked={unlocked} />
   </div>
 {:else}
+  {#if !data.account}
+    <Callout icon="collection">
+      <p>{t('collection.signedOut')}</p>
+      <p>{t('collection.priceCheck')}</p>
+      <p>
+        <a class="button" href={resolve('/sign-in')}>{t('signIn.title')}</a>
+      </p>
+    </Callout>
+  {/if}
   {#if standing?.refused}
     <Refusal problem={standing.refused} />
   {/if}
@@ -302,58 +657,7 @@
   {/if}
 
   {#if waiting.length}
-    <Panel title={t('collection.notices')}>
-      <ul class="notices">
-        {#each waiting as notice (notice.id)}
-          <li>
-            {#if notice.kind === 'field_conflict'}
-              {@const fields = JSON.parse(notice.detail).fields as Record<
-                string,
-                {mine: unknown; theirs: unknown}
-              >}
-              {#each Object.entries(fields) as [name, values] (name)}
-                <p>
-                  {t('collection.conflict', {
-                    field: name,
-                    mine: shown(values.mine),
-                    theirs: shown(values.theirs),
-                  })}
-                </p>
-              {/each}
-              <div class="buttons">
-                <button
-                  type="button"
-                  class="quiet"
-                  onclick={() => keepMine(notice)}
-                >
-                  {t('collection.keepMine')}
-                </button>
-                <button
-                  type="button"
-                  class="quiet"
-                  onclick={() => keep(notice)}
-                >
-                  {t('collection.keepTheirs')}
-                </button>
-              </div>
-            {:else if notice.kind === 'refused'}
-              <p>{t('collection.refusedChange')}</p>
-              <Refusal
-                problem={{code: JSON.parse(notice.detail).code, params: {}}}
-              />
-              <button type="button" class="quiet" onclick={() => keep(notice)}>
-                {t('collection.dismiss')}
-              </button>
-            {:else}
-              <p>{t('collection.notice', {kind: notice.kind})}</p>
-              <button type="button" class="quiet" onclick={() => keep(notice)}>
-                {t('collection.dismiss')}
-              </button>
-            {/if}
-          </li>
-        {/each}
-      </ul>
-    </Panel>
+    <Notices notices={waiting} onkeep={keep} onkeepmine={keepMine} />
   {/if}
 
   {#if lots.length}
@@ -363,82 +667,15 @@
   <div class="columns">
     <div>
       {#if lots.length}
-        <Toolbar>
-          <div class="grow">
-            <label for="query">{t('collection.search')}</label>
-            <input id="query" type="search" bind:value={query} />
-          </div>
-        </Toolbar>
-        <Panel
-          title={t('collection.lots', {count: lots.length})}
-          id="lots"
-          flush
-        >
-          {#snippet actions()}
-            {#if query.trim()}
-              <span class="small">
-                {t('collection.showing', {
-                  shown: found.length,
-                  total: lots.length,
-                })}
-              </span>
-            {/if}
-          {/snippet}
-          {#if found.length}
-            <Scrolling labelledby="lots">
-              <table>
-                <thead>
-                  <tr>
-                    <th scope="col">{t('set.card')}</th>
-                    <th scope="col">{t('card.set')}</th>
-                    <th scope="col">{t('card.finishes')}</th>
-                    <th scope="col" class="number">
-                      {t('collection.quantity')}
-                    </th>
-                    <th scope="col">{t('collection.change')}</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {#each found as { lot, printing, name } (lot.id)}
-                    <tr>
-                      <th scope="row"><bdi>{name}</bdi></th>
-                      <td class="set">
-                        {printing?.code || t('value.unknown')}
-                      </td>
-                      <td>
-                        {#if lot.record.finish && lot.record.finish !== 'nonfoil'}
-                          <Badge tone="brand">
-                            {finishName(lot.record.finish)}
-                          </Badge>
-                        {:else}
-                          <span class="plain">
-                            {finishName(lot.record.finish)}
-                          </span>
-                        {/if}
-                      </td>
-                      <td class="number quantity">{lot.quantity ?? 0}</td>
-                      <td class="change">
-                        <Counter
-                          {name}
-                          count={lot.quantity ?? 0}
-                          onchange={by => step(lot, by)}
-                        />
-                      </td>
-                    </tr>
-                  {/each}
-                </tbody>
-              </table>
-            </Scrolling>
-          {:else}
-            <div class="inside">
-              <EmptyState
-                title={t('collection.noMatch', {query: query.trim()})}
-                icon="search"
-              />
-            </div>
-          {/if}
-        </Panel>
-      {:else if loaded}
+        <Lots
+          {named}
+          values={valued?.lots}
+          {currency}
+          {currencies}
+          oncurrency={value => (chosen = value)}
+          onstep={(lot, by) => void count(lot, by)}
+        />
+      {:else if loaded || !data.account}
         <EmptyState title={t('collection.empty')} icon="collection">
           <p>{t('collection.emptyHelp')}</p>
         </EmptyState>
@@ -447,52 +684,57 @@
       {/if}
     </div>
 
-    <Panel title={t('collection.add.heading')} id="add">
-      <form aria-labelledby="add" onsubmit={add}>
-        <label for="game">{t('collection.game')}</label>
-        <select id="game" bind:value={game}>
-          {#each Object.keys(games) as each (each)}
-            <option value={each}>{t(games[each as Game].name)}</option>
-          {/each}
-        </select>
-        <label for="cards">{t('collection.add.label')}</label>
-        <p id="cards-help" class="small">{t('collection.add.help')}</p>
-        <textarea
-          id="cards"
-          aria-describedby="cards-help"
-          bind:value={adding}
-          required></textarea>
-        <button disabled={!catalog.length}>{t('collection.add.button')}</button>
-      </form>
-
-      <div class="import">
-        <label for="import">{t('collection.import')}</label>
-        <input
-          id="import"
-          type="file"
-          accept=".csv,text/csv"
-          onchange={importFile}
+    <div class="side">
+      <Adding
+        ready={Boolean(data.search)}
+        {refused}
+        onbring={bring}
+        onpreview={data.account ? previewFile : undefined}
+        onimport={importFile}
+        onchoose={choose}
+      />
+      {#if data.account && lots.length}
+        <Moving
+          lots={named.map(({lot}) => lot)}
+          names={lotNames}
+          items={lotItems}
+          onprintings={(lot, item) =>
+            askCollection(
+              'itemPrintings',
+              lot.record.holding.printing.game,
+              data.search!,
+              item,
+              // The lot is the page's state, which the worker is sent only as a plain value.
+              $state.snapshot(lot.record.holding.printing),
+            )}
+          onmove={move}
         />
-      </div>
-
-      {#if report}
-        <h3 id="report">{t('collection.report')}</h3>
-        <ul aria-labelledby="report" class="report">
-          {#each report as line (line.line)}
-            <li>
-              <Status tone={line.status === 'matched' ? 'good' : 'bad'}>
-                {t('collection.line', {
-                  line: line.line,
-                  text: line.text,
-                  status: line.status,
-                })}
-              </Status>
-            </li>
-          {/each}
-        </ul>
       {/if}
-    </Panel>
+      {#if lots.length}
+        <Recording
+          lots={named.map(({lot}) => lot)}
+          names={lotNames}
+          {currency}
+          onrecord={count}
+        />
+      {/if}
+    </div>
   </div>
+
+  {#if gains && held.length}
+    <Gains {gains} names={lotNames} />
+  {/if}
+  {#if data.account && imports.length}
+    <Imports
+      {imports}
+      rows={importRows}
+      refused={refusedImport}
+      onundo={id => void undo(id)}
+      onrerun={(id, game) => void rerun(id, game)}
+      fits={importFits}
+      onchoose={(row, game, fit) => void settle(row, game, fit)}
+    />
+  {/if}
 {/if}
 
 <style>
@@ -525,29 +767,6 @@
     color: var(--color-link);
   }
 
-  .notices {
-    max-inline-size: none;
-    margin: 0;
-    padding: 0;
-    list-style: none;
-  }
-
-  .notices > li + li {
-    margin-block-start: var(--space-2);
-    padding-block-start: var(--space-2);
-    border-block-start: 0.0625rem solid var(--color-line);
-  }
-
-  .notices p {
-    margin-block-end: var(--space-1);
-  }
-
-  .buttons {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-1);
-  }
-
   .columns {
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(0, 22rem);
@@ -555,61 +774,14 @@
     gap: 0 var(--space-3);
   }
 
+  .side {
+    display: grid;
+    gap: var(--space-3);
+  }
+
   @media (width < 64rem) {
     .columns {
       grid-template-columns: minmax(0, 1fr);
     }
-  }
-
-  /* A row is as tall as its buttons, so its words sit level with them. */
-  tbody :is(th, td) {
-    vertical-align: middle;
-  }
-
-  .set {
-    white-space: nowrap;
-  }
-
-  .plain {
-    color: var(--color-text-muted);
-  }
-
-  .quantity {
-    font-weight: 650;
-  }
-
-  .change {
-    white-space: nowrap;
-  }
-
-  .change :global(button + button) {
-    margin-inline-start: var(--space-0-5);
-  }
-
-  .inside {
-    padding: var(--space-2);
-  }
-
-  .inside > :global(*) {
-    margin: 0;
-  }
-
-  textarea {
-    min-block-size: 8rem;
-  }
-
-  .import {
-    margin-block-start: var(--space-3);
-    padding-block-start: var(--space-2);
-    border-block-start: 0.0625rem solid var(--color-line);
-  }
-
-  .import input {
-    margin: 0;
-  }
-
-  .report {
-    padding: 0;
-    list-style: none;
   }
 </style>

@@ -9,7 +9,7 @@ test.describe('with JavaScript off', () => {
   }) => {
     const response = await page.goto('/mtg/card/sol-ring');
     expect(response?.headers()['x-riffle-release']).toBe(
-      `catalog/${versions.catalog}`,
+      `catalog/${versions.catalog}, market/${versions.market}`,
     );
     await expect(page.getByRole('heading', {level: 1})).toHaveText('Sol Ring');
     const printings = page.getByRole('region', {name: 'Printings'});
@@ -54,9 +54,28 @@ test('a Flesh and Blood card carries its publisher’s notice and no picture', a
 }) => {
   await page.goto('/fab/card/bravo');
   await expect(page.getByRole('main')).toContainText(
-    'Flesh and Blood and its card images are © Legend Story Studios.',
+    'Flesh and Blood is a trademark of Legend Story Studios.',
   );
   await expect(page.getByRole('main').locator('img')).toHaveCount(0);
+});
+
+test.describe('a set’s page at the edge', () => {
+  // A page built from the release alone, which no answer of the service's changes.
+  const path = '/mtg/set/set-m3c';
+
+  test('is served from the cache the second time', async ({request}) => {
+    await request.get(path);
+    const again = await request.get(path);
+    expect(again.headers()['cache-status']).toBe('riffle-pages; hit');
+    expect(await again.text()).toContain('Sol Ring');
+  });
+
+  test('answers 304 to a browser that holds its version', async ({request}) => {
+    const {etag} = (await request.get(path)).headers();
+    expect(etag).toBeTruthy();
+    const again = await request.get(path, {headers: {'If-None-Match': etag}});
+    expect(again.status()).toBe(304);
+  });
 });
 
 test('a card the release does not hold is not found', async ({page}) => {
@@ -74,6 +93,27 @@ test.describe('a published file', () => {
       'public, max-age=31536000, immutable',
     );
     expect(response.headers()['etag']).toBeTruthy();
+  });
+
+  test('is served in part, as a Parquet reader asks for it', async ({
+    request,
+  }) => {
+    const response = await request.get(
+      `/data/search/${versions.search}/search_items.parquet`,
+      {headers: {Range: 'bytes=0-99'}},
+    );
+    expect(response.status()).toBe(206);
+    expect(response.headers()['content-range']).toMatch(/^bytes 0-99\/\d+$/);
+    expect((await response.body()).length).toBe(100);
+  });
+
+  test('that is not there answers a problem document', async ({request}) => {
+    const response = await request.get(
+      `/data/catalog/${versions.catalog}/nothing.json`,
+    );
+    expect(response.status()).toBe(404);
+    expect(response.headers()['content-type']).toBe('application/problem+json');
+    expect(await response.json()).toMatchObject({code: 'request.not_found'});
   });
 
   test('of a withdrawn version answers 451 and names what replaced it', async ({

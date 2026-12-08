@@ -42,7 +42,12 @@ async function openWith(
   ).toBeVisible();
   await expect(
     page.getByRole('region', {name: 'Your list: what the engine can play'}),
-  ).toContainText(list.split('\n')[0].replace(/^(\d+|\w+:) /, ''));
+  ).toContainText(
+    list
+      .split('\n')[0]
+      .replace(/^(\d+|\w+:) /, '')
+      .replace(/ \(\w+\)$/, ''),
+  );
 }
 
 /** The text of the game's part of the page, from the first thing it says. */
@@ -124,23 +129,46 @@ test('coverage is shown before anything runs, naming each card the engine cannot
   await expectNoViolation(page);
 });
 
-test('a behaviours release built from another catalog release is refused, and nothing runs', async ({
+test('a behaviour that cannot be read is refused in words, and nothing runs', async ({
   page,
 }) => {
-  await page.route('**/data/behaviours/*/manifest.json', async route => {
-    const manifest = await (await route.fetch()).json();
-    manifest.built_from[0].manifest_sha256 = '0'.repeat(64);
-    await route.fulfill({json: manifest});
-  });
+  await page.route('**/data/behaviours/*/behaviours/*.json', route =>
+    route.fulfill({status: 500}),
+  );
   await openRunning(page, path);
   await page.getByLabel('Your list', {exact: true}).fill(tested);
-  await expect(page.getByRole('alert')).toHaveText(
-    'The engine’s behaviours were built from another catalog release than the one Riffle serves now, so the engine will not play with them. Try again once both are published.',
+  await expect(
+    page.getByRole('status').filter({hasText: 'Riffle could not read'}),
+  ).toHaveText(
+    'Riffle could not read the catalog or the engine’s behaviours as they were published, so the engine cannot play here now. Try again later.',
   );
   await expect(
     page.getByRole('button', {name: 'Run the experiment'}),
   ).toBeDisabled();
   await expect(page.getByRole('button', {name: 'Start a game'})).toBeDisabled();
+});
+
+test('a list the engine would refuse whatever its cards says why, without interrupting the typing', async ({
+  page,
+}) => {
+  await openWith(
+    page,
+    fab.split('\n').slice(2).join('\n'),
+    '',
+    'Flesh and Blood',
+  );
+  await expect(
+    page.getByRole('region', {name: 'Your list: what the engine can play'}),
+  ).toBeVisible();
+  await expect(page.getByRole('main')).toContainText(
+    'A Flesh and Blood list needs exactly one hero, and this one has none.',
+  );
+  await expect(page.getByRole('alert')).toHaveCount(0);
+  await expect(
+    page.getByRole('button', {name: 'Run the experiment'}),
+  ).toHaveAccessibleDescription(
+    'The engine needs to be able to play every card of each list it uses.',
+  );
 });
 
 test('an experiment with a card below tested waits for the person’s say-so', async ({
@@ -149,7 +177,7 @@ test('an experiment with a card below tested waits for the person’s say-so', a
   await openWith(page, burn);
   const run = page.getByRole('button', {name: 'Run the experiment'});
   await expect(run).toBeDisabled();
-  await expect(page.getByRole('main')).toContainText(
+  await expect(run).toHaveAccessibleDescription(
     'Some cards are not tested. Tick the box above to run with them.',
   );
   await page
@@ -326,9 +354,15 @@ test('the person sees only what their seat may see', async ({page}) => {
   await expect(
     page.getByRole('list', {name: 'Your hand'}).getByRole('listitem'),
   ).toHaveCount(7);
-  await expect(page.getByRole('row', {name: /^Your opponent/})).toHaveText(
-    /Your opponent\s*20\s*\d+\s*\d+\s*Nothing/,
-  );
+  await expect(
+    page.getByRole('table', {name: 'Players'}).getByRole('columnheader'),
+  ).toHaveText(['Player', 'Life', 'Library', 'Hand', 'Graveyard', 'Sideboard']);
+  await expect(
+    page.getByRole('row', {name: /^Your opponent/}).getByRole('cell'),
+  ).toHaveText(['20', /^\d+$/, /^\d+$/, '0', '0']);
+  await expect(
+    page.getByRole('heading', {name: 'Your opponent’s hand'}),
+  ).toHaveCount(0);
   const shown = await page.getByRole('main').innerText();
   expect(shown.split('Play a game')[1]).not.toContain('Island');
 });
@@ -399,24 +433,44 @@ test('the list editor hands its list to the playtest page', async ({page}) => {
   await expect(page.getByLabel('Your list', {exact: true})).toHaveValue(tested);
 });
 
-test('the engine’s WebAssembly loads only on the playtest page', async ({
-  page,
-}) => {
-  const engine = (url: string) => /riffle_engine_bindings/.test(url);
+/** The addresses of the engine's WebAssembly that a page asked for. */
+function engineAsked(page: Page) {
   const asked: string[] = [];
-  page.context().on('request', request => asked.push(request.url()));
-  for (const each of pages.filter(each => each !== path)) {
+  page.on('request', request => {
+    if (/riffle_engine_bindings/.test(request.url())) {
+      asked.push(request.url());
+    }
+  });
+  return asked;
+}
+
+// One test a page, so each has its own time to settle.
+for (const each of pages.filter(each => each !== path)) {
+  test(`the engine’s WebAssembly does not load on ${each}`, async ({page}) => {
+    const asked = engineAsked(page);
     await page.goto(each, {waitUntil: 'networkidle'});
-  }
-  expect(asked.filter(engine)).toEqual([]);
+    expect(asked).toEqual([]);
+  });
+}
+
+test('the engine’s WebAssembly loads on the playtest page', async ({page}) => {
+  const asked = engineAsked(page);
   await openWith(page, tested);
-  expect(asked.filter(engine).length).toBeGreaterThan(0);
+  expect(asked.length).toBeGreaterThan(0);
 });
 
 test('a Flesh and Blood game asks the person to pitch, to defend, and to fill the arsenal, by keyboard, and shows what each seat has', async ({
   page,
 }) => {
   await openWith(page, fab, fab, 'Flesh and Blood');
+  await expect(page.getByRole('main')).toContainText(
+    'It is not a way to play Flesh and Blood in place of Legend Story Studios’ own games',
+  );
+  await expect(
+    page.getByText('Flesh and Blood is a trademark of Legend Story Studios.', {
+      exact: false,
+    }),
+  ).toBeVisible();
   await expect(
     page
       .getByRole('region', {name: 'Your list: what the engine can play'})
@@ -430,11 +484,13 @@ test('a Flesh and Blood game asks the person to pitch, to defend, and to fill th
   await page.keyboard.press('Enter');
   const asked = game(page).getByRole('heading');
   await expect(asked).toHaveText('You may act, or pass.');
-  await expect(page.getByRole('row', {name: /^You\b/})).toHaveText(
-    /You\s*20\s*\d+\s*4\s*Nothing\s*Nothing\s*0\s*1/,
-  );
+  // Life, how many cards each of the seat's zones holds, and the action points.
+  await expect(
+    page.getByRole('row', {name: /^You\b/}).getByRole('cell'),
+  ).toHaveText(['20', /^\d+$/, '4', '0', '0', '0', '0', '1']);
   await expect(page.getByRole('columnheader')).toContainText([
-    'Pitched',
+    'Deck',
+    'Pitch zone',
     'Arsenal',
     'Action points',
   ]);

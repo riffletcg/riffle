@@ -3,8 +3,13 @@
  * may hold commas, line breaks, and a doubled quote for each quote.
  */
 
-/** Reads CSV text into its rows, each a record by the header's names. */
-export function readCsv(text: string): Record<string, string>[] {
+/**
+ * Reads CSV text into its rows, each a record by the header's names. A
+ * byte-order mark, which a spreadsheet may write first, is not part of the
+ * header.
+ */
+export function readCsv(file: string): Record<string, string>[] {
+  const text = file.replace(/^\uFEFF/, '');
   const rows: string[][] = [];
   let row: string[] = [];
   let field = '';

@@ -6,28 +6,42 @@
  * other devices saved. Private rows leave the browser only as ciphertext made
  * here: the service never sees them in the clear.
  *
- * The master key and the space's keys are held in this module's memory only.
- * They are gone when the tab is closed or reloaded, and the person unlocks
- * again. The local database outlasts the tab where the browser lets it: the
- * core runs in a dedicated worker and keeps the database in the browser's own
- * storage, which the browser lends only to such a worker in a secure context.
- * Anywhere else the database is in memory, so a change still queued when the
- * tab closes is lost, and the page warns before that happens. The browser lets
- * one worker at a time open the database, so a second tab waits its turn.
+ * Every call to the core, for keys and for the local database alike, goes to
+ * the page's one core worker, so the core is downloaded once; only where the
+ * browser has no workers does it run on the page. The master key and the
+ * space's keys are held in this module's memory only, and the worker sees
+ * them only for the call they are sent with. They are gone when the tab is
+ * closed or reloaded, and the person unlocks again: with the recovery words,
+ * the passphrase, a passkey that derives a secret, or the approval of a device
+ * already unlocked.
+ *
+ * The local database outlasts the tab where the browser lets it: the worker
+ * keeps it in the browser's own storage, which the browser lends only to a
+ * dedicated worker in a secure context. Anywhere else the database is in
+ * memory, so a change still queued when the tab closes is lost, and the page
+ * warns before that happens. The browser lets one worker at a time open the
+ * database, so a second tab waits its turn. Once a tab is unlocked, the page
+ * asks the browser to keep its storage, so the browser does not clear it to
+ * make room.
  */
 import type {
   Answer,
   EntityDigest,
+  Gains,
   Keyring,
   Notice,
+  Opened,
+  Operation,
   Progress,
   Pulled,
   Record as Row,
 } from 'riffle-core';
-import {callCore, loadCore, type Core} from './core.ts';
+import {askCore, workers, type Core, type CoreFunction} from './core.ts';
+import {passkeySecret} from './passkeys.ts';
 import {failed, readProblem, type Problem} from './problems.ts';
+import {readableSet} from './sharing.ts';
+import {sha256} from './sha256.ts';
 import {site} from './site.ts';
-import {sendTo} from './worker.ts';
 
 /** The account as a device needs it. */
 export interface Account {
@@ -43,6 +57,8 @@ interface StoredKeys {
   public_key: string;
   wrapped_by_passphrase?: string | null;
   kdf_params?: Parameters<Core['unlock_by_passphrase']>[3] | null;
+  /** The master key as each passkey that derives a secret wraps it, by the passkey's id. */
+  passkey_wraps?: Record<string, {key_id: string; wrapped_by_prf: string}>;
 }
 
 interface SpaceKey {
@@ -54,23 +70,22 @@ interface SpaceKey {
 /** The local database's name in the core's store. */
 const database = 'riffle-space.db';
 
-let unlocked: {account: Account; keyring: Keyring} | undefined;
-
-/** Calls one of the core's functions where the local database is kept, and answers with its result. */
-type Ask = <Name extends keyof Core>(
-  name: Name,
-  ...args: Parameters<Core[Name]>
-) => Promise<Awaited<ReturnType<Core[Name]>>>;
-
-type Send = typeof callCore;
-
-/** The core that keeps the local database: how to call it, and whether the database outlasts the tab. */
-interface Local {
-  send: Send;
-  kept: boolean;
+/** A new device's request for the master key, as the service holds it. */
+export interface DeviceApproval {
+  request_id: string;
+  new_device_public_key: string;
+  sealed_master_key?: string | null;
+  state: string;
+  created_at: string;
+  expires_at: string;
 }
 
-let local: Promise<Local> | undefined;
+let unlocked:
+  | {account: Account; keyring: Keyring; master: string; keyId: string}
+  | undefined;
+
+/** Whether the local database outlasts the tab, once the core that keeps it has started. */
+let local: Promise<boolean> | undefined;
 
 // The lock a tab holds while its worker has the local database open.
 const databaseLock = 'riffle-db';
@@ -109,31 +124,31 @@ async function takeTurn() {
 }
 
 /**
- * Starts the core that keeps the local database, once: in a dedicated worker
- * where the browser has workers, once this tab's turn has come, and on this
- * page where it has none. Before any other call, the core is asked to keep
- * the database in the browser's own storage; where it cannot, the database
- * stays in memory.
+ * Starts the core that keeps the local database, once: in the worker, once
+ * this tab's turn has come, or on this page where the browser has no workers.
+ * Before any other call, the core is asked to keep the database in the
+ * browser's own storage, and answers whether it can; where it cannot, the
+ * database stays in memory.
  */
-function localCore(): Promise<Local> {
+function localCore(): Promise<boolean> {
   local ??= (async () => {
-    let send: Send = callCore;
-    if (typeof Worker !== 'undefined') {
+    if (workers) {
       await takeTurn();
-      send = sendTo(
-        new Worker(new URL('./core.worker.ts', import.meta.url), {
-          type: 'module',
-        }),
-      );
     }
-    const keeping = (await send('sync_keep_in_browser', [])) as Progress;
-    return {send, kept: !keeping.problems?.length};
+    const keeping = await askCore('sync_keep_in_browser');
+    return !keeping.problems?.length;
   })();
   return local;
 }
 
-const ask = (async (name: string, ...args: unknown[]) =>
-  (await localCore()).send(name, args)) as Ask;
+/** Calls one of the core's functions on the local database, once this tab may open it. */
+async function ask<K extends CoreFunction>(
+  name: K,
+  ...args: Parameters<Core[K]>
+) {
+  await localCore();
+  return askCore(name, ...args);
+}
 
 /** A request of the site's own, as a page's script makes it. */
 async function call<T>(
@@ -180,16 +195,30 @@ export function isUnlocked(account: Account): boolean {
   return unlocked?.account.user_id === account.user_id;
 }
 
-async function openSpace(core: Core, account: Account, master: string) {
-  const answer = await call<SpaceKey[]>(
-    `/v1/accounts/spaces/${account.space_id}/keys`,
-  );
+/** Sends the private sets the owner now makes readable as they are, from this tab's next sync on. */
+export function keepReadable(sets: string[]) {
+  if (unlocked) {
+    unlocked.keyring.readable = sets;
+  }
+}
+
+async function openSpace(account: Account, master: string, keyId: string) {
+  const [answer, consents] = await Promise.all([
+    call<SpaceKey[]>(`/v1/accounts/spaces/${account.space_id}/keys`),
+    call<Array<{purpose: string; revoked_at: string | null}>>(
+      '/v1/accounts/consents',
+    ),
+  ]);
   if ('problem' in answer) {
     return answer.problem;
   }
+  if ('problem' in consents) {
+    return consents.problem;
+  }
   const keys = [];
   for (const key of answer.data) {
-    const opened = core.unwrap_space_key(
+    const opened = await askCore(
+      'unwrap_space_key',
       account.space_id,
       key.key_id,
       master,
@@ -208,8 +237,31 @@ async function openSpace(core: Core, account: Account, master: string) {
   if (begun.problems?.length) {
     return coreProblem(begun);
   }
-  unlocked = {account, keyring: {current: current.key_id, keys}};
+  // The private sets the owner made readable go to the service as they are; the rest are sealed.
+  const readable = consents.data.flatMap(consent =>
+    consent.revoked_at ? [] : (readableSet(consent.purpose) ?? []),
+  );
+  unlocked = {
+    account,
+    keyring: {current: current.key_id, keys, readable},
+    master,
+    keyId,
+  };
+  parted = undefined;
+  // The browser may clear a site's storage to make room unless asked to keep it.
+  void navigator.storage?.persist?.();
   return undefined;
+}
+
+/** Opens the space with the master key a way of unlocking gave, or says why it could not. */
+async function openWith(
+  account: Account,
+  keyId: string,
+  opened: Pick<Opened, 'opened'> & Parameters<typeof coreProblem>[0],
+) {
+  return opened.opened
+    ? openSpace(account, opened.opened, keyId)
+    : (coreProblem(opened) ?? failed);
 }
 
 /**
@@ -219,8 +271,7 @@ async function openSpace(core: Core, account: Account, master: string) {
 export async function makeKeys(
   account: Account,
 ): Promise<{words: string} | {problem: Problem}> {
-  const core = await loadCore();
-  const made = core.new_account(account.user_id);
+  const made = await askCore('new_account', account.user_id);
   if (!made.keys || !made.master_key || !made.recovery_words) {
     return {problem: coreProblem(made) ?? failed};
   }
@@ -231,7 +282,11 @@ export async function makeKeys(
   if ('problem' in stored) {
     return stored;
   }
-  const space = core.new_space_key(account.space_id, made.master_key);
+  const space = await askCore(
+    'new_space_key',
+    account.space_id,
+    made.master_key,
+  );
   if (!space.key || !space.wrapped_by_master) {
     return {problem: coreProblem(space) ?? failed};
   }
@@ -246,11 +301,33 @@ export async function makeKeys(
     return added;
   }
   const opened = await openSpace(
-    core,
     {...account, has_keys: true},
     made.master_key,
+    made.keys.key_id,
   );
   return opened ? {problem: opened} : {words: made.recovery_words};
+}
+
+const readKeys = () => call<StoredKeys>('/v1/accounts/keys');
+
+/** The ways this account's keys can be unlocked besides the recovery words. */
+export interface Unlocks {
+  /** The passkeys that derive a secret the master key is wrapped by, by id. */
+  passkeys: string[];
+  passphrase: boolean;
+}
+
+/** Reads which ways of unlocking the account has set up. */
+export async function unlocks(): Promise<Unlocks | {problem: Problem}> {
+  const answer = await readKeys();
+  if ('problem' in answer) {
+    return answer;
+  }
+  const keys = answer.data;
+  return {
+    passkeys: Object.keys(keys.passkey_wraps ?? {}),
+    passphrase: Boolean(keys.wrapped_by_passphrase && keys.kdf_params),
+  };
 }
 
 /** Unlocks this tab with the recovery words or the passphrase. */
@@ -259,33 +336,252 @@ export async function unlock(
   how: 'recovery' | 'passphrase',
   secret: string,
 ): Promise<Problem | undefined> {
-  const core = await loadCore();
-  const answer = await call<StoredKeys>('/v1/accounts/keys');
+  const answer = await readKeys();
   if ('problem' in answer) {
     return answer.problem;
   }
   const keys = answer.data;
   const opened =
     how === 'recovery'
-      ? core.unlock_by_recovery(
+      ? await askCore(
+          'unlock_by_recovery',
           account.user_id,
           keys.key_id,
           keys.wrapped_by_recovery,
           secret,
         )
       : keys.wrapped_by_passphrase && keys.kdf_params
-        ? core.unlock_by_passphrase(
+        ? await askCore(
+            'unlock_by_passphrase',
             account.user_id,
             keys.key_id,
             keys.wrapped_by_passphrase,
             keys.kdf_params,
             secret,
           )
-        : {problems: [{code: 'site.no_passphrase'}]};
-  if (!('opened' in opened) || !opened.opened) {
-    return coreProblem(opened) ?? failed;
+        : {problems: [{code: 'site.no_passphrase', params: {}}]};
+  return openWith(account, keys.key_id, opened);
+}
+
+/** Unlocks this tab with a passkey whose secret wraps the master key. */
+export async function unlockByPasskey(
+  account: Account,
+): Promise<Problem | undefined> {
+  const answer = await readKeys();
+  if ('problem' in answer) {
+    return answer.problem;
   }
-  return openSpace(core, account, opened.opened);
+  const wraps = answer.data.passkey_wraps ?? {};
+  const given = await passkeySecret(Object.keys(wraps));
+  if ('problem' in given) {
+    return given.problem;
+  }
+  const wrap = wraps[given.credential];
+  if (!wrap) {
+    return {code: 'site.passkey_no_prf', params: {}};
+  }
+  const opened = await askCore(
+    'unlock_by_prf',
+    account.user_id,
+    wrap.key_id,
+    wrap.wrapped_by_prf,
+    given.secret,
+    given.credential,
+  );
+  return openWith(account, wrap.key_id, opened);
+}
+
+/**
+ * The code a device shows for a request to be approved, so the person can
+ * tell on the approving device that the request is the one in front of them.
+ * It is eight digits from the SHA-256 of the new device's public key.
+ */
+export async function deviceCode(publicKey: string): Promise<string> {
+  const digits = String(
+    parseInt((await sha256(publicKey)).slice(0, 8), 16) % 100_000_000,
+  ).padStart(8, '0');
+  return `${digits.slice(0, 4)} ${digits.slice(4)}`;
+}
+
+// How often a device waiting for approval asks whether it has been answered.
+const askEvery = 3000;
+
+/** Waits a while, or until the wait is called off. */
+const pause = (signal: AbortSignal) =>
+  new Promise((resolve, reject) => {
+    const timer = setTimeout(resolve, askEvery);
+    signal.addEventListener(
+      'abort',
+      () => {
+        clearTimeout(timer);
+        reject(signal.reason);
+      },
+      {once: true},
+    );
+  });
+
+/** A request this device made for a device already unlocked to send it the master key. */
+export interface Asked {
+  /** The code the approving device shows beside the request. */
+  code: string;
+  /** Waits for the answer, unlocks this tab when it is an approval, and says why not otherwise. */
+  answer: (signal: AbortSignal) => Promise<Problem | undefined>;
+}
+
+/**
+ * Asks for a device already unlocked to send this one the master key. The
+ * key is sealed to a key pair made here, whose secret half never leaves
+ * this tab.
+ */
+export async function askAnotherDevice(
+  account: Account,
+): Promise<Asked | {problem: Problem}> {
+  const device = await askCore('new_device_keys');
+  if (!device.public_key || !device.secret_key) {
+    return {problem: coreProblem(device) ?? failed};
+  }
+  const keys = await readKeys();
+  if ('problem' in keys) {
+    return keys;
+  }
+  const asked = await call<DeviceApproval>('/v1/accounts/device-approvals', {
+    method: 'POST',
+    body: {new_device_public_key: device.public_key},
+  });
+  if ('problem' in asked) {
+    return asked;
+  }
+  const {request_id} = asked.data;
+  const secretKey = device.secret_key;
+  return {
+    code: await deviceCode(device.public_key),
+    answer: async signal => {
+      for (;;) {
+        await pause(signal);
+        const read = await call<DeviceApproval>(
+          `/v1/accounts/device-approvals/${request_id}`,
+        );
+        if ('problem' in read) {
+          return read.problem;
+        }
+        const {state, sealed_master_key} = read.data;
+        if (state === 'approved' && sealed_master_key) {
+          const opened = await askCore(
+            'unlock_by_approval',
+            account.user_id,
+            request_id,
+            sealed_master_key,
+            secretKey,
+          );
+          return openWith(account, keys.data.key_id, opened);
+        }
+        if (state !== 'pending') {
+          return {code: `site.approval_${state}`, params: {}};
+        }
+      }
+    },
+  };
+}
+
+/** The master key of an unlocked tab, or the problem that this tab is locked. */
+function holding() {
+  return unlocked ?? {problem: {code: 'site.locked', params: {}} as Problem};
+}
+
+/** Sends a new device the master key, sealed so only that device can open it. */
+export async function approveDevice(
+  request: DeviceApproval,
+): Promise<Problem | undefined> {
+  const held = holding();
+  if ('problem' in held) {
+    return held.problem;
+  }
+  const sealed = await askCore(
+    'approve_device',
+    held.account.user_id,
+    request.request_id,
+    held.master,
+    request.new_device_public_key,
+  );
+  if (!sealed.sealed) {
+    return coreProblem(sealed) ?? failed;
+  }
+  const sent = await call(
+    `/v1/accounts/device-approvals/${request.request_id}/approve`,
+    {method: 'POST', body: {sealed_master_key: sealed.sealed}},
+  );
+  return 'problem' in sent ? sent.problem : undefined;
+}
+
+/** Lets a passkey the person chooses unlock the master key on a new device from now on. */
+export async function unlockWithPasskeyToo(
+  credentials: string[],
+): Promise<Problem | undefined> {
+  const held = holding();
+  if ('problem' in held) {
+    return held.problem;
+  }
+  const given = await passkeySecret(credentials);
+  if ('problem' in given) {
+    return given.problem;
+  }
+  const wrapped = await askCore(
+    'wrap_by_prf',
+    held.account.user_id,
+    held.keyId,
+    held.master,
+    given.secret,
+    given.credential,
+  );
+  if (!wrapped.sealed) {
+    return coreProblem(wrapped) ?? failed;
+  }
+  const stored = await call(
+    `/v1/accounts/keys/passkeys/${encodeURIComponent(given.credential)}`,
+    {
+      method: 'PUT',
+      body: {key_id: held.keyId, wrapped_by_prf: wrapped.sealed},
+    },
+  );
+  return 'problem' in stored ? stored.problem : undefined;
+}
+
+/** Sets the passphrase that unlocks the master key, or replaces the one set before. */
+export async function setPassphrase(
+  passphrase: string,
+): Promise<Problem | undefined> {
+  const held = holding();
+  if ('problem' in held) {
+    return held.problem;
+  }
+  const answer = await readKeys();
+  if ('problem' in answer) {
+    return answer.problem;
+  }
+  const wrapped = await askCore(
+    'wrap_by_passphrase',
+    held.account.user_id,
+    held.keyId,
+    held.master,
+    passphrase,
+  );
+  if (!wrapped.sealed || !wrapped.kdf_params) {
+    return coreProblem(wrapped) ?? failed;
+  }
+  // The stored keys go back as they were, with the passphrase's wrap beside them.
+  const keys = answer.data;
+  const stored = await call('/v1/accounts/keys', {
+    method: 'PUT',
+    body: {
+      key_id: keys.key_id,
+      wrapped_by_recovery: keys.wrapped_by_recovery,
+      recovery_wrapped_by_master: keys.recovery_wrapped_by_master,
+      public_key: keys.public_key,
+      wrapped_by_passphrase: wrapped.sealed,
+      kdf_params: wrapped.kdf_params,
+    },
+  });
+  return 'problem' in stored ? stored.problem : undefined;
 }
 
 /**
@@ -301,6 +597,26 @@ export async function forgetDevice() {
   }
 }
 
+/** One change a person made, as a page hands it to be applied. */
+export interface Change {
+  entity: string;
+  operation: string;
+  fields: object;
+  row_id?: string;
+}
+
+const operationOf = ({
+  entity,
+  operation,
+  fields,
+  row_id,
+}: Change): Operation => ({
+  entity,
+  operation,
+  fields: JSON.stringify(fields),
+  ...(row_id ? {row_id} : {}),
+});
+
 /** Applies one change on this device and queues it for the service. */
 export async function apply(
   entity: string,
@@ -308,12 +624,22 @@ export async function apply(
   fields: object,
   row_id?: string,
 ): Promise<Problem | undefined> {
-  const applied = await ask('sync_apply', database, {
-    entity,
-    operation,
-    fields: JSON.stringify(fields),
-    ...(row_id ? {row_id} : {}),
-  });
+  const change = {entity, operation, fields, row_id};
+  return coreProblem(await ask('sync_apply', database, operationOf(change)));
+}
+
+/**
+ * Applies changes on this device as one transaction, and queues them for the
+ * service: all of them, or none when one cannot be applied.
+ */
+export async function applyAll(
+  changes: Change[],
+): Promise<Problem | undefined> {
+  const applied = await ask(
+    'sync_apply_all',
+    database,
+    changes.map(operationOf),
+  );
   return coreProblem(applied);
 }
 
@@ -330,6 +656,22 @@ export async function rows<T>(entity: string): Promise<Shown<T>[]> {
   }));
 }
 
+/**
+ * The gains and losses of the collection, as the core works them out from
+ * every transaction of the local database's ledger, each with the card sold.
+ */
+export const collectionGains = (): Promise<Gains> =>
+  ask('collection_gains', database);
+
+/**
+ * The local database's name, once this tab may open it, for the core's
+ * worker to work on it with a game's search dataset, as an import does.
+ */
+export async function localDatabase(): Promise<string> {
+  await localCore();
+  return database;
+}
+
 /** What sync left for the person to see, such as a value another device replaced. */
 export async function notices(): Promise<Notice[]> {
   return (await ask('sync_notices', database)).notices ?? [];
@@ -343,6 +685,7 @@ export async function dismiss(notice: number) {
 /** Where this device stands: what waits to be sent, and whether the last sync reached the service. */
 export interface Standing {
   state: Progress['state'];
+  /** How many things the person did wait to be sent: one for each, however many rows it changed. */
   queued: number;
   notices: number;
   reached: boolean;
@@ -354,45 +697,84 @@ export interface Standing {
   refused?: Problem;
 }
 
+// The sync running now, and the one asked for while it runs.
+let running: Promise<Standing> | undefined;
+let next: Promise<Standing> | undefined;
+// What the sync that locked this tab said, because the session ended or the
+// account was erased, which every later sync says until the tab is unlocked.
+let parted: Standing | undefined;
+
+/**
+ * Syncs, one sync at a time. A sync asked for while one runs starts when that
+ * one ends, and everyone who asks meanwhile shares it, so each answer comes
+ * from a sync begun after it was asked for, and the last to end is the last
+ * asked for.
+ */
+export function sync(): Promise<Standing> {
+  if (!running) {
+    running = syncOnce().finally(() => {
+      running = undefined;
+    });
+    return running;
+  }
+  next ??= running
+    .catch(() => {})
+    .then(() => {
+      next = undefined;
+      return sync();
+    });
+  return next;
+}
+
 /**
  * Sends what waits, takes what the service holds since the last checkpoint,
  * and compares digests. A device that cannot reach the service keeps its
  * queue and says so; one the service refuses keeps it and says why. A space
  * whose account was erased empties the device, and sync stops there. A
  * session that has ended, or an erased account, also removes the local
- * database.
+ * database and locks the tab, and every later sync says so again.
  */
-export async function sync(): Promise<Standing> {
+async function syncOnce(): Promise<Standing> {
   const space = unlocked?.account.space_id;
   const keyring = unlocked?.keyring;
   const standing = async (
     reached: boolean,
     more: {unsent?: string; refused?: Problem} = {},
   ): Promise<Standing> => {
-    const {kept} = await localCore();
-    const status = await ask('sync_status', database);
+    const kept = await localCore();
+    // A database is only read once this tab has opened it, which unlocking does.
+    const status = keyring
+      ? await ask('sync_status', database)
+      : {state: 'idle' as const, things_waiting: 0, notices: 0};
     return {
       state: status.state,
-      queued: status.queued,
+      queued: status.things_waiting ?? 0,
       notices: status.notices,
       reached,
       kept,
       ...more,
     };
   };
-  // A refusal with a reason reached the service; a failure did not.
-  const stopped = (problem: Problem) =>
-    problem.code === failed.code
-      ? standing(false)
-      : standing(true, {refused: problem});
-  // An erased account is said so before the database is removed.
-  const emptied = async () => {
-    const said = await standing(true);
-    await forgetDevice();
+  // A refusal with a reason reached the service; a failure did not. A
+  // refusal that ended the session has locked the tab.
+  const stopped = async (problem: Problem) => {
+    const said =
+      problem.code === failed.code
+        ? await standing(false)
+        : await standing(true, {refused: problem});
+    if (!unlocked) {
+      parted = said;
+    }
     return said;
   };
+  // An erased account is said so before the database is removed.
+  const emptied = async () => {
+    parted = await standing(true);
+    await forgetDevice();
+    return parted;
+  };
   if (!space || !keyring) {
-    return standing(false);
+    return parted ?? standing(false);
   }
   const base = `/v1/sync/${space}`;
   for (;;) {

@@ -1,7 +1,11 @@
+import {readFileSync} from 'node:fs';
 import {describe, expect, it} from 'vitest';
-import english from '../../messages/en.json';
+import {loadWords, Messages, sourceLocale} from '#lib/i18n.ts';
 import {failed, problemWords, readProblem} from '#lib/problems.ts';
 import {answer, refusal} from './browser.ts';
+
+const english = await loadWords(sourceLocale);
+const messages = new Messages(sourceLocale, english);
 
 describe('a refusal the service sends', () => {
   it('is read as its code and the values of its message', async () => {
@@ -45,13 +49,31 @@ describe('the words for a refusal', () => {
     .map(key => key.slice('problem.'.length));
 
   it.each(codes)('are the site’s own for %s', code => {
-    expect(problemWords({code, params: {}}).id).toBe(`problem.${code}`);
+    expect(problemWords({code, params: {}}, messages).id).toBe(
+      `problem.${code}`,
+    );
+  });
+
+  // Every problem the rules engine can answer with, as its contract lists them.
+  const engineCodes = Object.entries(
+    JSON.parse(
+      readFileSync(
+        new URL('../../../engine/contracts/problems.json', import.meta.url),
+        'utf8',
+      ),
+    ).problems as Record<string, {unreached?: string}>,
+  ).flatMap(([code, listed]) => (listed.unreached ? [] : [code]));
+
+  it.each(engineCodes)('are the site’s own for the engine’s %s', code => {
+    expect(problemWords({code, params: {}}, messages).id).toBe(
+      `problem.${code}`,
+    );
   });
 
   it('are those of a failure for a code the site has no words for', () => {
-    expect(problemWords({code: 'accounts.unheard_of', params: {}}).id).toBe(
-      'problem.request.failed',
-    );
+    expect(
+      problemWords({code: 'accounts.unheard_of', params: {}}, messages).id,
+    ).toBe('problem.request.failed');
   });
 
   it.each([
@@ -64,7 +86,7 @@ describe('the words for a refusal', () => {
       code: 'request.rate_limited',
       params: {retry_after: seconds},
     };
-    expect(problemWords(problem).values.minutes).toBe(minutes);
+    expect(problemWords(problem, messages).values.minutes).toBe(minutes);
   });
 
   it('take only the values a message can show', () => {
@@ -72,6 +94,19 @@ describe('the words for a refusal', () => {
       code: 'accounts.too_young',
       params: {minimum_age: 13, nested: {a: 1}, missing: null},
     };
-    expect(problemWords(problem).values).toEqual({minimum_age: 13, minutes: 1});
+    expect(problemWords(problem, messages).values).toEqual({
+      minimum_age: 13,
+      minutes: 1,
+    });
+  });
+
+  it('say the day a retired part of the service retired', () => {
+    const problem = {
+      code: 'request.retired',
+      params: {sunset: '2027-12-08T00:00:00Z', instead: '/v2/items'},
+    };
+    expect(problemWords(problem, messages).values.sunset).toEqual(
+      new Date('2027-12-08T00:00:00Z'),
+    );
   });
 });

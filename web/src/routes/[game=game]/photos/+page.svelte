@@ -1,90 +1,123 @@
 <script lang="ts">
   import {onMount} from 'svelte';
+  import {SvelteMap} from 'svelte/reactivity';
   import Callout from '#lib/components/Callout.svelte';
   import Head from '#lib/components/Head.svelte';
   import Icon from '#lib/components/Icon.svelte';
   import PageHeader from '#lib/components/PageHeader.svelte';
   import Panel from '#lib/components/Panel.svelte';
-  import {loadSearchData, type SearchData} from '#lib/catalog.ts';
-  import {toCsv} from '#lib/collection.ts';
-  import {loadCore, type Core} from '#lib/core.ts';
+  import {
+    askCollection,
+    newLot,
+    newLotId,
+    type Printing,
+  } from '#lib/collection.ts';
+  import {askCore, workers} from '#lib/core.ts';
+  import {download} from '#lib/download.ts';
   import {games} from '#lib/games.ts';
   import {
     answer,
     decided,
     methodLimits,
     offered,
+    photoPicture,
+    pictureKind,
     printedLines,
-    readsBy,
     readsText,
     reasons,
     scanPhoto,
     type Card,
   } from '#lib/photos.ts';
   import {coreText, t} from '#lib/words.ts';
-  import type {ScanMode} from 'riffle-core';
+  import type {Condition, ScanMode} from 'riffle-core';
   import type {PageProps} from './$types';
 
   const {data, params}: PageProps = $props();
   const name = $derived(t(games[params.game].name));
 
-  let core = $state<Core>();
-  let catalog = $state<SearchData>();
+  // Whether the page has asked the core's worker what it can read.
+  let ready = $state(false);
   let method = $state<string>();
+  let kind = $state<'file' | 'pixels'>();
   let text = $state(false);
   let mode = $state<ScanMode>('ask');
   let foil = $state(false);
-  let condition = $state('nm');
+  let condition = $state('near_mint');
   let cards = $state<Card[]>([]);
   let announced = $state('');
 
+  // Each printing the core offered, once the worker has named it.
+  const printings = new SvelteMap<string, Printing>();
+
   const indexed = $derived(method !== undefined);
-  const readable = $derived(core && method ? readsBy(core, method) : false);
+  const readable = $derived(kind !== undefined);
   const limit = $derived(method ? methodLimits[method] : undefined);
   const describe = (product?: string) =>
-    product && catalog
-      ? (catalog.itemNames.get(catalog.itemOf.get(product) ?? '') ?? product)
-      : '';
+    product ? (printings.get(product)?.name ?? product) : '';
 
   onMount(async () => {
-    const loaded = await loadCore();
-    if (data.recognition) {
+    // The core reads photos in its worker alone, where the index is kept.
+    if (workers && data.recognition) {
       const response = await fetch(
         `/data/recognition/${data.recognition}/${params.game}.index`,
       );
       if (response.ok) {
-        const info = loaded.load_index(
+        const info = await askCore(
+          'load_index',
           params.game,
           new Uint8Array(await response.arrayBuffer()),
         );
         method = info.problems?.length ? undefined : info.model_version;
       }
     }
-    if (data.search) {
-      catalog = await loadSearchData(params.game, data.search);
+    if (method) {
+      kind = await pictureKind(askCore, method);
+    }
+    // The game's printings are read now, so no request leaves once a photo is chosen.
+    if (workers && data.search) {
+      await askCollection('printings', data.search, [], [params.game]);
     }
     text = readsText();
-    core = loaded;
+    ready = true;
   });
+
+  /** Names the printings the core offered that the page has not named yet. */
+  async function nameAll(products: string[]) {
+    const unnamed = products.filter(product => !printings.has(product));
+    if (data.search && unnamed.length) {
+      const found = await askCollection('printings', data.search, unnamed, [
+        params.game,
+      ]);
+      for (const [product, printing] of Object.entries(found)) {
+        printings.set(product, printing);
+      }
+    }
+  }
 
   async function read(event: Event) {
     const input = event.currentTarget as HTMLInputElement;
-    if (!core) {
-      return;
-    }
     for (const file of input.files ?? []) {
-      const {reading, scan} = scanPhoto(
-        core,
+      const {reading, scan} = await scanPhoto(
+        askCore,
         params.game,
-        new Uint8Array(await file.arrayBuffer()),
+        kind === 'pixels'
+          ? await photoPicture(file)
+          : new Uint8Array(await file.arrayBuffer()),
         await printedLines(file),
         {mode, candidates: 3},
       );
       if (scan) {
-        const card = decided(file.name, scan, reading.reader ?? '', {
-          foil,
-          condition,
-        });
+        const card = decided(
+          file.name,
+          scan,
+          reading.reader ?? '',
+          {foil, condition},
+          newLotId(),
+        );
+        await nameAll([
+          ...(card.product_id ? [card.product_id] : []),
+          ...offered(scan).map(candidate => candidate.product_id),
+        ]);
         cards = [...cards, card];
         announced =
           scan.outcome === 'accept'
@@ -108,32 +141,30 @@
       : t('photos.skipped');
   }
 
-  function download() {
-    const lots = cards.flatMap((card, at) =>
-      card.product_id
+  async function save() {
+    const lots = cards.flatMap(card => {
+      const printing = card.product_id && printings.get(card.product_id);
+      return printing
         ? [
             {
-              id: `scan-${at + 1}`,
+              id: card.lot,
               quantity: 1,
-              record: {
-                product_id: card.product_id,
-                market: 'paper',
-                finish: card.foil ? 'foil' : 'nonfoil',
-                condition: card.condition,
-                proxy: false,
-                source: 'scan_session',
-              },
+              record: newLot(
+                card.lot,
+                {
+                  printing,
+                  finish: card.foil ? 'foil' : 'normal',
+                  condition: card.condition as Condition,
+                },
+                card.product_id!,
+                'scan_session',
+              ),
             },
           ]
-        : [],
-    );
-    const link = document.createElement('a');
-    link.href = URL.createObjectURL(
-      new Blob([toCsv(lots, catalog ? [catalog] : [])], {type: 'text/csv'}),
-    );
-    link.download = 'collection.csv';
-    link.click();
-    URL.revokeObjectURL(link.href);
+        : [];
+    });
+    const file = await askCollection('collectionFile', lots);
+    download(file, 'collection.csv', 'text/csv');
   }
 </script>
 
@@ -170,10 +201,12 @@
       <div>
         <label for="condition">{t('photos.condition')}</label>
         <select id="condition" bind:value={condition}>
-          <option value="nm">{t('photos.condition.nm')}</option>
-          <option value="lp">{t('photos.condition.lp')}</option>
-          <option value="mp">{t('photos.condition.mp')}</option>
-          <option value="hp">{t('photos.condition.hp')}</option>
+          <option value="near_mint">{t('photos.condition.nm')}</option>
+          <option value="lightly_played">{t('photos.condition.lp')}</option>
+          <option value="moderately_played">
+            {t('photos.condition.mp')}
+          </option>
+          <option value="heavily_played">{t('photos.condition.hp')}</option>
         </select>
       </div>
       <label>
@@ -192,8 +225,12 @@
     />
     <!-- What this browser and the release allow is said below the field it limits, so the page above it does not move. -->
     <div class="status" role="status">
-      {#if core}
-        {#if !indexed}
+      {#if ready}
+        {#if !workers}
+          <Callout tone="warning" compact>
+            <p>{t('photos.noWorker')}</p>
+          </Callout>
+        {:else if !indexed}
           <Callout tone="warning" compact>
             <p>{t('photos.noIndex', {game: name})}</p>
           </Callout>
@@ -223,7 +260,7 @@
 {#if cards.length}
   <Panel title={t('photos.cards', {count: cards.length})} flush>
     {#snippet actions()}
-      <button type="button" onclick={download}>
+      <button type="button" onclick={save}>
         <Icon name="collection" size={18} />
         {t('photos.download')}
       </button>

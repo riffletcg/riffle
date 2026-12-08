@@ -11,7 +11,7 @@
   import Toolbar from '#lib/components/Toolbar.svelte';
   import {games} from '#lib/games.ts';
   import type {MessageKey} from '#lib/i18n.ts';
-  import {setTypeName, t} from '#lib/words.ts';
+  import {number, setTypeName, t} from '#lib/words.ts';
   import type {PageProps} from './$types';
 
   const {data, params}: PageProps = $props();
@@ -87,6 +87,7 @@
             {@render head(columns[0])}
             {@render head(columns[1])}
             <th scope="col">{t('sets.type')}</th>
+            <th scope="col" class="number">{t('set.cards')}</th>
             {@render head(columns[2])}
           </tr>
         </thead>
@@ -105,6 +106,9 @@
                 </a>
               </th>
               <td>{setTypeName(set.type)}</td>
+              <td class="number">
+                {set.cards === undefined ? t('set.noCount') : number(set.cards)}
+              </td>
               <td class="number">
                 {set.released
                   ? t('set.day', {day: new Date(set.released)})

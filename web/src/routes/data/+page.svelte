@@ -1,7 +1,5 @@
 <script lang="ts">
   import {resolve} from '$app/paths';
-  import {page} from '$app/state';
-  import Badge from '#lib/components/Badge.svelte';
   import EmptyState from '#lib/components/EmptyState.svelte';
   import Head from '#lib/components/Head.svelte';
   import Message from '#lib/components/Message.svelte';
@@ -9,47 +7,11 @@
   import Panel from '#lib/components/Panel.svelte';
   import Scrolling from '#lib/components/Scrolling.svelte';
   import Stats from '#lib/components/Stats.svelte';
-  import type {MessageKey} from '#lib/i18n.ts';
-  import {t} from '#lib/words.ts';
+  import {number, size, t} from '#lib/words.ts';
+  import SourceName from './SourceName.svelte';
   import type {PageProps} from './$types';
 
   const {data}: PageProps = $props();
-
-  interface Source {
-    /** The source's name, linked to its site. */
-    name: MessageKey;
-    gives: MessageKey;
-    /** How often the source publishes, which is how often Riffle fetches it. */
-    cadence: MessageKey;
-  }
-
-  const sources: Source[] = [
-    {
-      name: 'data.sources.scryfall.name',
-      gives: 'data.sources.scryfall.gives',
-      cadence: 'data.sources.daily',
-    },
-    {
-      name: 'data.sources.mtgjson.name',
-      gives: 'data.sources.mtgjson.gives',
-      cadence: 'data.sources.daily',
-    },
-    {
-      name: 'data.sources.tcgcsv.name',
-      gives: 'data.sources.tcgcsv.gives',
-      cadence: 'data.sources.daily',
-    },
-    {
-      name: 'data.sources.cardmarket.name',
-      gives: 'data.sources.cardmarket.gives',
-      cadence: 'data.sources.daily',
-    },
-    {
-      name: 'data.sources.goatbots.name',
-      gives: 'data.sources.goatbots.gives',
-      cadence: 'data.sources.daily',
-    },
-  ];
 
   const newest = $derived(
     data.releases
@@ -58,7 +20,7 @@
   );
 
   const stats = $derived([
-    {label: t('data.stats.datasets'), value: data.releases.length},
+    {label: t('data.stats.datasets'), value: number(data.releases.length)},
     ...(data.releases.length
       ? [
           {
@@ -72,23 +34,8 @@
     ...(newest
       ? [{label: t('data.stats.newest'), value: t('set.day', {day: newest})}]
       : []),
-    {label: t('data.stats.sources'), value: sources.length},
+    {label: t('data.stats.sources'), value: number(data.sources.length)},
   ]);
-
-  // A size is written in the largest unit it fills, as a reader would say it.
-  const units = ['byte', 'kilobyte', 'megabyte', 'gigabyte'] as const;
-  function size(bytes: number): string {
-    const step = Math.min(
-      units.length - 1,
-      Math.max(0, Math.floor(Math.log10(bytes) / 3)),
-    );
-    return new Intl.NumberFormat(page.data.messages.locale, {
-      style: 'unit',
-      unit: units[step],
-      unitDisplay: 'narrow',
-      maximumFractionDigits: step ? 1 : 0,
-    }).format(bytes / 1000 ** step);
-  }
 </script>
 
 <Head
@@ -117,12 +64,7 @@
           {#each data.releases as release (release.dataset)}
             <tr>
               <th scope="row">
-                <a
-                  href={resolve('/data/[dataset]/[version]/[...file]', {
-                    ...release,
-                    file: 'manifest.json',
-                  })}
-                >
+                <a href={resolve('/data/[dataset]', release)}>
                   {release.dataset}
                 </a>
               </th>
@@ -145,26 +87,40 @@
 
 <Panel title={t('data.sources.heading')} id="sources" flush>
   <p class="intro"><Message id="data.sources.intro" /></p>
-  <Scrolling labelledby="sources">
-    <table>
-      <thead>
-        <tr>
-          <th scope="col">{t('data.sources.source')}</th>
-          <th scope="col">{t('data.sources.gives')}</th>
-          <th scope="col">{t('data.sources.cadence')}</th>
-        </tr>
-      </thead>
-      <tbody>
-        {#each sources as source (source.name)}
+  {#if data.sources.length}
+    <Scrolling labelledby="sources">
+      <table>
+        <thead>
           <tr>
-            <th scope="row"><Message id={source.name} /></th>
-            <td>{t(source.gives)}</td>
-            <td><Badge tone="info">{t(source.cadence)}</Badge></td>
+            <th scope="col">{t('data.sources.source')}</th>
+            <th scope="col">{t('data.sources.notice')}</th>
+            <th scope="col">{t('data.sources.usedUnder')}</th>
+            <th scope="col">{t('data.sources.datasets')}</th>
           </tr>
-        {/each}
-      </tbody>
-    </table>
-  </Scrolling>
+        </thead>
+        <tbody>
+          {#each data.sources as source (source.source)}
+            <tr>
+              <th scope="row"><SourceName {...source} /></th>
+              <td>{source.text}</td>
+              <td>{source.usedUnder}</td>
+              <td>
+                <!-- The datasets read as a line of text, so each link sits in it as a word does. -->
+                {#each source.datasets as dataset, at (dataset)}
+                  {#if at},
+                  {/if}<a href={resolve('/data/[dataset]', {dataset})}>
+                    {dataset}
+                  </a>
+                {/each}
+              </td>
+            </tr>
+          {/each}
+        </tbody>
+      </table>
+    </Scrolling>
+  {:else}
+    <p class="intro">{t('data.sources.none')}</p>
+  {/if}
 </Panel>
 
 <style>

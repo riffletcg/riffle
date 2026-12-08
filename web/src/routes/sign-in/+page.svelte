@@ -12,7 +12,7 @@
   import {t} from '#lib/words.ts';
   import type {PageProps} from './$types';
 
-  const {form}: PageProps = $props();
+  const {data, form}: PageProps = $props();
 
   // What an account keeps, each with the drawing of its area of the site.
   const keeps: Array<{icon: IconName; words: MessageKey}> = [
@@ -36,7 +36,8 @@
     refused = await signInWithPasskey();
     waiting = false;
     if (!refused) {
-      await goto(resolve('/account'));
+      // eslint-disable-next-line svelte/no-navigation-without-resolve -- a path of the site's own, which the server checked
+      await goto(data.back ?? resolve('/account'));
     }
   }
 </script>
@@ -61,6 +62,9 @@
       <Refusal id="email-problem" problem={form.problem} />
     {/if}
     <form method="post" aria-labelledby="by-email">
+      {#if data.back}
+        <input type="hidden" name="return" value={data.back} />
+      {/if}
       <label for="email">{t('signIn.link.email')}</label>
       <input
         id="email"

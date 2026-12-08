@@ -4,7 +4,7 @@
  */
 import {vi} from 'vitest';
 
-export const site = 'https://riffletcg.gg';
+export const site = 'https://riffle.gg';
 
 /** What a browser sends with every request these tests make. */
 export const browser = {

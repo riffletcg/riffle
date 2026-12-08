@@ -1,3 +1,4 @@
+<!-- The foot of a page built from releases: the notices its game's publisher asks for, and the releases the page was built from. -->
 <script lang="ts">
   import {resolve} from '$app/paths';
   import {games, type Game} from '#lib/games.ts';
@@ -5,18 +6,27 @@
   import {siteNotice} from './SiteFooter.svelte';
 
   interface Props {
-    game: Game;
+    /** A card game, whose notice the site words, unless the site's own notice says it already. */
+    game?: Game;
+    /** Notices the release carries, as a game built from units has them. */
+    notices?: string[];
     /** The releases the page was built from, as `dataset/version`. */
     releases: string[];
   }
 
-  const {game, releases}: Props = $props();
+  const {game, notices = [], releases}: Props = $props();
+  const shown = $derived([
+    ...(game && games[game].notice !== siteNotice
+      ? [t(games[game].notice)]
+      : []),
+    ...notices,
+  ]);
 </script>
 
 <footer class="small">
-  {#if games[game].notice !== siteNotice}
-    <p>{t(games[game].notice)}</p>
-  {/if}
+  {#each shown as notice (notice)}
+    <p>{notice}</p>
+  {/each}
   <p>{t('release.pictures')}</p>
   {#each releases as release (release)}
     {@const [dataset, version] = release.split('/')}

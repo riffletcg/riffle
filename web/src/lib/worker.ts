@@ -39,6 +39,23 @@ export function sendTo(worker: Worker): Call {
     });
 }
 
+/**
+ * Wraps a call so that only the answer to the latest one is kept: an earlier
+ * call that finishes after a later one was made answers `undefined`, so a
+ * slow answer never replaces a newer one.
+ */
+export function latest<A extends unknown[], R>(
+  call: (...args: A) => Promise<R>,
+): (...args: A) => Promise<R | undefined> {
+  let made = 0;
+  return async (...args) => {
+    const mine = ++made;
+    const answer = call(...args);
+    await answer.catch(() => {});
+    return mine === made ? answer : undefined;
+  };
+}
+
 /** Answers, inside a worker, each call the page sends. */
 export function answerCalls(call: Call) {
   addEventListener(

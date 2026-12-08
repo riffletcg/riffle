@@ -1,0 +1,42 @@
+{
+  "prices.title": "Prices",
+  "prices.of": "The printing in {set}, number {number}.",
+  "prices.showIn": "Also show each price in",
+  "prices.asGiven": "As each vendor gives it",
+  "prices.currency": "{name} ({code})",
+  "prices.show": "Show",
+  "prices.vendor": "Vendor",
+  "prices.condition": "Condition",
+  "prices.sell": "Sells at",
+  "prices.buy": "Buys at",
+  "prices.day": "Day",
+  "prices.price": "Price",
+  "prices.amount": "{amount} {currency}",
+  "prices.converted": "about {amount}",
+  "prices.none": "No vendor’s price of this printing is known.",
+
+  "prices.graded": "Graded copies",
+  "prices.grader": "Grade",
+  "prices.grade": "{grader} {grade}",
+  "prices.kind": "Sells or buys",
+  "prices.kind.name": "{kind, select, sell {Sells} buy {Buys} other {{kind}}}",
+  "prices.craft": "Crafting cost",
+  "prices.cost": "Cost",
+  "prices.since": "Since",
+
+  "prices.rates": "Converted at the European Central Bank’s reference rates of {day, date, day}, as the page is shown. Each vendor’s own price is the one above.",
+  "prices.credit": "{source, select, tcgcsv {TCGplayer’s prices by way of <tcgcsv>tcgcsv</tcgcsv>, with thanks.} cardmarket {Prices from <cardmarket>Cardmarket</cardmarket>.} goatbots {Magic Online prices from <goatbots>GoatBots</goatbots>.} scryfall {Prices by way of <scryfall>Scryfall</scryfall>.} mtgjson {Prices by way of <mtgjson>MTGJSON</mtgjson>.} other {Prices from {source}.}}",
+
+  "prices.lowest": "From, in {currency}",
+  "prices.lowest.about": "Each printing’s lowest sale price, in any condition and finish.",
+
+  "prices.history": "Price history",
+  "prices.history.about": "Each chart is one vendor’s lowest price on each day, in one finish and currency.",
+  "prices.history.unavailable": "The price history cannot be read just now. The prices above are from the release, and stand without it.",
+  "prices.history.none": "No earlier price of this printing is known.",
+  "prices.history.since": "From",
+  "prices.history.sinceHelp": "Show the prices from this day on. Leave it empty for every day Riffle keeps.",
+  "prices.series": "{vendor}, {finish}, in {currency}",
+  "prices.chart.description": "{count, plural, one {One day} other {# days}}, from {first, date, day} to {last, date, day}. Lowest {low}, highest {high}, and {latest} on the last day.",
+  "prices.numbers": "The numbers"
+}

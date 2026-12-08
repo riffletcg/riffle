@@ -1,21 +1,28 @@
 import {loadCore} from '#lib/server/core.ts';
-import {formatNamer, named, readGrouped} from '#lib/server/pages.ts';
+import {handlesOf} from '#lib/server/metagame.ts';
+import {
+  formatNamer,
+  named,
+  readGrouped,
+  servedToReader,
+} from '#lib/server/pages.ts';
 import {share} from '#lib/statistics.ts';
 import type {PageServerLoadEvent} from './$types';
 
 export async function load(event: PageServerLoadEvent) {
   const {game} = event.params;
-  const [core, formatName, {data, release, row}] = await Promise.all([
+  const [core, formatName, handles, {data, release, row}] = await Promise.all([
     loadCore(),
     formatNamer(game),
+    handlesOf(event, game, event.params.event),
     readGrouped(
-      event,
       'metagame',
       `events/${encodeURIComponent(event.params.event)}.json`,
       game,
       'events',
     ),
   ]);
+  servedToReader(event, release);
   const archetypeOf = new Map(
     (data.archetypes ?? []).map(found => [
       found.list_id,
@@ -30,6 +37,7 @@ export async function load(event: PageServerLoadEvent) {
       losses: Number(list.losses ?? 0),
       draws: Number(list.draws ?? 0),
       archetype: archetypeOf.get(list.list_id),
+      ...handles.get(String(list.list_id)),
     }))
     .sort((a, b) => (a.rank ?? Infinity) - (b.rank ?? Infinity));
   const counts = new Map<string, number>();
@@ -45,7 +53,8 @@ export async function load(event: PageServerLoadEvent) {
   return {
     release: named(release),
     name: String(row.name),
-    format: formatName(String(row.format)),
+    format: String(row.format),
+    formatName: formatName(String(row.format)),
     date: String(row.date),
     players: row.players === null ? undefined : Number(row.players),
     lists,

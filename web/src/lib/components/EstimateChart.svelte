@@ -6,12 +6,13 @@
   export interface Bar {
     label: string;
     estimate: Estimate;
+    /** What the table's last column says of this bar, where the chart has one. */
+    note?: string;
   }
 </script>
 
 <script lang="ts">
-  import {page} from '$app/state';
-  import {t} from '#lib/words.ts';
+  import {number, percent, t} from '#lib/words.ts';
   import Scrolling from './Scrolling.svelte';
 
   interface Props {
@@ -27,6 +28,10 @@
     bars: Bar[];
     /** Whether each estimate is a share, drawn from 0 to 1, or a number of turns. */
     share?: boolean;
+    /** What each bar measures, such as a win rate; a share or a mean unless named. */
+    measure?: string;
+    /** The heading of a last column of the table, which gives each bar's note. */
+    notes?: string;
   }
 
   const {
@@ -37,7 +42,12 @@
     counted,
     bars,
     share = true,
+    measure,
+    notes,
   }: Props = $props();
+  const measured = $derived(
+    measure ?? (share ? t('chart.share') : t('chart.mean')),
+  );
 
   // A share is drawn on a scale from 0 to 1; a number of turns from 0 to the
   // whole number at or above the highest end of any interval, so the scale's
@@ -56,15 +66,7 @@
   );
   const exact = $derived(bars.some(bar => bar.estimate.exact !== undefined));
 
-  const shown = (value: number) =>
-    Number.isFinite(value)
-      ? new Intl.NumberFormat(
-          page.data.messages.locale,
-          share
-            ? {style: 'percent', maximumFractionDigits: 1}
-            : {maximumFractionDigits: 2},
-        ).format(value)
-      : t('value.unknown');
+  const shown = (value: number) => (share ? percent(value) : number(value));
   // Each bar is drawn on a scale of 100, stretched to the width it is given.
   const x = (value: number) => (value / top) * 100;
 </script>
@@ -123,7 +125,7 @@
   </div>
   <p class="legend small" aria-hidden="true">
     <span>
-      <span class="swatch"></span>{share ? t('chart.share') : t('chart.mean')}
+      <span class="swatch"></span>{measured}
     </span>
     <span><span class="whisker"></span>{t('chart.interval')}</span>
   </p>
@@ -133,17 +135,18 @@
         <tr>
           <th scope="col">{column}</th>
           <th scope="col" class="number">{counted}</th>
-          <th scope="col" class="number">
-            {share ? t('chart.share') : t('chart.mean')}
-          </th>
+          <th scope="col" class="number">{measured}</th>
           <th scope="col" class="number">{t('chart.interval')}</th>
           {#if exact}
             <th scope="col" class="number">{t('chart.exact')}</th>
           {/if}
+          {#if notes}
+            <th scope="col" class="number">{notes}</th>
+          {/if}
         </tr>
       </thead>
       <tbody>
-        {#each bars as { label, estimate } (label)}
+        {#each bars as { label, estimate, note } (label)}
           <tr>
             <th scope="row">{label}</th>
             <td class="number">
@@ -169,6 +172,9 @@
                   ? t('value.none')
                   : shown(estimate.exact)}
               </td>
+            {/if}
+            {#if notes}
+              <td class="number">{note ?? t('value.none')}</td>
             {/if}
           </tr>
         {/each}

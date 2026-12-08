@@ -5,10 +5,11 @@ import {
   type MessageFormatElement,
 } from '@formatjs/icu-messageformat-parser';
 import {describe, expect, it} from 'vitest';
-import english from '../../messages/en.json';
+import {loadWords, sourceLocale} from '#lib/i18n.ts';
 import {linkedFiles, linkedPages} from '#lib/navigation.ts';
 import {links} from '#lib/site.ts';
 
+const english = await loadWords(sourceLocale);
 const messages = Object.entries(english);
 
 function tags(elements: MessageFormatElement[]): string[] {
@@ -47,12 +48,27 @@ describe('the English messages', () => {
     },
   );
 
-  it.each(messages)('%s is shown somewhere', key => {
-    expect(source).toMatch(new RegExp(`['"]${key.replaceAll('.', '\\.')}['"]`));
-  });
+  // A refusal's words are found by its code, as `problemWords` reads them.
+  it.each(messages.filter(([key]) => !key.startsWith('problem.')))(
+    '%s is shown somewhere',
+    key => {
+      expect(source).toMatch(
+        new RegExp(`['"]${key.replaceAll('.', '\\.')}['"]`),
+      );
+    },
+  );
 
   it.each(messages)('%s has typeset apostrophes', (_key, message) => {
     expect(message).not.toContain("'");
+  });
+
+  it('are each in one area’s file', () => {
+    const keys = readdirSync(`messages/${sourceLocale}`).flatMap(file =>
+      Object.keys(
+        JSON.parse(readFileSync(`messages/${sourceLocale}/${file}`, 'utf8')),
+      ),
+    );
+    expect(keys).toHaveLength(messages.length);
   });
 
   it('never use one tag for two places', () => {

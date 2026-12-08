@@ -3,7 +3,7 @@
   import {page} from '$app/state';
   import type {MessageKey, Values} from '#lib/i18n.ts';
   import {linkedFiles, linkedPages} from '#lib/navigation.ts';
-  import {links} from '#lib/site.ts';
+  import {links, mailboxes} from '#lib/site.ts';
 
   interface Props {
     /** The message to show. */
@@ -24,8 +24,16 @@
       Object.entries(linkedPages).map(([tag, path]) => [tag, resolve(path)]),
     ),
   };
+  // Any message may name the addresses people write to.
+  const addresses = {
+    supportAddress: mailboxes.support,
+    legalAddress: mailboxes.legal,
+  };
   const parts = $derived(
-    page.data.messages.parts(id, Object.keys(targets), values),
+    page.data.messages.parts(id, Object.keys(targets), {
+      ...addresses,
+      ...values,
+    }),
   );
 </script>
 

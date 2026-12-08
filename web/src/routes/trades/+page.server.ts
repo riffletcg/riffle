@@ -6,6 +6,7 @@ import {
   act,
   answered,
   ask,
+  every,
   type Caller,
   type GroupView,
 } from '#lib/server/service.ts';
@@ -41,7 +42,7 @@ export async function load(event: PageServerLoadEvent) {
     return {me: undefined};
   }
   const [trades, partners, search] = await Promise.all([
-    ask<TradeView[]>(event, '/trades', {area: 'trading'}),
+    every<TradeView>(event, '/trades', 'trading'),
     members(event, me.user_id),
     release('search'),
   ]);

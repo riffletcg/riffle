@@ -1,7 +1,18 @@
 import {afterEach, describe, expect, it, vi} from 'vitest';
-import {addPasskey, passkeysWork, signInWithPasskey} from '#lib/passkeys.ts';
+import {
+  addPasskey,
+  passkeySecret,
+  passkeysWork,
+  signInWithPasskey,
+} from '#lib/passkeys.ts';
 import {failed} from '#lib/problems.ts';
 import {refusal, serviceAnswering, site} from './browser.ts';
+
+// The page asks its worker for the core's PRF input; here the core answers at once.
+vi.mock('#lib/core.ts', async () => {
+  const {core} = await import('../fixtures/core.ts');
+  return {askCore: async () => core.prf_input()};
+});
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -175,9 +186,10 @@ describe('adding a passkey', () => {
     rp: {name: 'Riffle', id: 'localhost'},
     user: {id: 'AQID', name: 'a@example.com', displayName: 'a@example.com'},
     excludeCredentials: [{type: 'public-key', id: 'BA'}],
+    extensions: {prf: {}},
   };
 
-  it('makes one with the service’s options, and sends it under its name', async () => {
+  it('makes one with the service’s options, which ask that it derive secrets, and sends it under its name', async () => {
     const asked = browserWith(made);
     const sent = serviceAnswering(started(options), {status: 201, json: {}});
 
@@ -224,6 +236,53 @@ describe('adding a passkey', () => {
     expect(await addPasskey('Laptop')).toEqual({
       code: 'request.reauthentication_required',
       params: {},
+    });
+  });
+});
+
+describe('asking a passkey for the secret that unlocks', () => {
+  const holding = (results: object) => ({
+    id: '-__-',
+    getClientExtensionResults: () => results,
+  });
+
+  it('asks the browser alone, for the named passkeys and the same PRF input every client uses', async () => {
+    const asked = browserWith(
+      holding({prf: {results: {first: bytes(251, 255, 254)}}}),
+    );
+    const sent = serviceAnswering();
+    expect(await passkeySecret(['-__-', 'AQ'])).toEqual({
+      credential: '-__-',
+      secret: '-__-',
+    });
+    expect(sent).toEqual([]);
+    const {publicKey} = asked[0] as {
+      publicKey: PublicKeyCredentialRequestOptions;
+    };
+    expect(
+      publicKey.allowCredentials!.map(({id}) => [
+        ...new Uint8Array(id as ArrayBuffer),
+      ]),
+    ).toEqual([[251, 255, 254], [1]]);
+    expect(publicKey.userVerification).toBe('required');
+    expect(
+      new TextDecoder().decode(
+        publicKey.extensions!.prf!.eval!.first as Uint8Array,
+      ),
+    ).toBe('riffle.kek.prf.v1');
+  });
+
+  it('says so when the passkey derives no secret', async () => {
+    browserWith(holding({}));
+    expect(await passkeySecret(['-__-'])).toEqual({
+      problem: {code: 'site.passkey_no_prf', params: {}},
+    });
+  });
+
+  it('says so when the prompt is closed', async () => {
+    browserWith(new Error('NotAllowedError'));
+    expect(await passkeySecret(['-__-'])).toEqual({
+      problem: {code: 'site.passkey_cancelled', params: {}},
     });
   });
 });

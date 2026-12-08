@@ -6,5 +6,8 @@ export const load: LayoutLoad = async ({data}) => {
     loadCatalogue(data.locale),
     loadCoreCatalogue(data.locale),
   ]);
-  return {messages: new Messages(data.locale, catalogue, core)};
+  return {
+    stale: data.stale,
+    messages: new Messages(data.locale, catalogue, core),
+  };
 };

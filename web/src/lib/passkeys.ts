@@ -5,7 +5,13 @@
  * prompt between them. Nothing of the protocol is decided here: the service's
  * options go to the browser as they came, and the browser's answer goes back
  * as it came.
+ *
+ * A passkey that can derive a secret, through the WebAuthn PRF extension, also
+ * opens the account's master key on a new device. That secret never leaves
+ * the device: asking for it is a prompt of the browser's own, with no request
+ * to the service.
  */
+import {askCore} from './core.ts';
 import {failed, readProblem, type Problem} from './problems.ts';
 
 type Ceremony = 'authentication' | 'registration';
@@ -15,6 +21,9 @@ type Descriptor = PublicKeyCredentialDescriptorJSON;
 
 // The prompt was closed or ran out of time, which only the browser knows.
 const cancelled: Problem = {code: 'site.passkey_cancelled', params: {}};
+
+// The passkey signed, but its device or browser derives no secret from it.
+const secretless: Problem = {code: 'site.passkey_no_prf', params: {}};
 
 /** Says whether this browser can use a passkey at all. */
 export function passkeysWork(): boolean {
@@ -29,8 +38,11 @@ function bytes(text: string): ArrayBuffer {
     .buffer;
 }
 
-function text(bytes: ArrayBuffer): string {
-  return btoa(String.fromCharCode(...new Uint8Array(bytes)))
+function text(bytes: BufferSource): string {
+  const view = ArrayBuffer.isView(bytes)
+    ? new Uint8Array(bytes.buffer, bytes.byteOffset, bytes.byteLength)
+    : new Uint8Array(bytes);
+  return btoa(String.fromCharCode(...view))
     .replaceAll('+', '-')
     .replaceAll('/', '_')
     .replaceAll('=', '');
@@ -98,6 +110,7 @@ const prompts = {
           ? PublicKeyCredential.parseRequestOptionsFromJSON(options)
           : (binary(options) as PublicKeyCredentialRequestOptions),
     }),
+  // The service's options ask for `prf`, since some passkeys derive a secret only if asked when made.
   registration: (options: Options) =>
     navigator.credentials.create({
       publicKey:
@@ -152,3 +165,41 @@ export const signInWithPasskey = () => perform('authentication');
 
 /** Adds a passkey to the signed-in account, under a name. */
 export const addPasskey = (name: string) => perform('registration', {name});
+
+/**
+ * Asks for the secret one of the named passkeys derives, which opens the
+ * master key on this device. The person chooses the passkey; the service is
+ * asked nothing, and the challenge is this browser's own, since nothing here
+ * is a sign-in.
+ */
+export async function passkeySecret(
+  credentials: string[],
+): Promise<{credential: string; secret: string} | {problem: Problem}> {
+  try {
+    // What every client asks a passkey's PRF for, the core's one input, so
+    // that one passkey gives the same secret in the website and in each app.
+    const prfInput = new TextEncoder().encode(await askCore('prf_input'));
+    const credential = (await navigator.credentials
+      .get({
+        publicKey: {
+          challenge: crypto.getRandomValues(new Uint8Array(32)),
+          allowCredentials: credentials.map(id => ({
+            type: 'public-key' as const,
+            id: bytes(id),
+          })),
+          userVerification: 'required',
+          extensions: {prf: {eval: {first: prfInput}}},
+        },
+      })
+      .catch(() => null)) as PublicKeyCredential | null;
+    if (!credential) {
+      return {problem: cancelled};
+    }
+    const secret = credential.getClientExtensionResults().prf?.results?.first;
+    return secret
+      ? {credential: credential.id, secret: text(secret)}
+      : {problem: secretless};
+  } catch {
+    return {problem: failed};
+  }
+}

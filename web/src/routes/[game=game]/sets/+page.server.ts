@@ -1,6 +1,7 @@
 import {error} from '@sveltejs/kit';
 import {readTable} from '#lib/server/release.ts';
 import {named, served, setsOf} from '#lib/server/pages.ts';
+import {count} from './count.ts';
 import type {PageServerLoadEvent} from './$types';
 
 /** The orders the index can be read in; the first is the one it opens in. */
@@ -23,6 +24,7 @@ export async function load(event: PageServerLoadEvent) {
     name: set.name,
     type: set.set_type,
     released: set.released_at,
+    cards: count(set.card_count),
   }));
   // The sets come newest first; a reader may ask for them by name or code instead.
   const shown = all.filter(

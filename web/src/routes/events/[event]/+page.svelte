@@ -1,51 +1,91 @@
 <script lang="ts">
+  import {onMount} from 'svelte';
+  import {invalidateAll} from '$app/navigation';
   import {resolve} from '$app/paths';
-  import EmptyState from '#lib/components/EmptyState.svelte';
   import Head from '#lib/components/Head.svelte';
   import Message from '#lib/components/Message.svelte';
   import PageHeader from '#lib/components/PageHeader.svelte';
   import Panel from '#lib/components/Panel.svelte';
   import Refusal from '#lib/components/Refusal.svelte';
-  import Scrolling from '#lib/components/Scrolling.svelte';
   import EventState from '#lib/components/play/EventState.svelte';
-  import Fields from '#lib/components/play/Fields.svelte';
   import SignedOut from '#lib/components/SignedOut.svelte';
   import Status from '#lib/components/play/Status.svelte';
-  import {eventKinds, type RoundTable} from '#lib/events.ts';
+  import Fields from '#lib/components/play/Fields.svelte';
+  import Comments from '#lib/components/social/Comments.svelte';
+  import Liking from '#lib/components/social/Liking.svelte';
+  import {
+    cutQuestion,
+    eventKinds,
+    refreshSeconds,
+    reportable,
+    seatOf,
+  } from '#lib/events.ts';
   import {games as named, isGame} from '#lib/games.ts';
-  import {person, type Place} from '#lib/people.ts';
   import {t} from '#lib/words.ts';
+  import {reportHref} from '../../report/moderated.ts';
+  import Plan from '../Plan.svelte';
+  import {when} from '../when.ts';
+  import {eventPeople} from '../who.ts';
+  import Calls from './Calls.svelte';
+  import CutOdds from './CutOdds.svelte';
+  import Judges from './Judges.svelte';
+  import Registrations from './Registrations.svelte';
+  import Results from './Results.svelte';
+  import Round from './Round.svelte';
+  import Standings from './Standings.svelte';
   import type {PageProps} from './$types';
 
   const {data, form}: PageProps = $props();
 
+  // What the event's stream names each change, and `ready` once it opens.
+  const changes = [
+    'ready',
+    'event',
+    'registration',
+    'pairing',
+    'result',
+    'judge_call',
+  ];
+
+  // The reader's own time, and the choice to keep the page up to date, show
+  // once scripts run, which the server cannot know.
+  let scripted = $state(false);
+  onMount(() => {
+    scripted = true;
+  });
+  const said = (at: string) => when(at, scripted);
+
+  const me = $derived(data.me ?? '');
   const latest = $derived(data.me ? (data.rounds.at(-1) ?? []) : []);
   const running = $derived(data.me && data.event.state === 'running');
-  // The tables of the round being played whose result the reader may record:
-  // their own, or every one for the organiser.
-  const reportable = $derived(
-    running
-      ? latest.filter(
-          table =>
-            table.second_id &&
-            (data.organiser ||
-              [table.first_id, table.second_id].includes(data.me)),
-        )
-      : [],
+  const ongoing = $derived(data.me && data.event.state !== 'done');
+  const results = $derived(
+    running && data.me ? reportable(latest, me, data.organiser) : [],
   );
-  const mine = $derived(
-    latest.find(table =>
-      [table.first_id, table.second_id].includes(data.me ?? ''),
-    ),
+  const mine = $derived(seatOf(latest, me));
+  const reported = $derived(
+    data.me
+      ? reportHref(
+          {kind: 'events.event', id: data.event.event_id},
+          data.event.organiser_id,
+        )
+      : undefined,
   );
 
-  const who = (id: string | null | undefined, place?: Place) =>
-    person(id, data.me ?? '', data.me ? data.names : {}, place);
+  const who = $derived(
+    data.me
+      ? eventPeople(
+          [...(data.registrations ?? []), ...data.standings],
+          me,
+          data.names,
+        )
+      : eventPeople([], me, {}),
+  );
   const own = $derived(data.me ? data.event.registration : undefined);
   // The rounds, the one being played first.
   const newestFirst = $derived(
     data.me
-      ? data.rounds.map((round, at) => ({round, number: at + 1})).reverse()
+      ? data.rounds.map((tables, at) => ({tables, number: at + 1})).reverse()
       : [],
   );
   // What the reader can do sits beside what the event has to show.
@@ -53,7 +93,8 @@
     data.me &&
       (data.event.state === 'open' ||
         Boolean(own) ||
-        (data.organiser && data.event.state !== 'done') ||
+        (data.organiser && ongoing) ||
+        (data.judging && ongoing) ||
         (running && mine)),
   );
   const shows = $derived(
@@ -61,26 +102,82 @@
       (Boolean(data.registrations) ||
         data.rounds.length > 0 ||
         data.standings.length > 0 ||
-        (data.organiser && data.event.state !== 'open')),
+        data.standingsProblems.length > 0 ||
+        (data.judging && data.event.state !== 'open')),
   );
-  const tableWords = (table: RoundTable) =>
-    t('events.table', {
-      table: table.table_no,
-      first: who(table.first_id, 'inside'),
-      second: who(table.second_id, 'inside'),
-    });
-  const recorded = (table: RoundTable) =>
-    table.first_wins !== null && table.first_wins !== undefined;
-  const result = (table: RoundTable) =>
-    !table.second_id
-      ? t('events.bye')
-      : !recorded(table)
-        ? t('events.noResult')
-        : t('events.result', {
-            first: table.first_wins ?? 0,
-            second: table.second_wins ?? 0,
-            draws: table.draws ?? 0,
-          });
+
+  const question = $derived(
+    data.me && running
+      ? cutQuestion(
+          data.event,
+          data.scoring,
+          data.rounds,
+          data.standings,
+          me,
+          data.drawn,
+        )
+      : undefined,
+  );
+
+  // While the event is open or running, the page follows its stream and reads
+  // the event again each time it changes, and once when the stream opens, for
+  // what changed before. Where the service cannot stream, the page reads the
+  // event again every so often instead, while it is shown. Either waits while
+  // the reader types in one of the page's fields, and the reader may pause it.
+  let following = $state(true);
+  let streamed = $state(true);
+  let waiting = false;
+
+  /** Reads the event again, or once the reader stops typing. */
+  function reread() {
+    waiting = Boolean(
+      document.querySelector(
+        ':is(input:not([type="checkbox"]), select, textarea):focus',
+      ),
+    );
+    if (!waiting) {
+      void invalidateAll();
+    }
+  }
+
+  $effect(() => {
+    if (!following || !ongoing || !data.me) {
+      return;
+    }
+    const caughtUp = () => {
+      if (waiting) {
+        reread();
+      }
+    };
+    addEventListener('focusout', caughtUp);
+    if (!streamed) {
+      const timer = setInterval(() => {
+        if (document.visibilityState === 'visible') {
+          reread();
+        }
+      }, refreshSeconds * 1000);
+      return () => {
+        clearInterval(timer);
+        removeEventListener('focusout', caughtUp);
+      };
+    }
+    const stream = new EventSource(
+      resolve('/events/[event]/stream', {event: data.event.event_id}),
+    );
+    for (const change of changes) {
+      stream.addEventListener(change, reread);
+    }
+    // A stream the service refused is closed for good; one that dropped is opened again by the browser.
+    stream.onerror = () => {
+      if (stream.readyState === EventSource.CLOSED) {
+        streamed = false;
+      }
+    };
+    return () => {
+      stream.close();
+      removeEventListener('focusout', caughtUp);
+    };
+  });
 </script>
 
 <Head
@@ -88,8 +185,8 @@
     page: data.me ? data.event.name : t('events.title'),
   })}
   description={t('events.description')}
+  indexed={false}
 />
-<svelte:head><meta name="robots" content="noindex" /></svelte:head>
 
 {#if !data.me}
   <PageHeader title={t('events.title')} subtitle={t('events.description')} />
@@ -108,7 +205,7 @@
         : data.event.game_id,
       format: data.event.format,
       kind: t(eventKinds[data.event.kind] ?? 'events.kind.other'),
-      at: new Date(data.event.starts_at),
+      when: said(data.event.starts_at),
     })}
   >
     <p class="standing">
@@ -117,7 +214,37 @@
       {#if data.event.moderation === 'held'}
         <Status tone="warning">{t('events.held')}</Status>
       {/if}
+      {#if !data.organiser}
+        <!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- reportHref resolves the report page -->
+        <a href={reported}>{t('events.reportEvent')}</a>
+      {/if}
     </p>
+    {#if data.event.swiss_rounds || data.event.top_cut}
+      <p class="small plan">
+        {t('events.planned', {
+          shown: data.event.swiss_rounds
+            ? data.event.top_cut
+              ? 'both'
+              : 'rounds'
+            : 'cut',
+          rounds: data.event.swiss_rounds ?? 0,
+          cut: data.event.top_cut ?? 0,
+        })}
+      </p>
+    {/if}
+    {#if scripted && ongoing}
+      <p class="following small">
+        <label>
+          <input type="checkbox" bind:checked={following} />
+          {t('events.live')}
+        </label>
+        <span>
+          {streamed
+            ? t('events.liveExplain')
+            : t('events.polled', {seconds: refreshSeconds})}
+        </span>
+      </p>
+    {/if}
     {#snippet actions()}
       <a class="button quiet" href={resolve('/events')}>{t('events.back')}</a>
     {/snippet}
@@ -137,7 +264,7 @@
   <div class="columns" class:single={!steps || !shows}>
     {#if steps}
       <div class="steps">
-        {#if data.organiser && data.event.state !== 'done'}
+        {#if data.organiser && ongoing}
           <Panel title={t('events.organise')}>
             <div class="buttons">
               {#if data.event.state === 'open'}
@@ -153,7 +280,26 @@
                 </form>
               {/if}
             </div>
+            <form method="post" action="?/plan" class="plan-form">
+              <Fields>
+                <Plan
+                  rounds={data.event.swiss_rounds}
+                  cut={data.event.top_cut}
+                  recommended={data.recommended}
+                />
+              </Fields>
+              <button class="quiet">{t('events.savePlan')}</button>
+            </form>
           </Panel>
+        {/if}
+
+        {#if data.judging && ongoing}
+          <Judges
+            judges={data.judges}
+            appointable={data.appointable}
+            organiser={data.organiser}
+            {who}
+          />
         {/if}
 
         {#if data.event.state === 'open' || own}
@@ -161,13 +307,13 @@
             {#if own}
               <p>
                 <Status tone="good">
-                  {t('events.youRegistered', {at: new Date(own.registered_at)})}
+                  {t('events.youRegistered', {when: said(own.registered_at)})}
                 </Status>
               </p>
               <p class="small">
                 {own.submitted_at
                   ? t('events.submittedAt', {
-                      at: new Date(own.submitted_at),
+                      when: said(own.submitted_at),
                       locked:
                         data.event.state !== 'open' && own.locked_at
                           ? 'yes'
@@ -211,225 +357,61 @@
 
     {#if shows}
       <div class="shows">
-        {#if reportable.length}
-          <Panel title={t('events.report')}>
-            {#each reportable as table (table.table_no)}
-              <form method="post" action="?/report" class="result">
-                <fieldset>
-                  <legend>{tableWords(table)}</legend>
-                  <input type="hidden" name="round" value={table.round} />
-                  <input type="hidden" name="table" value={table.table_no} />
-                  <Fields>
-                    <div>
-                      <label for="first-{table.table_no}">
-                        {t('events.wonBy', {
-                          who: who(table.first_id, 'inside'),
-                        })}
-                      </label>
-                      <input
-                        id="first-{table.table_no}"
-                        name="first"
-                        type="number"
-                        min="0"
-                        required
-                        value={table.first_wins ?? 0}
-                      />
-                    </div>
-                    <div>
-                      <label for="second-{table.table_no}">
-                        {t('events.wonBy', {
-                          who: who(table.second_id, 'inside'),
-                        })}
-                      </label>
-                      <input
-                        id="second-{table.table_no}"
-                        name="second"
-                        type="number"
-                        min="0"
-                        required
-                        value={table.second_wins ?? 0}
-                      />
-                    </div>
-                    <div>
-                      <label for="draws-{table.table_no}">
-                        {t('events.draws')}
-                      </label>
-                      <input
-                        id="draws-{table.table_no}"
-                        name="draws"
-                        type="number"
-                        min="0"
-                        required
-                        value={table.draws ?? 0}
-                      />
-                    </div>
-                  </Fields>
-                  <button>{t('events.record')}</button>
-                </fieldset>
-              </form>
-            {/each}
-          </Panel>
+        {#if results.length}
+          <Results tables={results} {who} />
         {/if}
-
-        {#if data.standings.length}
-          <Panel title={t('events.standings')} id="standings" flush>
-            <Scrolling labelledby="standings">
-              <table aria-labelledby="standings">
-                <thead>
-                  <tr>
-                    <th scope="col" class="number">{t('events.place')}</th>
-                    <th scope="col">{t('events.player')}</th>
-                    <th scope="col" class="number">{t('events.points')}</th>
-                    <th scope="col" class="number">{t('events.wins')}</th>
-                    <th scope="col" class="number">{t('events.losses')}</th>
-                    <th scope="col" class="number">{t('events.draws')}</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {#each data.standings as standing, place (standing.user_id)}
-                    <tr class:you={standing.user_id === data.me}>
-                      <td class="number place">{place + 1}</td>
-                      <th scope="row">{who(standing.user_id)}</th>
-                      <td class="number points">{standing.points}</td>
-                      <td class="number">{standing.wins}</td>
-                      <td class="number">{standing.losses}</td>
-                      <td class="number">{standing.draws}</td>
-                    </tr>
-                  {/each}
-                </tbody>
-              </table>
-            </Scrolling>
-          </Panel>
+        {#if data.standings.length || data.standingsProblems.length}
+          <Standings
+            standings={data.standings}
+            problems={data.standingsProblems}
+            {me}
+            {who}
+          />
         {/if}
-
-        {#each newestFirst as { round, number } (number)}
-          <Panel
-            title={t('events.round', {round: number})}
-            id="round-{number}"
-            flush
-          >
-            <Scrolling labelledby="round-{number}">
-              <table aria-labelledby="round-{number}">
-                <thead>
-                  <tr>
-                    <th scope="col" class="number">{t('events.tableNo')}</th>
-                    <th scope="col">{t('events.first')}</th>
-                    <th scope="col">{t('events.second')}</th>
-                    <th scope="col">{t('events.resultHeading')}</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {#each round as table (table.table_no)}
-                    <tr>
-                      <th scope="row" class="number">{table.table_no}</th>
-                      <td>{who(table.first_id)}</td>
-                      <td class:bye={!table.second_id}>
-                        {table.second_id
-                          ? who(table.second_id)
-                          : t('events.bye')}
-                      </td>
-                      <td class:pending={table.second_id && !recorded(table)}>
-                        {result(table)}
-                      </td>
-                    </tr>
-                  {/each}
-                </tbody>
-              </table>
-            </Scrolling>
-          </Panel>
+        {#if question}
+          <CutOdds {question} {me} {who} />
+        {/if}
+        {#each newestFirst as { tables, number } (number)}
+          <Round {tables} {number} {who} />
         {/each}
-
-        {#if data.organiser && data.event.state !== 'open'}
-          <Panel title={t('events.calls')} id="calls">
-            {#if data.calls.length}
-              <ul aria-labelledby="calls" class="entries">
-                {#each data.calls as call (call.call_id)}
-                  <li>
-                    <p>
-                      {t('events.calledAt', {
-                        who: who(call.caller_id),
-                        table: call.table_no,
-                        round: call.round,
-                        at: new Date(call.called_at),
-                      })}
-                      <strong class:open={!call.resolved_at}>
-                        {call.resolved_at
-                          ? t('events.resolvedAs', {
-                              resolution: call.resolution ?? '',
-                            })
-                          : t('events.unresolved')}
-                      </strong>
-                    </p>
-                    {#if !call.resolved_at}
-                      <form method="post" action="?/resolve" class="resolve">
-                        <input type="hidden" name="call" value={call.call_id} />
-                        <div class="grow">
-                          <label for="resolution-{call.call_id}">
-                            {t('events.resolution', {table: call.table_no})}
-                          </label>
-                          <input
-                            id="resolution-{call.call_id}"
-                            name="resolution"
-                            required
-                          />
-                        </div>
-                        <button>{t('events.resolve')}</button>
-                      </form>
-                    {/if}
-                  </li>
-                {/each}
-              </ul>
-            {:else}
-              <p class="small">{t('events.noCalls')}</p>
-            {/if}
-          </Panel>
+        {#if data.judging && data.event.state !== 'open'}
+          <Calls calls={data.calls} {me} {who} {said} />
         {/if}
-
         {#if data.registrations}
-          <Panel title={t('events.registrations')} id="registrations">
-            {#if data.registrations.length}
-              <ul aria-labelledby="registrations" class="entries">
-                {#each data.registrations as entry (entry.user_id)}
-                  <li>
-                    <p>
-                      <strong>{who(entry.user_id)}</strong>
-                      <span class="small">
-                        {t('events.registeredAt', {
-                          at: new Date(entry.registered_at),
-                        })}
-                      </span>
-                    </p>
-                    <p>
-                      <Status tone={entry.submitted_at ? 'good' : 'neutral'}>
-                        {entry.submitted_at
-                          ? t('events.submittedAt', {
-                              at: new Date(entry.submitted_at),
-                              locked: entry.locked_at ? 'yes' : 'no',
-                            })
-                          : t('events.noList')}
-                      </Status>
-                    </p>
-                    {#if entry.list_text}
-                      <details open>
-                        <summary>
-                          {t('events.listOf', {
-                            who: who(entry.user_id, 'inside'),
-                          })}
-                        </summary>
-                        <pre><bdi>{entry.list_text}</bdi></pre>
-                      </details>
-                    {/if}
-                  </li>
-                {/each}
-              </ul>
-            {:else}
-              <EmptyState title={t('events.noneRegistered')} icon="events" />
-            {/if}
-          </Panel>
+          <Registrations
+            registrations={data.registrations}
+            {me}
+            organiserId={data.event.organiser_id}
+            organiser={data.organiser}
+            open={data.event.state === 'open'}
+            {who}
+            {said}
+          />
         {/if}
       </div>
     {/if}
   </div>
+
+  {#if data.likes}
+    <Liking
+      kind="events.event"
+      id={data.event.event_id}
+      likes={data.likes}
+      signedIn
+      what={data.event.name}
+    />
+  {/if}
+  <Comments
+    kind="events.event"
+    id={data.event.event_id}
+    comments={data.comments}
+    {me}
+    names={data.names}
+    refused={data.commentsRefused}
+    more={data.moreComments
+      ? `?${new URLSearchParams({comments: data.moreComments})}`
+      : undefined}
+  />
 {/if}
 
 <style>
@@ -441,6 +423,36 @@
     margin-block-end: 0;
     color: var(--color-text-muted);
     font-size: var(--size-small);
+  }
+
+  .following {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--space-0-5) var(--space-2);
+    margin-block: var(--space-1) 0;
+  }
+
+  .following label {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-0-5);
+    color: var(--color-text);
+    font-weight: 600;
+  }
+
+  .following input {
+    margin: 0;
+  }
+
+  .plan {
+    margin-block: var(--space-1) 0;
+  }
+
+  .plan-form {
+    margin-block-start: var(--space-2);
+    padding-block-start: var(--space-1-5);
+    border-block-start: 0.0625rem solid var(--color-line);
   }
 
   .told:not(:has(*)) {
@@ -492,100 +504,8 @@
     gap: var(--space-1);
   }
 
-  .result + .result {
-    margin-block-start: var(--space-2);
-    padding-block-start: var(--space-2);
-    border-block-start: 0.0625rem solid var(--color-line);
-  }
-
-  .result fieldset {
-    margin: 0;
-  }
-
-  .result legend {
-    font-size: var(--size-text);
-    font-weight: 650;
-  }
-
   /* A name stays on one line, and a narrow screen scrolls the table instead. */
-  table :is(th, td) {
+  .shows :global(table :is(th, td)) {
     white-space: nowrap;
-  }
-
-  .place,
-  .points {
-    font-weight: 650;
-  }
-
-  .you > * {
-    background: var(--color-tint);
-  }
-
-  .bye,
-  .pending {
-    color: var(--color-text-muted);
-  }
-
-  .entries {
-    max-inline-size: none;
-    margin: 0;
-    padding: 0;
-    list-style: none;
-  }
-
-  .entries > li {
-    margin: 0;
-    padding-block: var(--space-1-5);
-  }
-
-  .entries > li:first-child {
-    padding-block-start: 0;
-  }
-
-  .entries > li:last-child {
-    padding-block-end: 0;
-  }
-
-  .entries > li + li {
-    border-block-start: 0.0625rem solid var(--color-line);
-  }
-
-  .entries p {
-    margin-block-end: var(--space-1);
-  }
-
-  .open {
-    color: var(--tone-warning);
-  }
-
-  .resolve {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: end;
-    gap: var(--space-1) var(--space-2);
-  }
-
-  .resolve input {
-    margin: 0;
-  }
-
-  .grow {
-    flex: 1 1 16rem;
-  }
-
-  summary {
-    min-block-size: 1.5rem;
-    color: var(--color-text-muted);
-    font-size: var(--size-small);
-    cursor: pointer;
-  }
-
-  pre {
-    margin-block-start: var(--space-1);
-    padding: var(--space-1-5) var(--space-2);
-    border: 0.0625rem solid var(--color-line);
-    border-radius: var(--radius-small);
-    background: var(--color-shade);
-    white-space: pre-wrap;
   }
 </style>

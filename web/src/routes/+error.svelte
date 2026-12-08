@@ -3,6 +3,7 @@
   import EmptyState from '#lib/components/EmptyState.svelte';
   import Head from '#lib/components/Head.svelte';
   import Message from '#lib/components/Message.svelte';
+  import Refusal from '#lib/components/Refusal.svelte';
   import {t} from '#lib/words.ts';
 
   const values = $derived({status: page.status});
@@ -21,6 +22,13 @@
   >
     <p class="status">{t('error.status', values)}</p>
     <p>{t('error.body', values)}</p>
+    <!-- A page the service refused says why, unless there was simply nothing there. -->
+    {#if page.error?.problem && page.status !== 404}
+      <Refusal problem={page.error.problem} alert={false} />
+    {/if}
+    {#if page.error?.reference}
+      <p>{t('error.reference', {reference: page.error.reference})}</p>
+    {/if}
     {#snippet actions()}
       <Message id="error.home" linkClass="button" />
     {/snippet}

@@ -2,6 +2,8 @@
   import {resolve} from '$app/paths';
   import {afterNavigate, replaceState} from '$app/navigation';
   import {page} from '$app/state';
+  import {tick} from 'svelte';
+  import type {QueryError} from 'riffle-core';
   import Callout from '#lib/components/Callout.svelte';
   import Columns from '#lib/components/cards/Columns.svelte';
   import SetCode from '#lib/components/cards/SetCode.svelte';
@@ -12,85 +14,173 @@
   import ManaCost from '#lib/components/ManaCost.svelte';
   import PageHeader from '#lib/components/PageHeader.svelte';
   import Panel from '#lib/components/Panel.svelte';
+  import Refusal from '#lib/components/Refusal.svelte';
   import Toolbar from '#lib/components/Toolbar.svelte';
-  import {loadSearchData, shownAtMost} from '#lib/catalog.ts';
-  import {loadCore} from '#lib/core.ts';
+  import {longestSearch, shownAtMost, type Asked} from '#lib/catalog.ts';
+  import {askWorker, workers} from '#lib/core.ts';
   import {games} from '#lib/games.ts';
-  import {coreText, t} from '#lib/words.ts';
-  import {found, type Found} from './found.ts';
+  import {latest} from '#lib/worker.ts';
+  import {coreText, list as listOf, money, t} from '#lib/words.ts';
+  import type {Served} from './+page.server.ts';
   import {tips} from './tips.ts';
   import type {PageProps} from './$types';
 
   const {data, params}: PageProps = $props();
   const name = $derived(t(games[params.game].name));
 
-  interface Results {
-    hits: Found[];
-    total: number;
-    errors: Array<{code: string; params?: Record<string, unknown>}>;
-    failed: boolean;
+  interface Results extends Served {
     by: 'service' | 'device';
+    /** The search text the results answer. */
+    q: string;
+    /** Why the device could not answer: its cards could not be downloaded, or the search failed. */
+    failed?: 'unloaded' | 'failed';
   }
 
   // The field starts with the search the page was opened with, and is the reader's from then on.
   let q = $state(page.url.searchParams.get('q') ?? '');
+  // The price shown is in the currency the page was opened with until the reader chooses another.
+  let currency = $derived(data.currency);
   let searching = $state(false);
-  let onDevice = $state<Results>();
-  const results = $derived<Results | undefined>(
-    onDevice ?? (data.results ? {...data.results, by: 'service'} : undefined),
+  // The service's answer, when it gave one, until the device answers.
+  let results = $derived<Results | undefined>(
+    data.results && {...data.results, by: 'service', q: data.q},
   );
-  const dollars = $derived(
-    new Intl.NumberFormat(page.data.messages.locale, {
-      style: 'currency',
-      currency: 'USD',
-    }),
+  // What the core finds wrong with the text being typed, shown until it is searched.
+  let typed = $state<{q: string; errors: QueryError[]}>({q: '', errors: []});
+  const typedErrors = $derived(
+    typed.q === q && q !== results?.q ? typed.errors : [],
   );
-  /** Answers the search in the field on this device, with the core, over the game's search dataset. */
-  async function answer() {
+  let list = $state<HTMLOListElement>();
+
+  const askSearch = latest((asked: Asked) => askWorker('searchItems', asked));
+  const askCheck = latest((text: string) =>
+    askWorker('checkSearch', params.game, data.search!, text),
+  );
+
+  /** Answers the search in the field on this device, with the core in its worker, from a place in the answer. */
+  async function answer(from = 0) {
+    const text = q;
     searching = true;
     try {
-      const [core, rows] = await Promise.all([
-        loadCore(),
-        loadSearchData(params.game, data.search!),
-      ]);
-      const matched = core.search(params.game, q, rows.rows, rows.release);
-      const all = found(matched.ids, rows);
-      onDevice = {
-        hits: all.slice(0, shownAtMost),
-        total: all.length,
-        errors: matched.errors ?? [],
-        failed: false,
+      const answered = await askSearch({
+        game: params.game,
+        release: data.search!,
+        q: text,
+        from,
+      });
+      if (!answered) {
+        return;
+      }
+      const base = {by: 'device', q: text} as const;
+      if ('unloaded' in answered) {
+        results = {...base, hits: [], total: 0, errors: [], failed: 'unloaded'};
+      } else if (from && results) {
+        results = {...results, hits: [...results.hits, ...answered.hits]};
+      } else {
+        results = {...base, ...answered};
+      }
+    } catch (error) {
+      console.error(error);
+      results = {
         by: 'device',
+        q: text,
+        hits: [],
+        total: 0,
+        errors: [],
+        failed: 'failed',
       };
-    } catch {
-      onDevice = {hits: [], total: 0, errors: [], failed: true, by: 'device'};
     }
     searching = false;
   }
 
+  /** The query of a search's address, with the currency its prices are shown in unless it is the usual one. */
+  function query({currency: chosen, ...asked}: Record<string, string>) {
+    return new URLSearchParams(
+      chosen === data.currencies[0] ? asked : {...asked, currency: chosen},
+    );
+  }
+
   async function search(event: SubmitEvent) {
-    if (!data.search) {
+    if (!data.search || !workers) {
       return;
     }
     event.preventDefault();
-    await answer();
     replaceState(
-      resolve(`/[game=game]/search?${new URLSearchParams({q})}`, {
+      resolve(`/[game=game]/search?${query({q, currency})}`, {
         game: params.game,
       }),
       {},
     );
+    if (q.trim()) {
+      await answer();
+    } else {
+      results = undefined;
+    }
   }
 
-  // A page opened with a search, by a link or from the header, is answered
-  // again on the device, which knows each card's cost, type, sets, and price.
+  /** Shows the next cards of the answer, and moves to the first of them. */
+  async function showMore() {
+    const before = results?.hits.length ?? 0;
+    await answer(before);
+    await tick();
+    list?.querySelectorAll('a')[before]?.focus();
+  }
+
+  /** Shows the prices in another currency, which needs no new search. */
+  function chooseCurrency(event: Event) {
+    currency = (event.currentTarget as HTMLSelectElement).value;
+    if (results) {
+      replaceState(
+        resolve(`/[game=game]/search?${query({q: results.q, currency})}`, {
+          game: params.game,
+        }),
+        {},
+      );
+    }
+  }
+
+  // The text is checked a moment after typing stops, so its errors do not flicker as it is typed.
+  let waiting: ReturnType<typeof setTimeout> | undefined;
+  function checkLater() {
+    clearTimeout(waiting);
+    const text = q;
+    if (!data.search || !workers || !text.trim()) {
+      return;
+    }
+    waiting = setTimeout(async () => {
+      const errors = await askCheck(text).catch(() => undefined);
+      if (errors) {
+        typed = {q: text, errors};
+      }
+    }, 300);
+  }
+
+  /** Starts downloading the core and the game's cards, so the next search is answered at once. */
+  function prepare() {
+    if (data.search && workers) {
+      askWorker('checkSearch', params.game, data.search, '').catch(() => {});
+    }
+  }
+
+  // A page opened afresh with a search shows the service's answer, and gets
+  // the device ready for the next one. A search reached from another page of
+  // the site is answered on the device alone.
   afterNavigate(() => {
     q = page.url.searchParams.get('q') ?? '';
-    onDevice = undefined;
-    if (q && data.search) {
+    if (data.results) {
+      prepare();
+    } else if (q.trim() && data.search && workers) {
       void answer();
     }
   });
+
+  /** Says which of the answer's cards are listed: all, the first of them, or a later page's. */
+  function listed(shown: Results) {
+    if (shown.by === 'service' && data.after) {
+      return 'later';
+    }
+    return shown.hits.length < shown.total ? 'first' : 'all';
+  }
 </script>
 
 <Head
@@ -105,7 +195,8 @@
 />
 
 <Columns>
-  <form method="get" role="search" onsubmit={search}>
+  <!-- A search the device cannot answer is sent to the server as a new page, which asks the service. -->
+  <form method="get" role="search" onsubmit={search} data-sveltekit-reload>
     <Toolbar>
       <div class="grow">
         <label for="q">{t('search.label')}</label>
@@ -116,33 +207,80 @@
           autocomplete="off"
           spellcheck="false"
           enterkeyhint="search"
+          maxlength={longestSearch}
+          aria-invalid={typedErrors.length > 0}
+          aria-describedby={typedErrors.length ? 'q-errors' : undefined}
           bind:value={q}
+          oninput={checkLater}
+          onfocus={prepare}
         />
       </div>
+      {#if data.currencies.length > 1}
+        <div>
+          <label for="currency">{t('search.currency')}</label>
+          <select id="currency" name="currency" onchange={chooseCurrency}>
+            {#each data.currencies as each (each)}
+              <option value={each} selected={each === currency}>
+                {t('search.currencyName', {currency: each})}
+              </option>
+            {/each}
+          </select>
+        </div>
+      {/if}
       <button disabled={searching}>
         <Icon name="search" size={18} />
         {t('search.button')}
       </button>
     </Toolbar>
+    {#if typedErrors.length}
+      <ul id="q-errors" class="typed small">
+        {#each typedErrors as error, at (at)}
+          <li>{coreText(error.code, error.params)}</li>
+        {/each}
+      </ul>
+    {/if}
   </form>
 
   <div class="summary" role="status" aria-live="polite">
-    {#if results}
-      {#if results.failed}
-        <p>{t('search.failed')}</p>
-      {:else if results.errors.length}
-        <p>{t('search.unreadable')}</p>
-      {:else}
-        <p>
-          {t('search.found', {
-            count: results.total,
-            shown: shownAtMost,
-            more: results.total > shownAtMost ? 'yes' : 'no',
-          })}
-        </p>
-      {/if}
+    {#if searching && !results}
+      <p>{t('search.searching')}</p>
+    {:else if results?.failed === 'unloaded'}
+      <p>{t('search.unloaded')}</p>
+    {:else if results?.failed}
+      <p>{t('search.failed')}</p>
+    {:else if results?.problem}
+      <p>{t('search.refused')}</p>
+    {:else if results?.errors.length}
+      <p>{t('search.unreadable')}</p>
+    {:else if results}
+      <p>
+        {t('search.found', {
+          count: results.total,
+          shown: results.hits.length,
+          listed: listed(results),
+        })}
+      </p>
     {/if}
   </div>
+
+  {#if results?.failed}
+    <p class="again">
+      <button class="quiet" onclick={() => answer()}>
+        {t('search.retry')}
+      </button>
+      <a
+        href={resolve(
+          `/[game=game]/search?${query({q: results.q, currency})}`,
+          {game: params.game},
+        )}
+        data-sveltekit-reload
+      >
+        {t('search.onServer')}
+      </a>
+    </p>
+  {:else if results?.problem}
+    <Refusal problem={results.problem} />
+  {/if}
 
   {#if results?.errors.length}
     <Callout tone="warning" compact>
@@ -155,8 +293,9 @@
   {/if}
 
   {#if results?.hits.length}
-    <ol class="hits" data-answered-by={results.by}>
+    <ol class="hits" data-answered-by={results.by} bind:this={list}>
       {#each results.hits as hit (hit.item_id)}
+        {@const price = hit.prices?.[currency]}
         <li>
           <a
             href={resolve('/[game=game]/card/[item]', {
@@ -166,8 +305,8 @@
           >
             <bdi>{hit.name}</bdi>
           </a>
-          {#if hit.cost}
-            <span class="cost"><ManaCost cost={hit.cost} /></span>
+          {#if hit.mana_cost}
+            <span class="cost"><ManaCost cost={hit.mana_cost} /></span>
           {/if}
           {#if hit.type}
             <span class="type">{hit.type}</span>
@@ -182,20 +321,71 @@
               {/if}
             </span>
           {/if}
-          {#if hit.usd !== undefined}
+          {#if price !== undefined}
             <span class="price">
-              {t('search.from', {price: dollars.format(hit.usd)})}
+              {t('search.from', {
+                price: money(Number(price), currency.toUpperCase()),
+              })}
             </span>
           {/if}
         </li>
       {/each}
     </ol>
+    <div class="pages">
+      {#if results.by === 'device' && results.hits.length < results.total}
+        <button class="quiet" disabled={searching} onclick={showMore}>
+          {t('search.showMore', {
+            count: Math.min(shownAtMost, results.total - results.hits.length),
+          })}
+        </button>
+      {/if}
+      {#if results.by === 'service' && data.after}
+        <a
+          href={resolve(
+            `/[game=game]/search?${query({q: results.q, currency})}`,
+            {game: params.game},
+          )}
+        >
+          {t('search.firstPage')}
+        </a>
+      {/if}
+      {#if results.by === 'service' && results.next}
+        <a
+          href={resolve(
+            `/[game=game]/search?${query({q: results.q, currency, after: results.next})}`,
+            {game: params.game},
+          )}
+        >
+          {t('search.nextPage')}
+        </a>
+      {/if}
+    </div>
+    {#if results.hits.some(hit => hit.prices?.[currency] !== undefined)}
+      <p class="small">
+        {t('search.prices')}
+        {#if data.sources.length}
+          {t('search.pricesFrom', {sources: listOf(data.sources)})}
+        {/if}
+      </p>
+    {/if}
   {:else if !results}
     <EmptyState title={t('search.start')} icon="search">
       <p>{t('search.startText')}</p>
     </EmptyState>
-  {:else if !results.failed && !results.errors.length}
+  {:else if !results.failed && !results.problem && !results.errors.length}
     <EmptyState title={t('search.none')} icon="search">
+      {#if results.suggestion}
+        <p>
+          <a
+            href={resolve(
+              `/[game=game]/search?${query({q: results.suggestion, currency})}`,
+              {game: params.game},
+            )}
+          >
+            {t('search.didYouMean', {name: results.suggestion})}
+          </a>
+        </p>
+      {/if}
       <p>{t('search.noneText')}</p>
     </EmptyState>
   {/if}
@@ -218,6 +408,11 @@
         {/each}
       </ul>
     </Panel>
+    <p class="small">
+      <a href={resolve('/[game=game]/search/syntax', {game: params.game})}>
+        {t('search.syntax')}
+      </a>
+    </p>
     <p class="small">
       <a href={resolve('/[game=game]/sets', {game: params.game})}>
         {t('search.sets')}
@@ -246,6 +441,21 @@
     color: var(--color-text-muted);
     font-size: var(--size-small);
     font-weight: 600;
+  }
+
+  .typed {
+    margin-block: calc(-1 * var(--space-2)) var(--space-2);
+    padding-inline-start: var(--space-2);
+    color: var(--tone-bad);
+  }
+
+  .again,
+  .pages {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-1) var(--space-2);
+    margin-block-end: var(--space-2);
   }
 
   .errors {

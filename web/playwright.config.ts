@@ -2,11 +2,14 @@ import {defineConfig, devices} from '@playwright/test';
 
 /**
  * One build is served twice by the local Workers runtime: as it is released,
- * and again with the made-up test languages offered.
+ * and again with the made-up test languages offered. A third build shows the
+ * games whose pages wait for their publishers, from a copy of its own, with
+ * the test languages offered too.
  */
 export const servers = {
   released: 'http://localhost:8791',
   languages: 'http://localhost:8792',
+  legion: 'http://localhost:8793',
 };
 
 function serve(name: keyof typeof servers, ...flags: string[]) {
@@ -27,8 +30,20 @@ function serve(name: keyof typeof servers, ...flags: string[]) {
 }
 
 const released = serve('released');
+// The gated build is copied aside before the released build replaces it.
+const gated = '.wrangler/legion-site';
+const legion = serve(
+  'legion',
+  `--config ${gated}/worker/wrangler.json`,
+  '--var PSEUDO_LOCALES:1',
+);
 
-/** The test files that start the stand-in service. */
+/**
+ * The test files that start the stand-in service. It listens on one port, so
+ * they run one at a time, each starting its own; the other tests run beside
+ * them, and a test finds the requests its own pages made by what only they
+ * carry.
+ */
 const serviceFiles = [
   'sign-in.spec.ts',
   'search.spec.ts',
@@ -37,6 +52,11 @@ const serviceFiles = [
   'overlays.spec.ts',
   'events.spec.ts',
   'trades.spec.ts',
+  'moderation.spec.ts',
+  'social.spec.ts',
+  'cards.spec.ts',
+  'player.spec.ts',
+  'signed-in.spec.ts',
 ];
 
 export default defineConfig({
@@ -47,24 +67,30 @@ export default defineConfig({
   retries: process.env.CI ? 2 : 0,
   reporter: 'list',
   use: {baseURL: servers.released},
-  // The stand-in service listens on one port, so the files that start it run
-  // one after another, each in a project of its own.
   projects: [
     {
       name: 'chromium',
       use: devices['Desktop Chrome'],
       testIgnore: serviceFiles,
     },
-    ...serviceFiles.map((file, at) => ({
-      name: file,
+    {
+      name: 'service',
       use: devices['Desktop Chrome'],
-      testMatch: file,
-      dependencies: at ? [serviceFiles[at - 1]] : [],
-    })),
+      testMatch: serviceFiles,
+      workers: 1,
+    },
   ],
-  // The servers start in this order, so the build is done before either runs.
+  // The servers start in this order, so each build is done before its server
+  // runs, and the build the other tests read is the released one.
   webServer: [
-    {...released, command: `pnpm build && ${released.command}`},
+    {
+      ...legion,
+      command: `VITE_RIFFLE_GAMES=swl pnpm build && mkdir -p ${gated} && cp -R .svelte-kit/cloudflare/. ${gated}/ && ${legion.command}`,
+    },
+    {
+      ...released,
+      command: `VITE_RIFFLE_GAMES= pnpm build && ${released.command}`,
+    },
     serve('languages', '--var PSEUDO_LOCALES:1'),
   ],
 });

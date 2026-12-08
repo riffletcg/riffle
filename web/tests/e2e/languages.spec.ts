@@ -1,5 +1,5 @@
 import {servers} from '../../playwright.config.ts';
-import {expect, pages, test} from './site.ts';
+import {expect, expectFits, pages, test} from './site.ts';
 
 test.describe('in the long, accented test language', () => {
   test.use({baseURL: servers.languages, locale: 'en-XA'});
@@ -11,12 +11,7 @@ test.describe('in the long, accented test language', () => {
     for (const path of pages) {
       await page.goto(path);
       await expect(page.locator('html')).toHaveAttribute('lang', 'en-XA');
-      const overflow = await page.evaluate(
-        () =>
-          document.documentElement.scrollWidth -
-          document.documentElement.clientWidth,
-      );
-      expect(overflow, path).toBe(0);
+      await expectFits(page, path);
     }
   });
 

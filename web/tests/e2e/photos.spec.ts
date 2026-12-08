@@ -1,4 +1,5 @@
-import {picture} from '../fixtures/release.ts';
+import {readFileSync} from 'node:fs';
+import {picture} from '../fixtures/recognition.ts';
 import {expect, expectNoViolation, openRunning, test} from './site.ts';
 
 const photo = (name: string) => ({
@@ -17,13 +18,13 @@ test('an index made by a method the core cannot make says so, and takes no photo
   await expect(page.getByLabel('Choose photos')).toBeDisabled();
 });
 
-test('a picture an index was made from is named, or asked about, in the browser', async ({
+test('a photo of a card is read from its pixels and named, or asked about, in the browser', async ({
   page,
 }) => {
   const requests: string[] = [];
   await openRunning(page, '/fab/photos');
   await expect(page.getByRole('status')).toContainText(
-    'recognises a picture only when it is one of the files the index was made from',
+    'take each card alone, upright, and filling the picture',
   );
   await expect(page.getByRole('status')).toContainText(
     'This browser cannot read the printed text on a card',
@@ -49,4 +50,13 @@ test('a picture an index was made from is named, or asked about, in the browser'
   );
   await expectNoViolation(page);
   expect(requests).toEqual([]);
+
+  // The cards download as collection.csv, written by the core.
+  const download = page.waitForEvent('download');
+  await page.getByRole('button', {name: 'Download collection.csv'}).click();
+  const file = readFileSync((await (await download).path())!, 'utf8');
+  expect(file).toMatch(
+    /\n[0-9a-f-]{36},fab,WTR040,Anothos,WTR,alpha,WTR040,,,,,,normal,en,NM,1,/,
+  );
+  expect(file).toContain(',fab,WTR001,"Bravo, Showstopper",');
 });

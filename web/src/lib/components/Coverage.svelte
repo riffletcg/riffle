@@ -1,10 +1,11 @@
 <!-- What the rules engine can play of one list: a verdict, and each card with how far its behaviour is trusted. -->
 <script lang="ts">
   import type {MessageKey} from '#lib/i18n.ts';
-  import type {CoveredCard, Coverage, Status} from '#lib/playtest.ts';
+  import type {CoveredCard, Coverage, Status} from '#lib/playtest/types.ts';
   import {t} from '#lib/words.ts';
   import Badge, {type Tone} from './Badge.svelte';
   import Icon from './Icon.svelte';
+  import Refusal from './Refusal.svelte';
   import Scrolling from './Scrolling.svelte';
 
   interface Props {
@@ -37,9 +38,18 @@
     };
   }
 
+  // The core's findings that a row of the table already says.
+  const saidByRow = new Set(['list.name_unknown']);
+
   const unplayable = $derived(
     coverage.cards.filter(card => !card.status).length,
   );
+  // Why a run would refuse the list, whatever its cards, and what the core
+  // found wrong with its lines.
+  const reasons = $derived([
+    ...coverage.refusals,
+    ...coverage.list_problems.filter(found => !saidByRow.has(found.code)),
+  ]);
 </script>
 
 <h3 {id}>{t('playtest.coverageOf', {list})}</h3>
@@ -49,11 +59,18 @@
   <p class="verdict" class:playable={coverage.playable}>
     <Icon name={coverage.playable ? 'check' : 'alert'} size={18} />
     <span>
-      {coverage.playable
-        ? t('playtest.playable', {lowest: coverage.lowest ?? ''})
-        : t('playtest.unplayable', {count: unplayable})}
+      {#if coverage.playable}
+        {t('playtest.playable', {lowest: coverage.lowest ?? ''})}
+      {:else if unplayable}
+        {t('playtest.unplayable', {count: unplayable})}
+      {:else}
+        {t('playtest.refused')}
+      {/if}
     </span>
   </p>
+  {#if reasons.length}
+    <Refusal problem={reasons} alert={false} />
+  {/if}
   <Scrolling labelledby={id}>
     <table aria-labelledby={id}>
       <thead>

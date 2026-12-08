@@ -2,7 +2,8 @@ import {randomUUID} from 'node:crypto';
 import type {Page} from '@playwright/test';
 import {policyHeader, staticHeaders} from '#lib/headers.ts';
 import {servers} from '../../playwright.config.ts';
-import {askForLink, openLink, signIn, startService, title} from './service.ts';
+import {startService, title} from './service.ts';
+import {askForLink, makeKeys, openLink, signIn} from './stand-in-accounts.ts';
 import {expect, expectNoViolation, test} from './site.ts';
 
 // The stand-in service listens on one port, so these tests share one worker.
@@ -40,9 +41,11 @@ function expectEveryHeader(headers: Record<string, string>) {
   }
   const directives = (value: string) => value.split('; ').sort();
   expect(headers[policy]).toMatch(
-    /script-src 'self' 'wasm-unsafe-eval' 'nonce-[^' ]+'(;|$)/,
+    /script-src 'self' 'wasm-unsafe-eval'( 'sha256-[^' ]+')+(;|$)/,
   );
-  expect(directives(headers[policy].replace(/ 'nonce-[^' ]+'/, ''))).toEqual(
+  // The framework adds the hashes of its inline scripts to `script-src` alone.
+  const scripts = /(script-src 'self' 'wasm-unsafe-eval')( 'sha256-[^' ]+')+/;
+  expect(directives(headers[policy].replace(scripts, '$1'))).toEqual(
     directives(policyHeader()),
   );
 }
@@ -174,6 +177,64 @@ test('sharing is offered one kind at a time, and the page stays accessible', asy
   await expectNoViolation(page);
 });
 
+test('lists are made readable, so they can be shared by link, and made private again', async ({
+  page,
+}) => {
+  await signIn(page, 'rfl_known_linker');
+  const lists = page.locator('form').filter({hasText: 'Share lists by link'});
+  await expect(lists.getByRole('heading')).toContainText('Off');
+  await lists.getByRole('button', {name: 'Turn on'}).click();
+  await expect(lists.getByRole('heading')).toContainText('On');
+  await expect(page.locator('#readable ~ .rows')).toContainText(
+    'Every version of your lists',
+  );
+  // The scan counts a button the sticky header covers mid-scroll as too small, so it reads the page from the top.
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await expectNoViolation(page);
+  await lists.getByRole('button', {name: 'Stop'}).click();
+  await expect(lists.getByRole('heading')).toContainText('Off');
+  await expect(page.locator('#readable')).toHaveCount(0);
+  const asked = (await sentWith(page, '__Host-riffle_session'))
+    .filter(request => request.path.startsWith('/consents'))
+    .map(request => `${request.method} ${decodeURIComponent(request.path)}`);
+  expect(asked.filter(request => !request.startsWith('GET'))).toEqual([
+    'POST /consents',
+    'POST /consents',
+    'DELETE /consents/server_readable:lists',
+    'DELETE /consents/server_readable:list_versions',
+  ]);
+});
+
+test('suggestions read lists only by a consent that names the model’s provider, and only while there is one', async ({
+  page,
+}) => {
+  await signIn(page, 'rfl_known_suggested');
+  const suggestions = page
+    .locator('form')
+    .filter({hasText: 'Let suggestions read your lists'});
+  await expect(suggestions).toContainText(
+    'Riffle has no model provider yet, so suggestions cannot read your lists, and this cannot be turned on.',
+  );
+  await expect(suggestions.getByRole('button')).toHaveCount(0);
+
+  service.models.provider = 'Example Models';
+  try {
+    await page.reload();
+    await expect(suggestions).toContainText(
+      'Riffle sends them to Example Models to make suggestions; Example Models may not keep them or train on them.',
+    );
+    await suggestions.getByRole('button', {name: 'Turn on'}).click();
+    await expect(suggestions.getByRole('heading')).toContainText('On');
+    await expect(page.locator('#readable ~ .rows')).toContainText(
+      'Your lists, for suggestions',
+    );
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await expectNoViolation(page);
+  } finally {
+    service.models.provider = null;
+  }
+});
+
 test('the sign-in pages fit a narrow screen without scrolling sideways', async ({
   page,
 }) => {
@@ -240,6 +301,91 @@ test('no step of signing in has an accessibility violation an automated scan can
   await expectNoViolation(page);
 
   await signIn(page, 'rfl_known_scanned');
+  await expectNoViolation(page);
+});
+
+test('a handle is claimed, hidden at once, verified by its code, and given up', async ({
+  page,
+}) => {
+  await signIn(page, 'rfl_known_claimer');
+  const handles = page.locator('#handles').locator('..').locator('..');
+  await expect(handles).toContainText('You have claimed no handle.');
+  await expect(handles.getByLabel('Source').getByRole('option')).toHaveText([
+    'Melee (Magic: The Gathering and Flesh and Blood)',
+    'TopDeck (Magic: The Gathering)',
+  ]);
+  const titles = {melee: 'Melee', topdeck: 'TopDeck'};
+  const claim = async (source: keyof typeof titles, handle: string) => {
+    await handles.getByLabel('Source').selectOption(source);
+    await handles.getByLabel('Your handle there').fill(handle);
+    await handles.getByRole('button', {name: 'Claim the handle'}).click();
+    await expect(handles).toContainText(`${handle} at ${titles[source]}`);
+  };
+  const row = (text: string) =>
+    handles.getByRole('listitem').filter({hasText: text});
+
+  await claim('melee', 'someone');
+  await expect(row('someone at Melee')).toContainText('Hidden');
+  await expect(row('someone at Melee')).toContainText(
+    'Put this code on your profile at Melee, then check it:',
+  );
+  await expect(row('someone at Melee').locator('code')).toHaveText(
+    /^riffle-proof_\w+$/,
+  );
+  await expect(
+    row('someone at Melee').getByRole('link', {
+      name: 'https://melee.example/players/someone',
+    }),
+  ).toHaveAttribute('href', 'https://melee.example/players/someone');
+  await expectNoViolation(page);
+  await row('someone at Melee')
+    .getByRole('button', {name: 'Check the code'})
+    .click();
+  await expect(handles.getByRole('alert')).toHaveText(
+    'Riffle read your profile at the source and did not find the code. Check that the code is on the profile, saved, and public, then try again.',
+  );
+
+  await claim('topdeck', 'elsewhere');
+  await row('elsewhere at TopDeck')
+    .getByRole('button', {name: 'Check the code'})
+    .click();
+  await expect(handles.getByRole('alert')).toHaveText(
+    'Riffle cannot check handles from this source yet. The handle stays hidden while you keep the claim.',
+  );
+
+  await claim('melee', 'provenplayer');
+  await row('provenplayer at Melee')
+    .getByRole('button', {name: 'Check the code'})
+    .click();
+  await expect(handles.getByRole('status')).toHaveText(
+    'Riffle found the code, so the handle is verified as yours.',
+  );
+  await expect(row('provenplayer at Melee')).toContainText('Verified');
+  await expect(
+    row('provenplayer at Melee').getByRole('button', {name: 'Check the code'}),
+  ).toHaveCount(0);
+  await expectNoViolation(page);
+
+  await row('someone at Melee')
+    .getByRole('button', {name: 'Give up the claim'})
+    .click();
+  await expect(handles).not.toContainText('someone at Melee');
+});
+
+test('before a players release, a handle is claimed at a source named in words, and hidden', async ({
+  page,
+}) => {
+  await signIn(page, 'rfl_known_early_claimer');
+  const handles = page.locator('#handles').locator('..').locator('..');
+  await expect(handles).toContainText('Riffle cannot check any source yet.');
+  await handles.getByLabel('Source').fill('melee');
+  await handles.getByLabel('Your handle there').fill('someone');
+  await handles.getByRole('button', {name: 'Claim the handle'}).click();
+  const row = handles
+    .getByRole('listitem')
+    .filter({hasText: 'someone at melee'});
+  await expect(row).toContainText('Hidden');
+  await expect(row.getByRole('link')).toHaveCount(0);
   await expectNoViolation(page);
 });
 
@@ -408,15 +554,36 @@ test.describe('with JavaScript off', () => {
     );
   });
 
+  test('a service that sends no email says so, and points to a passkey', async ({
+    page,
+  }) => {
+    service.mail.on = false;
+    try {
+      await askForLink(page, 'unmailed@example.com');
+      await expect(page.getByRole('alert')).toHaveText(
+        'Riffle sends no email yet, so nothing was sent. If you have added a passkey, sign in with it instead.',
+      );
+    } finally {
+      service.mail.on = true;
+    }
+  });
+
   test('the account lists its sessions, ends another one, and signs out', async ({
     page,
   }) => {
     await signIn(page, 'rfl_known_owner', false);
     await expect(page.getByRole('heading', {level: 2})).toHaveText([
       'Passkeys',
+      'Unlocking on a new device',
       'Where you are signed in',
+      'Personal tokens',
+      'Outside apps',
+      'Your handles in tournament results',
       'Stream overlays',
       'Sharing with Riffle’s statistics',
+      'Your data',
+      'Security events',
+      'Access log',
     ]);
     const main = page.getByRole('main');
     await expect(main).toContainText('This account has no passkey.');
@@ -471,8 +638,11 @@ test.describe('with JavaScript off', () => {
 });
 
 test.describe('with a passkey', () => {
-  /** Gives the browser a passkey holder that answers every prompt. */
-  async function holdPasskeys(page: Page) {
+  /**
+   * Gives the browser a passkey holder that answers every prompt, and that
+   * derives a secret from a passkey when asked to hold such passkeys.
+   */
+  async function holdPasskeys(page: Page, hasPrf = false) {
     const browser = await page.context().newCDPSession(page);
     await browser.send('WebAuthn.enable');
     await browser.send('WebAuthn.addVirtualAuthenticator', {
@@ -483,9 +653,149 @@ test.describe('with a passkey', () => {
         hasUserVerification: true,
         isUserVerified: true,
         automaticPresenceSimulation: true,
+        ...(hasPrf ? {hasPrf} : {}),
       },
     });
   }
+
+  /** Adds a passkey on the account page. */
+  async function addPasskey(page: Page) {
+    await page.getByLabel('A name for the passkey').fill('Test key');
+    await page.getByRole('button', {name: 'Add a passkey'}).click();
+    await expect(page.getByText('The passkey was added.')).toBeVisible();
+  }
+
+  /** Goes to the account page without loading it afresh, so the tab keeps its keys. */
+  async function toAccount(page: Page) {
+    await page.locator('a[href="/account"]').first().click();
+    await expect(page).toHaveURL('/account');
+  }
+
+  test('an account exports, then erases, everything once a passkey confirms it is the owner', async ({
+    page,
+  }) => {
+    await holdPasskeys(page);
+    await signIn(page, 'rfl_known_eraser');
+    await addPasskey(page);
+    await page.getByRole('button', {name: 'Sign out'}).click();
+    // A sign-in too old for export or erasure.
+    await signIn(page, 'rfl_stale_eraser-2');
+
+    const data = page.locator('#data').locator('..').locator('..');
+    await page.getByRole('button', {name: 'Export my data'}).click();
+    await expect(page.getByRole('alert')).toHaveText(
+      'This needs a recent sign-in. Sign in again, then come back.',
+    );
+    await expectNoViolation(page);
+    await page
+      .getByRole('button', {name: 'Confirm it’s you with a passkey'})
+      .click();
+    await expect(
+      page.getByText('You signed in again. Try once more.'),
+    ).toBeVisible();
+
+    const downloading = page.waitForEvent('download');
+    await page.getByRole('button', {name: 'Export my data'}).click();
+    const file = await downloading;
+    expect(file.suggestedFilename()).toMatch(
+      /^riffle-account-\d{4}-\d{2}-\d{2}\.json$/,
+    );
+    const {readFile} = await import('node:fs/promises');
+    const exported = JSON.parse(await readFile((await file.path())!, 'utf8'));
+    expect(exported).toMatchObject({
+      format: 'riffle-export',
+      areas: {accounts: {email: 'eraser@example.com'}},
+    });
+    await expect(data.getByRole('status').first()).toHaveText(
+      'Your export was downloaded.',
+    );
+
+    await page
+      .getByLabel('Type your address, eraser@example.com, to confirm')
+      .fill('eraser@example.com');
+    await page.getByRole('button', {name: 'Erase my account'}).click();
+    await expect(page.getByRole('main')).toContainText(
+      'Your account was erased, and this browser’s copy of your data with it.',
+    );
+    await expectNoViolation(page);
+    await page.goto('/account');
+    await expect(page.getByRole('main')).toContainText(signedOut);
+    const asked = (await sentWith(page, '__Host-riffle_session')).map(
+      request => `${request.method} ${request.path}`,
+    );
+    expect(asked).toContain('POST /erasure');
+  });
+
+  test('a second browser unlocks by the approval of one already unlocked', async ({
+    page,
+    browser,
+  }) => {
+    await signIn(page, 'rfl_known_approver');
+    await page.goto('/collection');
+    await makeKeys(page);
+    await toAccount(page);
+    await expect(
+      page.getByText('No new device is waiting for approval.'),
+    ).toBeVisible();
+
+    const other = await (await browser.newContext()).newPage();
+    await signIn(other, 'rfl_known_approver-2');
+    await other.goto('/collection');
+    await other.getByRole('button', {name: 'Ask another device'}).click();
+    const code = (await other.locator('.code').textContent())!.trim();
+    expect(code).toMatch(/^\d{4} \d{4}$/);
+    await expectNoViolation(other);
+
+    await page.getByRole('button', {name: 'Check for new devices'}).click();
+    const waiting = page.locator('li').filter({hasText: 'A device asked on'});
+    await expect(waiting).toContainText(code);
+    await expectNoViolation(page);
+    await waiting.getByRole('button', {name: 'Approve'}).click();
+    await expect(
+      page.getByText('The device was approved. It unlocks in a moment.'),
+    ).toBeVisible();
+
+    await expect(
+      other.getByRole('heading', {name: 'Waiting for approval'}),
+    ).toHaveCount(0, {timeout: 15_000});
+    await expect(
+      other.getByRole('button', {name: 'Ask another device'}),
+    ).toHaveCount(0);
+    await other.context().close();
+  });
+
+  test('a passkey that derives a secret unlocks a tab', async ({page}) => {
+    await holdPasskeys(page, true);
+    await signIn(page, 'rfl_known_prfholder');
+    await addPasskey(page);
+    await page.goto('/collection');
+    const words = await makeKeys(page);
+    await toAccount(page);
+    await page
+      .getByRole('button', {name: 'Set up a passkey to unlock'})
+      .click();
+    const outcome = page
+      .getByText('The passkey now unlocks your data on a new device.')
+      .or(page.getByRole('alert'));
+    await expect(outcome).toBeVisible();
+    // A browser whose holder derives no secret says so, and unlocks another way.
+    test.skip(
+      await page.getByRole('alert').isVisible(),
+      'this browser’s virtual passkey holder derives no secret',
+    );
+    await expect(
+      page.getByText('Unlocks your data.', {exact: true}),
+    ).toBeVisible();
+    await expectNoViolation(page);
+
+    // A tab loaded afresh holds no keys, and the passkey opens them again.
+    await page.goto('/collection');
+    await page.getByRole('button', {name: 'Unlock with a passkey'}).click();
+    await expect(
+      page.getByRole('button', {name: 'Unlock with a passkey'}),
+    ).toHaveCount(0);
+    expect(words.split(' ')).toHaveLength(24);
+  });
 
   test('an account adds a passkey, and the passkey signs in', async ({
     page,
@@ -499,7 +809,9 @@ test.describe('with a passkey', () => {
 
     await page.getByLabel('A name for the passkey').fill('Test key');
     await page.getByRole('button', {name: 'Add a passkey'}).click();
-    await expect(page.getByRole('status')).toHaveText('The passkey was added.');
+    await expect(
+      page.getByRole('status').filter({hasText: 'The passkey was added.'}),
+    ).toBeVisible();
     await expect(
       page.getByRole('listitem').filter({hasText: 'Test key'}),
     ).toContainText(/Added on \w+ \d+, \d{4}\./);
@@ -559,5 +871,114 @@ test.describe('with a passkey', () => {
     await expect(
       page.getByRole('button', {name: 'Sign in with a passkey'}),
     ).toHaveCount(0);
+  });
+});
+
+test.describe('an app asking to act for an account', () => {
+  const asking = (scope: string, resource?: string) =>
+    `/oauth/authorize?${new URLSearchParams({
+      response_type: 'code',
+      client_id: 'app',
+      redirect_uri: `${servers.released}/`,
+      scope,
+      state: 's1',
+      code_challenge: 'E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM',
+      code_challenge_method: 'S256',
+      ...(resource ? {resource} : {}),
+    })}`;
+
+  test('is shown what it asks for and what allowing makes readable, and is sent back with a code', async ({
+    page,
+  }) => {
+    await signIn(page, 'rfl_known_appuser');
+    await page.goto(
+      asking('collection:read lists:read', 'http://localhost:8790/mcp'),
+    );
+    await expectAPage(page, 'Allow Deck Helper?');
+    const main = page.getByRole('main');
+    await expect(main).toContainText(
+      'this app can use Riffle agent tools as you',
+    );
+    await expect(main.getByRole('listitem')).toContainText([
+      'Collection: read',
+      'Lists: read',
+      'The cards you own',
+      'Your binders',
+    ]);
+    await expect(main).toContainText(
+      'The app calls itself Deck Helper, which nobody has checked. It sends you back to localhost:8791.',
+    );
+    await expect(main).toContainText('Unverified app');
+    await expectNoViolation(page);
+
+    await page.getByRole('button', {name: 'Allow', exact: true}).click();
+    await expect(page).toHaveURL(
+      `${servers.released}/?code=rfgc_code&state=s1`,
+    );
+    await page.goto('/account');
+    const apps = page.locator('#apps').locator('..').locator('..');
+    await expect(apps).toContainText('Deck Helper');
+    await expect(apps).toContainText('Unverified app');
+    await expect(apps).toContainText('Uses Riffle agent tools.');
+  });
+
+  test('an app Riffle checked is named so, and allowing it needs a recent sign-in', async ({
+    page,
+  }) => {
+    await signIn(page, 'rfl_stale_allower');
+    await page.goto(
+      asking('lists:read').replace('client_id=app', 'client_id=checked'),
+    );
+    await expectAPage(page, 'Allow Table Timer?');
+    const main = page.getByRole('main');
+    await expect(main).toContainText(
+      'Riffle has checked this app, which calls itself Table Timer. It sends you back to localhost:8791.',
+    );
+    await expect(main).not.toContainText('Unverified app');
+    await page.getByRole('button', {name: 'Allow', exact: true}).click();
+    await expect(page.getByRole('alert')).toHaveText(
+      'This needs a recent sign-in. Sign in again, then come back.',
+    );
+    await expect(
+      page.getByRole('link', {
+        name: 'Or sign in again by email, then come back here',
+      }),
+    ).toBeVisible();
+    await expectNoViolation(page);
+    await page.goto('/account');
+    await expect(
+      page.locator('#apps').locator('..').locator('..'),
+    ).toContainText('No outside app acts for this account.');
+  });
+
+  test('an app the service does not know sends nobody anywhere', async ({
+    page,
+  }) => {
+    await signIn(page, 'rfl_known_appuser-2');
+    const address = asking('lists:read').replace(
+      'client_id=app',
+      'client_id=nope',
+    );
+    await page.goto(address);
+    await expect(page.getByRole('alert')).toBeVisible();
+    await expect(
+      page.getByRole('button', {name: 'Allow', exact: true}),
+    ).toHaveCount(0);
+    expect(page.url()).toBe(`${servers.released}${address}`);
+  });
+
+  test('a signed-out reader signs in by email and comes back to the request', async ({
+    page,
+  }) => {
+    const address = asking('lists:read');
+    await page.goto(address);
+    await expectNoViolation(page);
+    await page.getByRole('main').getByRole('link', {name: 'Sign in'}).click();
+    await page.getByLabel('Email address').fill('returner@example.com');
+    await page.getByRole('button', {name: 'Email me a link'}).click();
+    await page.goto('/sign-in/link?token=rfl_known_returner');
+    await page.getByRole('button', {name: 'Sign in'}).click();
+    await expect(page).toHaveURL(address);
+    await expectAPage(page, 'Allow Deck Helper?');
   });
 });

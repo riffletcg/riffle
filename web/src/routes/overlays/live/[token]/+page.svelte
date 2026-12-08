@@ -18,9 +18,9 @@
 <Head
   title={t('layout.title', {page: t('overlay.title')})}
   description={t('overlay.description')}
+  indexed={false}
 />
 <svelte:head>
-  <meta name="robots" content="noindex" />
   <noscript>
     <meta http-equiv="refresh" content={String(data.refresh)} />
   </noscript>

@@ -1,5 +1,6 @@
 import {servers} from '../../playwright.config.ts';
-import {signIn, startService} from './service.ts';
+import {startService} from './service.ts';
+import {signIn} from './stand-in-accounts.ts';
 import {expect, expectNoViolation, test} from './site.ts';
 
 // The stand-in service listens on one port, so these tests share one worker.

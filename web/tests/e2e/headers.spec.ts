@@ -1,8 +1,11 @@
-import {contentSecurityPolicy, staticHeaders} from '#lib/headers.ts';
-import {expect, missing, pages, test} from './site.ts';
-
-const expected = Object.entries(staticHeaders());
-const policy = 'Content-Security-Policy';
+import {
+  everyHeader,
+  expect,
+  expectHeaders,
+  missing,
+  pages,
+  test,
+} from './site.ts';
 
 const files = [
   '/wordmark.svg',
@@ -17,29 +20,7 @@ for (const path of [...pages, missing]) {
   test(`${path} carries every header, and a policy that lets only its own script run`, async ({
     request,
   }) => {
-    const headers = (await request.get(path)).headers();
-    for (const [name, value] of expected.filter(([name]) => name !== policy)) {
-      expect(headers[name.toLowerCase()], name).toBe(value);
-    }
-    const directives = new Map(
-      headers[policy.toLowerCase()].split('; ').map(directive => {
-        const [name, ...sources] = directive.split(' ');
-        return [name, sources];
-      }),
-    );
-    expect([...directives.keys()].sort()).toEqual(
-      Object.keys(contentSecurityPolicy).sort(),
-    );
-    for (const [name, sources] of directives) {
-      const own = sources.filter(source => !source.startsWith("'nonce-"));
-      expect(
-        own.every(source => /^'.+'$/.test(source)),
-        name,
-      ).toBe(true);
-      expect(sources.length - own.length, `nonces in ${name}`).toBe(
-        name === 'script-src' ? 1 : 0,
-      );
-    }
+    expectHeaders((await request.get(path)).headers());
   });
 }
 
@@ -47,7 +28,7 @@ for (const path of files) {
   test(`${path} carries every header`, async ({request}) => {
     const response = await request.get(path);
     expect(response.status()).toBe(200);
-    for (const [name, value] of expected) {
+    for (const [name, value] of everyHeader) {
       expect(response.headers()[name.toLowerCase()], name).toBe(value);
     }
   });
@@ -64,8 +45,27 @@ test('a page’s scripts and styles carry every header', async ({
   expect(built.length).toBeGreaterThan(1);
   for (const address of built) {
     const headers = (await request.get(address)).headers();
-    for (const [name, value] of expected) {
+    for (const [name, value] of everyHeader) {
       expect(headers[name.toLowerCase()], `${name} on ${address}`).toBe(value);
     }
   }
+});
+
+test('a page’s text is set in Inter, served by the site', async ({page}) => {
+  await page.goto('/');
+  await page.evaluate(() => document.fonts.ready);
+  // The browser says which font it drew the heading's letters in, by the
+  // font's own name, and whether the page supplied it.
+  const browser = await page.context().newCDPSession(page);
+  await browser.send('DOM.enable');
+  await browser.send('CSS.enable');
+  const {root} = await browser.send('DOM.getDocument');
+  const {nodeId} = await browser.send('DOM.querySelector', {
+    nodeId: root.nodeId,
+    selector: 'h1',
+  });
+  const {fonts} = await browser.send('CSS.getPlatformFontsForNode', {nodeId});
+  expect(fonts).toEqual([
+    expect.objectContaining({familyName: 'Inter', isCustomFont: true}),
+  ]);
 });

@@ -1,4 +1,11 @@
-import {expect, missing, openRunning, pages, test} from './site.ts';
+import {
+  expect,
+  expectWhole,
+  missing,
+  openRunning,
+  pages,
+  test,
+} from './site.ts';
 
 for (const path of pages) {
   test(`${path} loads with one main heading and every landmark`, async ({
@@ -6,13 +13,7 @@ for (const path of pages) {
   }) => {
     const response = await page.goto(path);
     expect(response?.status()).toBe(200);
-    await expect(page.locator('html')).toHaveAttribute('lang', 'en');
-    await expect(page).toHaveTitle(/Riffle/);
-    await expect(page.getByRole('heading', {level: 1})).toHaveCount(1);
-    await expect(page.getByRole('banner')).toBeVisible();
-    await expect(page.getByRole('main')).toBeVisible();
-    await expect(page.getByRole('contentinfo')).toBeVisible();
-    await expect(page.getByRole('navigation')).toHaveCount(2);
+    await expectWhole(page);
   });
 }
 

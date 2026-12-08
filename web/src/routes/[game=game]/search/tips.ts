@@ -28,3 +28,28 @@ export const tips: Record<Game, Tip[]> = {
     {q: 's:wtr', label: 'card.set'},
   ],
 };
+
+/** A rule of the search language, and an example of it in each game. */
+export type Rule = 'and' | 'or' | 'group' | 'not' | 'quoted' | 'word' | 'exact';
+
+/** An example of each rule of the search language, for the page that explains it. */
+export const rules: Record<Game, Record<Rule, string>> = {
+  mtg: {
+    and: 't:creature c:r mv<=2',
+    or: 't:artifact or t:land c:c',
+    group: '(t:artifact or t:instant) mv<=1',
+    not: '-c:r -(t:creature or t:land)',
+    quoted: 'o:"any target"',
+    word: 'bolt',
+    exact: '!"sol ring"',
+  },
+  fab: {
+    and: 'class:guardian pitch=1',
+    or: 'class:ninja or class:warrior',
+    group: '(t:attack or t:instant) pitch=3',
+    not: '-pitch=1 -(class:guardian or class:brute)',
+    quoted: 'o:"go again"',
+    word: 'snatch',
+    exact: '!"command and conquer"',
+  },
+};

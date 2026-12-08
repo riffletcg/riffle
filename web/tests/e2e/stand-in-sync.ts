@@ -2,11 +2,14 @@
  * The service's half of sync for one space, for the browser tests, as the
  * core's sync contract (`core/contracts/sync/README.md`) and the service's
  * routes describe it. It checks what a device sent, orders changes, checks
- * versions and ids, and never reads a payload: a row in the clear is refused,
- * as the service refuses one from a person who has not let it read them.
+ * versions and ids, and never reads a sealed payload. A row in the clear is
+ * kept only of an entity the space's owner has let the service read, as the
+ * service keeps it, and refused otherwise.
  */
 import {createHash} from 'node:crypto';
+import type {Page} from '@playwright/test';
 import type {AcceptedChange, Answer, Change} from 'riffle-core';
+import {Refused, type Send} from './stand-in-groups.ts';
 
 /** The kinds of row the service keeps, and whether each is written once and never changed. */
 const entities: Record<string, boolean> = {
@@ -20,6 +23,8 @@ const entities: Record<string, boolean> = {
   ledger_accounts: false,
   ledger_transactions: true,
   price_alerts: false,
+  imports: false,
+  import_rows: false,
 };
 
 /** The most changes one request may send, and the largest payload one may carry. */
@@ -50,6 +55,8 @@ interface Held {
 
 export class StandInSync {
   private readonly space: string;
+  /** The entities the space's owner has let the service read. */
+  private readonly readable: () => Set<string>;
   private number = 0;
   /** Whether the space's account was erased. */
   erased = false;
@@ -61,8 +68,32 @@ export class StandInSync {
   /** Numbers to send each watching device as changes are accepted. */
   private readonly watchers = new Set<(number: number) => void>();
 
-  constructor(space: string) {
+  constructor(space: string, readable: () => Set<string> = () => new Set()) {
     this.space = space;
+    this.readable = readable;
+  }
+
+  /**
+   * A list as the service reads it once its owner has let it read lists and
+   * their versions: the list's row with its newest version's text. It is null
+   * when the service holds the list sealed, and undefined when it holds no
+   * such list.
+   */
+  readableList(list_id: string): Record<string, unknown> | null | undefined {
+    const held = this.rows.get(`lists/${list_id}`);
+    if (!held || held.deleted) {
+      return undefined;
+    }
+    const [newest] = [...this.rows.values()]
+      .filter(
+        row => row.entity === 'list_versions' && !row.key_id && !row.deleted,
+      )
+      .map(row => JSON.parse(row.payload!))
+      .filter(version => version.list_id === list_id)
+      .sort((a, b) => String(b.saved_at).localeCompare(String(a.saved_at)));
+    return held.key_id || !newest
+      ? null
+      : {...JSON.parse(held.payload!), text: newest.text};
   }
 
   /** Calls back with the number the space reaches each time a change is accepted, until stopped. */
@@ -144,7 +175,11 @@ export class StandInSync {
     if (entities[change.entity] && held) {
       return refuse('sync.row_exists');
     }
-    if (!change.key_id && change.operation !== 'delete') {
+    if (
+      !change.key_id &&
+      change.operation !== 'delete' &&
+      !this.readable().has(change.entity)
+    ) {
       return refuse('sync.not_readable');
     }
     const creating = entities[change.entity] || change.operation === 'create';
@@ -243,4 +278,83 @@ export class StandInSync {
       }),
     };
   }
+}
+
+/** Every space's half of sync, answering the sync routes as the service does. */
+export class StandInSpaces {
+  private readonly spaces = new Map<string, StandInSync>();
+
+  /** @param readableBy The entities the owner of a space has let the service read. */
+  constructor(
+    private readonly readableBy: (space: string) => Set<string> = () =>
+      new Set(),
+  ) {}
+
+  /** The space of an id, made the first time it is named. */
+  of(space: string): StandInSync {
+    if (!this.spaces.has(space)) {
+      this.spaces.set(
+        space,
+        new StandInSync(space, () => this.readableBy(space)),
+      );
+    }
+    return this.spaces.get(space)!;
+  }
+
+  /**
+   * Answers a request to a path under `/v1/sync`. A space whose account was
+   * erased answers anyone as erased; anything else is for the space's own
+   * signed-in user alone, as `me` names them.
+   */
+  answer(method: string, url: URL, sent: unknown, me: () => string) {
+    const [, space, step] =
+      /^\/v1\/sync\/([\w-]+)\/(changes|digests|stream)$/.exec(url.pathname) ??
+      [];
+    if (!space) {
+      throw new Refused(404, 'request.not_found');
+    }
+    const kept = this.of(space);
+    if (kept.erased && step === 'digests') {
+      throw new Refused(410, 'sync.erased');
+    }
+    if (!kept.erased && me() !== space) {
+      throw new Refused(404, 'request.not_found');
+    }
+    if (step === 'stream') {
+      return {
+        stream: (send: Send) =>
+          kept.watch(number => send('number', String(number))),
+      };
+    }
+    if (step === 'digests') {
+      return {json: kept.digests()};
+    }
+    if (method === 'POST') {
+      try {
+        return {json: kept.receive(sent as never)};
+      } catch (thrown) {
+        if (thrown instanceof Malformed) {
+          throw new Refused(422, thrown.code, thrown.params);
+        }
+        throw thrown;
+      }
+    }
+    return {
+      json: kept.pull(
+        Number(url.searchParams.get('after') ?? 0),
+        url.searchParams.has('snapshot'),
+      ),
+    };
+  }
+}
+
+/** Collects the bodies of the sync requests a page sends. */
+export function syncBodies(page: Page) {
+  const bodies: string[] = [];
+  page.on('request', request => {
+    if (new URL(request.url()).pathname.startsWith('/v1/sync/')) {
+      bodies.push(request.postData() ?? '');
+    }
+  });
+  return bodies;
 }

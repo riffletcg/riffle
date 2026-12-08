@@ -1,4 +1,5 @@
 <script lang="ts">
+  import {onMount} from 'svelte';
   import {resolve} from '$app/paths';
   import {page} from '$app/state';
   import EmptyState from '#lib/components/EmptyState.svelte';
@@ -13,9 +14,17 @@
   import {eventKinds, type GroupEvent} from '#lib/events.ts';
   import {games as named, isGame} from '#lib/games.ts';
   import {t} from '#lib/words.ts';
+  import Plan from './Plan.svelte';
   import type {PageProps} from './$types';
+  import {when} from './when.ts';
 
   const {data, form}: PageProps = $props();
+
+  // The reader's own time shows once scripts run, which the server cannot know.
+  let scripted = $state(false);
+  onMount(() => {
+    scripted = true;
+  });
 
   // Events still to come or being played, soonest first, and those finished, latest first.
   const coming = $derived(
@@ -36,8 +45,8 @@
 <Head
   title={t('layout.title', {page: t('events.title')})}
   description={t('events.description')}
+  indexed={false}
 />
-<svelte:head><meta name="robots" content="noindex" /></svelte:head>
 
 {#snippet rows(events: GroupEvent[])}
   <ul class="events">
@@ -58,7 +67,7 @@
                 : each.game_id,
               format: each.format,
               kind: t(eventKinds[each.kind] ?? 'events.kind.other'),
-              at: new Date(each.starts_at),
+              when: when(each.starts_at, scripted),
             })}
           </span>
         </span>
@@ -159,6 +168,7 @@
               <label for="starts">{t('events.startsUtc')}</label>
               <input id="starts" name="starts" type="datetime-local" required />
             </div>
+            <Plan />
           </Fields>
           <button>{t('events.holdIt')}</button>
         </form>

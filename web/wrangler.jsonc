@@ -5,7 +5,20 @@
   // Nothing about how the tools are used is sent to Cloudflare.
   "send_metrics": false,
   // The site is served at its own domain, which Cloudflare holds as a zone.
-  "routes": [{"pattern": "riffletcg.gg", "custom_domain": true}],
+  "routes": [{"pattern": "riffle.gg", "custom_domain": true}],
   // The bucket the published datasets are in, which pages are built from.
   "r2_buckets": [{"binding": "DATA", "bucket_name": "riffle-data"}],
+  "vars": {
+    // Where the deployed Worker reaches the service. A Worker run on a
+    // developer's computer, and so answering at a loopback address, reaches
+    // the service on that computer instead (`src/lib/server/service.ts`).
+    "SERVICE_ORIGIN": "https://api.riffle.gg",
+  },
+  // Workers Logs keeps what the site writes to its log, such as an error's
+  // reference, and not the record Cloudflare makes of every request, which
+  // would hold each visitor's address.
+  "observability": {
+    "enabled": true,
+    "logs": {"invocation_logs": false},
+  },
 }

@@ -1,4 +1,11 @@
-import {expect, expectNoViolation, missing, pages, test} from './site.ts';
+import {
+  expect,
+  expectFits,
+  expectNoViolation,
+  missing,
+  pages,
+  test,
+} from './site.ts';
 
 for (const path of [...pages, missing]) {
   test(`${path} has no accessibility violation an automated scan can find`, async ({
@@ -9,6 +16,23 @@ for (const path of [...pages, missing]) {
     console.log(
       `axe on ${path}: ${scan.violations.length} violations, ${scan.passes.length} rules passed, ${scan.incomplete.length} for a person to check`,
     );
+  });
+}
+
+// The accessibility statement says nothing moves for a reader who asks for reduced motion.
+for (const path of pages) {
+  test(`${path} runs no animation or transition for a reader who asks for reduced motion`, async ({
+    page,
+  }) => {
+    await page.emulateMedia({reducedMotion: 'reduce'});
+    await page.goto(path);
+    const running = await page.evaluate(() =>
+      document
+        .getAnimations()
+        .filter(animation => animation.playState === 'running')
+        .map(animation => animation.constructor.name),
+    );
+    expect(running).toEqual([]);
   });
 }
 
@@ -63,12 +87,7 @@ test('every page fits a narrow screen without scrolling sideways', async ({
   await page.setViewportSize({width: 320, height: 640});
   for (const path of pages) {
     await page.goto(path);
-    const overflow = await page.evaluate(
-      () =>
-        document.documentElement.scrollWidth -
-        document.documentElement.clientWidth,
-    );
-    expect(overflow, path).toBe(0);
+    await expectFits(page, path);
   }
 });
 

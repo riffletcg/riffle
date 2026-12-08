@@ -1,14 +1,23 @@
 <script lang="ts">
   import {enhance} from '$app/forms';
   import {refreshAll} from '$app/navigation';
+  import {resolve} from '$app/paths';
   import {onMount} from 'svelte';
   import Badge from '#lib/components/Badge.svelte';
+  import Callout from '#lib/components/Callout.svelte';
   import Head from '#lib/components/Head.svelte';
   import Message from '#lib/components/Message.svelte';
   import PageHeader from '#lib/components/PageHeader.svelte';
-  import Panel from '#lib/components/Panel.svelte';
   import Refusal from '#lib/components/Refusal.svelte';
+  import Apps from '#lib/components/account/Apps.svelte';
+  import Handles from '#lib/components/account/Handles.svelte';
+  import Logs from '#lib/components/account/Logs.svelte';
+  import Refused from '#lib/components/account/Refused.svelte';
+  import Section from '#lib/components/account/Section.svelte';
   import SignInCard from '#lib/components/account/SignInCard.svelte';
+  import Tokens from '#lib/components/account/Tokens.svelte';
+  import Unlocking from '#lib/components/account/Unlocking.svelte';
+  import YourData from '#lib/components/account/YourData.svelte';
   import {addPasskey, passkeysWork} from '#lib/passkeys.ts';
   import {forgetDevice} from '#lib/saved.ts';
   import type {Problem} from '#lib/problems.ts';
@@ -17,6 +26,11 @@
   import type {PageProps} from './$types';
 
   const {data, form}: PageProps = $props();
+
+  // A refusal is shown in the part of the page whose form was refused.
+  const refusedIn = (part: string) =>
+    form && 'at' in form && form.at === part ? form.problem : undefined;
+  const hasPasskeys = $derived(Boolean(data.account?.passkeys.length));
 
   // The form for a new passkey appears once a script has found that it would work.
   let passkeys = $state(false);
@@ -46,50 +60,100 @@
 <Head
   title={t('layout.title', {page: t('account.title')})}
   description={t('account.description')}
+  indexed={false}
 />
-<svelte:head><meta name="robots" content="noindex" /></svelte:head>
 
-{#if !data.account}
-  <SignInCard title={t('account.title')}>
-    {#if form?.problem}
-      <Refusal problem={form.problem} />
-    {/if}
-    <p><Message id="account.signedOut" /></p>
-  </SignInCard>
-{:else}
+<!-- Once the session has ended, this browser's copy of the person's rows goes too. -->
+{#snippet signOut()}
+  <form
+    method="post"
+    action="?/signOut"
+    use:enhance={() =>
+      async ({result, update}) => {
+        if (result.type !== 'failure') {
+          await forgetDevice();
+        }
+        await update();
+      }}
+  >
+    <button class="quiet">{t('account.signOut')}</button>
+  </form>
+{/snippet}
+
+{#if data.closed}
+  {@const closed = data.closed}
   <div class="settings">
     <PageHeader
       title={t('account.title')}
-      subtitle={t('account.email', {email: data.account.email})}
+      subtitle={t('account.email', {email: closed.email})}
     >
       {#snippet actions()}
-        <!-- Once the session has ended, this browser's copy of the person's rows goes too. -->
-        <form
-          method="post"
-          action="?/signOut"
-          use:enhance={() =>
-            async ({result, update}) => {
-              if (result.type !== 'failure') {
-                await forgetDevice();
-              }
-              await update();
-            }}
-        >
-          <button class="quiet">{t('account.signOut')}</button>
-        </form>
+        {@render signOut()}
       {/snippet}
     </PageHeader>
-    {#if form?.problem}
-      <Refusal problem={form.problem} />
+    {#if refusedIn('account')}
+      <Refusal problem={refusedIn('account')!} />
+    {/if}
+    <Callout tone="bad" icon="alert">
+      <h2>{t('account.closed.heading', {at: closed.at})}</h2>
+      <blockquote><bdi>{closed.reason}</bdi></blockquote>
+      <p>{t('account.closed.until', {until: closed.until})}</p>
+      <p><Message id="account.closed.policy" /></p>
+    </Callout>
+    <YourData
+      email={closed.email}
+      problem={refusedIn('data')}
+      passkeys={false}
+      closed
+    />
+  </div>
+{:else if !data.account}
+  <SignInCard title={t('account.title')}>
+    {#if form && 'erased' in form}
+      <p role="status">{t('account.erase.done')}</p>
+    {:else}
+      {#if refusedIn('account')}
+        <Refusal problem={refusedIn('account')!} />
+      {/if}
+      <p><Message id="account.signedOut" /></p>
+    {/if}
+  </SignInCard>
+{:else}
+  {@const account = data.account}
+  <div class="settings">
+    <PageHeader
+      title={t('account.title')}
+      subtitle={t('account.email', {email: account.email})}
+    >
+      {#snippet actions()}
+        <a
+          class="button quiet"
+          href={account.handle
+            ? resolve('/people/[handle]', {handle: account.handle})
+            : resolve('/people')}
+        >
+          {account.handle ? t('account.profile') : t('account.makeProfile')}
+        </a>
+        {@render signOut()}
+      {/snippet}
+    </PageHeader>
+    {#if refusedIn('account')}
+      <Refusal problem={refusedIn('account')!} />
     {/if}
 
-    <Panel title={t('account.passkeys.heading')} id="passkeys" flush>
-      <p class="explain">{t('account.passkeys.explain')}</p>
-      {#if data.account.passkeys.length}
+    <Section
+      title={t('account.passkeys.heading')}
+      id="passkeys"
+      explain={t('account.passkeys.explain')}
+    >
+      {#if refusedIn('passkeys')}
+        <Refused problem={refusedIn('passkeys')!} passkeys={hasPasskeys} />
+      {/if}
+      {#if account.passkeys.length}
         <ul class="rows">
-          {#each data.account.passkeys as passkey (passkey.id)}
+          {#each account.passkeys as passkey (passkey.id)}
             <li>
-              <p>
+              <p id="passkey-{passkey.id}">
                 <strong>{passkey.name}</strong>
                 <span class="detail">
                   {t('account.passkeys.created', {created: passkey.created})}
@@ -98,6 +162,12 @@
                   {/if}
                 </span>
               </p>
+              <form method="post" action="?/removePasskey" use:enhance>
+                <input type="hidden" name="passkey" value={passkey.id} />
+                <button class="danger" aria-describedby="passkey-{passkey.id}">
+                  {t('account.passkeys.remove')}
+                </button>
+              </form>
             </li>
           {/each}
         </ul>
@@ -109,7 +179,7 @@
           {#if added}{t('account.passkeys.added')}{/if}
         </p>
         {#if refused}
-          <Refusal problem={refused} />
+          <Refused problem={refused} passkeys={hasPasskeys} />
         {/if}
         {#if passkeys}
           <form onsubmit={add}>
@@ -129,12 +199,25 @@
           <p class="small">{t('account.passkeys.unavailable')}</p>
         {/if}
       </div>
-    </Panel>
+    </Section>
 
-    <Panel title={t('account.sessions.heading')} flush>
-      <p class="explain">{t('account.sessions.explain')}</p>
+    <Unlocking
+      user={account.user}
+      passkeys={account.passkeys}
+      approvals={account.approvals}
+      problem={refusedIn('unlocking')}
+    />
+
+    <Section
+      title={t('account.sessions.heading')}
+      id="sessions"
+      explain={t('account.sessions.explain')}
+    >
+      {#if refusedIn('sessions')}
+        <Refusal problem={refusedIn('sessions')!} />
+      {/if}
       <ul class="rows sessions">
-        {#each data.account.sessions as session (session.id)}
+        {#each account.sessions as session (session.id)}
           <li>
             <p id="session-{session.id}">
               <strong>{session.browser}</strong>
@@ -163,13 +246,42 @@
           </li>
         {/each}
       </ul>
-    </Panel>
+    </Section>
 
-    <Panel title={t('account.overlays.heading')} flush>
-      <p class="explain">{t('account.overlays.explain')}</p>
-      {#if data.account.overlays.length}
+    <Tokens
+      tokens={account.tokens}
+      made={form && 'made' in form ? form.made : undefined}
+      problem={refusedIn('tokens')}
+      passkeys={hasPasskeys}
+    />
+
+    <Apps
+      apps={account.apps}
+      readable={account.readable}
+      switches={account.switches}
+      provider={account.provider}
+      problem={refusedIn('apps')}
+      passkeys={hasPasskeys}
+    />
+
+    <Handles
+      claims={account.claims}
+      sources={account.sources}
+      verified={Boolean(form && 'handleVerified' in form)}
+      problem={refusedIn('handles')}
+    />
+
+    <Section
+      title={t('account.overlays.heading')}
+      id="overlays"
+      explain={t('account.overlays.explain')}
+    >
+      {#if refusedIn('overlays')}
+        <Refusal problem={refusedIn('overlays')!} />
+      {/if}
+      {#if account.overlays.length}
         <ul class="rows overlays">
-          {#each data.account.overlays as overlay (overlay.id)}
+          {#each account.overlays as overlay (overlay.id)}
             <li>
               <p id="overlay-{overlay.id}">
                 <strong>{overlay.channel}</strong>
@@ -207,12 +319,18 @@
       {:else}
         <p class="none">{t('account.overlays.none')}</p>
       {/if}
-    </Panel>
+    </Section>
 
-    <Panel title={t('account.sharing.heading')} flush>
-      <p class="explain">{t('account.sharing.explain')}</p>
+    <Section
+      title={t('account.sharing.heading')}
+      id="sharing"
+      explain={t('account.sharing.explain')}
+    >
+      {#if refusedIn('sharing')}
+        <Refusal problem={refusedIn('sharing')!} />
+      {/if}
       <ul class="rows sharing">
-        {#each data.account.sharing as shared (shared.kind)}
+        {#each account.sharing as shared (shared.kind)}
           <li>
             <p id="sharing-{shared.kind}">
               <span>{t(sharing[shared.kind])}</span>
@@ -242,7 +360,16 @@
           </li>
         {/each}
       </ul>
-    </Panel>
+    </Section>
+
+    <YourData
+      email={account.email}
+      emailSent={form && 'emailSent' in form ? form.emailSent : undefined}
+      problem={refusedIn('data') ?? account.exportRefused}
+      passkeys={hasPasskeys}
+    />
+
+    <Logs access={account.access} events={account.events} />
   </div>
 {/if}
 
@@ -252,60 +379,6 @@
     margin-inline: auto;
   }
 
-  .explain,
-  .none {
-    max-inline-size: none;
-    margin: 0;
-    padding: var(--space-1-5) var(--space-2);
-    color: var(--color-text-muted);
-    font-size: var(--size-small);
-  }
-
-  .explain {
-    border-block-end: 0.0625rem solid var(--color-line);
-  }
-
-  .rows {
-    max-inline-size: none;
-    margin: 0;
-    padding: 0;
-    list-style: none;
-  }
-
-  /* Each row is a thing on the left and what can be done with it on the right. */
-  .rows li {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--space-1-5) var(--space-3);
-    margin: 0;
-    padding: var(--space-1-5) var(--space-2);
-  }
-
-  .rows li + li {
-    border-block-start: 0.0625rem solid var(--color-line);
-  }
-
-  .rows p {
-    flex: 1 1 20rem;
-    min-inline-size: 0;
-    margin: 0;
-  }
-
-  .rows strong {
-    margin-inline-end: var(--space-1);
-    /* A browser's name for itself has no spaces to break at. */
-    overflow-wrap: anywhere;
-  }
-
-  .detail {
-    display: block;
-    color: var(--color-text-muted);
-    font-size: var(--size-small);
-    line-height: var(--leading-dense);
-  }
-
   .sharing p {
     display: flex;
     flex-direction: column;
@@ -313,36 +386,19 @@
     gap: var(--space-1);
   }
 
-  .actions {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-1);
-  }
-
-  .add {
-    padding: var(--space-2);
-    border-block-start: 0.0625rem solid var(--color-line);
-    border-radius: 0 0 var(--radius) var(--radius);
-    background: var(--color-shade);
-  }
-
   .add p {
     margin: 0;
   }
 
-  .field {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-1);
+  h2 {
+    margin-block: 0 var(--space-1);
+    font-size: var(--size-text);
   }
 
-  .field input {
-    flex: 1 1 16rem;
-    max-inline-size: none;
-    margin: 0;
-  }
-
-  .actions .danger {
-    margin-inline-start: var(--space-1);
+  blockquote {
+    margin: 0 0 var(--space-1);
+    padding-inline-start: var(--space-1-5);
+    border-inline-start: 0.1875rem solid currentcolor;
+    white-space: pre-wrap;
   }
 </style>
