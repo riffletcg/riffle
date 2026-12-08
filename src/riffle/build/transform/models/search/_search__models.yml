@@ -36,7 +36,7 @@ models:
       - {name: updated_at, data_type: timestamp, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "The stamp of the capture where the row last changed."}
 
   - name: search_printings
-    description: "Each printing with every printing-level field the search language asks about, and the newest day's lowest price."
+    description: "Each printing with every printing-level field the search language asks about, what collection.csv names it by, a Magic printing's frame, border, and promo, and the newest day's lowest price."
     config: {meta: {key: [product_id], schema_version: 1}}
     data_tests:
       - key_is_unique
@@ -47,6 +47,12 @@ models:
       - {name: game_id, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "The game the row belongs to."}
       - {name: set, data_type: varchar, config: {meta: {origin: catalog}}, description: "The set's code, in lower case."}
       - {name: number, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: catalog}}}
+      - {name: card_id, data_type: varchar, config: {meta: {origin: catalog}}, description: "The publisher's id for the card, as printed and as collection.csv writes it, which its editions share; empty for a game that prints none.", data_tests: [{"present": {"config": {"where": "game_id = 'fab'"}}}]}
+      - {name: edition, data_type: varchar, config: {meta: {origin: catalog}}, description: "The edition, as collection.csv writes it: alpha, unlimited, first, or none for a set printed in one edition; empty for a game that prints none.", data_tests: [{"present": {"config": {"where": "game_id = 'fab'"}}}]}
+      - {name: art_variation, data_type: varchar, config: {meta: {origin: catalog}}, description: "The art variations joined by +, such as extended_art, as collection.csv writes them; empty for the normal art and for a game that prints none."}
+      - {name: frame, data_type: varchar, config: {meta: {origin: catalog}}, description: "Magic's frame, as Scryfall gives it, such as 1997, 2015, or future; empty for a game that prints none."}
+      - {name: border, data_type: varchar, config: {meta: {origin: catalog}}, description: "Magic's border colour, as Scryfall gives it: black, white, borderless, silver, yellow, or gold; empty for a game that prints none."}
+      - {name: promo, data_type: boolean, config: {meta: {origin: catalog}}, description: "Whether Scryfall marks the Magic printing a promo; empty for a game that prints none.", data_tests: [{"present": {"config": {"where": "game_id = 'mtg'"}}}]}
       - {name: lang, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}}
       - {name: rarity, data_type: varchar, config: {meta: {origin: catalog}}}
       - {name: finishes, data_type: "varchar[]", constraints: [{type: not_null}], config: {meta: {origin: catalog}}}

@@ -1,12 +1,12 @@
 """The job log: one line for every run of every job, however it ended.
 
-A line says which job ran, when the run started and finished, how it ended, the command's
-exit code, and the last line the command printed. Lines are appended to one file a month,
-by the month the run started in, under ``jobs/log`` in the data directory, and never
-changed. A run that is going has a mark under ``jobs/running`` from its start to its line,
-so a run that was killed outright, and so wrote no line, leaves its mark behind: the next
-run of the job writes the line the killed one could not, and until then the mark says when
-it started.
+A line says which job ran, when the run started and finished, how it ended, the
+command's exit code, and the last line the command printed. Lines are appended to one
+file a month, by the month the run started in, under ``jobs/log`` in the data directory,
+and never changed. A run that is going has a mark under ``jobs/running`` from its start
+to its line, so a run that was killed outright, and so wrote no line, leaves its mark
+behind: the next run of the job writes the line the killed one could not, and until then
+the mark says when it started.
 
 Any scheduler's job records its runs here through ``record``, so one log says what ran.
 """
@@ -51,6 +51,7 @@ class Run:
 
     @property
     def failed(self) -> bool:
+        """Say whether the run ended in a way a person is told of."""
         return self.outcome not in QUIET
 
     def line(self) -> str:
@@ -59,7 +60,9 @@ class Run:
             {
                 "job": self.job,
                 "started": times.stamp(self.started),
-                "finished": None if self.finished is None else times.stamp(self.finished),
+                "finished": None
+                if self.finished is None
+                else times.stamp(self.finished),
                 "outcome": self.outcome,
                 "code": self.code,
                 "last": self.last,
@@ -96,17 +99,16 @@ def _folder(layout: Layout) -> Path:
 def record(run: Run, *, root: Path | None = None) -> None:
     """Append a run to the log."""
     at = run.started
-    files.append_line(_folder(files.layout(root)) / f"{at:%Y}" / f"{at:%m}.jsonl", run.line())
+    files.append_line(
+        _folder(files.layout(root)) / f"{at:%Y}" / f"{at:%m}.jsonl", run.line()
+    )
 
 
 def read(layout: Layout, newest_first: bool = False) -> Iterator[Run]:
-    """Read the log a month at a time, each month's runs in the order written, or newest first."""
+    """Read the log a month at a time, runs in the order written or newest first."""
     months = sorted(_folder(layout).glob("[0-9][0-9][0-9][0-9]/[0-9][0-9].jsonl"))
     for path in reversed(months) if newest_first else months:
-        try:
-            lines = path.read_text(encoding="utf-8").splitlines()
-        except (OSError, UnicodeDecodeError) as e:
-            raise Unreadable(path, f"cannot be read ({e})") from e
+        lines = files.read_lines(path)
         for line in reversed(lines) if newest_first else lines:
             yield parse(line, path)
 
@@ -118,11 +120,13 @@ def mark(layout: Layout, job: str) -> Path:
 
 def started(layout: Layout, job: str, at: datetime) -> None:
     """Leave the mark of a run that has just started."""
-    files.write_json(mark(layout, job), {"job": job, "started": times.stamp(at), "pid": os.getpid()})
+    files.write_json(
+        mark(layout, job), {"job": job, "started": times.stamp(at), "pid": os.getpid()}
+    )
 
 
 def going(layout: Layout, job: str) -> datetime | None:
-    """Return when the run that left a job's mark started; None when no mark is there."""
+    """Return when the run that left a job's mark started; None when there's no mark."""
     held = files.read_json(mark(layout, job))
     try:
         return None if held is None else times.parse(held["started"])

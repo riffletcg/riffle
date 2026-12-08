@@ -19,12 +19,12 @@ observed as (
     from slots
     inner join {{ ref('int_swl__upgrades') }} as upgrades
         on upgrades.capture_stamp = slots.capture_stamp
-        and upgrades.upgrade_type = slots.slot
-        and (
-            len(upgrades.restricted_to) = 0
-            or list_contains(upgrades.restricted_to, slots.name)
-            or list_contains(upgrades.restricted_to, slots.title)
-        )
+            and upgrades.upgrade_type = slots.slot
+            and (
+                len(upgrades.restricted_to) = 0
+                or list_contains(upgrades.restricted_to, slots.name)
+                or list_contains(upgrades.restricted_to, slots.title)
+            )
     inner join {{ ref('int_swl__editions_held') }} as editions on editions.capture_stamp = slots.capture_stamp
 )
 

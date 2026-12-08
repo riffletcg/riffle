@@ -1,12 +1,13 @@
 """How alike two lists are, zone by zone, and whether one is a variant of the other.
 
-Each zone of a list (the main deck, the sideboard) is compared on its own as copies of each
-card, basic lands aside, each card by its catalog name when it resolves, so a double-faced card
-written by its front face and by its whole name is one card. The whole list is never measured
-as one: cards moved between zones would cancel. Swaps and Jaccard are metrics; containment says
-how much of one zone is in the other, and isn't one (a zone inside a larger one scores 1):
-tests/analysis/test_similarity.py checks each on random zones. The 20-swap line was measured on
-MTGO Duel Commander players' own lists against different commanders.
+Each zone of a list (the main deck, the sideboard) is compared on its own as copies of
+each card, basic lands aside, each card by its catalog name when it resolves, so a
+double-faced card written by its front face and by its whole name is one card. The whole
+list is never measured as one: cards moved between zones would cancel. Swaps and Jaccard
+are metrics; containment says how much of one zone is in the other, and isn't one (a
+zone inside a larger one scores 1): tests/analysis/test_similarity.py checks each on
+random zones. The 20-swap line was measured on MTGO Duel Commander players' own lists
+against different commanders.
 """
 
 import unicodedata
@@ -16,8 +17,8 @@ from dataclasses import dataclass, field
 from riffle.models import Deck
 from riffle.store import Catalog
 
-# A list this close to a deck's main list under the same commander is a variant of it; further,
-# another deck. Under another commander the line is tighter.
+# A list this close to a deck's main list under the same commander is a variant of it;
+# further, another deck. Under another commander the line is tighter.
 VARIANT_SWAPS = 20
 OTHER_COMMANDER_SWAPS = 10
 # Where the lines were measured: Commander and Duel Commander lists.
@@ -52,10 +53,12 @@ class Comparison:
 
     @property
     def only_a(self) -> int:
+        """Return the copies only the first list holds."""
         return sum(self.only_a_cards.values())
 
     @property
     def only_b(self) -> int:
+        """Return the copies only the second list holds."""
         return sum(self.only_b_cards.values())
 
     @property
@@ -65,17 +68,25 @@ class Comparison:
 
     @property
     def jaccard(self) -> float | None:
-        """Shared copies over the copies in either list; None when either list is empty."""
+        """Shared copies over copies in either list; None when either list is empty."""
         if not self.shared + self.only_a or not self.shared + self.only_b:
             return None
         return self.shared / (self.shared + self.only_a + self.only_b)
 
     @property
     def a_in_b(self) -> float | None:
+        """Return the share of the first list's copies the second holds.
+
+        Return None when either list is empty.
+        """
         return self._within(self.only_a)
 
     @property
     def b_in_a(self) -> float | None:
+        """Return the share of the second list's copies the first holds.
+
+        Return None when either list is empty.
+        """
         return self._within(self.only_b)
 
     def _within(self, only: int) -> float | None:
@@ -96,9 +107,11 @@ def _key(name: str) -> str:
 
 
 def commanders(deck: Deck, catalog: Catalog | None = None) -> frozenset[str]:
-    """The cards in a deck's command zone, so partners are one commander: each by its catalog name
-    when a catalog is given and the name resolves, and by its front face, so a double-faced
-    commander written either way is one."""
+    """Return the cards in a deck's command zone, so that partners are one commander.
+
+    Each is keyed by its catalog name when a catalog is given and the name resolves, and
+    by its front face, so a double-faced commander written either way is one.
+    """
     keys = set()
     for e in deck.board("commander"):
         card_id = (e.card_id or catalog.resolve(e.name)) if catalog else None
@@ -107,21 +120,27 @@ def commanders(deck: Deck, catalog: Catalog | None = None) -> frozenset[str]:
 
 
 def _named(deck: Deck) -> str | None:
-    """The format a deck's note names; None for a list given by its path."""
+    """Return the format a deck's note names; None for a list given by its path."""
     value = deck.meta.get("format")
     return str(value).lower() if value else None
 
 
 def deck_format(deck: Deck) -> str | None:
-    """The format a deck is read in: its note's, or, for a list that names none, Commander when it
-    has a commander, else none."""
+    """Return the format a deck is read in.
+
+    It is its note's, or, for a list that names none, Commander when it has a commander,
+    else none.
+    """
     return _named(deck) or ("commander" if deck.board("commander") else None)
 
 
 def _formats(a: Deck, b: Deck) -> tuple[str | None, str | None]:
-    """The two decks' formats. A list that names none is read in the other's named format, so a Duel
-    Commander note's own list given by its path is Duel Commander too; when neither names one, each
-    is read by deck_format, and one with none takes the other's."""
+    """Return the two decks' formats.
+
+    A list that names none is read in the other's named format, so a Duel Commander
+    note's own list given by its path is Duel Commander too; when neither names one,
+    each is read by ``deck_format``, and one with none takes the other's.
+    """
     na, nb = _named(a), _named(b)
     if na or nb:
         return na or nb, nb or na
@@ -129,9 +148,14 @@ def _formats(a: Deck, b: Deck) -> tuple[str | None, str | None]:
     return fa or fb, fb or fa
 
 
-def is_variant(a: Deck, b: Deck, swaps: int, catalog: Catalog | None = None) -> bool | None:
-    """Whether b is a variant of a by the lines; None where no line was measured or a commander
-    is missing."""
+def is_variant(
+    a: Deck, b: Deck, swaps: int, catalog: Catalog | None = None
+) -> bool | None:
+    """Say whether b is a variant of a by the lines.
+
+    Returns:
+        None where no line was measured or a commander is missing.
+    """
     fa, fb = _formats(a, b)
     ca, cb = commanders(a, catalog), commanders(b, catalog)
     if fa is None or fa != fb or fa not in MEASURED or not ca or not cb:

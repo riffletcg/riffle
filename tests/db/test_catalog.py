@@ -1,4 +1,7 @@
-"""The catalog loader and schema in a real Postgres: IDs, merging, retirement, constraints."""
+"""The catalog loader and schema in a real Postgres.
+
+The tests cover IDs, merging, retirement, and constraints.
+"""
 
 import dataclasses
 import uuid
@@ -39,7 +42,14 @@ PRINTING_COLUMNS = {
 
 
 def card(ref, name, **columns):
-    return CardRow(ref, name, "Artifact", "{T}: Add {C}{C}.", {"power": None}, {**CARD_COLUMNS, **columns})
+    return CardRow(
+        ref,
+        name,
+        "Artifact",
+        "{T}: Add {C}{C}.",
+        {"power": None},
+        {**CARD_COLUMNS, **columns},
+    )
 
 
 def printing(ref, card_ref, set_ref, number, **columns):
@@ -115,14 +125,20 @@ def snapshot(pg):
         "mtg_printings",
         "external_ids",
     )
-    return {t: sorted(map(tuple, pg.execute(text(f"SELECT * FROM {t}")).all()), key=repr) for t in tables}
+    return {
+        t: sorted(map(tuple, pg.execute(text(f"SELECT * FROM {t}")).all()), key=repr)
+        for t in tables
+    }
 
 
 def retired(pg, table, key, ref_id):
-    return pg.execute(select(table.retired_at).where(key == ref_id)).scalar_one() is not None
+    return (
+        pg.execute(select(table.retired_at).where(key == ref_id)).scalar_one()
+        is not None
+    )
 
 
-# ---- loading -------------------------------------------------------------------------------
+# ---- loading -------------------------------------------------------------------------
 
 pytestmark = pytest.mark.postgres
 
@@ -143,18 +159,35 @@ def test_a_first_load_writes_every_row_under_derived_ids(pg):
     assert result.shared == {"arena": 1}
     promo = pg.execute(
         select(
-            Printing.card_id, Printing.set_id, Printing.collector_number, Printing.extra, Printing.retired_at
+            Printing.card_id,
+            Printing.set_id,
+            Printing.collector_number,
+            Printing.extra,
+            Printing.retired_at,
         ).where(Printing.printing_id == printing_id("p-ring-promo"))
     ).one()
-    assert promo == (card_id("c-ring"), set_id("s-promo"), "1", {"artist": "Mark Tedin"}, None)
-    parent = pg.execute(select(Set.parent_set_id).where(Set.set_id == set_id("s-promo"))).scalar_one()
+    assert promo == (
+        card_id("c-ring"),
+        set_id("s-promo"),
+        "1",
+        {"artist": "Mark Tedin"},
+        None,
+    )
+    parent = pg.execute(
+        select(Set.parent_set_id).where(Set.set_id == set_id("s-promo"))
+    ).scalar_one()
     assert parent == set_id("s-core")
-    colors = pg.execute(select(MtgCard.colors).where(MtgCard.card_id == card_id("c-bolt"))).scalar_one()
+    colors = pg.execute(
+        select(MtgCard.colors).where(MtgCard.card_id == card_id("c-bolt"))
+    ).scalar_one()
     assert colors == ["R"]
     registry = pg.execute(
-        select(ExternalId.source, ExternalId.external_id, ExternalId.printing_id, ExternalId.last_seen).where(
-            ExternalId.source.in_(["mtgo", "arena"])
-        )
+        select(
+            ExternalId.source,
+            ExternalId.external_id,
+            ExternalId.printing_id,
+            ExternalId.last_seen,
+        ).where(ExternalId.source.in_(["mtgo", "arena"]))
     ).all()
     assert sorted(registry) == [
         ("arena", "7", printing_id("p-bolt"), SEEN),
@@ -200,23 +233,38 @@ def test_a_row_the_source_stops_listing_is_retired_and_returns_when_listed_again
 
 def test_a_retired_card_keeps_its_rows(pg):
     load(pg, batch(printing_ids=[]))
-    b = batch(cards=batch().cards[:1], legalities={"c-ring": batch().legalities["c-ring"]}, printing_ids=[])
+    b = batch(
+        cards=batch().cards[:1],
+        legalities={"c-ring": batch().legalities["c-ring"]},
+        printing_ids=[],
+    )
     b.printings = [p for p in b.printings if p.card == "c-ring"]
     written = load(pg, b).written
     assert written == {"cards": 1, "printings": 1}
     assert retired(pg, Card, Card.card_id, card_id("c-bolt"))
-    kept = pg.execute(select(Legality.format).where(Legality.card_id == card_id("c-bolt"))).scalars().all()
+    kept = (
+        pg.execute(select(Legality.format).where(Legality.card_id == card_id("c-bolt")))
+        .scalars()
+        .all()
+    )
     assert sorted(kept) == ["legacy", "modern"]
 
 
 def test_a_mapped_id_keeps_its_row_when_it_becomes_shared(pg):
-    """Registry rows are never deleted: last_seen says when the source last named the ID on
-    one printing, and a lookup can tell a current mapping from an old one by it."""
+    """Registry rows are never deleted; last_seen tells current mappings from old ones.
+
+    last_seen says when the source last named the ID on one printing, and a lookup can
+    tell a current mapping from an old one by it.
+    """
     load(pg, batch(printing_ids=[("arena", "9", "p-ring")]))
     later = datetime(2026, 9, 25, 21, 5, tzinfo=UTC)
-    shared = batch(seen_at=later, printing_ids=[("arena", "9", "p-ring"), ("arena", "9", "p-bolt")])
+    shared = batch(
+        seen_at=later, printing_ids=[("arena", "9", "p-ring"), ("arena", "9", "p-bolt")]
+    )
     assert load(pg, shared).shared == {"arena": 1}
-    row = select(ExternalId.printing_id, ExternalId.last_seen).where(ExternalId.source == "arena")
+    row = select(ExternalId.printing_id, ExternalId.last_seen).where(
+        ExternalId.source == "arena"
+    )
     assert pg.execute(row).one() == (printing_id("p-ring"), SEEN)
 
 
@@ -225,7 +273,11 @@ def test_a_legality_the_source_drops_is_deleted_and_the_format_kept(pg):
     b = batch()
     del b.legalities["c-bolt"]["legacy"]
     assert load(pg, b).written == {"legalities": 1}
-    formats = pg.execute(select(Legality.format).where(Legality.card_id == card_id("c-bolt"))).scalars().all()
+    formats = (
+        pg.execute(select(Legality.format).where(Legality.card_id == card_id("c-bolt")))
+        .scalars()
+        .all()
+    )
     assert formats == ["modern"]
     assert pg.execute(text("SELECT count(*) FROM formats")).scalar_one() == 2
 
@@ -237,9 +289,13 @@ def test_an_alias_moves_a_renamed_card_back_to_its_first_id(pg):
     for p in renamed.printings:
         p.card = "c-ring-new" if p.card == "c-ring" else p.card
     renamed.legalities["c-ring-new"] = renamed.legalities.pop("c-ring")
-    load(pg, renamed)  # the rename arrives before its alias: a second card, the first retired
+    load(
+        pg, renamed
+    )  # the rename arrives before its alias: a second card, the first retired
     assert retired(pg, Card, Card.card_id, card_id("c-ring"))
-    owner = select(Printing.card_id).where(Printing.printing_id == printing_id("p-ring"))
+    owner = select(Printing.card_id).where(
+        Printing.printing_id == printing_id("p-ring")
+    )
     assert pg.execute(owner).scalar_one() == card_id("c-ring-new")
 
     load(pg, renamed, aliases={"scryfall_oracle": {"c-ring-new": "c-ring"}})
@@ -255,15 +311,17 @@ def test_an_alias_moves_a_renamed_card_back_to_its_first_id(pg):
 def test_an_extension_row_must_name_every_column(pg):
     b = batch()
     del b.printings[0].specific["tix"]
-    with pytest.raises(ValueError, match="mtg_printings: a row's columns differ from the table's: tix"):
+    with pytest.raises(
+        ValueError, match="mtg_printings: a row's columns differ from the table's: tix"
+    ):
         load(pg, b)
 
 
-# ---- collector numbers: one active Magic printing per set, number, and language --------------
+# ---- collector numbers: one active Magic printing per set, number, and language ------
 
 
 def check_now(pg):
-    """Deferred constraints are checked at commit, and tests roll back: check them here."""
+    """Deferred constraints wait for commit, and tests roll back: check them here."""
     pg.execute(text("SET CONSTRAINTS ALL IMMEDIATE"))
 
 
@@ -278,8 +336,12 @@ def test_two_printings_may_swap_numbers_in_one_load(pg):
 def test_a_replaced_printing_frees_its_number(pg):
     load(pg)
     b = batch()
-    b.printings[1].ref = "p-bolt-reissued"  # the source replaced the object: new ID, same number
-    b.printing_ids = [(s, e, "p-bolt-reissued" if r == "p-bolt" else r) for s, e, r in b.printing_ids]
+    b.printings[
+        1
+    ].ref = "p-bolt-reissued"  # the source replaced the object: new ID, same number
+    b.printing_ids = [
+        (s, e, "p-bolt-reissued" if r == "p-bolt" else r) for s, e, r in b.printing_ids
+    ]
     load(pg, b)
     check_now(pg)
     assert retired(pg, Printing, Printing.printing_id, printing_id("p-bolt"))
@@ -289,19 +351,28 @@ def test_two_listed_printings_cannot_share_a_number(pg):
     b = batch()
     b.printings[1].collector_number = "1"
     load(pg, b)
-    with pytest.raises(IntegrityError, match="ex_printings_set_id_collector_number_lang"):
+    with pytest.raises(
+        IntegrityError, match="ex_printings_set_id_collector_number_lang"
+    ):
         check_now(pg)
 
 
 def fab_set_and_card(pg):
     fab_set, fab_card = uuid.uuid4(), uuid.uuid4()
-    pg.execute(insert(Set).values(set_id=fab_set, game_id="fab", code="WTR", name="Welcome to Rathe"))
+    pg.execute(
+        insert(Set).values(
+            set_id=fab_set, game_id="fab", code="WTR", name="Welcome to Rathe"
+        )
+    )
     pg.execute(insert(Card).values(card_id=fab_card, game_id="fab", name="Snatch"))
     return fab_set, fab_card
 
 
 def test_other_games_may_share_numbers(pg):
-    """FaB editions and foilings share a collector number; only Magic's rows are held to one."""
+    """FaB editions and foilings share a collector number.
+
+    Only Magic's rows are held to one.
+    """
     fab_set, fab_card = fab_set_and_card(pg)
     for _ in range(2):
         pg.execute(
@@ -316,7 +387,7 @@ def test_other_games_may_share_numbers(pg):
     check_now(pg)
 
 
-# ---- set codes: one live set per game and code ----------------------------------------------
+# ---- set codes: one live set per game and code ---------------------------------------
 
 
 def codes(pg):
@@ -324,11 +395,17 @@ def codes(pg):
 
 
 def test_a_new_set_may_take_a_code_before_the_old_set_gives_it_up(pg):
-    """Scryfall renamed a set's code and gave the old one to a new set in the same list. The
-    merge writes both rows in one statement, in whatever order Postgres picks; here the new set
-    arrives first, the order a row-by-row check refuses."""
+    """Scryfall renamed a set's code and gave the old one to a new set in the same list.
+
+    The merge writes both rows in one statement, in whatever order Postgres picks; here
+    the new set arrives first, the order a row-by-row check refuses.
+    """
     load(pg)
-    pg.execute(insert(Set).values(set_id=set_id("s-new"), game_id="mtg", code="cor", name="New Core"))
+    pg.execute(
+        insert(Set).values(
+            set_id=set_id("s-new"), game_id="mtg", code="cor", name="New Core"
+        )
+    )
     pg.execute(update(Set).where(Set.set_id == set_id("s-core")).values(code="ocor"))
     check_now(pg)
     assert codes(pg)[set_id("s-core")] == "ocor"
@@ -368,17 +445,25 @@ def test_two_listed_sets_cannot_share_a_code(pg):
 
 def test_other_games_may_share_a_set_code(pg):
     load(pg)
-    pg.execute(insert(Set).values(set_id=uuid.uuid4(), game_id="fab", code="cor", name="Not Magic"))
+    pg.execute(
+        insert(Set).values(
+            set_id=uuid.uuid4(), game_id="fab", code="cor", name="Not Magic"
+        )
+    )
     check_now(pg)
 
 
-# ---- the database refuses what the design rules out ---------------------------------------
+# ---- the database refuses what the design rules out ----------------------------------
 
 
 def a_printing_of_a_magic_card_in_fab(pg, ring, fab_set, fab_card):
     pg.execute(
         insert(Printing).values(
-            printing_id=uuid.uuid4(), game_id="fab", card_id=ring, set_id=fab_set, collector_number="1"
+            printing_id=uuid.uuid4(),
+            game_id="fab",
+            card_id=ring,
+            set_id=fab_set,
+            collector_number="1",
         )
     )
 
@@ -401,11 +486,15 @@ def an_external_id_for_two_rows(pg, ring, fab_set, fab_card):
 
 
 def an_unknown_status(pg, ring, fab_set, fab_card):
-    pg.execute(text("UPDATE legalities SET status = 'maybe' WHERE card_id = :c"), {"c": ring})
+    pg.execute(
+        text("UPDATE legalities SET status = 'maybe' WHERE card_id = :c"), {"c": ring}
+    )
 
 
 def a_color_that_isnt_one(pg, ring, fab_set, fab_card):
-    pg.execute(text("UPDATE mtg_cards SET colors = '{W,C}' WHERE card_id = :c"), {"c": ring})
+    pg.execute(
+        text("UPDATE mtg_cards SET colors = '{W,C}' WHERE card_id = :c"), {"c": ring}
+    )
 
 
 @pytest.mark.parametrize(

@@ -18,7 +18,7 @@ select
     models.capture_stamp,
     packs.product_id,
     models.model.value.boosters as variants,
-    models.model.value.sheets as sheets
+    models.model.value.sheets
 from models
 inner join packs
     on packs.capture_stamp = models.capture_stamp

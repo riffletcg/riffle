@@ -1,15 +1,17 @@
-"""Make a kept build again with a library of the engine at another version, and compare the two.
+"""Make a kept build again with an engine library at another version, and compare them.
 
-The same captures, code, and curation give the same rows whatever wrote them, and the same
-bytes only where the engine is the same. ``step`` shows how far that holds for one change
-of the engine: it makes a second environment from the checkout's locked requirements with
-the libraries named put at other versions, and there makes a kept build again and compares
-it with the one kept, first file by file and then row by row. A table whose rows differ is
-a fault in the build or in the library; a table whose bytes alone differ says the library's
-writer changed, which is why a file's digest is only compared where the engine is the same.
+The same captures, code, and curation give the same rows whatever wrote them, and the
+same bytes only where the engine is the same. ``step`` shows how far that holds for one
+change of the engine: it makes a second environment from the checkout's locked
+requirements with the libraries named put at other versions, and there makes a kept
+build again and compares it with the one kept, first file by file and then row by row. A
+table whose rows differ is a fault in the build or in the library; a table whose bytes
+alone differ says the library's writer changed, which is why a file's digest is only
+compared where the engine is the same.
 
 The second environment is made with ``uv`` in a folder the caller names, outside the
-checkout, and reads the store through links, so nothing of the data directory is changed.
+checkout, and reads the store through links, so nothing of the data directory is
+changed.
 """
 
 import json
@@ -28,10 +30,21 @@ from riffle.captures import places
 from riffle.common import files
 
 CHECKOUT = Path(__file__).resolve().parents[3]
-EXPORT = ("uv", "export", "--frozen", "--no-dev", "--extra", "build", "--no-hashes", "--no-emit-project")
-PINNED = re.compile(r"(?P<name>[A-Za-z0-9][A-Za-z0-9._-]*)==(?P<version>[^\s;]+)(?P<rest>.*)")
+EXPORT = (
+    "uv",
+    "export",
+    "--frozen",
+    "--no-dev",
+    "--extra",
+    "build",
+    "--no-hashes",
+    "--no-emit-project",
+)
+PINNED = re.compile(
+    r"(?P<name>[A-Za-z0-9][A-Za-z0-9._-]*)==(?P<version>[^\s;]+)(?P<rest>.*)"
+)
 FOUND = 3
-"""What ``riffle build verify`` exits with when a table differs; it has still said which."""
+"""What ``riffle build verify`` exits with when a table differs, after saying which."""
 
 
 @dataclass(frozen=True)
@@ -77,10 +90,16 @@ def pinned(locked: str, steps: Mapping[str, str]) -> str:
     for line in locked.splitlines():
         found = PINNED.fullmatch(line.strip())
         if found is not None and found["name"].lower() in left:
-            line = f"{found['name']}=={left.pop(found['name'].lower())}{found['rest']}"
-        lines.append(line)
+            lines.append(
+                f"{found['name']}=={left.pop(found['name'].lower())}{found['rest']}"
+            )
+        else:
+            lines.append(line)
     if left:
-        raise Failed(f"the build does not require {', '.join(sorted(left))}, so there is nothing to step")
+        raise Failed(
+            f"the build does not require {', '.join(sorted(left))}, so there is "
+            "nothing to step"
+        )
     return "\n".join(lines) + "\n"
 
 
@@ -91,7 +110,9 @@ def _run(words: Sequence[str], doing: str, allowed: Sequence[int] = (0,)) -> str
         Failed: The command is not there, or did not do its work.
     """
     try:
-        done = subprocess.run(words, cwd=CHECKOUT, capture_output=True, text=True, check=False)
+        done = subprocess.run(
+            words, cwd=CHECKOUT, capture_output=True, text=True, check=False
+        )
     except OSError as e:
         raise Failed(f"could not {doing}: {e}") from e
     if done.returncode not in allowed:
@@ -112,10 +133,14 @@ def environment(venv: Path, steps: Mapping[str, str]) -> Path:
     """
     venv = venv.resolve()
     if venv.is_relative_to(CHECKOUT):
-        raise Failed(f"{venv} is inside the checkout; make the second environment somewhere else")
+        raise Failed(
+            f"{venv} is inside the checkout; make the second environment somewhere else"
+        )
     wanted = pinned(_run(EXPORT, "read the locked requirements"), steps)
     shutil.rmtree(venv, ignore_errors=True)
-    version = f"{sys.version_info.major}.{sys.version_info.minor}.{sys.version_info.micro}"
+    version = (
+        f"{sys.version_info.major}.{sys.version_info.minor}.{sys.version_info.micro}"
+    )
     _run(["uv", "venv", "--python", version, str(venv)], "make the second environment")
     python = venv / "bin" / "python"
     requirements = venv / "requirements.txt"
@@ -126,8 +151,10 @@ def environment(venv: Path, steps: Mapping[str, str]) -> Path:
     return venv / "bin" / "riffle"
 
 
-def step(build_id: str, steps: Mapping[str, str], venv: Path, *, root: Path | None = None) -> Stepped:
-    """Make a kept build again with some libraries at other versions, and compare the two.
+def step(
+    build_id: str, steps: Mapping[str, str], venv: Path, *, root: Path | None = None
+) -> Stepped:
+    """Make a kept build again with some libraries at other versions, and compare them.
 
     Args:
         build_id: The build to make again.
@@ -144,17 +171,34 @@ def step(build_id: str, steps: Mapping[str, str], venv: Path, *, root: Path | No
     kept = manifests.read(layout.builds / build_id / manifests.NAME)
     command = environment(venv, steps)
     with TemporaryDirectory(prefix="riffle-step-") as scratch:
-        # The second environment parses every capture itself, in a data directory of its own
-        # that holds the stores as links and the one build's manifest.
+        # The second environment parses every capture itself, in a data directory of its
+        # own that holds the stores as links and the one build's manifest.
         beside = files.layout(Path(scratch))
         for store in places.STORES:
             if (layout.root / store).is_dir():
-                (beside.root / store).symlink_to(layout.root / store, target_is_directory=True)
+                (beside.root / store).symlink_to(
+                    layout.root / store, target_is_directory=True
+                )
         (beside.builds / build_id).mkdir(parents=True)
-        shutil.copy(layout.builds / build_id / manifests.NAME, beside.builds / build_id / manifests.NAME)
-        asked = [str(command), "build", "verify", build_id, "--json", "--data-dir", str(beside.root)]
+        shutil.copy(
+            layout.builds / build_id / manifests.NAME,
+            beside.builds / build_id / manifests.NAME,
+        )
+        asked = [
+            str(command),
+            "build",
+            "verify",
+            build_id,
+            "--json",
+            "--data-dir",
+            str(beside.root),
+        ]
         said = _run(asked, "make the build again", allowed=(0, FOUND))
     found = json.loads(said)
     return Stepped(
-        kept["build_id"], kept["engine"], found["engine"], tuple(found["bytes"]), tuple(found["content"])
+        kept["build_id"],
+        kept["engine"],
+        found["engine"],
+        tuple(found["bytes"]),
+        tuple(found["content"]),
     )

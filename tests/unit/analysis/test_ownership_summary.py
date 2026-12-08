@@ -30,7 +30,15 @@ def kept(*lines: tuple[int, Card | str], format: str | None = "modern") -> Kept:
 
 def lot(product_id: str | None, qty: int, note: str | None = None) -> Holding:
     return Holding(
-        product_id or note or "", product_id, "nonfoil", "en", None, None, note, qty, datetime.now(UTC)
+        product_id or note or "",
+        product_id,
+        "nonfoil",
+        "en",
+        None,
+        None,
+        note,
+        qty,
+        datetime.now(UTC),
     )
 
 
@@ -39,7 +47,9 @@ def test_a_plain_basic_is_always_owned_and_a_snow_covered_one_is_not():
         card("Mountain", "Basic Land — Mountain"),
         card("Snow-Covered Mountain", "Basic Snow Land — Mountain"),
     )
-    found = {need.name: need for need in ownership.needs(kept((20, plain), (4, snow)), {})}
+    found = {
+        need.name: need for need in ownership.needs(kept((20, plain), (4, snow)), {})
+    }
     assert found["Mountain"].status == ownership.OWNED and found["Mountain"].short == 0
     assert (
         found["Snow-Covered Mountain"].status == ownership.MISSING
@@ -50,7 +60,10 @@ def test_a_plain_basic_is_always_owned_and_a_snow_covered_one_is_not():
 def test_a_card_held_short_is_partly_owned_and_one_held_beyond_the_need_is_owned():
     bolt, ring, fire = card("Bolt"), card("Ring"), card("Fire")
     copies = {"Bolt": Counter({"a": 3}), "Ring": Counter({"b": 1, "c": 1})}
-    found = {need.name: need for need in ownership.needs(kept((4, bolt), (1, ring), (1, fire)), copies)}
+    found = {
+        need.name: need
+        for need in ownership.needs(kept((4, bolt), (1, ring), (1, fire)), copies)
+    }
     assert (found["Bolt"].status, found["Bolt"].short) == (ownership.PARTLY, 1)
     assert (found["Ring"].status, found["Ring"].short) == (ownership.OWNED, 0)
     assert (found["Fire"].status, found["Fire"].short) == (ownership.MISSING, 1)
@@ -58,7 +71,8 @@ def test_a_card_held_short_is_partly_owned_and_one_held_beyond_the_need_is_owned
 
 def test_a_lot_counts_toward_a_card_by_its_printing_and_never_by_its_name():
     copies, loose = ownership.held(
-        [lot("printing", 3), lot(None, 2, note="Bolt"), lot("unknown", 1)], {"printing": "Bolt"}
+        [lot("printing", 3), lot(None, 2, note="Bolt"), lot("unknown", 1)],
+        {"printing": "Bolt"},
     )
     assert copies == {"Bolt": Counter({"printing": 3})}
     assert [each.qty for each in loose] == [2, 1]
@@ -70,7 +84,12 @@ def test_a_name_that_matches_no_card_is_reported_and_not_dropped():
 
 
 def test_an_arena_list_counts_wildcards_by_each_card_s_cheapest_arena_rarity():
-    bolt, ring, fire, plain = card("Bolt"), card("Ring"), card("Fire"), card("Plains", "Basic Land — Plains")
+    bolt, ring, fire, plain = (
+        card("Bolt"),
+        card("Ring"),
+        card("Fire"),
+        card("Plains", "Basic Land — Plains"),
+    )
     rarity = ownership.rarities(
         [
             {"product_id": "b1", "item_id": "Bolt", "rarity": "rare"},
@@ -100,11 +119,23 @@ def test_the_run_lists_what_to_get_for_each_list_against_the_collection(tmp_path
     )
     done = perform("ownership", tmp_path / "lists", tmp_path / "out")
     cards = {row["card"]: row for row in table(done, "cards")}
-    assert (cards["Lightning Bolt"]["status"], cards["Lightning Bolt"]["to get"]) == ("partly owned", "1")
-    assert cards["Sol Ring"]["status"] == "owned" and cards["Fire // Ice"]["status"] == "missing"
+    assert (cards["Lightning Bolt"]["status"], cards["Lightning Bolt"]["to get"]) == (
+        "partly owned",
+        "1",
+    )
+    assert (
+        cards["Sol Ring"]["status"] == "owned"
+        and cards["Fire // Ice"]["status"] == "missing"
+    )
     assert cards["Nonsense Card"]["status"] == "no card"
     (row,) = table(done, "lists")
-    assert (row["owned"], row["partly owned"], row["missing"], row["no card"], row["copies to get"]) == (
+    assert (
+        row["owned"],
+        row["partly owned"],
+        row["missing"],
+        row["no card"],
+        row["copies to get"],
+    ) == (
         "1",
         "1",
         "1",

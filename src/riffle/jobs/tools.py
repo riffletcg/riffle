@@ -1,8 +1,8 @@
-"""The one place a job runs a tool that is not Riffle's own: restic, rclone, zfs, a scheduler.
+"""The one place a job runs a tool not Riffle's own: restic, rclone, zfs, a scheduler.
 
-Every such call goes through a ``Runner``, so a test hands in one that answers as the tool
-would, and no test needs the tool, an account, or a network. A tool is given its secrets by
-the name of a file, never as a word of its command.
+Every such call goes through a ``Runner``, so a test hands in one that answers as the
+tool would, and no test needs the tool, an account, or a network. A tool is given its
+secrets by the name of a file, never as a word of its command.
 """
 
 import os
@@ -30,7 +30,11 @@ class Done:
 Runner = Callable[[Sequence[str], Path | None, Mapping[str, str] | None], Done]
 
 
-def run(command: Sequence[str], cwd: Path | None = None, env: Mapping[str, str] | None = None) -> Done:
+def run(
+    command: Sequence[str],
+    cwd: Path | None = None,
+    env: Mapping[str, str] | None = None,
+) -> Done:
     """Run a tool to its end and hand back its exit code and what it printed.
 
     Args:
@@ -68,5 +72,8 @@ def must(
     if done.code != 0:
         said = (done.err.strip() or done.out.strip()).splitlines()
         doing = " ".join(command[:2])
-        raise Failed(f"{doing} failed with exit code {done.code}: {said[-1] if said else 'it said nothing'}")
+        raise Failed(
+            f"{doing} failed with exit code {done.code}: "
+            f"{said[-1] if said else 'it said nothing'}"
+        )
     return done.out

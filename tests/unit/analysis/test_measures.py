@@ -1,4 +1,4 @@
-"""The list measures: zones counted one way, the distances metrics, the chance line seeded."""
+"""The list measures: zones counted one way, metric distances, a seeded chance line."""
 
 import random
 from collections import Counter
@@ -9,8 +9,10 @@ from riffle.analysis import measures, statistics
 from tests.unit.analysis.making import card, kept, zone
 
 
-def test_a_zone_leaves_basic_lands_out_plain_snow_covered_and_wastes_and_the_commander_out_of_the_main_deck():
-    gisela = card("Gisela, the Broken Blade", "Legendary Creature — Angel Horror", 4, ["w"])
+def test_a_zone_leaves_every_basic_land_out_and_the_commander_out_of_the_main_deck():
+    gisela = card(
+        "Gisela, the Broken Blade", "Legendary Creature — Angel Horror", 4, ["w"]
+    )
     held = kept(
         "angels",
         {"Plains": 10, "Snow-Covered Island": 2, "Wastes": 1, "Lightning Bolt": 4},
@@ -40,7 +42,7 @@ def test_a_commander_s_change_costs_its_stated_swaps():
     )
 
 
-def test_swaps_the_jaccard_distance_the_rarity_distance_and_the_shape_distance_are_metrics_on_random_lists():
+def test_the_swaps_jaccard_rarity_and_shape_distances_are_metrics_on_random_lists():
     rng = random.Random(1)
     zones = [zone(rng) for _v in range(40)]
     weights = measures.rarity(zones)
@@ -50,7 +52,11 @@ def test_swaps_the_jaccard_distance_the_rarity_distance_and_the_shape_distance_a
                 "x",
                 each,
                 cards={
-                    name: card(name, rng.choice(["Instant", "Land", "Creature"]), rng.randint(0, 9))
+                    name: card(
+                        name,
+                        rng.choice(["Instant", "Land", "Creature"]),
+                        rng.randint(0, 9),
+                    )
                     for name in each
                 },
             )
@@ -84,7 +90,9 @@ def test_a_rare_shared_card_brings_two_lists_nearer_than_a_staple_does():
     rare = measures.rarity_distance(population[8], population[9], weights)
     staple = measures.rarity_distance(population[0], population[1], weights)
     assert rare < staple
-    assert measures.jaccard(population[8], population[9]) == measures.jaccard(population[0], population[1])
+    assert measures.jaccard(population[8], population[9]) == measures.jaccard(
+        population[0], population[1]
+    )
 
 
 def test_a_shape_is_the_share_of_spells_at_each_mana_value_and_of_cards_of_each_type():
@@ -94,28 +102,43 @@ def test_a_shape_is_the_share_of_spells_at_each_mana_value_and_of_cards_of_each_
         "Titan": card("Titan", "Creature — Giant", 9),
     }
     shaped = measures.shape(
-        kept("x", {"Bolt": 2, "Giant": 1, "Titan": 1, "Mountain": 4, "Unknown": 3}, cards=cards)
+        kept(
+            "x",
+            {"Bolt": 2, "Giant": 1, "Titan": 1, "Mountain": 4, "Unknown": 3},
+            cards=cards,
+        )
     )
     curve, types = (
         shaped[: measures.TOP + 1],
         dict(zip(measures.TYPES, shaped[measures.TOP + 1 :], strict=True)),
     )
     assert curve == (0, 0.5, 0, 0.25, 0, 0, 0, 0.25)
-    assert types["land"] == 0.5 and types["creature"] == 0.25 and types["instant"] == 0.25
+    assert (
+        types["land"] == 0.5 and types["creature"] == 0.25 and types["instant"] == 0.25
+    )
     assert len(shaped) == len(measures.SHAPE)
 
 
-def test_the_chance_line_is_the_same_from_the_same_seed_and_keeps_each_list_s_size_and_each_card_s_lists():
+def test_shapes_of_different_lengths_are_refused_with_the_core_s_words():
+    with pytest.raises(ValueError, match="b is 3, and it can be at most 2"):
+        measures.shape_distance([0.5, 0.5], [0.5, 0.25, 0.25])
+
+
+def test_the_chance_line_repeats_by_seed_and_keeps_list_sizes_and_each_card_s_lists():
     rng = random.Random(3)
     zones = [zone(rng) for _v in range(12)]
     first = measures.chance(zones, statistics.stream(5, 0), 50, 0.05)
     again = measures.chance(zones, statistics.stream(5, 0), 50, 0.05)
     assert first == again and first.line is not None
-    assert all(1 / 51 <= p <= 1 for p in first.p.values()) and len(first.p) == 12 * 11 // 2
+    assert (
+        all(1 / 51 <= p <= 1 for p in first.p.values()) and len(first.p) == 12 * 11 // 2
+    )
     rows = [set(range(n, n + 4)) for n in range(6)]
     sizes, lists = [len(row) for row in rows], Counter(e for row in rows for e in row)
     measures.curveball(rows, random.Random(9), 100)
-    assert [len(row) for row in rows] == sizes and Counter(e for row in rows for e in row) == lists
+    assert [len(row) for row in rows] == sizes and Counter(
+        e for row in rows for e in row
+    ) == lists
 
 
 def test_lists_nearer_than_chance_have_a_small_p_value_and_one_list_has_no_line():
@@ -125,7 +148,7 @@ def test_lists_nearer_than_chance_have_a_small_p_value_and_one_list_has_no_line(
     found = measures.chance(zones, random.Random(8), 200, 0.05)
     assert found.p[0, 10] == pytest.approx(1 / 201)
     assert measures.chance(zones[:1], random.Random(8), 10, 0.05).line is None
-    with pytest.raises(ValueError):
+    with pytest.raises(ValueError, match="the quantile is between 0 and 1"):
         measures.chance(zones, random.Random(8), 10, 1.0)
 
 

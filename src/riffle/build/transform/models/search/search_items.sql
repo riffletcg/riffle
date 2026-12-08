@@ -34,8 +34,8 @@ select
     magic.mana_value as cost,
     magic.mana_cost,
     magic.mana_value,
-    list_transform(magic.colors, lambda colour: lower(colour)) as colors,
-    list_transform(magic.color_identity, lambda colour: lower(colour)) as color_identity,
+    list_transform(magic.colors, lambda colour: lower(colour)) as colors,  -- noqa: RF02
+    list_transform(magic.color_identity, lambda colour: lower(colour)) as color_identity,  -- noqa: RF02
     try_cast(json_extract_string(cards.extra, '$.power') as double) as power,
     try_cast(json_extract_string(cards.extra, '$.toughness') as double) as toughness,
     try_cast(json_extract_string(cards.extra, '$.loyalty') as double) as loyalty,
@@ -43,7 +43,7 @@ select
     fab.pitch,
     fab.classes,
     fab.talents,
-    coalesce(legalities.legalities, cast(map() as map(varchar, varchar))) as legalities,
+    coalesce(legalities.legalities, cast(map() as map(varchar, varchar))) as legalities,  -- noqa: LT01
     coalesce(tags.tags, []) as tags,
     items.updated_at
 from {{ ref('items') }} as items

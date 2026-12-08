@@ -1,4 +1,4 @@
-"""The card catalog every command reads, over Scryfall card objects loaded by the real loader."""
+"""The card catalog commands read, over Scryfall cards loaded by the real loader."""
 
 from datetime import UTC, date, datetime
 
@@ -17,8 +17,10 @@ NOWHERE = dict.fromkeys(LEGAL, "not_legal")
 
 
 def card(sid, oracle, name, **fields):
-    """A Scryfall card object with what the loader needs, overridden by fields; a field
-    given as None is one the object lacks."""
+    """Return a Scryfall card object with what the loader needs, overridden by fields.
+
+    A field given as None is one the object lacks.
+    """
     obj = {
         "id": sid,
         "oracle_id": oracle,
@@ -47,14 +49,35 @@ def card(sid, oracle, name, **fields):
 
 
 CARDS = [
-    # legality merges across printings: a newer gold-border printing legal nowhere hides nothing
+    # legality merges across printings: a newer gold-border printing legal nowhere hides
+    # nothing
     card("lib-1", "o-lib", "Sylvan Library"),
-    card("lib-2", "o-lib", "Sylvan Library", released_at="2026-08-01", legalities=NOWHERE, prices={}),
-    card("crypt-1", "o-crypt", "Mana Crypt", legalities={**LEGAL, "commander": "banned"}),
+    card(
+        "lib-2",
+        "o-lib",
+        "Sylvan Library",
+        released_at="2026-08-01",
+        legalities=NOWHERE,
+        prices={},
+    ),
+    card(
+        "crypt-1", "o-crypt", "Mana Crypt", legalities={**LEGAL, "commander": "banned"}
+    ),
     card("crypt-2", "o-crypt", "Mana Crypt", released_at="2025-01-01"),
-    # the real Sol Ring, a Secret Lair reversible of it, and an art card that shares its front name
-    card("sol-1", "o-sol", "Sol Ring", type_line="Artifact", color_identity=[], colors=[]),
-    card("sol-2", "o-sol", "Sol Ring", type_line="Artifact", color_identity=[], colors=[], set="c21"),
+    # the real Sol Ring, a Secret Lair reversible of it, and an art card that shares its
+    # front name
+    card(
+        "sol-1", "o-sol", "Sol Ring", type_line="Artifact", color_identity=[], colors=[]
+    ),
+    card(
+        "sol-2",
+        "o-sol",
+        "Sol Ring",
+        type_line="Artifact",
+        color_identity=[],
+        colors=[],
+        set="c21",
+    ),
     card(
         "sol-sld",
         None,
@@ -108,7 +131,11 @@ CARDS = [
         layout="modal_dfc",
         oracle_text=None,
         card_faces=[
-            {"name": "Valakut Awakening", "oracle_text": "Put cards.", "illustration_id": "art-awakening"},
+            {
+                "name": "Valakut Awakening",
+                "oracle_text": "Put cards.",
+                "illustration_id": "art-awakening",
+            },
             {"name": "Valakut Stoneforge", "illustration_id": "art-stoneforge"},
         ],
     ),
@@ -130,9 +157,16 @@ CARDS = [
         set="m10",
         illustration_id="art-bolt",
     ),
-    card("bolt-mo", "o-bolt", "Lightning Bolt", digital=True, prices={"usd": "0.01", "tix": "0.02"}),
-    # a price is the cheapest printing that can be played: not gold- or silver-bordered, not
-    # from a memorabilia set, not oversized; a card with none falls back to its cheapest
+    card(
+        "bolt-mo",
+        "o-bolt",
+        "Lightning Bolt",
+        digital=True,
+        prices={"usd": "0.01", "tix": "0.02"},
+    ),
+    # a price is the cheapest printing that can be played: not gold- or silver-bordered,
+    # not from a memorabilia set, not oversized; a card with none falls back to its
+    # cheapest
     card("tomb-1", "o-tomb", "Ancient Tomb", prices={"usd": "123.01"}),
     card(
         "tomb-wc",
@@ -143,19 +177,71 @@ CARDS = [
         border_color="gold",
         prices={"usd": "56.21"},
     ),
-    card("tomb-30a", "o-tomb", "Ancient Tomb", set="30a", set_type="memorabilia", prices={"usd": "60.00"}),
-    card("tomb-big", "o-tomb", "Ancient Tomb", set="ocmd", oversized=True, prices={"usd": "1.00"}),
-    card("tomb-un", "o-tomb", "Ancient Tomb", set="ptg", border_color="silver", prices={"usd": "2.00"}),
-    card("hans", "o-hans", '"Ach! Hans, Run!"', set="unh", border_color="silver", prices={"usd": "0.50"}),
+    card(
+        "tomb-30a",
+        "o-tomb",
+        "Ancient Tomb",
+        set="30a",
+        set_type="memorabilia",
+        prices={"usd": "60.00"},
+    ),
+    card(
+        "tomb-big",
+        "o-tomb",
+        "Ancient Tomb",
+        set="ocmd",
+        oversized=True,
+        prices={"usd": "1.00"},
+    ),
+    card(
+        "tomb-un",
+        "o-tomb",
+        "Ancient Tomb",
+        set="ptg",
+        border_color="silver",
+        prices={"usd": "2.00"},
+    ),
+    card(
+        "hans",
+        "o-hans",
+        '"Ach! Hans, Run!"',
+        set="unh",
+        border_color="silver",
+        prices={"usd": "0.50"},
+    ),
     card("lotus-1", "o-lotus", "Black Lotus", set="lea", prices={}),
-    card("lotus-ce", "o-lotus", "Black Lotus", set="ced", set_type="memorabilia", prices={"usd": "3000.00"}),
+    card(
+        "lotus-ce",
+        "o-lotus",
+        "Black Lotus",
+        set="ced",
+        set_type="memorabilia",
+        prices={"usd": "3000.00"},
+    ),
     # a Japanese printing with the English one's set and number
     card(
-        "forest-ja", "o-forest", "Forest", lang="ja", collector_number="266", type_line="Basic Land — Forest"
+        "forest-ja",
+        "o-forest",
+        "Forest",
+        lang="ja",
+        collector_number="266",
+        type_line="Basic Land — Forest",
     ),
-    card("forest-en", "o-forest", "Forest", collector_number="266", type_line="Basic Land — Forest"),
+    card(
+        "forest-en",
+        "o-forest",
+        "Forest",
+        collector_number="266",
+        type_line="Basic Land — Forest",
+    ),
     # Arena: the lowest rarity among Arena printings, special counts as mythic
-    card("oko-1", "o-oko", "Oko, Thief of Crowns", rarity="mythic", games=["paper", "arena"]),
+    card(
+        "oko-1",
+        "o-oko",
+        "Oko, Thief of Crowns",
+        rarity="mythic",
+        games=["paper", "arena"],
+    ),
     card("oko-2", "o-oko", "Oko, Thief of Crowns", rarity="rare", games=["paper"]),
     card("mox", "o-mox", "Mox Amber", rarity="special", games=["arena"]),
     card("choco", "o-choco", "Summon: Choco/Mog"),
@@ -188,9 +274,14 @@ def test_legality_is_the_strongest_status_across_printings(cat):
 def test_rules_come_from_the_card_never_a_reversible_or_art_printing(cat):
     sol = cat.rules([cid("o-sol")])[cid("o-sol")]
     assert (sol.type_line, sol.color_identity) == ("Artifact", ())
-    assert cat.rules([cid("o-fire")])[cid("o-fire")].color_identity == ("U", "R")  # WUBRG order
+    assert cat.rules([cid("o-fire")])[cid("o-fire")].color_identity == (
+        "U",
+        "R",
+    )  # WUBRG order
     assert cat.rules([cid("o-valakut")])[cid("o-valakut")].oracle_text == "Put cards."
-    assert cat.rules([cid("o-fire")])[cid("o-fire")].oracle_text == "Fire text.\nIce text."
+    assert (
+        cat.rules([cid("o-fire")])[cid("o-fire")].oracle_text == "Fire text.\nIce text."
+    )
 
 
 def test_unknown_cards_have_no_rules(cat):
@@ -211,7 +302,7 @@ def test_unknown_cards_have_no_rules(cat):
         ("Sol Ring", "o-sol"),
         ("Sol Ring // Sol Ring", "o-sol-art"),
         ("Not A Card", None),
-        # a safe name, as a card's link writes it (riffle.links)
+        # a safe name, as a card's link writes it (riffle.common.links)
         ("Ach! Hans, Run!", "o-hans"),
         ("ach!  hans, run! ", "o-hans"),
         ("Summon ChocoMog", "o-choco"),
@@ -230,7 +321,10 @@ def test_a_shared_name_means_a_real_card_then_the_one_with_more_printings(pg):
         card("twin-2", "o-twin-b", "Twin"),
         card("twin-3", "o-twin-b", "Twin", set="two"),
         # a token printed three times never beats the card it's named after
-        *(card(f"elf-t{n}", "o-elf-token", "Elf", layout="token", set=f"t{n}") for n in range(3)),
+        *(
+            card(f"elf-t{n}", "o-elf-token", "Elf", layout="token", set=f"t{n}")
+            for n in range(3)
+        ),
         card("elf", "o-elf", "Elf"),
     ]
     cat = load(pg, CARDS + shared)
@@ -256,22 +350,36 @@ def test_prices_are_the_cheapest_printing(cat):
     found = cat.prices([cid("o-bolt"), cid("o-sol"), "nope"])
     assert found.keys() == {cid("o-bolt"), cid("o-sol")}
     bolt, sol = found[cid("o-bolt")], found[cid("o-sol")]
-    assert (bolt.usd, bolt.tix) == (1.25, 0.02)  # the digital printing's paper price doesn't count
+    assert (bolt.usd, bolt.tix) == (
+        1.25,
+        0.02,
+    )  # the digital printing's paper price doesn't count
     assert (sol.usd, sol.tix) == (1.0, 0.1)  # the art card's $0.25 is its own
     assert cat.prices([cid("o-sol")]) == {cid("o-sol"): sol} and cat.prices([]) == {}
 
 
 def test_a_price_is_the_cheapest_printing_that_can_be_played(cat):
     found = cat.prices([cid("o-tomb"), cid("o-hans"), cid("o-lotus")])
-    tomb, hans, lotus = found[cid("o-tomb")], found[cid("o-hans")], found[cid("o-lotus")]
-    assert tomb.usd == 123.01  # not the gold border's $56.21, 30A's, the oversized or the silver
+    tomb, hans, lotus = (
+        found[cid("o-tomb")],
+        found[cid("o-hans")],
+        found[cid("o-lotus")],
+    )
+    assert (
+        tomb.usd == 123.01
+    )  # not the gold border's $56.21, 30A's, the oversized or the silver
     assert hans.usd == 0.5  # every printing silver-bordered: its cheapest
-    assert lotus.usd is None  # its playable printing has no price; Collectors' Edition's isn't it
+    assert (
+        lotus.usd is None
+    )  # its playable printing has no price; Collectors' Edition's isn't it
 
 
 def test_a_kept_day_prices_each_card_as_the_catalog_does(cat):
-    """`riffle prices log` applies pricing.on_day to a kept day; for the day the catalog holds,
-    it must give what Catalog.prices gives: the rule written twice, once in SQL."""
+    """`riffle prices log` prices a kept day as Catalog.prices does.
+
+    It applies pricing.on_day to a kept day; for the day the catalog holds, it must give
+    what Catalog.prices gives: the rule written twice, once in SQL.
+    """
     from riffle.analysis import pricing
 
     card_ids = {cid(sc.oracle_id(c)) for c in CARDS}
@@ -280,12 +388,20 @@ def test_a_kept_day_prices_each_card_as_the_catalog_does(cat):
     assert printings.keys() == card_ids
     assert pricing.on_day(printings, day) == cat.prices(card_ids)
     tomb = {p.scryfall_id: p.playable for p in printings[cid("o-tomb")]}
-    assert tomb == {"tomb-1": True, "tomb-wc": False, "tomb-30a": False, "tomb-big": False, "tomb-un": False}
+    assert tomb == {
+        "tomb-1": True,
+        "tomb-wc": False,
+        "tomb-30a": False,
+        "tomb-big": False,
+        "tomb-un": False,
+    }
     assert cat.price_printings([]) == {}
 
 
 def test_arena_rarity(cat):
-    assert cat.arena_rarity(cid("o-oko")) == "mythic"  # the rare printing isn't on Arena
+    assert (
+        cat.arena_rarity(cid("o-oko")) == "mythic"
+    )  # the rare printing isn't on Arena
     assert cat.arena_rarity(cid("o-mox")) == "mythic"
     assert cat.arena_rarity(cid("o-lib")) is None
 
@@ -294,9 +410,19 @@ def test_printings_by_scryfall_id(cat):
     found = cat.printings(["bolt-2", "sol-sld", "nope"])
     assert found == {
         "bolt-2": Printing(
-            "bolt-2", cid("o-bolt"), "Lightning Bolt", "m10", "bolt-2", "", "", 1.25, "art-bolt"
+            "bolt-2",
+            cid("o-bolt"),
+            "Lightning Bolt",
+            "m10",
+            "bolt-2",
+            "",
+            "",
+            1.25,
+            "art-bolt",
         ),
-        "sol-sld": Printing("sol-sld", cid("o-sol"), "Sol Ring", "one", "sol-sld", "", "", 12.0),
+        "sol-sld": Printing(
+            "sol-sld", cid("o-sol"), "Sol Ring", "one", "sol-sld", "", "", 12.0
+        ),
     }
     assert cat.printings(["nope"]) == {} and cat.printings([]) == {}
 
@@ -326,23 +452,48 @@ def test_retired_rows_are_left_out(pg):
 
 
 def test_printings_at_a_set_code_a_retired_set_also_holds(pg):
-    load(pg, [card("old-1", "o-old", "Old Card", set="pun", set_id="set-pun-old", collector_number="1")])
-    cat = load(
-        pg, [card("new-1", "o-new", "New Card", set="pun", set_id="set-pun-new", collector_number="1")]
+    load(
+        pg,
+        [
+            card(
+                "old-1",
+                "o-old",
+                "Old Card",
+                set="pun",
+                set_id="set-pun-old",
+                collector_number="1",
+            )
+        ],
     )
-    assert {place: p.scryfall_id for place, p in cat.printings_at([("PUN", "1")]).items()} == {
-        ("PUN", "1"): "new-1"
-    }
+    cat = load(
+        pg,
+        [
+            card(
+                "new-1",
+                "o-new",
+                "New Card",
+                set="pun",
+                set_id="set-pun-new",
+                collector_number="1",
+            )
+        ],
+    )
+    assert {
+        place: p.scryfall_id for place, p in cat.printings_at([("PUN", "1")]).items()
+    } == {("PUN", "1"): "new-1"}
 
 
-# ---- opening the catalog -----------------------------------------------------------------
+# ---- opening the
+# catalog -----------------------------------------------------------------
 
 
 def test_an_unreachable_server_says_how_to_start_it():
     with pytest.raises(Unavailable) as e, postgres.open_catalog():
         pass
     message = str(e.value)
-    assert message.startswith("can't reach Postgres at postgresql+psycopg://tcg@127.0.0.1:1/unreachable: ")
+    assert message.startswith(
+        "can't reach Postgres at postgresql+psycopg://tcg@127.0.0.1:1/unreachable: "
+    )
     assert message.endswith("start it with: riffle db up")
 
 
@@ -363,22 +514,31 @@ def test_a_command_reads_one_read_only_snapshot(pg_engine, monkeypatch):
     monkeypatch.setattr(postgres, "check", lambda conn: None)
     with postgres.open_catalog(pg_engine) as cat:
         settings = cat.conn.execute(
-            text("SELECT current_setting('transaction_read_only'), current_setting('transaction_isolation')")
+            text(
+                "SELECT current_setting('transaction_read_only'), "
+                "current_setting('transaction_isolation')"
+            )
         ).one()
     assert tuple(settings) == ("on", "repeatable read")
 
 
-# ---- what a card's note shows (card_views) ---------------------------------------------
+# ---- what a card's note shows
+# (card_views) ---------------------------------------------
 
 
 def pictured(sid, **fields):
-    """A printing of one card, with a picture and a high-resolution scan unless fields say not."""
+    """A printing with a picture and a high-resolution scan unless fields say not."""
     image = {"normal": f"https://cards.scryfall.io/normal/front/{sid}.jpg?1"}
-    return card(sid, "o-pic", "Pictured", **{"image_uris": image, "image_status": "highres_scan", **fields})
+    return card(
+        sid,
+        "o-pic",
+        "Pictured",
+        **{"image_uris": image, "image_status": "highres_scan", **fields},
+    )
 
 
-# Best first: the note pictures the first of these that's loaded. Never a foil: a printing
-# sold only in foil is loaded with every one of them and never pictured.
+# Best first: the note pictures the first of these that's loaded. Never a foil: a
+# printing sold only in foil is loaded with every one of them and never pictured.
 PICTURE_ORDER = [
     pictured("pic-new", released_at="2020-01-01", multiverse_ids=[456]),
     pictured("pic-old", released_at="2010-01-01"),
@@ -394,14 +554,21 @@ PICTURE_ORDER = [
 FOIL = pictured("pic-foil", released_at="2026-09-01", finishes=["foil"])
 
 
-@pytest.mark.parametrize("first", range(len(PICTURE_ORDER)), ids=[c["id"] for c in PICTURE_ORDER])
+@pytest.mark.parametrize(
+    "first", range(len(PICTURE_ORDER)), ids=[c["id"] for c in PICTURE_ORDER]
+)
 def test_a_note_pictures_the_plainest_newest_printing_never_a_foil(pg, first):
     cat = load(pg, [FOIL, *PICTURE_ORDER[first:]])
     view = cat.card_views([cid("o-pic")])[cid("o-pic")]
     best = PICTURE_ORDER[first]
     assert view.scryfall_id == best["id"]
-    assert view.images == (("Pictured", f"https://cards.scryfall.io/normal/front/{best['id']}.jpg?1"),)
-    assert (view.set_code, view.collector_number) == (best.get("set", "one"), best["id"])
+    assert view.images == (
+        ("Pictured", f"https://cards.scryfall.io/normal/front/{best['id']}.jpg?1"),
+    )
+    assert (view.set_code, view.collector_number) == (
+        best.get("set", "one"),
+        best["id"],
+    )
     assert view.multiverse_id == (456 if best["id"] == "pic-new" else None)
 
 
@@ -427,7 +594,9 @@ def test_a_view_shows_each_face_with_its_cost_and_stats(pg):
                 "oracle_text": "Loot.",
                 "power": "0",
                 "toughness": "2",
-                "image_uris": {"normal": "https://cards.scryfall.io/normal/front/jace.jpg?1"},
+                "image_uris": {
+                    "normal": "https://cards.scryfall.io/normal/front/jace.jpg?1"
+                },
             },
             {
                 "name": "Jace, Telepath Unbound",
@@ -435,7 +604,9 @@ def test_a_view_shows_each_face_with_its_cost_and_stats(pg):
                 "type_line": "Legendary Planeswalker — Jace",
                 "oracle_text": "+1: Up.",
                 "loyalty": "5",
-                "image_uris": {"normal": "https://cards.scryfall.io/normal/back/jace.jpg?1"},
+                "image_uris": {
+                    "normal": "https://cards.scryfall.io/normal/back/jace.jpg?1"
+                },
             },
         ],
     )
@@ -448,12 +619,27 @@ def test_a_view_shows_each_face_with_its_cost_and_stats(pg):
         power="2",
         toughness="2",
     )
-    siege = card("siege", "o-siege", "Invasion of Ergamon", type_line="Battle — Siege", defense="5")
+    siege = card(
+        "siege",
+        "o-siege",
+        "Invasion of Ergamon",
+        type_line="Battle — Siege",
+        defense="5",
+    )
     cat = load(pg, [*CARDS, jace, bear, siege])
     views = cat.card_views(
-        [cid("o-jace"), cid("o-bear"), cid("o-siege"), cid("o-fire"), cid("o-lib"), "nope"]
+        [
+            cid("o-jace"),
+            cid("o-bear"),
+            cid("o-siege"),
+            cid("o-fire"),
+            cid("o-lib"),
+            "nope",
+        ]
     )
-    assert views.keys() == {cid(o) for o in ("o-jace", "o-bear", "o-siege", "o-fire", "o-lib")}
+    assert views.keys() == {
+        cid(o) for o in ("o-jace", "o-bear", "o-siege", "o-fire", "o-lib")
+    }
     front, back = views[cid("o-jace")].faces
     assert (front.name, front.mana_cost, front.text, front.stats) == (
         "Jace, Vryn's Prodigy",
@@ -471,7 +657,11 @@ def test_a_view_shows_each_face_with_its_cost_and_stats(pg):
         "Jace, Telepath Unbound",
     ]
     (bears,) = views[cid("o-bear")].faces
-    assert (bears.mana_cost, bears.type_line, bears.stats) == ("{1}{G}", "Creature — Bear", "2/2")
+    assert (bears.mana_cost, bears.type_line, bears.stats) == (
+        "{1}{G}",
+        "Creature — Bear",
+        "2/2",
+    )
     assert views[cid("o-siege")].faces[0].stats == "Defense 5"
     assert [f.name for f in views[cid("o-fire")].faces] == ["Fire", "Ice"]
     assert views[cid("o-fire")].images == ()  # the fixture's printings have no picture
@@ -480,11 +670,18 @@ def test_a_view_shows_each_face_with_its_cost_and_stats(pg):
 
 
 def test_every_real_card_s_safe_name_resolves_to_it(cat):
-    """A card's note is named by its safe name: it must lead back to the card. Art cards and
-    tokens that share a real card's name lead to the real card, as their full names do."""
-    from riffle.links import safe_name
+    """A card's note is named by its safe name, and it must lead back to the card.
 
-    real = {c: card for c, card in cat._cards.items() if card.layout not in postgres.STAND_INS}
+    Art cards and tokens that share a real card's name lead to the real card, as their
+    full names do.
+    """
+    from riffle.common.links import safe_name
+
+    real = {
+        c: card
+        for c, card in cat._cards.items()
+        if card.layout not in postgres.STAND_INS
+    }
     assert all(cat.resolve(safe_name(card.name)) == c for c, card in real.items())
 
 
@@ -492,4 +689,6 @@ def test_a_name_resolves_whatever_form_its_accents_take(pg):
     import unicodedata
 
     cat = load(pg, [*CARDS, card("vault", "o-vault", "Lim-Dûl's Vault")])
-    assert cat.resolve(unicodedata.normalize("NFD", "Lim-Dûl's Vault")) == cid("o-vault")
+    assert cat.resolve(unicodedata.normalize("NFD", "Lim-Dûl's Vault")) == cid(
+        "o-vault"
+    )

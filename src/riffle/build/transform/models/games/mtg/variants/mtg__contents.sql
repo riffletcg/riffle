@@ -31,10 +31,13 @@ configurations as (
         select
             capture_stamp,
             product_id,
+            -- sqlfluff's DuckDB dialect cannot read a lambda of two parameters.
+            -- noqa: disable=PRS,LT01
             unnest(list_transform(
                 flatten(list_transform(coalesce(contents.variable, []), lambda variable: variable.configs)),
                 lambda held, config: {'config': config, 'held': held}
             )) as choice
+            -- noqa: enable=PRS,LT01
         from held
     )
 ),
@@ -44,6 +47,7 @@ listed as (
         capture_stamp,
         product_id,
         config,
+        -- noqa: disable=PRS,LT01
         unnest(list_transform(
             list_concat(
                 list_transform(coalesce(cards, []), lambda held: {
@@ -84,6 +88,7 @@ listed as (
             ),
             lambda line, number: {'number': number, 'line': line}
         )) as entry
+        -- noqa: enable=PRS,LT01
     from configurations
 ),
 
@@ -106,7 +111,7 @@ observed as (
             when 'sealed' then riffle_id('mtgjson_sealed:' || listed.entry.line.uuid)
         end as contains_id,
         listed.entry.line.name as contains_name,
-        listed.entry.line.finish as finish,
+        listed.entry.line.finish,
         cast(listed.entry.line.qty as integer) as qty
     from listed
     left join cards on cards.mtgjson_uuid = listed.entry.line.uuid

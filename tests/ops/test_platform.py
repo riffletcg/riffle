@@ -1,5 +1,7 @@
-"""On Linux without systemctl the schedule commands refuse before they write anything, status says
-there's no scheduler yet, and db up names Docker for each platform."""
+"""On Linux without systemctl the schedule commands refuse before they write anything.
+
+Status says there's no scheduler yet, and db up names Docker for each platform.
+"""
 
 import re
 import subprocess
@@ -34,18 +36,28 @@ def test_status_says_there_is_no_scheduler_on_linux_without_systemctl(monkeypatc
     monkeypatch.setattr(status, "backup_line", lambda *_, **__: "none")
     result = invoke("status", "--days", "3")
     assert result.exit_code == 0, result.output
-    assert re.search(r"^jobs\s+no scheduler on this platform yet$", result.output, re.M), result.output
+    assert re.search(
+        r"^jobs\s+no scheduler on this platform yet$", result.output, re.MULTILINE
+    ), result.output
     assert "unknown (launchctl)" not in result.output
 
 
 def test_db_up_names_docker_for_linux_and_macos_when_none_is_on_path():
     with pytest.raises(FileNotFoundError) as caught:
-        compose.up(run=lambda args: subprocess.CompletedProcess(args, 0), which=lambda _: None, places=())
+        compose.up(
+            run=lambda args: subprocess.CompletedProcess(args, 0),
+            which=lambda _: None,
+            places=(),
+        )
     assert str(caught.value) == NO_DOCKER
 
 
-@pytest.mark.parametrize("args", [["set"], ["trickle", "--bogus"]], ids=["no times", "an unknown option"])
-def test_the_platform_is_checked_before_a_subcommand_s_arguments(monkeypatch, plain, args):
+@pytest.mark.parametrize(
+    "args", [["set"], ["trickle", "--bogus"]], ids=["no times", "an unknown option"]
+)
+def test_the_platform_is_checked_before_a_subcommand_s_arguments(
+    monkeypatch, plain, args
+):
     on(monkeypatch, "linux", None)
     result = invoke("schedule", *args)
     assert result.exit_code == 2, result.output

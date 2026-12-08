@@ -2,11 +2,13 @@
 -- of a printing on one day, in one finish, as a sale or a purchase. The vendor's own days
 -- are kept as MTGJSON names them, and its finish "normal" is a printing without foil.
 with markets as (
-    select capture_stamp, capture_feed, capture_sha256, key as mtgjson_uuid, 'paper' as market,
+    select
+        capture_stamp, capture_feed, capture_sha256, key as mtgjson_uuid, 'paper' as market,
         unnest(map_entries(paper)) as vendor
     from {{ source('mtgjson', 'prices__v1') }}
     union all
-    select capture_stamp, capture_feed, capture_sha256, key as mtgjson_uuid, 'mtgo' as market,
+    select
+        capture_stamp, capture_feed, capture_sha256, key as mtgjson_uuid, 'mtgo' as market,
         unnest(map_entries(mtgo)) as vendor
     from {{ source('mtgjson', 'prices__v1') }}
 ),
@@ -15,7 +17,7 @@ kinds as (
     select
         capture_stamp, capture_feed, capture_sha256, mtgjson_uuid, market,
         vendor.key as vendor,
-        vendor.value.currency as currency,
+        vendor.value.currency,
         unnest([{'kind': 'sell', 'held': vendor.value.retail}, {'kind': 'buy', 'held': vendor.value.buylist}])
             as kind
     from markets
@@ -24,7 +26,7 @@ kinds as (
 finishes as (
     select
         capture_stamp, capture_feed, capture_sha256, mtgjson_uuid, market, vendor, currency,
-        kind.kind as kind,
+        kind.kind,
         unnest(map_entries(kind.held)) as finish
     from kinds
 ),

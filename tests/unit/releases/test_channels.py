@@ -26,7 +26,9 @@ def test_a_folder_bucket_keeps_its_lock_rules_and_never_changes_an_object(tmp_pa
 
 
 @pytest.mark.skipif(shutil.which("rclone") is None, reason="rclone is not installed")
-def test_an_rclone_bucket_puts_gets_lists_and_removes_and_refuses_to_change_an_object(tmp_path):
+def test_an_rclone_bucket_puts_gets_lists_and_removes_and_refuses_to_change_an_object(
+    tmp_path,
+):
     bucket = channels.Rclone(str(tmp_path / "bucket"))
     bucket.put("latest/catalog/0.20261202.0/a.txt", b"one")
     bucket.put("latest/catalog/0.20261202.0/a.txt", b"one")

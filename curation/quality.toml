@@ -24,6 +24,21 @@ dimension = "completeness"
 level = "hold"
 threshold = 0
 
+# The share of a metagame count's rows over the last days a build may lose. Such a count loses
+# the archetypes and cards that leave the span as the days pass, so this warns, and only past a
+# share that is a judgement, kept here to change.
+[gates.metagame_count_rows_lost]
+dimension = "completeness"
+level = "warn"
+threshold = 0.5
+
+# The share of a metagame count's rows over every event a build may lose: events are only ever
+# added, so none.
+[gates.metagame_alltime_rows_lost]
+dimension = "completeness"
+level = "hold"
+threshold = 0
+
 # The share of a search table's rows a build may lose. A card folded into another or retired
 # leaves the search, and the catalog's own gate holds a loss that is not one, so this warns.
 [gates.search_rows_lost]
@@ -75,6 +90,12 @@ threshold = 10
 dimension = "timeliness"
 level = "warn"
 
+# A rules document whose capture gave no section: the publisher changed the file's shape past
+# what the reader knows. The document is listed with its link alone until the reader is fixed.
+[gates.document_unread]
+dimension = "validity"
+level = "warn"
+
 # A format a source gives statuses in that has no definition in curation. Its statuses are
 # left out of the legality tables until it has one.
 [gates.format_undefined]
@@ -96,8 +117,8 @@ dimension = "validity"
 level = "hold"
 threshold = 0
 
-# The transactions of the owner's books whose lines do not balance in copies.
-[gates.ledger_unbalanced]
+# The transactions of the owner's books the core's ledger rule refuses.
+[gates.ledger_refused]
 dimension = "consistency"
 level = "hold"
 threshold = 0

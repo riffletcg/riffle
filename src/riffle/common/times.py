@@ -1,8 +1,8 @@
 """The one clock, and the forms a time takes on disk.
 
 Everything Riffle keeps is UTC. A timestamp is ISO 8601 ending in ``Z``; a time read
-without a zone is refused, never guessed. A source's own stamp is kept as the source gave
-it and converted only where it is compared.
+without a zone is refused, never guessed. A source's own stamp is kept as the source
+gave it and converted only where it is compared.
 """
 
 from datetime import UTC, date, datetime
@@ -20,7 +20,7 @@ def today() -> date:
 
 
 def stamp(at: datetime) -> str:
-    """Write a time as ISO 8601 in UTC, to the second, or finer when it has a fraction."""
+    """Write a time as ISO 8601 in UTC, to the second, or finer if it has a fraction."""
     if at.tzinfo is None:
         raise ValueError(f"a time without a zone cannot be written: {at!r}")
     at = at.astimezone(UTC)
@@ -29,7 +29,7 @@ def stamp(at: datetime) -> str:
 
 
 def compact(at: datetime) -> str:
-    """Write a time in UTC to the second with no separators, as a file or a build is named."""
+    """Write a UTC time to the second, no separators, as a file or build is named."""
     return f"{at.astimezone(UTC):%Y%m%dT%H%M%SZ}"
 
 

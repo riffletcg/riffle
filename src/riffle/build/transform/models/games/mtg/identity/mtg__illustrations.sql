@@ -28,8 +28,9 @@ observed as (
         capture_stamp,
         {{ mtg_id('scryfall_illustration', 'scryfall_illustration_id') }} as illustration_id,
         'mtg' as game_id,
-        coalesce(list_sort(list_distinct(flatten(list(string_split(artist, ' & ')) filter (where artist is not null)))), [])
-            as artists,
+        coalesce(
+            list_sort(list_distinct(flatten(list(string_split(artist, ' & ')) filter (where artist is not null)))), []
+        ) as artists,
         arg_min(product_id, (coalesce(released_at, date '9999-12-31'), scryfall_id)) as first_product_id
     from carried
     where scryfall_illustration_id is not null

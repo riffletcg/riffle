@@ -1,5 +1,8 @@
-"""`riffle init`: the vault asked for on a terminal or given with --vault, and written into the
-config; in a config that exists, nothing but its vault line changes."""
+"""Test `riffle init`: the vault is asked for or given, and written into the config.
+
+The vault is asked for on a terminal or given with --vault. In a config that exists,
+nothing but its vault line changes.
+"""
 
 import io
 import sys
@@ -59,12 +62,16 @@ def squashed(said: str) -> str:
     return said.replace(" ", "")
 
 
-def test_without_a_terminal_or_vault_the_config_is_written_empty_and_says_what_to_add(home, plain):
+def test_without_a_terminal_or_vault_the_config_is_written_empty_and_says_what_to_add(
+    home, plain
+):
     result = init()
     assert result.exit_code in (0, 2), result.output  # a crash would be 1
     assert QUESTION not in result.output
     assert vault_in(home) is None
-    assert set(tomllib.loads(config.DEFAULT_CONFIG)) <= set(tomllib.loads(home.read_text(encoding="utf-8")))
+    assert set(tomllib.loads(config.DEFAULT_CONFIG)) <= set(
+        tomllib.loads(home.read_text(encoding="utf-8"))
+    )
     said = plain(result.output)
     assert "no vault set:" in said and "riffle init" in said, said
     assert config.tilde(home) in squashed(said) or str(home) in squashed(said), said
@@ -79,7 +86,9 @@ def test_with_vault_the_config_names_the_folder_and_init_shows_it(home, folder):
     assert shown(result.output, "notes") == folder / "games" / "tcg"
 
 
-def test_on_a_terminal_init_asks_for_the_vault_and_writes_the_answer(home, folder, monkeypatch):
+def test_on_a_terminal_init_asks_for_the_vault_and_writes_the_answer(
+    home, folder, monkeypatch
+):
     monkeypatch.setattr(cli_common, "_interactive", lambda: True)
     result = init(input=f"{folder}\n")
     assert result.exit_code == 0, result.output
@@ -88,7 +97,9 @@ def test_on_a_terminal_init_asks_for_the_vault_and_writes_the_answer(home, folde
     assert shown(result.output, "vault") == folder
 
 
-def test_init_asks_nothing_when_the_vault_is_set_or_given(home, folder, tmp_path, monkeypatch):
+def test_init_asks_nothing_when_the_vault_is_set_or_given(
+    home, folder, tmp_path, monkeypatch
+):
     monkeypatch.setattr(cli_common, "_interactive", lambda: True)
     home.parent.mkdir(parents=True)
     home.write_text(f'vault = "{folder}"\nnotes = "games/tcg"\n', encoding="utf-8")
@@ -120,13 +131,18 @@ def test_an_existing_config_keeps_every_other_line_where_it_was(home, folder, li
 
 def test_a_config_without_a_vault_line_gets_one_and_keeps_the_rest(home, folder):
     home.parent.mkdir(parents=True)
-    text = '# my settings\nnotes = "games/tcg"\n# the database\ndatabase_url = "postgresql+psycopg://tcg@h/tcg"\n'
+    text = (
+        '# my settings\nnotes = "games/tcg"\n# the database\ndatabase_url = '
+        '"postgresql+psycopg://tcg@h/tcg"\n'
+    )
     home.write_text(text, encoding="utf-8")
     result = init("--vault", str(folder))
     assert result.exit_code == 0, result.output
     assert vault_in(home) == folder
     rest = iter(home.read_text(encoding="utf-8").splitlines())
-    assert all(line in rest for line in text.splitlines())  # the old lines, in their order
+    assert all(
+        line in rest for line in text.splitlines()
+    )  # the old lines, in their order
 
 
 @pytest.mark.parametrize("what", ["missing", "a file"])
@@ -136,7 +152,9 @@ def test_a_path_that_isn_t_a_folder_is_refused(home, tmp_path, plain, what):
         path.write_text("", encoding="utf-8")
     result = init("--vault", str(path))
     assert result.exit_code == 2, result.output
-    assert squashed(f"no folder at {path}") in squashed(plain(result.output)), result.output
+    assert squashed(f"no folder at {path}") in squashed(plain(result.output)), (
+        result.output
+    )
     assert not home.exists() or "nowhere" not in home.read_text(encoding="utf-8")
 
 

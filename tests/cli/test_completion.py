@@ -1,4 +1,4 @@
-"""Tab completion as zsh asks for it: deck names from the vault, option values from their lists."""
+"""Tab completion for zsh: deck names from the vault, option values from their lists."""
 
 import pytest
 
@@ -6,23 +6,29 @@ import riffle.ingest.mtgo.pages as ingest_mtgo_pages
 from riffle.export import formats
 from tests.conftest import invoke
 
-DECK = "---\ngame: mtg\nformat: commander\n---\n\n## Moxfield import\n\n```\n1 Sol Ring\n```\n"
+DECK = (
+    "---\ngame: mtg\nformat: commander\n---\n\n## Moxfield import\n\n```\n1 Sol "
+    "Ring\n```\n"
+)
 
 
 def offered(line: str) -> list[str] | None:
-    """What zsh is offered for a command line typed up to the cursor; None means file names."""
+    """What zsh is offered for a line typed up to the cursor; None means file names."""
     env = {"_RIFFLE_COMPLETE": "complete_zsh", "_TYPER_COMPLETE_ARGS": line}
     out = invoke(env=env, prog_name="riffle").output.strip()
     if out == "_files":
         return None
     head, tail = "_arguments '*: :((", "))'"
     assert out.startswith(head) and out.endswith(tail), out
-    return [item.split('":"')[0].strip('"') for item in out[len(head) : -len(tail)].splitlines()]
+    return [
+        item.split('":"')[0].strip('"')
+        for item in out[len(head) : -len(tail)].splitlines()
+    ]
 
 
 @pytest.fixture
 def vault(mtg):
-    """Three deck notes, a note that isn't a deck, and a generated note, in the test config's vault."""
+    """Three deck notes, a non-deck note, and a generated note in the test vault."""
     for rel, text in {
         "commander/simic-aesi-lands.md": DECK,
         "commander/selesnya-emmara-tokens.md": DECK,
@@ -36,7 +42,11 @@ def vault(mtg):
 
 
 def test_a_deck_completes_from_the_deck_notes(vault):
-    assert offered("riffle own ") == ["selesnya-emmara-tokens", "simic-aesi-lands", "izzet-murktide"]
+    assert offered("riffle own ") == [
+        "selesnya-emmara-tokens",
+        "simic-aesi-lands",
+        "izzet-murktide",
+    ]
     assert offered("riffle own si") == ["simic-aesi-lands"]
     assert offered("riffle price iz") == ["izzet-murktide"]
 

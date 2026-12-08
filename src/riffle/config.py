@@ -15,47 +15,86 @@ holding tcg/, and is read that way. No vault is set until the config names one
 (riffle init asks): a command that reads the vault then says what to add, and the
 sync keeps the day's data but writes no notes.
 
-card_notes puts a note behind every card link, so hovering one shows the card; card_images
-is "cache" to keep each picture in the vault (about 100 KB a card), "link" to show
-Scryfall's, or "off" for none. A value that can't be read is named at the next sync, and
-the default is used.
+card_notes puts a note behind every card link, so hovering one shows the card;
+card_images is "cache" to keep each picture in the vault (about 100 KB a card), "link"
+to show Scryfall's, or "off" for none. A value that can't be read is named at the next
+sync, and the default is used.
 
-hidden_folder is the folder in mtg/ whose decks stay out of Obsidian's view: a deck whose
-note is in it has its data note and version log there too, in its own _generated/ and
-_log/, and links in it get no card notes. Obsidian never indexes a folder whose name starts
-with a dot, so a name without one isn't used.
+hidden_folder is the folder in mtg/ whose decks stay out of Obsidian's view: a deck
+whose note is in it has its data note and version log there too, in its own _generated/
+and _log/, and links in it get no card notes. Obsidian never indexes a folder whose name
+starts with a dot, so a name without one isn't used.
 
 The database URL never holds a password: libpq reads it from ~/.pgpass.
 
-backup_log names a backup job's log, for riffle status to say when the store was last backed
-up: a line a step, "2026-10-22T08:31:34Z backup ok" (a UTC time, the step, ok or failed), and
-a file "backup.failed" beside it while a run is failing. Without it, Time Machine is asked.
+backup_log names a backup job's log, for riffle status to say when the store was last
+backed up: a line a step, "2026-10-22T08:31:34Z backup ok" (a UTC time, the step, ok or
+failed), and a file "backup.failed" beside it while a run is failing. Without it, Time
+Machine is asked.
 
-skip lists the sources this machine no longer fetches, by the names riffle watch takes and
-mtgo for the trickle: skip = ["manapool", "mtgo"]. A job for one of them asks nothing and
-says so in its log; taking the name off the list starts it again.
+skip lists the sources this machine no longer fetches, by the names riffle watch takes
+and mtgo for the trickle: skip = ["manapool", "mtgo"]. A job for one of them asks
+nothing and says so in its log; taking the name off the list starts it again.
 
-exchanges names a folder to keep every exchange with a source in, as served (riffle.exchanges):
-exchanges = "~/riffle-exchanges". Without it none is kept.
+exchanges names a folder to keep every exchange with a source in, as served
+(riffle.exchanges): exchanges = "~/riffle-exchanges". Without it none is kept.
 
-notify is a command that says a scheduled job failed, a word an item:
-notify = ["notify-send", "riffle"]. It's run with one more word, what failed, the first time
-a job fails, and not again until that job has run clean (riffle.ops.schedule.jobs.ended).
+notify is a command that says a scheduled job failed, a word an item: notify =
+["notify-send", "riffle"]. It's run with one more word, what failed, the first time a
+job fails, and not again until that job has run clean (riffle.ops.schedule.jobs.ended).
+The timer jobs' own settings, under [jobs], are riffle.jobs.settings'.
 
 What you own comes from the ManaBox export alone: scan a precon into ManaBox
 to count it.
+
+The data itself is not configured here. Every command, the older ones and the timer jobs
+alike, keeps it in one data directory: $RIFFLE_DATA, else $XDG_DATA_HOME/riffle, else
+~/.local/share/riffle (riffle.common.files.data_dir, which data_dir here is).
 """
 
 import json
 import os
 import re
 import tomllib
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
 from pathlib import Path
+from typing import Any
+
+from riffle.common.errors import RiffleError, Unreadable
+from riffle.common.files import data_dir, read_toml
+
+__all__ = [
+    "CARD_IMAGES",
+    "DEFAULT_CONFIG",
+    "DEFAULT_DATABASE_URL",
+    "HIDDEN_FOLDER",
+    "OBSOLETE_KEYS",
+    "BadConfig",
+    "Config",
+    "config_home",
+    "config_path",
+    "data_dir",
+    "load",
+    "no_vault",
+    "section",
+    "set_vault",
+    "tilde",
+    "write_default",
+]
 
 OBSOLETE_KEYS = {
-    "precons": "sealed precons are no longer counted; scan them into ManaBox and delete this line",
+    "precons": "sealed precons are no longer counted; scan them into ManaBox and "
+    "delete this line",
 }
+
+
+class BadConfig(RiffleError, ValueError):
+    """The configuration file can't be read, or a table in it isn't a table.
+
+    It is a ``ValueError`` too, as the parser's own error is, so code that reads the
+    configuration where a bad one is no reason to stop goes on as before.
+    """
 
 
 def _xdg(var: str, default: str) -> Path:
@@ -63,27 +102,25 @@ def _xdg(var: str, default: str) -> Path:
 
 
 def config_home() -> Path:
-    """Where programs keep their settings: $XDG_CONFIG_HOME, else ~/.config."""
+    """Return where programs keep their settings: $XDG_CONFIG_HOME, else ~/.config."""
     return _xdg("XDG_CONFIG_HOME", ".config")
 
 
 def config_path() -> Path:
+    """Return the configuration file's path."""
     return config_home() / "riffle" / "config.toml"
 
 
-def data_dir() -> Path:
-    """Bulk data, daily price snapshots, the collection CSV and sync state.
-
-    Never inside the vault or another synced folder: it's large, and much of it changes daily.
-    """
-    return _xdg("XDG_DATA_HOME", ".local/share") / "riffle"
-
-
 DEFAULT_DATABASE_URL = "postgresql+psycopg://tcg@localhost:5432/tcg"
-CARD_IMAGES = ("cache", "link", "off")  # kept in the vault, linked from Scryfall, or none
-HIDDEN_FOLDER = ".data"  # in mtg/; Obsidian indexes no folder whose name starts with a dot
-_VAULT_KEY = re.compile(r"""\s*(?:vault|"vault"|'vault')\s*=""")  # the key, bare or quoted
-_TABLE = re.compile(r"\s*\[")  # a table's header: keys after it aren't the config's own
+NOTES = "games/tcg"
+# Kept in the vault, linked from Scryfall, or none.
+CARD_IMAGES = ("cache", "link", "off")
+# In mtg/; Obsidian indexes no folder whose name starts with a dot.
+HIDDEN_FOLDER = ".data"
+# The vault key, bare or quoted.
+_VAULT_KEY = re.compile(r"""\s*(?:vault|"vault"|'vault')\s*=""")
+# A table's header: keys after it aren't the config's own.
+_TABLE = re.compile(r"\s*\[")
 
 DEFAULT_CONFIG = f"""\
 # riffle configuration
@@ -91,31 +128,39 @@ DEFAULT_CONFIG = f"""\
 vault = ""
 # the folder in the vault that holds a folder per game (mtg/, one-piece/, …);
 # Riffle reads decks from mtg/ only for now
-notes = "games/tcg"
+notes = "{NOTES}"
 # Postgres; the password comes from ~/.pgpass, never from this file
 database_url = "{DEFAULT_DATABASE_URL}"
 # a note behind every card link, so hovering a card shows it (mtg/_generated/cards/)
 card_notes = true
 # its pictures: "cache" keeps each in the vault, "link" shows Scryfall's, "off" none
 card_images = "cache"
-# the folder in mtg/ whose decks keep their data notes and logs inside it, out of Obsidian's
-# view: Obsidian indexes no folder whose name starts with a dot
+# the folder in mtg/ whose decks keep their data notes and logs inside it, out of
+# Obsidian's view: Obsidian indexes no folder whose name starts with a dot
 hidden_folder = "{HIDDEN_FOLDER}"
 """
 
 
 @dataclass
 class Config:
-    vault: Path | None  # None until the config names one
-    notes: Path | None  # the folder holding a folder per game, resolved against the vault
+    """The settings one run reads."""
+
+    # None until the config names one.
+    vault: Path | None
+    # The folder holding a folder per game, resolved against the vault.
+    notes: Path | None
     database_url: str = DEFAULT_DATABASE_URL
-    obsolete: dict[str, str] | None = None  # key -> why it's ignored
-    old_notes: str | None = None  # what a config without a notes line is read as, and the change it needs
+    # Each obsolete key the config holds, and why it's ignored.
+    obsolete: dict[str, str] | None = None
+    # What a config without a notes line is read as, and the change it needs.
+    old_notes: str | None = None
     card_notes: bool = True
     card_images: str = "cache"
     hidden_folder: str = HIDDEN_FOLDER
-    unread: list[str] = field(default_factory=list)  # each setting that can't be read, and what's used
-    backup_log: Path | None = None  # a backup job's log, for riffle status
+    # Each setting that can't be read, and what's used in its place.
+    unread: list[str] = field(default_factory=list)
+    # A backup job's log, for riffle status.
+    backup_log: Path | None = None
     # The sources not fetched here.
     skip: tuple[str, ...] = ()
     # Where every exchange with a source is kept.
@@ -125,45 +170,89 @@ class Config:
 
     @property
     def mtg_dir(self) -> Path | None:
+        """Return the Magic deck notes' folder, when there is a notes folder."""
         return self.notes / "mtg" if self.notes else None
 
     @property
     def collection_csv(self) -> Path:
+        """Return the collection: the ManaBox export in use."""
         return data_dir() / "collection.csv"
 
     @property
     def manabox_exports(self) -> Path:
-        """Every ManaBox export Riffle has seen, as the file it was (riffle.ingest.local.manabox.keep)."""
+        """Return every ManaBox export Riffle has seen, each kept as the file it was."""
         return data_dir() / "manabox"
 
     @property
     def arena_list(self) -> Path:
+        """Return the Arena collection last read in."""
         return data_dir() / "arena-collection.txt"
 
     @property
     def downloads(self) -> Path:
+        """Return the folder new exports land in."""
         return Path.home() / "Downloads"
 
 
 def tilde(path: Path) -> str:
+    """Return a path as a person writes it: under home, from ~."""
     home = Path.home()
-    return f"~/{path.relative_to(home).as_posix()}" if path.is_relative_to(home) else path.as_posix()
+    return (
+        f"~/{path.relative_to(home).as_posix()}"
+        if path.is_relative_to(home)
+        else path.as_posix()
+    )
 
 
 def _old_notes(vault: Path) -> str:
-    """The change that keeps an old config's notes folder, vault/tcg, with vault naming the vault."""
-    root = next((d for d in (vault, *vault.parents) if (d / ".obsidian").is_dir()), vault)
+    """Return the change that keeps an old config's notes folder, vault/tcg.
+
+    The change also makes vault name the vault itself.
+    """
+    root = next(
+        (d for d in (vault, *vault.parents) if (d / ".obsidian").is_dir()), vault
+    )
     notes = f'add notes = "{(vault / "tcg").relative_to(root).as_posix()}"'
     return notes if root == vault else f'set vault = "{tilde(root)}" and {notes}'
 
 
 def no_vault() -> str:
-    """What a command that reads the vault says when the config names none."""
-    return f'no vault set: set vault = "~/your-vault" in {tilde(config_path())}, or run riffle init'
+    """Return what a command that reads the vault says when the config names none."""
+    return (
+        f'no vault set: set vault = "~/your-vault" in {tilde(config_path())}, or run '
+        "riffle init"
+    )
+
+
+def _read() -> dict[str, Any]:
+    """Return the configuration file's tables; the default's when there is no file.
+
+    Raises:
+        BadConfig: The file exists and can't be read as TOML, which names the line.
+    """
+    path = config_path()
+    try:
+        read = read_toml(path)
+    except Unreadable as e:
+        raise BadConfig(f"{tilde(path)} {e.why}") from e
+    return tomllib.loads(DEFAULT_CONFIG) if read is None else read
+
+
+def section(name: str) -> dict[str, Any]:
+    """Return one table of the configuration file; empty when it has none.
+
+    Raises:
+        BadConfig: The file can't be read, or the name holds something other than a
+            table.
+    """
+    held = _read().get(name, {})
+    if not isinstance(held, dict):
+        raise BadConfig(f"{name} in {tilde(config_path())} is {held!r}, not a table")
+    return held
 
 
 def _words(value: object) -> list[str] | None:
-    """A setting that lists words, where one may stand alone; None when it's neither."""
+    """Return a setting that lists words, where one may stand alone; else None."""
     if isinstance(value, str):
         return [value]
     if isinstance(value, list) and all(isinstance(word, str) for word in value):
@@ -171,62 +260,120 @@ def _words(value: object) -> list[str] | None:
     return None
 
 
-def load() -> Config:
-    path = config_path()
-    raw = tomllib.loads(path.read_text(encoding="utf-8")) if path.exists() else tomllib.loads(DEFAULT_CONFIG)
-    unread = []
-    named = raw.get("vault", "")
-    if not isinstance(named, str):
-        unread.append(f"vault in {tilde(path)} is {named!r}, not a folder; no vault is used")
-        named = ""
+def _text(value: object) -> str | None:
+    return value if isinstance(value, str) else None
+
+
+def _setting[T](
+    raw: Mapping[str, object],
+    key: str,
+    default: T,
+    read: Callable[[object], T | None],
+    wrong: str,
+    unread: list[str],
+) -> T:
+    """Return a setting as read, or its default with a line in unread.
+
+    The line reads "<key> in <file> is <value>, <wrong>".
+    """
+    if key not in raw:
+        return default
+    value = read(raw[key])
+    if value is None:
+        unread.append(f"{key} in {tilde(config_path())} is {raw[key]!r}, {wrong}")
+        return default
+    return value
+
+
+def _vault(named: str, unread: list[str]) -> Path | None:
+    """Return the vault a config names, expanded; None for none or no home directory."""
     try:
-        vault = Path(named).expanduser() if named.strip() else None
-    except RuntimeError:  # ~name for someone with no home here
-        unread.append(f"vault in {tilde(path)} is {named!r}, a home no one has here; no vault is used")
-        vault = None
-    old = "notes" not in raw  # written when vault named the folder holding tcg/
-    notes = vault / ("tcg" if old else Path(raw["notes"]).expanduser()) if vault else None
-    card_notes = raw.get("card_notes", True)
-    if not isinstance(card_notes, bool):
-        unread.append(f"card_notes in {tilde(path)} is {card_notes!r}, not true or false; true is used")
-        card_notes = True
-    images = raw.get("card_images", "cache")
-    if images not in CARD_IMAGES:
-        choices = ", ".join(f'"{x}"' for x in CARD_IMAGES)
-        unread.append(f'card_images in {tilde(path)} is {images!r}, not one of {choices}; "cache" is used')
-        images = "cache"
-    backup = raw.get("backup_log", "")
-    if not isinstance(backup, str):
-        unread.append(f"backup_log in {tilde(path)} is {backup!r}, not a path; none is used")
-        backup = ""
-    skip = _words(raw.get("skip", []))
-    if skip is None:
-        unread.append(f"skip in {tilde(path)} is {raw['skip']!r}, not a list of sources; none is skipped")
-    exchanges = raw.get("exchanges", "")
-    if not isinstance(exchanges, str):
-        unread.append(f"exchanges in {tilde(path)} is {exchanges!r}, not a folder; none is kept")
-        exchanges = ""
-    notify = _words(raw.get("notify", []))
-    if notify is None:
-        unread.append(f"notify in {tilde(path)} is {raw['notify']!r}, not a command's words; none is run")
+        return Path(named).expanduser() if named.strip() else None
+    except RuntimeError:
+        # ~name for someone with no home here
+        unread.append(
+            f"vault in {tilde(config_path())} is {named!r}, a home no one has here; no "
+            "vault is used"
+        )
+        return None
+
+
+def _hidden(raw: Mapping[str, object], unread: list[str]) -> str:
+    """Return the hidden folder's name: one starting with a dot, and only a name."""
     hidden = raw.get("hidden_folder", HIDDEN_FOLDER)
-    used = f'"{HIDDEN_FOLDER}" is used'
+    where, used = tilde(config_path()), f'"{HIDDEN_FOLDER}" is used'
     if not isinstance(hidden, str) or hidden in ("", ".", "..") or "/" in hidden:
         shown = f'"{hidden}"' if isinstance(hidden, str) else repr(hidden)
-        unread.append(f"hidden_folder in {tilde(path)} is {shown}, not a folder's name; {used}")
-        hidden = HIDDEN_FOLDER
-    elif not hidden.startswith("."):
         unread.append(
-            f'hidden_folder in {tilde(path)} is "{hidden}", which doesn\'t start with a dot, '
+            f"hidden_folder in {where} is {shown}, not a folder's name; {used}"
+        )
+        return HIDDEN_FOLDER
+    if not hidden.startswith("."):
+        unread.append(
+            f'hidden_folder in {where} is "{hidden}", which doesn\'t start with a dot, '
             f"so Obsidian would index it; {used}"
         )
-        hidden = HIDDEN_FOLDER
+        return HIDDEN_FOLDER
+    return hidden
+
+
+def load() -> Config:
+    """Read the configuration.
+
+    A setting that can't be read is named in ``unread``, and its default is used.
+
+    Raises:
+        BadConfig: The file exists and can't be read as TOML.
+    """
+    raw = _read()
+    unread: list[str] = []
+    vault = _vault(
+        _setting(raw, "vault", "", _text, "not a folder; no vault is used", unread),
+        unread,
+    )
+    # Written when vault named the folder holding tcg/.
+    old = "notes" not in raw
+    notes_named = _setting(
+        raw, "notes", NOTES, _text, f'not a folder; "{NOTES}" is used', unread
+    )
+    notes = (
+        vault / ("tcg" if old else Path(notes_named).expanduser()) if vault else None
+    )
+    card_notes = _setting(
+        raw,
+        "card_notes",
+        True,
+        lambda value: value if isinstance(value, bool) else None,
+        "not true or false; true is used",
+        unread,
+    )
+    choices = ", ".join(f'"{each}"' for each in CARD_IMAGES)
+    images = _setting(
+        raw,
+        "card_images",
+        "cache",
+        lambda value: value if value in CARD_IMAGES else None,
+        f'not one of {choices}; "cache" is used',
+        unread,
+    )
+    backup = _setting(raw, "backup_log", "", _text, "not a path; none is used", unread)
+    skip: list[str] = _setting(
+        raw, "skip", [], _words, "not a list of sources; none is skipped", unread
+    )
+    exchanges = _setting(
+        raw, "exchanges", "", _text, "not a folder; none is kept", unread
+    )
+    notify: list[str] = _setting(
+        raw, "notify", [], _words, "not a command's words; none is run", unread
+    )
+    hidden = _hidden(raw, unread)
     return Config(
         vault=vault,
         notes=notes,
         database_url=raw.get("database_url", DEFAULT_DATABASE_URL),
         obsolete={k: why for k, why in OBSOLETE_KEYS.items() if k in raw} or None,
-        old_notes=f"{tilde(path)} names no notes folder, so it's {tilde(notes)}: {_old_notes(vault)}"
+        old_notes=f"{tilde(config_path())} names no notes folder, so it's "
+        f"{tilde(notes)}: {_old_notes(vault)}"
         if old and vault and notes
         else None,
         card_notes=card_notes,
@@ -234,13 +381,14 @@ def load() -> Config:
         hidden_folder=hidden,
         unread=unread,
         backup_log=Path(backup).expanduser() if backup else None,
-        skip=tuple(skip or ()),
+        skip=tuple(skip),
         exchanges=Path(exchanges).expanduser() if exchanges else None,
-        notify=tuple(notify or ()),
+        notify=tuple(notify),
     )
 
 
 def write_default() -> Path:
+    """Write the default configuration where none is, and return its path."""
     path = config_path()
     if not path.exists():
         path.parent.mkdir(parents=True, exist_ok=True)
@@ -249,17 +397,26 @@ def write_default() -> Path:
 
 
 def set_vault(folder: Path) -> None:
-    """Name `folder` as the vault, by ~ when it's under home: the config's own vault line, the one
-    before any table, is rewritten, or one added at the top, and every other line is left as it
-    was. A config that wouldn't then read back with that vault is left alone: ValueError."""
+    """Name a folder as the vault, by ~ when it's under home.
+
+    The config's own vault line, the one before any table, is rewritten, or one added at
+    the top, and every other line is left as it was.
+
+    Raises:
+        ValueError: The config wouldn't then read back with that vault; it is left
+            alone.
+    """
     path = config_path()
-    named = json.dumps(tilde(folder), ensure_ascii=False)  # JSON's escapes are TOML's
-    with path.open(encoding="utf-8", newline="") as f:  # each line's own ending, \r\n or \n
+    # JSON's escapes are TOML's.
+    named = json.dumps(tilde(folder), ensure_ascii=False)
+    # Each line keeps its own ending, \r\n or \n.
+    with path.open(encoding="utf-8", newline="") as f:
         lines = f.read().splitlines(keepends=True)
     top = next((n for n, line in enumerate(lines) if _TABLE.match(line)), len(lines))
     at = next((n for n in range(top) if _VAULT_KEY.match(lines[n])), None)
     near = lines[at if at is not None else 0] if lines else "\n"
-    ending = near[len(near.rstrip("\r\n")) :] or "\n"  # the replaced line's, or the first line's
+    # The replaced line's ending, or the first line's.
+    ending = near[len(near.rstrip("\r\n")) :] or "\n"
     line = f"vault = {named}{ending}"
     if at is None:
         lines.insert(0, line)
@@ -271,6 +428,9 @@ def set_vault(folder: Path) -> None:
     except tomllib.TOMLDecodeError:
         read = None
     if read != tilde(folder):
-        raise ValueError(f"{tilde(path)} can't take a vault line as it is: set vault = {named} in it by hand")
+        raise ValueError(
+            f"{tilde(path)} can't take a vault line as it is: set vault = {named} in "
+            "it by hand"
+        )
     with path.open("w", encoding="utf-8", newline="") as f:
         f.write(text)

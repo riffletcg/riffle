@@ -3,12 +3,16 @@ from riffle.releases import rights
 REGISTER = {
     "scryfall": {"source": "scryfall", "redistribute": "yes"},
     "cardmarket": {"source": "cardmarket", "redistribute": "no", "show": "yes"},
-    "mtgo.com": {"source": "mtgo.com", "redistribute": "no", "datasets": {"metagame": {"internal": True}}},
+    "mtgo.com": {
+        "source": "mtgo.com",
+        "redistribute": "no",
+        "datasets": {"metagame": {"internal": True}},
+    },
     "quiet": {"source": "quiet", "redistribute": "no"},
 }
 
 
-def test_a_register_row_decides_per_dataset_and_a_dataset_s_own_table_overrides_the_row():
+def test_a_register_row_decides_per_dataset_and_a_dataset_s_own_table_overrides_it():
     assert rights.permission(REGISTER, "scryfall", "catalog") == rights.RELEASE
     assert rights.permission(REGISTER, "cardmarket", "market") == rights.SHOW
     assert rights.permission(REGISTER, "mtgo.com", "metagame") == rights.INTERNAL
@@ -29,7 +33,11 @@ def test_each_table_goes_where_its_most_restricted_source_lets_it():
         },
     )
 
-    assert gate.released == ("open", "own") and gate.shown == ("shown",) and gate.left_out == ("internal",)
+    assert (
+        gate.released == ("open", "own")
+        and gate.shown == ("shown",)
+        and gate.left_out == ("internal",)
+    )
     assert gate.refused == {"closed": ("quiet",)}
 
 

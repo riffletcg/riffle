@@ -16,18 +16,15 @@ from riffle.analysis.ownership import BUY, Row
 from riffle.models import Deck, DeckEntry, Holding
 from riffle.store import Catalog
 
-FORMATS = ("moxfield", "manabox", "mtgo", "arena", "tcgplayer")
-
 
 def owned_printings(holdings: list[Holding]) -> dict[str, Holding]:
-    """card_id -> the owned printing to pin: most copies, then non-foil."""
+    """Return the owned printing to pin for each card id: most copies, then non-foil."""
     best: dict[str, Holding] = {}
     for h in holdings:
-        if not (h.card_id and h.set_code and h.collector_number) or h.source != "manabox":
-            continue
-        cur = best.get(h.card_id)
-        if cur is None or (h.quantity, not h.foil) > (cur.quantity, not cur.foil):
-            best[h.card_id] = h
+        if h.card_id and h.set_code and h.collector_number and h.source == "manabox":
+            cur = best.get(h.card_id)
+            if cur is None or (h.quantity, not h.foil) > (cur.quantity, not cur.foil):
+                best[h.card_id] = h
     return best
 
 
@@ -44,7 +41,10 @@ def _name(e: DeckEntry, catalog: Catalog | None) -> str:
     return catalog.name(e.card_id) if (catalog and e.card_id) else e.name
 
 
-def moxfield(deck: Deck, catalog: Catalog | None = None, pins: dict | None = None) -> str:
+def moxfield(
+    deck: Deck, catalog: Catalog | None = None, pins: dict[str, Holding] | None = None
+) -> str:
+    """Write a deck as Moxfield imports it: a section a board, with pinned printings."""
     pins = pins or {}
     out = []
     for board, header in (
@@ -59,33 +59,66 @@ def moxfield(deck: Deck, catalog: Catalog | None = None, pins: dict | None = Non
     return "\n".join(out).rstrip() + "\n"
 
 
-def manabox(deck: Deck, catalog: Catalog | None = None, pins: dict | None = None) -> str:
+def manabox(
+    deck: Deck, catalog: Catalog | None = None, pins: dict[str, Holding] | None = None
+) -> str:
+    """Write a deck as ManaBox imports it: a card a line, pinned where a printing is."""
     pins = pins or {}
-    ordered = deck.board("commander") + deck.board("companion") + deck.board("main") + deck.board("sideboard")
+    ordered = (
+        deck.board("commander")
+        + deck.board("companion")
+        + deck.board("main")
+        + deck.board("sideboard")
+    )
     return "\n".join(_line(e, _name(e, catalog), pins) for e in ordered) + "\n"
 
 
-def mtgo(deck: Deck, catalog: Catalog | None = None, pins: dict | None = None) -> str:
+def mtgo(
+    deck: Deck, catalog: Catalog | None = None, pins: dict[str, Holding] | None = None
+) -> str:
+    """Write a deck for Magic Online: the main deck, a blank line, and the sideboard."""
+
     def nm(e: DeckEntry) -> str:
-        return catalog.mtgo_name(e.card_id) if (catalog and e.card_id) else e.name.split(" // ")[0]
+        return (
+            catalog.mtgo_name(e.card_id)
+            if (catalog and e.card_id)
+            else e.name.split(" // ")[0]
+        )
 
     main = [f"{e.quantity} {nm(e)}" for e in deck.board("main")]
     side = [
         f"{e.quantity} {nm(e)}"
-        for e in deck.board("commander") + deck.board("companion") + deck.board("sideboard")
+        for e in deck.board("commander")
+        + deck.board("companion")
+        + deck.board("sideboard")
     ]
-    return "\n".join(main + ([""] + side if side else [])) + "\n"
+    return "\n".join(main + (["", *side] if side else [])) + "\n"
 
 
-def arena(deck: Deck, catalog: Catalog | None = None, pins: dict | None = None) -> str:
+def arena(
+    deck: Deck, catalog: Catalog | None = None, pins: dict[str, Holding] | None = None
+) -> str:
+    """Write a deck as Arena imports it: Moxfield's sections, names alone."""
     return moxfield(deck, catalog, None)
 
 
 def tcgplayer(rows: list[Row]) -> str:
+    """Write the cards still to buy as a store's mass entry: a count and name a line."""
     return "\n".join(f"{r.shortfall} {r.name}" for r in rows if r.status == BUY) + "\n"
 
 
-def render(fmt: str, deck: Deck, rows: list[Row], catalog: Catalog | None, pins: dict | None) -> str:
-    if fmt == "tcgplayer":
-        return tcgplayer(rows)
-    return {"moxfield": moxfield, "manabox": manabox, "mtgo": mtgo, "arena": arena}[fmt](deck, catalog, pins)
+DECKLISTS = {"moxfield": moxfield, "manabox": manabox, "mtgo": mtgo, "arena": arena}
+FORMATS = (*DECKLISTS, "tcgplayer")
+
+
+def render(
+    fmt: str,
+    deck: Deck,
+    rows: list[Row],
+    catalog: Catalog | None,
+    pins: dict[str, Holding] | None,
+) -> str:
+    """Write a deck in one of ``FORMATS``; ``tcgplayer`` lists only the rows to buy."""
+    return (
+        tcgplayer(rows) if fmt == "tcgplayer" else DECKLISTS[fmt](deck, catalog, pins)
+    )

@@ -3,4 +3,4 @@ with documents as (
     select capture_at, document, title from {{ ref('stg_legion__points__v1') }}
 )
 
-{{ rules_editions('documents', 'swl', 'swl_edition') }}
+{{ rules_editions('documents', 'swl') }}

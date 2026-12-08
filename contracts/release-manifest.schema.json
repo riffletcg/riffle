@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://data.riffletcg.gg/schemas/release-manifest/2.0.0.json",
+  "$id": "https://data.riffle.gg/schemas/release-manifest/2.0.0.json",
   "title": "Riffle release manifest",
   "description": "One dataset at one version: what is in it, where it came from, what is missing and why, the environment that rebuilds it, and how to verify it. A release never changes; a withdrawal and a successor are recorded in the signed index, not here.",
   "type": "object",
@@ -25,7 +25,7 @@
   },
   "properties": {
     "manifest_version": {"$ref": "#/$defs/semver"},
-    "dataset": {"type": "string", "pattern": "^(catalog|search|market|metagame|recognition|behaviours|benchmark-[a-z0-9]+(-[a-z0-9]+)*)$", "description": "the dataset; private is a dataset of the build and is never released"},
+    "dataset": {"type": "string", "pattern": "^(catalog|search|market|metagame|players|recognition|behaviours|benchmark-[a-z0-9]+(-[a-z0-9]+)*)$", "description": "the dataset; private is a dataset of the build and is never released, but its players table is released to the private channel as players"},
     "version": {"$ref": "#/$defs/version"},
     "channel": {"type": "string", "enum": ["latest", "deposit", "private"], "description": "latest: every build, signed, with no DOI; deposit: with a DOI, kept for good; private: read only by the service, never public"},
     "created": {"type": "string", "format": "date-time"},
@@ -261,7 +261,7 @@
         "level": {"type": "string", "description": "the claim in words"}
       }
     },
-    "signatures": {"type": "object", "additionalProperties": {"type": "string"}, "description": "signed file name to its Sigstore bundle; at least manifest.json and SHA256SUMS"},
+    "signatures": {"type": "object", "additionalProperties": {"type": "string"}, "description": "signed file name to its Sigstore bundle; at least manifest.json and SHA256SUMS, and the provenance statement, whose bundle attests it rather than signs it"},
     "deposit": {
       "type": "object",
       "required": ["archives"],

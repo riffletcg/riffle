@@ -30,12 +30,17 @@ def may(path, text=FILE, agent="riffle/1.0"):
 
 
 def test_the_file_that_governs_an_address_is_at_the_root_of_its_host():
-    assert robots.address("https://www.example.test/a/b?c=1") == "https://www.example.test/robots.txt"
+    assert (
+        robots.address("https://www.example.test/a/b?c=1")
+        == "https://www.example.test/robots.txt"
+    )
 
 
 def test_a_group_that_names_the_agent_is_used_in_place_of_the_group_for_everyone():
     assert not may("/decklist/secret")
-    assert may("/private/x"), "the rules for everyone do not bind an agent with its own group"
+    assert may("/private/x"), (
+        "the rules for everyone do not bind an agent with its own group"
+    )
     assert not may("/private/x", agent="someone")
 
 
@@ -66,7 +71,9 @@ def test_a_host_that_refuses_its_robots_file_has_no_rules(status):
     assert robots.allowed("https://example.test/x", rules)
 
 
-@pytest.mark.parametrize("exchange", [answer(503), Exchange(Request("GET", "u", ()), error="timed out")])
+@pytest.mark.parametrize(
+    "exchange", [answer(503), Exchange(Request("GET", "u", ()), error="timed out")]
+)
 def test_a_host_whose_robots_file_cannot_be_reached_is_closed(exchange):
     rules = robots.read(exchange, NOW)
 

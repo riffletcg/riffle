@@ -2,11 +2,11 @@
 
 A host's file is fetched like any feed, kept for at most a day, and asked before any
 request to that host. The rules are the Robots Exclusion Protocol's: the group for the
-most specific matching user agent applies, else the group for ``*``; within it the longest
-matching rule wins and an allow wins a tie; ``*`` matches any run of characters and ``$``
-the end of the path. A host that answers a client error for its robots.txt has no rules.
-One that cannot be reached or answers a server error is treated as disallowing everything
-until it can be read.
+most specific matching user agent applies, else the group for ``*``; within it the
+longest matching rule wins and an allow wins a tie; ``*`` matches any run of characters
+and ``$`` the end of the path. A host that answers a client error for its robots.txt has
+no rules. One that cannot be reached or answers a server error is treated as disallowing
+everything until it can be read.
 """
 
 import re
@@ -23,6 +23,8 @@ MAX_BYTES = 512 << 10
 
 @dataclass(frozen=True)
 class Rule:
+    """One line of a group: whether it allows or disallows, and the path it names."""
+
     allow: bool
     path: str
 
@@ -63,14 +65,18 @@ def parse(text: str, fetched: datetime) -> Rules:
             agents = None
             if value:
                 groups[-1][1].append(Rule(key == "allow", value))
-    return Rules(fetched, tuple((tuple(names), tuple(rules)) for names, rules in groups))
+    return Rules(
+        fetched, tuple((tuple(names), tuple(rules)) for names, rules in groups)
+    )
 
 
 def read(exchange: Exchange, fetched: datetime) -> Rules:
     """Turn the exchange of a robots.txt request into rules."""
     status = exchange.status
     if status is None or status >= 500:
-        return Rules(fetched, closed=exchange.error or f"its robots.txt answered HTTP {status}")
+        return Rules(
+            fetched, closed=exchange.error or f"its robots.txt answered HTTP {status}"
+        )
     if not 200 <= status < 300:
         return Rules(fetched)
     try:
@@ -83,15 +89,23 @@ def read(exchange: Exchange, fetched: datetime) -> Rules:
 def _matches(pattern: str, path: str) -> bool:
     anchored = pattern.endswith("$")
     parts = (pattern[:-1] if anchored else pattern).split("*")
-    expression = ".*".join(re.escape(part) for part in parts) + ("$" if anchored else "")
+    expression = ".*".join(re.escape(part) for part in parts) + (
+        "$" if anchored else ""
+    )
     return re.match(expression, path) is not None
 
 
 def _group(rules: Rules, agent: str) -> tuple[Rule, ...]:
-    named = [group for names, group in rules.groups if any(n != "*" and n in agent for n in names)]
+    named = [
+        group
+        for names, group in rules.groups
+        if any(n != "*" and n in agent for n in names)
+    ]
     if named:
         return tuple(rule for group in named for rule in group)
-    return tuple(rule for names, group in rules.groups if "*" in names for rule in group)
+    return tuple(
+        rule for names, group in rules.groups if "*" in names for rule in group
+    )
 
 
 def allowed(url: str, rules: Rules, agent: str = AGENT) -> bool:
@@ -99,7 +113,9 @@ def allowed(url: str, rules: Rules, agent: str = AGENT) -> bool:
     if rules.closed:
         return False
     parts = urlsplit(url)
-    path = quote(parts.path or "/", safe="/%*$") + (f"?{parts.query}" if parts.query else "")
+    path = quote(parts.path or "/", safe="/%*$") + (
+        f"?{parts.query}" if parts.query else ""
+    )
     if path == "/robots.txt":
         return True
     best: Rule | None = None

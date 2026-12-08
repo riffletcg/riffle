@@ -18,7 +18,14 @@ TABLE = {
         "levels": 5,
     },
     "budget": {"requests_a_day": 9000, "order": ["prices", "products"]},
-    "feeds": [{"name": "list", "url": "https://example.test/list", "max_bytes": 1000, "absent": [403, 404]}],
+    "feeds": [
+        {
+            "name": "list",
+            "url": "https://example.test/list",
+            "max_bytes": 1000,
+            "absent": [403, 404],
+        }
+    ],
     "terms": [{"name": "terms/api", "url": "https://example.test/terms"}],
     "options": {"zone": "UTC"},
 }
@@ -44,11 +51,13 @@ def test_a_definition_that_lacks_a_required_key_is_refused_and_names_it(key):
         definition.read({k: v for k, v in TABLE.items() if k != key})
 
 
-def test_a_definition_for_an_unknown_store_and_a_feed_without_a_size_limit_are_refused():
+def test_a_definition_for_an_unknown_store_and_a_feed_with_no_size_limit_are_refused():
     with pytest.raises(BadDefinition, match="store"):
         definition.read({**TABLE, "store": "somewhere"})
     with pytest.raises(BadDefinition, match="max_bytes"):
-        definition.read({**TABLE, "feeds": [{"name": "list", "url": "https://example.test/list"}]})
+        definition.read(
+            {**TABLE, "feeds": [{"name": "list", "url": "https://example.test/list"}]}
+        )
 
 
 def test_asking_a_definition_for_a_feed_or_option_it_lacks_says_which():
@@ -60,5 +69,5 @@ def test_asking_a_definition_for_a_feed_or_option_it_lacks_says_which():
         read.option("base")
 
 
-def test_every_source_with_a_definition_has_a_provider_and_every_provider_a_definition():
+def test_every_source_with_a_definition_has_a_provider_and_each_provider_one():
     assert sorted(curation.sources()) == sorted(PROVIDERS)

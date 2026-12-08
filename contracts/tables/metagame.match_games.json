@@ -18,6 +18,24 @@
    "children": [],
    "metadata": [
     {
+     "key": "description",
+     "value": "The event the match was played in."
+    },
+    {
+     "key": "origin",
+     "value": "riffle"
+    }
+   ],
+   "name": "event_id",
+   "nullable": false,
+   "type": {
+    "name": "utf8"
+   }
+  },
+  {
+   "children": [],
+   "metadata": [
+    {
      "key": "origin",
      "value": "riffle"
     }

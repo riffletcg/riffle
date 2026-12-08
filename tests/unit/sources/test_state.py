@@ -10,19 +10,33 @@ from riffle.sources.contract import Fetched, Outcome, Request, Stamp
 from riffle.sources.http import Sent
 from riffle.sources.pace import Limits
 from riffle.sources.queue import Owed
-from riffle.sources.state import State
+from riffle.sources.state import State, Validator
 
 NOW = datetime(2026, 12, 2, 12, tzinfo=UTC)
 LIMITS = Limits(requests=5, window=timedelta(minutes=15), daily=100)
 
 
-def fetched(outcome, body=b"", headers=(), not_before=None, detail="", status="HTTP/1.1 200 OK"):
+def fetched(
+    outcome, body=b"", headers=(), not_before=None, detail="", status="HTTP/1.1 200 OK"
+):
     request = Request("GET", "https://example.test/feed", ())
-    return Fetched(request, status, tuple(headers), body, Stamp(NOW, "fetched"), outcome, not_before, detail)
+    return Fetched(
+        request,
+        status,
+        tuple(headers),
+        body,
+        Stamp(NOW, "fetched"),
+        outcome,
+        not_before,
+        detail,
+    )
 
 
 def through_disk(state: State) -> State:
-    files = {name: json.loads(json.dumps(content)) for name, content in states.dump(state).items()}
+    files = {
+        name: json.loads(json.dumps(content))
+        for name, content in states.dump(state).items()
+    }
     return states.load(files, state.digests)
 
 
@@ -30,7 +44,11 @@ def test_a_not_before_time_is_still_in_force_after_the_state_is_written_and_read
     state = State()
     until = NOW + timedelta(hours=2)
     state.record(
-        "feed", fetched(Outcome.THROTTLED, not_before=until, status="HTTP/1.1 429 Too Many"), [], LIMITS, NOW
+        "feed",
+        fetched(Outcome.THROTTLED, not_before=until, status="HTTP/1.1 429 Too Many"),
+        [],
+        LIMITS,
+        NOW,
     )
 
     again = through_disk(state)
@@ -46,9 +64,20 @@ def test_every_part_of_the_state_survives_being_written_and_read_back():
     state.owed["event-2026-12-0112345"].tried(NOW, "partial")
     state.sweep["months"] = {"2026-12": {"read": "2026-12-02T12:00:00Z", "events": 4}}
     state.record(
-        "feed", fetched(Outcome.EMPTY, detail="no rows"), [Sent(NOW, "u", 200)], LIMITS, NOW, "prices"
+        "feed",
+        fetched(Outcome.EMPTY, detail="no rows"),
+        [Sent(NOW, "u", 200)],
+        LIMITS,
+        NOW,
+        "prices",
     )
-    state.record("other", fetched(Outcome.LIST, b"x", [("ETag", '"v1"')]), [Sent(NOW, "u", 200)], LIMITS, NOW)
+    state.record(
+        "other",
+        fetched(Outcome.LIST, b"x", [("ETag", '"v1"')]),
+        [Sent(NOW, "u", 200)],
+        LIMITS,
+        NOW,
+    )
 
     assert through_disk(state) == state
 
@@ -68,7 +97,9 @@ def test_a_state_file_of_another_version_is_an_error_and_not_an_empty_state():
         states.load(files)
 
 
-@pytest.mark.parametrize("damaged", [[], {"version": 1}, {"version": 1, "data": {"x": {"day": "never"}}}])
+@pytest.mark.parametrize(
+    "damaged", [[], {"version": 1}, {"version": 1, "data": {"x": {"day": "never"}}}]
+)
 def test_a_state_file_that_does_not_hold_what_it_should_is_an_error(damaged):
     with pytest.raises(Unreadable):
         states.load({"owed.json": damaged})
@@ -90,19 +121,53 @@ def test_every_request_sent_counts_against_the_window_and_the_days_budget():
 
 def test_only_a_kept_body_gives_the_feed_its_digest_and_etag():
     state = State()
-    state.record("feed", fetched(Outcome.LIST, b"whole", [("etag", '"v1"')]), [], LIMITS, NOW)
-    state.record("feed", fetched(Outcome.PARTIAL, b"cut", [("ETag", '"v2"')]), [], LIMITS, NOW)
-    state.record("feed", fetched(Outcome.NOT_MODIFIED, None, [("ETag", '"v3"')]), [], LIMITS, NOW)
+    state.record(
+        "feed", fetched(Outcome.LIST, b"whole", [("etag", '"v1"')]), [], LIMITS, NOW
+    )
+    state.record(
+        "feed", fetched(Outcome.PARTIAL, b"cut", [("ETag", '"v2"')]), [], LIMITS, NOW
+    )
+    state.record(
+        "feed", fetched(Outcome.NOT_MODIFIED, None, [("ETag", '"v3"')]), [], LIMITS, NOW
+    )
 
-    assert state.etags == {"feed": '"v1"'}
+    assert state.etags == {"feed": Validator('"v1"', hashing.sha256(b"whole"))}
     assert state.digests == {"feed": hashing.sha256(b"whole")}
 
 
-def test_empty_answers_in_a_row_are_counted_until_a_person_should_look_and_a_kept_one_ends_the_run():
+def test_an_etag_is_sent_only_while_the_body_it_came_with_is_the_feeds_last_capture():
+    state = State()
+    state.record(
+        "feed", fetched(Outcome.LIST, b"whole", [("ETag", '"v1"')]), [], LIMITS, NOW
+    )
+    assert state.etag("feed") == '"v1"'
+
+    another_writer_kept_since = states.load(
+        states.dump(state), {"feed": hashing.sha256(b"newer")}
+    )
+    nothing_kept = states.load(states.dump(state))
+
+    assert another_writer_kept_since.etag("feed") is None
+    assert nothing_kept.etag("feed") is None
+
+
+def test_an_etag_kept_without_the_digest_of_its_body_is_dropped_when_read():
+    held = {"etags.json": {"version": states.VERSION, "data": {"feed": '"v1"'}}}
+
+    assert states.load(held, {"feed": hashing.sha256(b"whole")}).etags == {}
+
+
+def test_empty_answers_count_until_a_person_should_look_and_a_kept_one_ends_the_run():
     state = State()
     for day in range(states.WARN_AFTER):
         assert not state.empties.get("feed", states.Empties("", NOW, NOW, 0)).warns
-        state.record("feed", fetched(Outcome.EMPTY, detail="no rows"), [], LIMITS, NOW + timedelta(days=day))
+        state.record(
+            "feed",
+            fetched(Outcome.EMPTY, detail="no rows"),
+            [],
+            LIMITS,
+            NOW + timedelta(days=day),
+        )
 
     assert state.empties["feed"].runs == states.WARN_AFTER
     assert state.empties["feed"].warns
@@ -114,7 +179,13 @@ def test_empty_answers_in_a_row_are_counted_until_a_person_should_look_and_a_kep
 def test_a_failure_to_answer_backs_the_source_off_and_an_answer_clears_the_feeds_wait():
     state = State()
     state.not_before["feed"] = NOW
-    state.record("feed", fetched(Outcome.TRANSPORT, None, detail="timed out", status=None), [], LIMITS, NOW)
+    state.record(
+        "feed",
+        fetched(Outcome.TRANSPORT, None, detail="timed out", status=None),
+        [],
+        LIMITS,
+        NOW,
+    )
     assert state.pace.paused_until == NOW + LIMITS.backoff
     assert state.pace.why == "timed out"
 

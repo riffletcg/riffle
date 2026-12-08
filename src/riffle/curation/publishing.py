@@ -1,9 +1,9 @@
 """What a build must pass before its tables move on, and how each dataset is described.
 
-A quality gate is one check on a build, with a level: a gate at ``warn`` is reported, and a
-gate at ``hold`` keeps its dataset on the last build that passed. A published cell built
-from rows people chose to share needs enough distinct contributors, none of them holding
-too large a share of it.
+A quality gate is one check on a build, with a level: a gate at ``warn`` is reported,
+and a gate at ``hold`` keeps its dataset on the last build that passed. A published cell
+built from rows people chose to share needs enough distinct contributors, none of them
+holding too large a share of it.
 """
 
 from collections.abc import Mapping
@@ -13,13 +13,22 @@ from typing import Any
 
 from riffle.curation.reading import VERSION, Keyed, Table, each, folder, read, rest
 
-DIMENSIONS = ("completeness", "uniqueness", "validity", "consistency", "accuracy", "timeliness")
+DIMENSIONS = (
+    "completeness",
+    "uniqueness",
+    "validity",
+    "consistency",
+    "accuracy",
+    "timeliness",
+)
 
 _GATE = Table(
     required={"dimension": DIMENSIONS, "level": ("warn", "hold")},
     optional={"threshold": float},
 )
-_KNOWN = Table(required={"game": str, "name": str, "set": str}, optional={"number": str})
+_KNOWN = Table(
+    required={"game": str, "name": str, "set": str}, optional={"number": str}
+)
 _QUALITY = Table(
     required={
         "version": VERSION,
@@ -45,7 +54,7 @@ _DATASET = Table(
 
 @dataclass(frozen=True)
 class Gate:
-    """One check on a build: what it measures, what failing it does, and its limit if it has one."""
+    """One check on a build: what it measures, what failing it does, and any limit."""
 
     name: str
     dimension: str
@@ -55,7 +64,7 @@ class Gate:
 
 @dataclass(frozen=True)
 class Known:
-    """One item a build must hold as written: its name, its set's code, and its number where given."""
+    """One item a build must hold as written: name, set code, and number where given."""
 
     game: str
     name: str
@@ -69,26 +78,32 @@ CONSENTED = "consented"
 
 @dataclass(frozen=True)
 class Quality:
-    """The quality gates by name, the items a build must hold, and the limits on a published cell."""
+    """The quality gates by name, and the items a build must hold.
+
+    It also holds the limits on a published cell.
+    """
 
     gates: Mapping[str, Gate]
     min_contributors: int
     max_share: float
     known: tuple[Known, ...] = ()
 
-    def publishable(self, basis: str, contributors: int, top_share: float, before: int | None = None) -> bool:
+    def publishable(
+        self, basis: str, contributors: int, top_share: float, before: int | None = None
+    ) -> bool:
         """Say whether a cell may be published.
 
-        A cell built from consented data needs enough contributors, none holding too large a
-        share of it, and, where it was published before, a change in its contributors of none
-        or of enough of them, so no one person's rows can be told from the difference. Any
-        other cell may be published.
+        A cell built from consented data needs enough contributors, none holding too
+        large a share of it, and, where it was published before, a change in its
+        contributors of none or of enough of them, so no one person's rows can be told
+        from the difference. Any other cell may be published.
 
         Args:
             basis: What the cell's rows were built from.
             contributors: How many people's rows the cell holds.
             top_share: The share of the cell the largest contributor holds.
-            before: How many contributors the cell had when it was last published; none if never.
+            before: How many contributors the cell had when it was last published; none
+                if never.
         """
         if basis != CONSENTED:
             return True
@@ -111,6 +126,6 @@ def quality(root: Path | None = None) -> Quality:
 
 
 def datasets(root: Path | None = None) -> dict[str, dict[str, Any]]:
-    """Return each dataset's one description, by dataset; none when no dataset has a file."""
+    """Return each dataset's one description; none when no dataset has a file."""
     found = each(folder(root) / "datasets", _DATASET)
     return {dataset: rest(table) for dataset, table in found.items()}

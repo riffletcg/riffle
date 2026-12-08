@@ -1,4 +1,7 @@
-"""The wheel carries the contracts, and a copy installed from it finds them without the checkout."""
+"""The wheel carries the contracts.
+
+A copy installed from it finds them without the checkout.
+"""
 
 import shutil
 import subprocess
@@ -19,16 +22,23 @@ def uv(*words: str | Path) -> None:
 
 
 @pytest.mark.skipif(shutil.which("uv") is None, reason="building the wheel needs uv")
-def test_a_wheel_installed_alone_reads_a_release_contract_from_the_folder_it_ships(tmp_path):
+def test_a_wheel_installed_alone_reads_a_release_contract_from_the_folder_it_ships(
+    tmp_path,
+):
     uv("build", "--wheel", "--out-dir", tmp_path / "dist", ROOT)
     (wheel,) = (tmp_path / "dist").glob("riffle-*.whl")
     uv("venv", "--quiet", "--python", sys.executable, tmp_path / "venv")
     python = tmp_path / "venv" / "bin" / "python"
-    # The release reader needs only the standard library, so nothing else is installed beside it.
+    # The release reader needs only the standard library, so nothing else is installed
+    # beside it.
     uv("pip", "install", "--quiet", "--offline", "--no-deps", "--python", python, wheel)
 
     read = subprocess.run(
-        [python, "-I", "-c", READ], capture_output=True, text=True, check=True, cwd=tmp_path
+        [python, "-I", "-c", READ],
+        capture_output=True,
+        text=True,
+        check=True,
+        cwd=tmp_path,
     )
 
     folder, title = read.stdout.splitlines()

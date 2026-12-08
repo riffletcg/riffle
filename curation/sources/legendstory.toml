@@ -1,0 +1,66 @@
+# Flesh and Blood's rules documents as Legend Story Studios publishes them: the comprehensive
+# rules, the tournament rules and policy, and the procedure and penalty guide, each a file
+# linked from its rules and policy page. Each version is put at a new address. Limits are in
+# whole seconds and whole bytes.
+version = 1
+name = "legendstory"
+store = "captures"
+hosts = ["fabtcg.com", "rules.fabtcg.com", "legendstory.com"]
+attribution = "Flesh and Blood's rules documents are published by Legend Story Studios. © Legend Story Studios."
+# The studio's asset terms (read on 2026-11-17) cover card pictures in a card database and
+# say nothing of its rules documents, and its website's terms forbid copying the site's
+# contents into another work, so this collector never runs. A person downloads the plain-text
+# comprehensive rules by hand from rules.fabtcg.com, and the other documents from the rules
+# and policy page, and hands each over with its address:
+#   riffle captures add <file> legendstory --feed documents/comprehensive-rules --url <address>
+# The build reads its structure, and a release keeps its text only where the register's row
+# says text_released, which is false until the studio says yes in writing.
+held = "Legend Story Studios' terms forbid copying its site into another work: each document is downloaded by hand and handed over with riffle captures add --url"
+
+[pace]
+requests = 2
+window_seconds = 60
+gap_seconds = 10
+
+[[feeds]]
+name = "index/rules"
+url = "https://fabtcg.com/resources/rules-and-policy-center/"
+accept = "text/html"
+max_bytes = 4194304
+
+[[terms]]
+name = "terms/licensed-assets"
+url = "https://fabtcg.com/resources/terms-use-licensed-assets/"
+
+[[terms]]
+name = "terms/conditions"
+url = "https://legendstory.com/terms-conditions/"
+
+# Each document: the feed it is kept under, the page that links to it, a pattern its whole
+# address matches, and the game, kind, and title the build gives it.
+[[options.documents]]
+feed = "documents/comprehensive-rules"
+index = "index/rules"
+link = '(?i)comprehensive[^/]*rules[^/]*\.(?:txt|pdf)$'
+max_bytes = 33554432
+game = "fab"
+kind = "comprehensive_rules"
+title = "Comprehensive Rules"
+
+[[options.documents]]
+feed = "documents/tournament-rules"
+index = "index/rules"
+link = '(?i)tournament[^/]*rules[^/]*\.pdf$'
+max_bytes = 33554432
+game = "fab"
+kind = "tournament_rules"
+title = "Tournament Rules and Policy"
+
+[[options.documents]]
+feed = "documents/penalty-guide"
+index = "index/rules"
+link = '(?i)penalty[^/]*guide[^/]*\.pdf$'
+max_bytes = 33554432
+game = "fab"
+kind = "penalty_guide"
+title = "Procedure and Penalty Guide"

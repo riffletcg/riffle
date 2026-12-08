@@ -6,20 +6,25 @@ from typing import Protocol
 
 from riffle import config, net, vault
 from riffle import sync as syncmod
+from riffle.common import words
+from riffle.common.tracker import elapsed
 from riffle.ingest.local import manabox, precons
 from riffle.ingest.remote import tcgcsv
 from riffle.ops import database, disk, ingest
-from riffle.progress import Step, Tracker, elapsed
+from riffle.progress import Step, Tracker
 
 
 class Output(Protocol):
     """Present completed results between workflow steps."""
 
-    def prices(self, snapshot: tcgcsv.Snapshot) -> None: ...
+    def prices(self, snapshot: tcgcsv.Snapshot) -> None:
+        """Present the price snapshot the run took."""
 
-    def no_collection(self) -> None: ...
+    def no_collection(self) -> None:
+        """Say that there's no collection export to read."""
 
-    def synced(self, result: syncmod.SyncResult) -> None: ...
+    def synced(self, result: syncmod.SyncResult) -> None:
+        """Present what writing the notes did."""
 
 
 class Unavailable(RuntimeError):
@@ -59,7 +64,9 @@ def run(tracker: Tracker, output: Output, *, offline: bool = True) -> None:
         database.backup(tracker, config.load().database_url, warn_elsewhere=True)
 
 
-def _notes(initial_cfg: config.Config, tracker: Tracker, output: Output, *, offline: bool) -> None:
+def _notes(
+    initial_cfg: config.Config, tracker: Tracker, output: Output, *, offline: bool
+) -> None:
     """Validate the vault and collection, then generate notes from one catalog snapshot.
 
     Invalid vault paths or a rejected export end only this part of the workflow.
@@ -69,38 +76,61 @@ def _notes(initial_cfg: config.Config, tracker: Tracker, output: Output, *, offl
     if initial_cfg.old_notes:
         tracker.step("vault setting").warn(initial_cfg.old_notes)
     ingest.settings(initial_cfg, tracker)
-    if initial_cfg.vault is None or initial_cfg.notes is None or initial_cfg.mtg_dir is None:
+    folders = _vault_folders(initial_cfg, tracker)
+    if folders is not None:
+        _write_notes(folders, tracker, output, offline=offline)
+
+
+def _vault_folders(
+    cfg: config.Config, tracker: Tracker
+) -> tuple[Path, Path, Path] | None:
+    """Return the vault, notes, and MTG folders when notes can be written there.
+
+    Otherwise a vault step says why not, and None is returned.
+    """
+    if cfg.vault is None or cfg.notes is None or cfg.mtg_dir is None:
         tracker.step("vault").fail(config.no_vault())
-        return
-    vault_root, notes_dir, mtg_dir = initial_cfg.vault, initial_cfg.notes, initial_cfg.mtg_dir
+        return None
+    vault_root, notes_dir, mtg_dir = cfg.vault, cfg.notes, cfg.mtg_dir
     # A vault with no decks in it yet has nothing to write.
     if not notes_dir.is_dir() and vault_root.is_dir():
         tracker.step("vault").warn(
-            f"no notes folder at {notes_dir} yet: Riffle reads MTG decks from its mtg/; "
-            f"another folder is notes in {config.config_path()}"
+            f"no notes folder at {notes_dir} yet: Riffle reads MTG decks from its "
+            f"mtg/; another folder is notes in {config.config_path()}"
         )
-        return
+        return None
     # Write nothing in a missing or mistyped vault.
     if not notes_dir.is_dir():
         tracker.step("vault").fail(
-            f"no notes folder at {notes_dir}; set vault and notes in {config.config_path()}"
+            f"no notes folder at {notes_dir}; set vault and notes in "
+            f"{config.config_path()}"
         )
-        return
+        return None
     # A user of other games only has no MTG decks.
     if not mtg_dir.is_dir():
-        tracker.step("vault").ok(f"no MTG decks in {notes_dir}; Riffle reads MTG decks only for now")
-        return
+        tracker.step("vault").ok(
+            f"no MTG decks in {notes_dir}; Riffle reads MTG decks only for now"
+        )
+        return None
     invalid_export = (
-        manabox.why_not(initial_cfg.collection_csv) if initial_cfg.collection_csv.exists() else None
+        manabox.why_not(cfg.collection_csv) if cfg.collection_csv.exists() else None
     )
     # Keep the existing notes rather than reporting an empty collection.
     if invalid_export:
         tracker.step("vault").fail(
-            f"not written: {config.tilde(initial_cfg.collection_csv)} isn't a ManaBox export "
+            f"not written: {config.tilde(cfg.collection_csv)} isn't a ManaBox export "
             f"({invalid_export}); "
             "riffle ingest manabox <export>"
         )
-        return
+        return None
+    return vault_root, notes_dir, mtg_dir
+
+
+def _write_notes(
+    folders: tuple[Path, Path, Path], tracker: Tracker, output: Output, *, offline: bool
+) -> None:
+    """Generate the notes in validated vault folders from one catalog snapshot."""
+    vault_root, notes_dir, mtg_dir = folders
     boxes = precons.load(vault.precon_boxes(mtg_dir))
     for problem in boxes.problems:
         tracker.step("precon boxes").warn(problem)
@@ -124,19 +154,30 @@ def _notes(initial_cfg: config.Config, tracker: Tracker, output: Output, *, offl
             inventory = syncmod.inventory(current_cfg.collection_csv, catalog, boxes)
         except manabox.NotExport as e:
             raise Unavailable(
-                f"{e}; export the collection from ManaBox again, then: riffle ingest manabox <export>"
+                f"{e}; export the collection from ManaBox again, then: riffle ingest "
+                "manabox <export>"
             ) from e
         if inventory.corrected:
-            tracker.step("precon boxes").ok(_corrected(inventory.corrected, len(boxes.boxes)))
+            tracker.step("precon boxes").ok(
+                _corrected(inventory.corrected, len(boxes.boxes))
+            )
         card_notes = (
             syncmod.CardNotes(
-                vault_root, notes_dir, current_cfg.card_images, None if offline else _picture, progress
+                vault_root,
+                notes_dir,
+                current_cfg.card_images,
+                None if offline else _picture,
+                progress,
             )
             if current_cfg.card_notes
             else None
         )
         result = syncmod.run(
-            mtg_dir, inventory, catalog, card_notes=card_notes, hidden=current_cfg.hidden_folder
+            mtg_dir,
+            inventory,
+            catalog,
+            card_notes=card_notes,
+            hidden=current_cfg.hidden_folder,
         )
     if picture_steps and result.card_notes:
         picture_steps[0].ok(f"{result.card_notes.fetched:,} fetched")
@@ -145,19 +186,21 @@ def _notes(initial_cfg: config.Config, tracker: Tracker, output: Output, *, offl
     output.synced(result)
 
 
-def _copies(n: int) -> str:
-    return f"{n:,} cop{'y' if n == 1 else 'ies'}"
-
-
 def _corrected(correction: precons.Corrected, boxes: int) -> str:
+    """Say how many precon boxes are registered.
+
+    Also say the copies read as, or missing from, them.
+    """
     corrected_copies, unmatched_copies = (
         sum(f.copies for f in correction.fixes),
         sum(s.copies for s in correction.short),
     )
-    summary = f"{boxes} registered; {_copies(corrected_copies)} read as a box's printing"
+    copies = words.count(corrected_copies, "copy", "copies")
+    summary = f"{boxes} registered; {copies} read as a box's printing"
     if unmatched_copies:
         summary += (
-            f"; {_copies(unmatched_copies)} the boxes hold not recorded as theirs (riffle check collection)"
+            f"; {words.count(unmatched_copies, 'copy', 'copies')} the boxes hold not "
+            "recorded as theirs (riffle check collection)"
         )
     return summary
 
@@ -167,16 +210,30 @@ def _picture(url: str, dest: Path) -> int | None:
     return net.download(url, dest, accept="image/*", timeout=30)
 
 
-NETWORK_WAIT = 120.0  # seconds a sync waits for the network before carrying on offline
+# Seconds a sync waits for the network before carrying on offline.
+NETWORK_WAIT = 120.0
 
 
 def _hosts() -> list[str]:
     """List distinct source hosts in probe order, with Scryfall first."""
     from urllib.parse import urlparse
 
-    from riffle.ingest.remote import cardmarket, goatbots, mtgjson, pricelists, scryfall, tcgcsv
+    from riffle.ingest.remote import (
+        cardmarket,
+        goatbots,
+        mtgjson,
+        pricelists,
+        scryfall,
+        tcgcsv,
+    )
 
-    urls = [scryfall.BULK_INDEX, mtgjson.BASE, goatbots.BASES[0], cardmarket.BASE, tcgcsv.BASE]
+    urls = [
+        scryfall.BULK_INDEX,
+        mtgjson.BASE,
+        goatbots.BASES[0],
+        cardmarket.BASE,
+        tcgcsv.BASE,
+    ]
     urls += [plist.url for plist in pricelists.CARD_KINGDOM + pricelists.MANA_POOL]
     return list(dict.fromkeys(host for url in urls if (host := urlparse(url).hostname)))
 

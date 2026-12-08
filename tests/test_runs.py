@@ -1,24 +1,34 @@
-"""Lists kept in runs: a base twice, later lists as differences against it, and how long a run
-lasts decided by the lists' own sizes."""
+"""Test lists kept in runs: a base twice, then later lists as differences against it.
+
+How long a run lasts is decided by the lists' own sizes.
+"""
 
 import hashlib
 import json
+import os
 import random
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 import pytest
+from hypothesis import given
+from hypothesis import strategies as st
 
 from riffle import runs
+from riffle.common import hashing, times
 
 AT = datetime(2026, 9, 29, 6, 36, 3, 215000, tzinfo=UTC)
 
 
 def listing(seed: int = 0, rows: int = 400, changed: int = 0) -> bytes:
-    """A price list like a store's: rows that mostly stay, `changed` of them repriced."""
+    """A price list like a store's: rows mostly staying, `changed` of them repriced."""
     rng = random.Random(1)
     data = [
-        {"id": f"{rng.getrandbits(64):016x}", "price": rng.randint(10, 99999), "qty": rng.randint(0, 40)}
+        {
+            "id": f"{rng.getrandbits(64):016x}",
+            "price": rng.randint(10, 99999),
+            "qty": rng.randint(0, 40),
+        }
         for _ in range(rows)
     ]
     moved = random.Random(seed)
@@ -52,7 +62,11 @@ def test_the_first_list_is_a_run_s_base_kept_twice(tmp_path):
     assert first.read_bytes() == copy.read_bytes()
     assert kept.stored == 2 * first.stat().st_size and kept.size == len(data)
     assert kept.sha256 == hashlib.sha256(data).hexdigest()
-    assert kept.file_sha256 == runs.file_sha256(first) and kept.notes == ()
+    assert (
+        kept.file_sha256 == hashing.sha256(first)
+        and runs.file_sha256 is hashing.sha256
+        and kept.notes == ()
+    )
     assert runs.rebuild(first) == runs.rebuild(copy) == data
 
 
@@ -64,7 +78,10 @@ def test_a_later_list_is_a_difference_against_the_base(tmp_path):
     assert kept.path.parent.name == "2026-09-29T063603.215Z"
     assert kept.stored == kept.path.stat().st_size < len(new) / 10
     assert runs.rebuild(kept.path) == new
-    assert list(runs.kept(tmp_path)) == ["2026-09-29T063603.215Z", "2026-09-29T070603.215Z"]
+    assert list(runs.kept(tmp_path)) == [
+        "2026-09-29T063603.215Z",
+        "2026-09-29T070603.215Z",
+    ]
 
 
 def test_each_difference_is_against_the_base_never_another_difference(tmp_path):
@@ -82,7 +99,9 @@ def test_each_difference_is_against_the_base_never_another_difference(tmp_path):
     assert runs.rebuild(files[runs.name(later(90))]) == lists[2]
 
 
-def test_a_list_whose_difference_costs_more_than_the_run_s_average_starts_a_new_run(tmp_path):
+def test_a_list_whose_difference_costs_more_than_the_run_s_average_starts_a_new_run(
+    tmp_path,
+):
     runs.keep(tmp_path, AT, listing())
     for n in range(1, 4):
         assert runs.keep(tmp_path, later(n), listing(seed=n, changed=1)).kind == "diff"
@@ -97,8 +116,16 @@ def test_a_list_whose_difference_costs_more_than_the_run_s_average_starts_a_new_
 
 def test_a_run_spans_at_most_30_days(tmp_path):
     runs.keep(tmp_path, AT, listing())
-    assert runs.keep(tmp_path, AT + timedelta(days=29, hours=23), listing(seed=1, changed=1)).kind == "diff"
-    assert runs.keep(tmp_path, AT + timedelta(days=30), listing(seed=2, changed=1)).kind == "base"
+    assert (
+        runs.keep(
+            tmp_path, AT + timedelta(days=29, hours=23), listing(seed=1, changed=1)
+        ).kind
+        == "diff"
+    )
+    assert (
+        runs.keep(tmp_path, AT + timedelta(days=30), listing(seed=2, changed=1)).kind
+        == "base"
+    )
 
 
 def test_an_older_list_found_late_goes_in_the_latest_run(tmp_path):
@@ -119,7 +146,8 @@ def test_a_base_too_small_to_difference_against_starts_a_new_run(tmp_path):
 
 
 def test_a_small_list_is_a_difference_too(tmp_path):
-    base = b'{"data": [{"id": 1, "price": 150}, {"id": 2, "price": 99}]}'  # well under zstd's 1 KiB window
+    # Well under zstd's 1 KiB window.
+    base = b'{"data": [{"id": 1, "price": 150}, {"id": 2, "price": 99}]}'
     runs.keep(tmp_path, AT, base * 2)
     kept = runs.keep(tmp_path, later(30), base * 2 + b" ")
     assert kept.kind == "diff" and runs.rebuild(kept.path) == base * 2 + b" "
@@ -127,7 +155,9 @@ def test_a_small_list_is_a_difference_too(tmp_path):
 
 def test_a_list_kept_already_under_its_stamp_is_not_kept_again(tmp_path):
     first = runs.keep(tmp_path, AT, listing())
-    again = runs.keep(tmp_path, AT, listing())  # a run cut off before it said it kept it
+    again = runs.keep(
+        tmp_path, AT, listing()
+    )  # a run cut off before it said it kept it
     assert again == first and len(list(tmp_path.rglob("*.zst"))) == 2
     diff = runs.keep(tmp_path, later(30), listing(seed=1, changed=20))
     assert runs.keep(tmp_path, later(30), listing(seed=1, changed=20)) == diff
@@ -135,7 +165,9 @@ def test_a_list_kept_already_under_its_stamp_is_not_kept_again(tmp_path):
 
 def test_another_list_under_a_kept_stamp_is_refused(tmp_path):
     runs.keep(tmp_path, AT, listing())
-    with pytest.raises(runs.Taken, match="another list is kept under the time this one was made"):
+    with pytest.raises(
+        runs.Taken, match="another list is kept under the time this one was made"
+    ):
         runs.keep(tmp_path, AT, listing(seed=1, changed=20))
     first, copy = runs.copies(tmp_path / runs.name(AT))
     first.write_bytes(b"damaged")
@@ -144,7 +176,10 @@ def test_another_list_under_a_kept_stamp_is_refused(tmp_path):
         runs.keep(tmp_path, AT, listing())
 
 
-def test_a_damaged_copy_of_the_base_is_set_aside_and_written_again(tmp_path):
+def test_a_damaged_copy_of_the_base_is_set_aside_by_the_one_clock_and_written_again(
+    tmp_path, monkeypatch
+):
+    monkeypatch.setattr(times, "now", lambda: later(45))
     runs.keep(tmp_path, AT, listing())
     first, copy = runs.copies(tmp_path / runs.name(AT))
     good = first.read_bytes()
@@ -152,9 +187,10 @@ def test_a_damaged_copy_of_the_base_is_set_aside_and_written_again(tmp_path):
     kept = runs.keep(tmp_path, later(30), listing(seed=1, changed=2))
     assert kept.kind == "diff" and copy.read_bytes() == good
     (aside,) = copy.parent.glob("*.damaged-*")
-    assert aside.name.startswith(copy.name + ".damaged-")
+    assert aside.name == f"{copy.name}.damaged-20260929T072103Z"
     assert kept.notes == (
-        f"{copy.name} was damaged: set aside as {aside.name}, and written again from the other copy",
+        f"{copy.name} was damaged: set aside as {aside.name}, and written again from "
+        "the other copy",
     )
     assert runs.name(AT) in runs.kept(tmp_path)  # a copy set aside isn't a list
 
@@ -165,7 +201,9 @@ def test_a_missing_first_copy_is_written_again_from_the_second(tmp_path):
     first.unlink()
     kept = runs.keep(tmp_path, later(30), listing(seed=1, changed=2))
     assert first.read_bytes() == copy.read_bytes()
-    assert kept.notes == (f"{first.name} was missing, and written again from the other copy",)
+    assert kept.notes == (
+        f"{first.name} was missing, and written again from the other copy",
+    )
 
 
 def test_a_base_damaged_in_both_copies_leaves_the_new_list_a_run_of_its_own(tmp_path):
@@ -177,14 +215,16 @@ def test_a_base_damaged_in_both_copies_leaves_the_new_list_a_run_of_its_own(tmp_
     kept = runs.keep(tmp_path, later(30), data)
     assert kept.kind == "base" and runs.rebuild(kept.path) == data
     assert kept.notes == (
-        f"{run.name}: neither copy of its base reads whole: its lists can't be rebuilt until one is "
-        "restored; this list starts a new run",
+        f"{run.name}: neither copy of its base reads whole: its lists can't be rebuilt "
+        "until one is restored; this list starts a new run",
     )
     with pytest.raises(runs.Damaged, match="neither copy"):
         runs.read_base(run)
 
 
-def test_a_difference_is_rebuilt_from_the_base_s_second_copy_when_the_first_is_gone(tmp_path):
+def test_a_difference_is_rebuilt_from_the_base_s_second_copy_when_the_first_is_gone(
+    tmp_path,
+):
     runs.keep(tmp_path, AT, listing())
     data = listing(seed=1, changed=2)
     kept = runs.keep(tmp_path, later(30), data)
@@ -194,7 +234,9 @@ def test_a_difference_is_rebuilt_from_the_base_s_second_copy_when_the_first_is_g
 
 def test_a_file_that_doesn_t_read_back_as_its_list_is_set_aside(tmp_path, monkeypatch):
     real = runs.write
-    monkeypatch.setattr(runs, "write", lambda path, data: real(path, data[:-4]))  # a disk that drops bytes
+    monkeypatch.setattr(
+        runs, "write", lambda path, data: real(path, data[:-4])
+    )  # a disk that drops bytes
     with pytest.raises(runs.Unverified, match="didn't read back as the list written"):
         runs.keep(tmp_path, AT, listing())
     run = tmp_path / runs.name(AT)
@@ -211,21 +253,26 @@ def test_only_lists_count_as_kept(tmp_path):
     assert runs.stamp_of(run / "x.txt") is None
 
 
-# ---- writing: a file whole or not at all, as a stream ------------------------------------------
+# ---- writing: a file whole or not at all, as a
+# stream ------------------------------------------
 
 
-def test_writing_lands_the_bytes_at_the_path_with_no_part_left(tmp_path, monkeypatch):
-    """The block writes to <path>.part beside the path, its folder made if missing; when the block
-    ends, the file is flushed, fsynced and renamed into place."""
-    synced: list[int] = []
-    monkeypatch.setattr(runs.os, "fsync", lambda fd: synced.append(fd))
+def test_writing_lands_the_bytes_at_the_path_with_no_part_left(tmp_path):
+    """Writing lands the bytes at the path with no .part left.
+
+    The block writes to a hidden .part beside the path, its folder made if missing; when
+    the block ends, the file is synced and renamed into place, and the folder synced
+    (riffle.files.replacing).
+    """
     path = tmp_path / "dumps" / "tcg.dump"
     with runs.writing(path) as f:
         f.write(b"PGDMP")
-        assert Path(f.name) == path.with_name("tcg.dump.part") and not path.exists()
+        assert (
+            Path(f.name) == path.with_name(f".tcg.dump.{os.getpid()}.part")
+            and not path.exists()
+        )
         f.write(b"...")
-        fd = f.fileno()
-    assert path.read_bytes() == b"PGDMP..." and synced == [fd]
+    assert path.read_bytes() == b"PGDMP..."
     assert [p.name for p in path.parent.iterdir()] == ["tcg.dump"]
 
 
@@ -239,13 +286,29 @@ def test_writing_replaces_a_file_already_at_the_path_only_when_the_block_ends(tm
     assert [p.name for p in tmp_path.iterdir()] == ["tcg.dump"]
 
 
-@pytest.mark.parametrize("before", [None, b"old"], ids=["nothing there", "a file there"])
-def test_a_writing_block_that_raises_leaves_no_part_and_what_was_there_unchanged(tmp_path, before):
+@pytest.mark.parametrize(
+    "before", [None, b"old"], ids=["nothing there", "a file there"]
+)
+def test_a_writing_block_that_raises_leaves_no_part_and_what_was_there_unchanged(
+    tmp_path, before
+):
     path = tmp_path / "tcg.dump"
     if before is not None:
         path.write_bytes(before)
-    with pytest.raises(ValueError, match="pg_dump failed"), runs.writing(path) as f:
+    with pytest.raises(ValueError, match="pg_dump failed"), runs.writing(path) as f:  # noqa: PT012
         f.write(b"half")
         raise ValueError("pg_dump failed")
     assert (path.read_bytes() if path.exists() else None) == before
     assert [p.name for p in tmp_path.iterdir()] == (["tcg.dump"] if before else [])
+
+
+# Hypothesis bounds its times naive and gives each a zone itself.
+@given(
+    st.datetimes(
+        datetime(2000, 1, 1),  # noqa: DTZ001
+        datetime(2100, 1, 1),  # noqa: DTZ001
+        timezones=st.timezones(),
+    )
+)
+def test_a_list_s_stamp_reads_back_as_the_time_it_was_made(at):
+    assert runs.parse(runs.name(at)) == at.astimezone(UTC)

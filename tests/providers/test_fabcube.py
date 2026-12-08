@@ -29,7 +29,11 @@ def test_a_card_file_that_is_not_a_whole_list_is_partial():
 def test_the_feeds_are_the_english_cards_and_sets_and_the_terms_last():
     source = build("fabcube", Site())
 
-    assert [listed.name for listed in source.feeds()] == ["card/english", "set/english", "terms/readme"]
+    assert [listed.name for listed in source.feeds()] == [
+        "card/english",
+        "set/english",
+        "terms/readme",
+    ]
 
 
 def test_the_source_is_held_so_no_collector_asks_it(tmp_path):

@@ -1,7 +1,13 @@
-"""The games Riffle covers, and what a person keeps per game: its tags and its archetype rules."""
+"""The games Riffle covers, and what a person keeps per game.
+
+A game's tags, its archetype rules, and the facts its publisher states that a person
+enters by hand from the publisher's page, such as Flesh and Blood's Living Legend
+points.
+"""
 
 from collections.abc import Mapping
 from dataclasses import dataclass, field
+from datetime import date
 from pathlib import Path
 from typing import Any
 
@@ -31,7 +37,7 @@ _GAME = Table(
                 "language_weight": float,
                 "code_vetoes": bool,
             },
-            optional={"labels": Keyed(str)},
+            optional={"labels": Keyed(str), "method": str},
         ),
     },
 )
@@ -42,6 +48,18 @@ _TAG = Table(
 )
 _TAGS = Table(required={"version": VERSION}, optional={"tags": Keyed(_TAG)})
 _ARCHETYPES = Table(required={"version": VERSION}, open=True)
+_LEGENDS = Table(
+    required={
+        "version": VERSION,
+        "source": str,
+        "heroes": Keyed(
+            Table(
+                required={"points": int, "read": date},
+                optional={"young": bool, "weapons": [str]},
+            )
+        ),
+    }
+)
 
 
 @dataclass(frozen=True)
@@ -55,12 +73,14 @@ class Game:
         markets: Where a copy exists and is priced.
         finishes: The ways a copy is made that change its value or identity.
         capabilities: What Riffle is declared to do for the game.
-        creating_source: The source whose identifiers seed the game's catalog rows, once chosen.
+        creating_source: The source whose identifiers seed the game's catalog rows, once
+            chosen.
         seeds: The identifier scheme each kind of row is seeded from.
-        recognition: The numbers a scan against the game's recognition index is decided by,
-            whether they were measured on labelled photographs, and the labels a person reads
-            to tell its printings apart, each by the catalog's table and column; none for a
-            game that declares no recognition.
+        recognition: The numbers a scan against the game's recognition index is decided
+            by, whether they were measured on labelled photographs, and the labels a
+            person reads to tell its printings apart, each by the catalog's table and
+            column, and the fingerprint method its index is made by (`exact-bytes-1`
+            when it names none); none for a game that declares no recognition.
     """
 
     code: str
@@ -96,9 +116,45 @@ def games(root: Path | None = None) -> dict[str, Game]:
 def tags(game: str, root: Path | None = None) -> dict[str, dict[str, Any]]:
     """Return Riffle's own tags for a game, by tag; none when the game has no file."""
     table = read(folder(root) / "tags" / f"{game}.toml", _TAGS, required=False)
-    return table.get("tags", {})
+    found: dict[str, dict[str, Any]] = table.get("tags", {})
+    return found
 
 
 def archetypes(game: str, root: Path | None = None) -> dict[str, Any]:
-    """Return a game's archetype rules as its file gives them; none when the game has no file."""
-    return rest(read(folder(root) / "archetypes" / f"{game}.toml", _ARCHETYPES, required=False))
+    """Return a game's archetype rules as its file gives them; none without a file."""
+    return rest(
+        read(folder(root) / "archetypes" / f"{game}.toml", _ARCHETYPES, required=False)
+    )
+
+
+@dataclass(frozen=True)
+class Legend:
+    """A hero's Living Legend points, as the publisher's page gave them on a day."""
+
+    hero: str
+    points: int
+    read: date
+    source: str
+    """The page the points were read from."""
+    young: bool = False
+    """Whether the hero is young, so its points count on the Blitz leaderboard."""
+    weapons: tuple[str, ...] = ()
+    """The signature weapons retired with the hero, by their printed names."""
+
+
+def living_legend(game: str, root: Path | None = None) -> dict[str, Legend]:
+    """Return each hero's Living Legend points; none when the game has no file."""
+    table = read(
+        folder(root) / "living_legend" / f"{game}.toml", _LEGENDS, required=False
+    )
+    return {
+        hero: Legend(
+            hero,
+            held["points"],
+            held["read"],
+            table["source"],
+            held.get("young", False),
+            tuple(held.get("weapons", ())),
+        )
+        for hero, held in table.get("heroes", {}).items()
+    }

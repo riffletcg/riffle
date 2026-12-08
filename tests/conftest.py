@@ -1,6 +1,10 @@
-"""Shared by every test: an in-memory Catalog (no database, no download), a home, config, and vault
-of the test's own, a progress recorder, a test Postgres, the command runner, and stand-ins for a
-terminal, the scheduler, `riffle status`, the sync's network and steps, and a source's answers."""
+"""Fixtures and helpers shared by every test.
+
+An in-memory Catalog (no database, no download), a home, config, and vault of the test's
+own, a progress recorder, a test Postgres, the command runner, and stand-ins for a
+terminal, the scheduler, `riffle status`, the sync's network and steps, and a source's
+answers.
+"""
 
 import http.client
 import io
@@ -21,17 +25,31 @@ from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
+from hypothesis.configuration import set_hypothesis_home_dir
 from typer.testing import CliRunner
 
 from riffle import config, net
 from riffle.cli import app
-from riffle.ingest.remote import cardmarket, goatbots, mtgjson, pricelists, scryfall, scryfall_catalog, tcgcsv
-from riffle.links import safe_name
+from riffle.common.links import safe_name
+from riffle.ingest.remote import (
+    cardmarket,
+    goatbots,
+    mtgjson,
+    pricelists,
+    scryfall,
+    scryfall_catalog,
+    tcgcsv,
+)
 from riffle.models import CardRules, CardView, Face, PricedPrinting, Prices, Printing
 from riffle.ops import disk
 
+# Hypothesis keeps the examples it found under pytest's cache folder, which git ignores.
+set_hypothesis_home_dir(
+    Path(__file__).resolve().parents[1] / ".pytest_cache" / "hypothesis"
+)
+
 CARDS = {
-    # card_id: (name, layout, usd, tix)
+    # Each card by its id: its name, layout, and USD and tix prices.
     "o-sol": ("Sol Ring", "normal", 1.0, 0.05),
     "o-rift": ("Cyclonic Rift", "normal", 30.0, 2.0),
     "o-forest": ("Forest", "normal", 0.1, 0.01),
@@ -55,23 +73,43 @@ CARDS = {
 
 _CMDR = {"commander": "legal", "duel": "legal"}
 RULES = {
-    # card_id: (legalities, color_identity, type_line, oracle_text)
+    # Each card by its id: its legalities, colour identity, type line, and Oracle text.
     "o-sol": (
         {**_CMDR, "modern": "not_legal", "legacy": "banned", "vintage": "restricted"},
         (),
         "Artifact",
         "{T}: Add {C}{C}.",
     ),
-    "o-rift": ({**_CMDR, "modern": "not_legal", "legacy": "legal"}, ("U",), "Instant", "Overload {6}{U}"),
-    "o-forest": ({**_CMDR, "modern": "legal"}, ("G",), "Basic Land — Forest", "({T}: Add {G}.)"),
-    "o-snowf": ({**_CMDR, "modern": "legal"}, ("G",), "Basic Snow Land — Forest", "({T}: Add {G}.)"),
+    "o-rift": (
+        {**_CMDR, "modern": "not_legal", "legacy": "legal"},
+        ("U",),
+        "Instant",
+        "Overload {6}{U}",
+    ),
+    "o-forest": (
+        {**_CMDR, "modern": "legal"},
+        ("G",),
+        "Basic Land — Forest",
+        "({T}: Add {G}.)",
+    ),
+    "o-snowf": (
+        {**_CMDR, "modern": "legal"},
+        ("G",),
+        "Basic Snow Land — Forest",
+        "({T}: Add {G}.)",
+    ),
     "o-aesi": (
         {**_CMDR, "modern": "legal"},
         ("U", "G"),
         "Legendary Creature — Serpent",
         "You may play an additional land on each of your turns.",
     ),
-    "o-fire": ({**_CMDR, "modern": "legal"}, ("U", "R"), "Instant // Instant", "Fire\nIce"),
+    "o-fire": (
+        {**_CMDR, "modern": "legal"},
+        ("U", "R"),
+        "Instant // Instant",
+        "Fire\nIce",
+    ),
     "o-bolt": (
         {**_CMDR, "modern": "legal", "pioneer": "not_legal"},
         ("R",),
@@ -85,7 +123,12 @@ RULES = {
         "A deck can have any number of cards named Relentless Rats.",
     ),
     "o-crypt": (
-        {"commander": "banned", "duel": "banned", "modern": "not_legal", "vintage": "restricted"},
+        {
+            "commander": "banned",
+            "duel": "banned",
+            "modern": "not_legal",
+            "vintage": "restricted",
+        },
         (),
         "Artifact",
         "At the beginning of your upkeep, flip a coin.",
@@ -118,12 +161,14 @@ RULES = {
         {**_CMDR, "modern": "legal"},
         ("W", "B"),
         "Legendary Creature — Cat Nightmare",
-        "Companion — Each permanent card in your starting deck has mana value 2 or less.",
+        "Companion — Each permanent card in your starting deck has mana value 2 or "
+        "less.",
     ),
 }
 FRONT = "https://cards.scryfall.io/normal/front"
 VIEWS = {
-    # card_id: what its note shows; any other card shows its rules and is pictured by "s-<id>"
+    # card_id: what its note shows; any other card shows its rules and is pictured by
+    # "s-<id>"
     "o-fire": CardView(
         (
             Face("Fire", "{1}{R}", "Instant", "Fire deals 2 damage."),
@@ -137,27 +182,54 @@ VIEWS = {
     ),
     "o-delver": CardView(
         (
-            Face("Delver of Secrets", "{U}", "Creature — Human Wizard", "Transform it.", "1/1"),
-            Face("Insectile Aberration", "", "Creature — Human Insect", "Flying", "3/2"),
+            Face(
+                "Delver of Secrets",
+                "{U}",
+                "Creature — Human Wizard",
+                "Transform it.",
+                "1/1",
+            ),
+            Face(
+                "Insectile Aberration", "", "Creature — Human Insect", "Flying", "3/2"
+            ),
         ),
         (
             ("Delver of Secrets", f"{FRONT}/s-delver.jpg?1"),
-            ("Insectile Aberration", "https://cards.scryfall.io/normal/back/s-delver.jpg?1"),
+            (
+                "Insectile Aberration",
+                "https://cards.scryfall.io/normal/back/s-delver.jpg?1",
+            ),
         ),
         "s-delver",
         "inr",
         "60",
     ),
-    "o-crypt": CardView((Face("Mana Crypt", "{0}", "Artifact"),)),  # printed only in foil: no picture
+    "o-crypt": CardView(
+        (Face("Mana Crypt", "{0}", "Artifact"),)
+    ),  # printed only in foil: no picture
 }
 PRINTINGS = {
     "s-sol-m3c": Printing("s-sol-m3c", "o-sol", "Sol Ring", "m3c", "283"),
     "s-rift-2x2": Printing("s-rift-2x2", "o-rift", "Cyclonic Rift", "2x2", "45"),
-    # a precon box's printings, and others with their art or not (riffle.ingest.local.precons)
-    "s-sol-fdc": Printing("s-sol-fdc", "o-sol", "Sol Ring", "fdc", "286", illustration_id="art-sol"),
-    "s-sol-c21": Printing("s-sol-c21", "o-sol", "Sol Ring", "c21", "263", illustration_id="art-sol"),
-    "s-sol-lea": Printing("s-sol-lea", "o-sol", "Sol Ring", "lea", "270", illustration_id="art-sol-lea"),
-    "s-rift-fdc": Printing("s-rift-fdc", "o-rift", "Cyclonic Rift", "fdc", "100", illustration_id="art-rift"),
+    # a precon box's printings (riffle.ingest.local.precons), and others with their
+    # art or not
+    "s-sol-fdc": Printing(
+        "s-sol-fdc", "o-sol", "Sol Ring", "fdc", "286", illustration_id="art-sol"
+    ),
+    "s-sol-c21": Printing(
+        "s-sol-c21", "o-sol", "Sol Ring", "c21", "263", illustration_id="art-sol"
+    ),
+    "s-sol-lea": Printing(
+        "s-sol-lea", "o-sol", "Sol Ring", "lea", "270", illustration_id="art-sol-lea"
+    ),
+    "s-rift-fdc": Printing(
+        "s-rift-fdc",
+        "o-rift",
+        "Cyclonic Rift",
+        "fdc",
+        "100",
+        illustration_id="art-rift",
+    ),
     "s-forest-fdc": Printing(
         "s-forest-fdc", "o-forest", "Forest", "fdc", "279", illustration_id="art-forest"
     ),
@@ -191,26 +263,43 @@ class FakeCatalog:
 
     def price_printings(self, card_ids):
         """One printing a card, playable, its Scryfall ID "s-" and the card's."""
-        return {c: [PricedPrinting(f"s-{c}", True, False)] for c in card_ids if c in CARDS}
+        return {
+            c: [PricedPrinting(f"s-{c}", True, False)] for c in card_ids if c in CARDS
+        }
 
     def printings(self, sids):
         return {s: PRINTINGS[s] for s in sids if s in PRINTINGS}
 
     def printings_at(self, places):
         at = {(p.set_code, p.collector_number): p for p in PRINTINGS.values()}
-        return {(code, n): at[(code.lower(), n)] for code, n in places if (code.lower(), n) in at}
+        return {
+            (code, n): at[(code.lower(), n)]
+            for code, n in places
+            if (code.lower(), n) in at
+        }
 
     def mtgo_name(self, oid):
         name, layout = CARDS[oid][:2]
         if " // " in name:
-            return name.replace(" // ", "/") if layout == "split" else name.split(" // ")[0]
+            return (
+                name.replace(" // ", "/")
+                if layout == "split"
+                else name.split(" // ")[0]
+            )
         return name
 
     def arena_rarity(self, oid):
         return {"o-sol": "uncommon", "o-rift": "mythic", "o-aesi": "rare"}.get(oid)
 
     def is_basic(self, oid):
-        return CARDS[oid][0] in {"Forest", "Island", "Plains", "Swamp", "Mountain", "Wastes"}
+        return CARDS[oid][0] in {
+            "Forest",
+            "Island",
+            "Plains",
+            "Swamp",
+            "Mountain",
+            "Wastes",
+        }
 
     def rules(self, card_ids):
         return {c: CardRules(*RULES[c]) for c in card_ids if c in RULES}
@@ -223,7 +312,11 @@ class FakeCatalog:
             elif c in CARDS:
                 name, (_, _, kind, text) = CARDS[c][0], RULES.get(c, ({}, (), "", ""))
                 views[c] = CardView(
-                    (Face(name, "", kind, text),), ((name, f"{FRONT}/s-{c}.jpg?7"),), f"s-{c}", "tst", "1"
+                    (Face(name, "", kind, text),),
+                    ((name, f"{FRONT}/s-{c}.jpg?7"),),
+                    f"s-{c}",
+                    "tst",
+                    "1",
                 )
         return views
 
@@ -235,7 +328,10 @@ def cat():
 
 @pytest.fixture
 def opened(cat, monkeypatch):
-    """open_catalog yields the in-memory catalog; the list records each time it's opened and closed."""
+    """open_catalog yields the in-memory catalog.
+
+    The list records each time it's opened and closed.
+    """
     from riffle.store import postgres
 
     events = []
@@ -250,27 +346,35 @@ def opened(cat, monkeypatch):
     return events
 
 
-# What git sets for a hook (GIT_DIR and the rest), which would aim a test's own repositories at
-# this checkout's when the suite runs from the pre-push hook.
+# What git sets for a hook (GIT_DIR and the rest), which would aim a test's own
+# repositories at this checkout's when the suite runs from the pre-push hook.
 GIT_REPOSITORY_VARIABLES = subprocess.run(
-    ["git", "rev-parse", "--local-env-vars"], capture_output=True, text=True, check=False
+    ["git", "rev-parse", "--local-env-vars"],
+    capture_output=True,
+    text=True,
+    check=False,
 ).stdout.split()
 
 
 @pytest.fixture(autouse=True)
 def own_repositories(monkeypatch):
-    """Let git find each test's repository from its folder, as it does outside a hook."""
+    """Let git find each test's repository from its folder, as outside a hook."""
     for name in GIT_REPOSITORY_VARIABLES:
         monkeypatch.delenv(name, raising=False)
 
 
 @pytest.fixture(autouse=True)
 def isolated(tmp_path_factory, monkeypatch):
-    """Every test gets its own home, config and data directories, a vault at ~/vault, and a
-    configured database no one can reach, so nothing a test runs touches real files or the
-    real database. Only the config is written: a test makes the folders it needs. A test that
-    reads ~/.config or ~/.local/share in what Riffle prints takes bare_home; database tests use
-    the pg fixtures below, and libpq still finds the password in the real ~/.pgpass."""
+    """Give every test its own home, config and data directories, and vault.
+
+    Each test also gets an unreachable database.
+
+    The vault is at ~/vault and the configured database is one no one can reach, so
+    nothing a test runs touches real files or the real database. Only the config is
+    written: a test makes the folders it needs. A test that reads ~/.config or
+    ~/.local/share in what Riffle prints takes bare_home; database tests use the pg
+    fixtures below, and libpq still finds the password in the real ~/.pgpass.
+    """
     home = tmp_path_factory.mktemp("home")
     (home / "config" / "riffle").mkdir(parents=True)
     (home / "config" / "riffle" / "config.toml").write_text(
@@ -278,23 +382,35 @@ def isolated(tmp_path_factory, monkeypatch):
         'database_url = "postgresql+psycopg://tcg@127.0.0.1:1/unreachable"\n'
         'card_images = "link"\n'  # no test fetches a card's picture unless it says so
     )
-    if "PGPASSFILE" not in os.environ:  # the user's home by the password database, not by HOME
+    if (
+        "PGPASSFILE" not in os.environ
+    ):  # the user's home by the password database, not by HOME
         try:
             real = Path(pwd.getpwuid(os.getuid()).pw_dir)
-        except KeyError:  # a container's user with no entry: HOME, before it's changed below
+        except (
+            KeyError
+        ):  # a container's user with no entry: HOME, before it's changed below
             real = Path.home()
         monkeypatch.setenv("PGPASSFILE", str(real / ".pgpass"))
     monkeypatch.setenv("HOME", str(home))
     monkeypatch.setenv("XDG_CONFIG_HOME", str(home / "config"))
     monkeypatch.setenv("XDG_DATA_HOME", str(home / "data"))
-    monkeypatch.setattr(disk, "WARN_BELOW", 0)  # the machine's own free space warns nowhere
+    # Every command reads $RIFFLE_DATA before XDG, so a developer's own setting would
+    # aim the tests at real data.
+    monkeypatch.delenv("RIFFLE_DATA", raising=False)
+    monkeypatch.setattr(
+        disk, "WARN_BELOW", 0
+    )  # the machine's own free space warns nowhere
 
 
 @pytest.fixture
 def bare_home(tmp_path, monkeypatch) -> Path:
-    """HOME as the test's own folder, with the config and data folders where they go when no XDG
-    variable names them (~/.config and ~/.local/share) and no config written: for a test that
-    reads those paths in what Riffle prints. Returns the home."""
+    """Set HOME to the test's own folder, with no config written, and return the home.
+
+    The config and data folders are where they go when no XDG variable names them
+    (~/.config and ~/.local/share), for a test that reads those paths in what Riffle
+    prints.
+    """
     monkeypatch.setenv("HOME", str(tmp_path))
     monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path / ".config"))
     monkeypatch.setenv("XDG_DATA_HOME", str(tmp_path / ".local" / "share"))
@@ -303,8 +419,10 @@ def bare_home(tmp_path, monkeypatch) -> Path:
 
 @pytest.fixture
 def no_config(tmp_path, monkeypatch) -> None:
-    """The config folder as the test's own empty one, so there is no config until the test
-    writes it."""
+    """The config folder as the test's own empty one.
+
+    There is no config until the test writes it.
+    """
     monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path))
 
 
@@ -320,22 +438,39 @@ MTG = Path("vault", "games", "tcg", "mtg")
 
 @pytest.fixture
 def mtg() -> Path:
-    """The folder the test's config reads Magic decks from, ~/vault/games/tcg/mtg; the test
-    makes it."""
+    """The folder the test's config reads Magic decks from, ~/vault/games/tcg/mtg.
+
+    The test makes it.
+    """
     return Path.home() / MTG
 
 
 @pytest.fixture
 def bare_mtg(bare_home) -> Path:
-    """The same folder under bare_home, for a test that writes its own config there; the test
-    makes it."""
+    """The same folder under bare_home, for a test that writes its own config there.
+
+    The test makes it.
+    """
     return bare_home / MTG
+
+
+def vault_with(tmp_path: Path, note: str) -> Path:
+    """Make a library's Magic folder holding one Commander list, aesi-lands.
+
+    Return the folder.
+    """
+    mtg = tmp_path / "library" / "tcg" / "mtg"
+    (mtg / "commander").mkdir(parents=True)
+    (mtg / "commander" / "aesi-lands.md").write_text(note)
+    return mtg
 
 
 @pytest.fixture
 def unreadable():
-    """Takes a file's read permission for the test and gives it back after, so its folder can
-    be cleaned up."""
+    """Take a file's read permission for the test, and give it back after.
+
+    Its folder can then be cleaned up.
+    """
     if os.geteuid() == 0:
         pytest.skip("root reads any file")
     taken: list[Path] = []
@@ -350,7 +485,8 @@ def unreadable():
         path.chmod(0o644)
 
 
-# ---- terminals and times ---------------------------------------------------------------
+# ---- terminals and
+# times ---------------------------------------------------------------
 
 
 class Terminal(io.StringIO):
@@ -362,7 +498,10 @@ class Terminal(io.StringIO):
 
 @pytest.fixture
 def denver():
-    """This machine's clock set to Denver's time (MDT in summer), for what the terminal shows."""
+    """This machine's clock set to Denver's time (MDT in summer).
+
+    It sets what the terminal shows.
+    """
     with pytest.MonkeyPatch.context() as m:
         m.setenv("TZ", "America/Denver")
         time.tzset()
@@ -387,7 +526,9 @@ class RecordedStep:
     total: int | None
     unit: str
     updates: list[tuple[int, int | None]] = field(default_factory=list)
-    outcome: tuple[str, ...] | None = None  # ("ok", note), ("warn", note), ("fail", why), ("drop",)
+    outcome: tuple[str, ...] | None = (
+        None  # ("ok", note), ("warn", note), ("fail", why), ("drop",)
+    )
 
     def update(self, done: int, total: int | None = None) -> None:
         self.updates.append((done, total))
@@ -411,7 +552,9 @@ class Recorder:
     def __init__(self) -> None:
         self.steps: list[RecordedStep] = []
 
-    def step(self, label: str, total: int | None = None, unit: str = "") -> RecordedStep:
+    def step(
+        self, label: str, total: int | None = None, unit: str = ""
+    ) -> RecordedStep:
         self.steps.append(RecordedStep(label, total, unit))
         return self.steps[-1]
 
@@ -426,9 +569,14 @@ def tracker() -> Recorder:
 
 @pytest.fixture
 def plain() -> Callable[[str], str]:
-    """A command's output as its words alone: CI's terminal gets colour codes, and an error box
-    wraps its text between │ borders at 80 columns, where a long path moves the breaks."""
-    return lambda output: " ".join(re.sub(r"\x1b\[[0-9;]*m", "", output).replace("│", " ").split())
+    """Return a function that gives a command's output as its words alone.
+
+    CI's terminal gets colour codes, and an error box wraps its text between │ borders
+    at 80 columns, where a long path moves the breaks.
+    """
+    return lambda output: " ".join(
+        re.sub(r"\x1b\[[0-9;]*m", "", output).replace("│", " ").split()
+    )
 
 
 # ---- Postgres ------------------------------------------------------------------
@@ -437,7 +585,9 @@ def plain() -> Callable[[str], str]:
 # back, so tests never see each other's rows. No server reachable: the tests skip,
 # unless RIFFLE_REQUIRE_POSTGRES is set (Linux CI), where they fail instead.
 
-PG_TEST_URL = os.environ.get("RIFFLE_TEST_DATABASE_URL", "postgresql+psycopg://tcg@localhost:5432/tcg_test")
+PG_TEST_URL = os.environ.get(
+    "RIFFLE_TEST_DATABASE_URL", "postgresql+psycopg://tcg@localhost:5432/tcg_test"
+)
 
 
 @pytest.fixture(scope="session")
@@ -449,9 +599,14 @@ def pg_engine():
 
     url = make_url(PG_TEST_URL)
     if not (url.database or "").endswith("_test"):
-        pytest.fail(f"refusing to drop {url.database!r}: the test database's name must end in _test")
+        pytest.fail(
+            f"refusing to drop {url.database!r}: the test database's name must end in "
+            "_test"
+        )
     admin = create_engine(
-        url.set(database="postgres"), isolation_level="AUTOCOMMIT", connect_args={"connect_timeout": 3}
+        url.set(database="postgres"),
+        isolation_level="AUTOCOMMIT",
+        connect_args={"connect_timeout": 3},
     )
     try:
         with admin.connect() as conn:
@@ -460,7 +615,10 @@ def pg_engine():
     except OperationalError:
         if os.environ.get("RIFFLE_REQUIRE_POSTGRES"):
             raise
-        pytest.skip(f"no Postgres at {url.render_as_string(hide_password=True)} (start it: riffle db up)")
+        pytest.skip(
+            f"no Postgres at {url.render_as_string(hide_password=True)} (start it: "
+            "riffle db up)"
+        )
     finally:
         admin.dispose()
     engine = create_engine(url)
@@ -471,8 +629,11 @@ def pg_engine():
 
 @pytest.fixture
 def backup_made(monkeypatch):
-    """Each sync's database backup made at once: the database every test's config names can't be
-    reached, so a test of the sync's other steps would see its backup fail."""
+    """Make each sync's database backup at once.
+
+    The database every test's config names can't be reached, so a test of the sync's
+    other steps would see its backup fail.
+    """
     from riffle.db import backup
 
     def made(url, where, at, **kwargs):
@@ -492,27 +653,36 @@ def pg(pg_engine):
             trans.rollback()
 
 
-# ---- Docker ----------------------------------------------------------------------------
+# ----
+# Docker ----------------------------------------------------------------------------
 
 NO_DOCKER = (
-    "docker isn't on PATH, in /usr/local/bin, or in /opt/homebrew/bin: install Docker Engine (Linux)"
-    " or OrbStack or Docker Desktop (macOS), and start it"
+    "docker isn't on PATH, in /usr/local/bin, or in /opt/homebrew/bin: install Docker "
+    "Engine (Linux) or OrbStack or Docker Desktop (macOS), and start it"
 )
 
 
 def docker_env() -> dict[str, str]:
-    """The environment docker runs in: the test's, plus the user's own Docker config directory,
-    where a Mac's docker finds the compose plugin (~/.docker/cli-plugins); every test's HOME is a
-    temporary one, under which `docker compose` is an unknown command."""
+    """Return the environment docker runs in.
+
+    It is the test's, plus the user's own Docker config directory.
+
+    That directory is where a Mac's docker finds the compose plugin
+    (~/.docker/cli-plugins); every test's HOME is a temporary one, under which
+    `docker compose` is an unknown command.
+    """
     env = dict(os.environ)
     if "DOCKER_CONFIG" not in env:
         # a container's user with no entry: docker's system plugin directories serve
         with suppress(KeyError):
-            env["DOCKER_CONFIG"] = str(Path(pwd.getpwuid(os.getuid()).pw_dir) / ".docker")
+            env["DOCKER_CONFIG"] = str(
+                Path(pwd.getpwuid(os.getuid()).pw_dir) / ".docker"
+            )
     return env
 
 
-# ---- the command line ------------------------------------------------------------------
+# ---- the command
+# line ------------------------------------------------------------------
 
 
 def invoke(*args: str, **kwargs):
@@ -520,7 +690,8 @@ def invoke(*args: str, **kwargs):
     return CliRunner().invoke(app, list(args), **kwargs)
 
 
-# ---- the scheduler ---------------------------------------------------------------------
+# ---- the
+# scheduler ---------------------------------------------------------------------
 
 
 class FakeLaunchctl:
@@ -565,8 +736,11 @@ PRINT = """gui/501/gg.riffletcg.riffle-sync = {
 
 @pytest.fixture
 def schedule_cli(tmp_path, monkeypatch):
-    """`riffle` with the scheduler's own program faked: called with the fake, it returns a
-    function that runs a command and gives its output."""
+    """Run `riffle` with the scheduler's own program faked.
+
+    Called with the fake, it returns a function that runs a command and gives its
+    output.
+    """
     from riffle.ops import schedule
 
     def faked(fake):
@@ -574,10 +748,16 @@ def schedule_cli(tmp_path, monkeypatch):
         monkeypatch.setattr(
             schedule,
             "install",
-            lambda times, job=schedule.SYNC: install(times, tmp_path / "riffle", fake, job=job),
+            lambda times, job=schedule.SYNC: install(
+                times, tmp_path / "riffle", fake, job=job
+            ),
         )
-        monkeypatch.setattr(schedule, "status", lambda job=schedule.SYNC: status(fake, job=job))
-        monkeypatch.setattr(schedule, "remove", lambda job=schedule.SYNC: remove(fake, job=job))
+        monkeypatch.setattr(
+            schedule, "status", lambda job=schedule.SYNC: status(fake, job=job)
+        )
+        monkeypatch.setattr(
+            schedule, "remove", lambda job=schedule.SYNC: remove(fake, job=job)
+        )
         return lambda *args: invoke(*args).output
 
     return faked
@@ -590,36 +770,55 @@ def launchd_cli(monkeypatch, schedule_cli):
     return schedule_cli
 
 
-# ---- riffle status ---------------------------------------------------------------------
+# ---- riffle
+# status ---------------------------------------------------------------------
 
 
 @pytest.fixture
 def quiet(monkeypatch):
-    """`riffle status` at the time it's called with, its jobs and backup lines given without
-    asking this machine, the jobs' as on a Mac."""
+    """Set `riffle status` at the time it's called with.
+
+    Its lines are given without asking this machine.
+
+    Its jobs and backup lines are given, the jobs' as on a Mac.
+    """
     from riffle.ops import status
 
     def at(now):
         monkeypatch.setattr(sys, "platform", "darwin")
-        monkeypatch.setattr(status, "jobs_lines", lambda *_, **__: ["9 of 9 loaded; every last run exited 0"])
-        monkeypatch.setattr(status, "backup_line", lambda *_, **__: "Time Machine to Backup Disk")
+        monkeypatch.setattr(
+            status,
+            "jobs_lines",
+            lambda *_, **__: ["9 of 9 loaded; every last run exited 0"],
+        )
+        monkeypatch.setattr(
+            status, "backup_line", lambda *_, **__: "Time Machine to Backup Disk"
+        )
         monkeypatch.setattr(status.times, "now", lambda: now)
 
     return at
 
 
-# ---- the sync --------------------------------------------------------------------------
+# ---- the
+# sync --------------------------------------------------------------------------
 
 
 @pytest.fixture
 def prices_kept(monkeypatch) -> None:
-    """The day's Scryfall prices kept already, 2026-09-26, so a sync reads no bulk file and its
-    price step has nothing new to keep."""
-    monkeypatch.setattr(scryfall, "snapshot_prices", lambda: (Path("/d/2026-09-26.jsonl.gz"), False))
+    """Have the day's Scryfall prices, 2026-09-26, kept already.
+
+    A sync then reads no bulk file, and its price step has nothing new to keep.
+    """
+    monkeypatch.setattr(
+        scryfall, "snapshot_prices", lambda: (Path("/d/2026-09-26.jsonl.gz"), False)
+    )
 
 
 # A deck note for the sync's vault half to read.
-BURN_NOTE = "---\ngame: mtg\nformat: modern\n---\n\n## Moxfield import\n\n```\n4 Lightning Bolt\n```\n"
+BURN_NOTE = (
+    "---\ngame: mtg\nformat: modern\n---\n\n## Moxfield import\n\n```\n4 Lightning "
+    "Bolt\n```\n"
+)
 
 
 def write_burn(mtg: Path, note: str = BURN_NOTE) -> Path:
@@ -631,14 +830,20 @@ def write_burn(mtg: Path, note: str = BURN_NOTE) -> Path:
 
 @pytest.fixture
 def burn_note() -> str:
-    """The note one_deck writes; a test file whose deck is written another way gives its own."""
+    """The note one_deck writes.
+
+    A test file whose deck is written another way gives its own.
+    """
     return BURN_NOTE
 
 
 @pytest.fixture
 def one_deck(mtg, opened, prices_kept, burn_note) -> Path:
-    """One deck note, modern/burn.md, in the vault the test's config names, with the catalog in
-    memory and a price day kept, so a sync has its vault half to do. Returns mtg/."""
+    """Put one deck note, modern/burn.md, in the test's vault, and return mtg/.
+
+    The note is in the vault the test's config names, with the catalog in memory and a
+    price day kept, so a sync has its vault half to do.
+    """
     return write_burn(mtg, burn_note)
 
 
@@ -655,9 +860,15 @@ class Clock:
         self.now += seconds
 
 
-def network(monkeypatch, up_after: float | None, down: tuple[str, ...] = ()) -> list[tuple[str, int]]:
-    """The network comes up after up_after seconds (None: never), but for the hosts in down, whose
-    names never resolve. Returns every address tried."""
+def network(
+    monkeypatch, up_after: float | None, down: tuple[str, ...] = ()
+) -> list[tuple[str, int]]:
+    """Bring the network up after up_after seconds (None: never).
+
+    The hosts in down stay down.
+
+    The names of the hosts in down never resolve. Returns every address tried.
+    """
     clock, tried = Clock(), []
 
     def create_connection(address, timeout):
@@ -675,10 +886,18 @@ def network(monkeypatch, up_after: float | None, down: tuple[str, ...] = ()) -> 
 
 
 class Served(io.BytesIO):
-    """An answer as http.client hands it over: a status line, headers in the order sent, and a
-    body read as it arrives."""
+    """An answer as http.client hands it over.
 
-    def __init__(self, status: int, reason: str, headers: list[tuple[str, str]], body: bytes = b""):
+    A status line, headers in the order sent, and a body read as it arrives.
+    """
+
+    def __init__(
+        self,
+        status: int,
+        reason: str,
+        headers: list[tuple[str, str]],
+        body: bytes = b"",
+    ):
         super().__init__(body)
         self.status, self.reason, self.version, self.url = status, reason, 11, ""
         self.headers = http.client.HTTPMessage()
@@ -689,9 +908,14 @@ class Served(io.BytesIO):
         return self.url
 
 
-def serve(monkeypatch, answer: Callable[[urllib.request.Request], Served]) -> list[urllib.request.Request]:
-    """Stand in for urlopen: each request gets what answer makes of it, raised as urlopen
-    raises any status that isn't a success. Returns the requests, filled in as they come."""
+def serve(
+    monkeypatch, answer: Callable[[urllib.request.Request], Served]
+) -> list[urllib.request.Request]:
+    """Stand in for urlopen, giving each request what answer makes of it.
+
+    Any status that isn't a success is raised, as urlopen raises it. Returns the
+    requests, filled in as they come.
+    """
     requests: list[urllib.request.Request] = []
 
     def urlopen(req, timeout):
@@ -699,14 +923,17 @@ def serve(monkeypatch, answer: Callable[[urllib.request.Request], Served]) -> li
         served = answer(req)
         served.url = req.full_url
         if served.status >= 300:
-            raise urllib.error.HTTPError(req.full_url, served.status, served.reason, served.headers, served)
+            raise urllib.error.HTTPError(
+                req.full_url, served.status, served.reason, served.headers, served
+            )
         return served
 
-    monkeypatch.setattr(net.urllib.request, "urlopen", urlopen)
+    monkeypatch.setattr(net, "urlopen", urlopen)
     return requests
 
 
-# What an online sync does, in order: the Scryfall download and catalog load, then each price source.
+# What an online sync does, in order: the Scryfall download and catalog load, then each
+# price source.
 ONLINE = [
     "refresh",
     "catalog",
@@ -722,7 +949,7 @@ ONLINE = [
 
 
 def online_steps(monkeypatch, calls, refresh_fails=False):
-    """The online steps, recorded in calls, each reporting a step as the real one does."""
+    """The online steps, recorded in calls, each reporting as the real one does."""
 
     def refresh(force, tracker):
         calls.append("refresh")
@@ -735,21 +962,38 @@ def online_steps(monkeypatch, calls, refresh_fails=False):
     def watch(delay, tracker, always):
         calls.append("tcgcsv")
         tracker.step("tcgcsv mtg").ok("456 groups")
-        snap = tcgcsv.Snapshot(day=date(2026, 9, 26), fetched=["mtg"], groups={"mtg": 456})
+        snap = tcgcsv.Snapshot(
+            day=date(2026, 9, 26), fetched=["mtg"], groups={"mtg": 456}
+        )
         return tcgcsv.Watched(asked=True, snap=snap)
 
     monkeypatch.setattr(scryfall, "refresh", refresh)
-    monkeypatch.setattr(scryfall_catalog, "update", lambda tracker, force: calls.append("catalog"))
-    monkeypatch.setattr(mtgjson, "watch", lambda tracker, always: calls.append("mtgjson"))
-    monkeypatch.setattr(mtgjson, "snapshot", lambda tracker: calls.append("mtgjson 90 days"))
-    monkeypatch.setattr(goatbots, "watch", lambda tracker, always: calls.append("goatbots"))
-    monkeypatch.setattr(goatbots, "snapshot", lambda tracker: calls.append("goatbots years"))
-    monkeypatch.setattr(cardmarket, "watch", lambda tracker, always: calls.append("cardmarket"))
-    monkeypatch.setattr(pricelists, "watch", lambda lists, tracker: calls.append(lists[0].store))
+    monkeypatch.setattr(
+        scryfall_catalog, "update", lambda tracker, force: calls.append("catalog")
+    )
+    monkeypatch.setattr(
+        mtgjson, "watch", lambda tracker, always: calls.append("mtgjson")
+    )
+    monkeypatch.setattr(
+        mtgjson, "snapshot", lambda tracker: calls.append("mtgjson 90 days")
+    )
+    monkeypatch.setattr(
+        goatbots, "watch", lambda tracker, always: calls.append("goatbots")
+    )
+    monkeypatch.setattr(
+        goatbots, "snapshot", lambda tracker: calls.append("goatbots years")
+    )
+    monkeypatch.setattr(
+        cardmarket, "watch", lambda tracker, always: calls.append("cardmarket")
+    )
+    monkeypatch.setattr(
+        pricelists, "watch", lambda lists, tracker: calls.append(lists[0].store)
+    )
     monkeypatch.setattr(tcgcsv, "watch", watch)
 
 
-# ---- the closing line of a run written as plain lines ----------------------------------
+# ---- the closing line of a run written as plain
+# lines ----------------------------------
 
 EXITED = re.compile(r"\d\d:\d\d:\d\d  exited (\d) after \d+\.\ds")
 

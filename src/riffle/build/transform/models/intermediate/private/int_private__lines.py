@@ -1,9 +1,11 @@
 """Read every version of the owner's list files through the core's list reader.
 
-Each version is read and resolved against the served catalog's names and printings as the
-core does on every device, so a list reads the same here as in the apps. A line the reader
-cannot resolve keeps its section and count, with no item.
+Each version is read and resolved against the served catalog's names and printings as
+the core does on every device, so a list reads the same here as in the apps. A line the
+reader cannot resolve keeps its section and count, with no item.
 """
+
+from typing import Any
 
 import pyarrow as pa
 import riffle_core
@@ -22,7 +24,8 @@ COLUMNS = (
 )
 
 
-def model(dbt, session):
+def model(dbt: Any, session: Any) -> pa.Table:
+    """Return every line of every version of the owner's lists, as the core reads it."""
     dbt.config(materialized="table")
     names = [
         riffle_core.NameRow(item_id, name, None)
@@ -34,10 +37,14 @@ def model(dbt, session):
     ]
     products = [
         riffle_core.ProductRow(product_id, item_id, set_code, number, [])
-        for product_id, item_id, set_code, number in dbt.ref("int_private__printings").fetchall()
+        for product_id, item_id, set_code, number in dbt.ref(
+            "int_private__printings"
+        ).fetchall()
     ]
     rows = []
-    for name, stamp, text in dbt.ref("stg_lists__files__v1").project("name, capture_stamp, text").fetchall():
+    for name, stamp, text in (
+        dbt.ref("stg_lists__files__v1").project("name, capture_stamp, text").fetchall()
+    ):
         read = riffle_core.parse_list("mtg", text)
         resolved = riffle_core.resolve_list(read, names, products, None)
         rows += [

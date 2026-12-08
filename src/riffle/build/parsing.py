@@ -1,26 +1,27 @@
 """Parse each capture once, into rows a staging model reads, and watch its shape.
 
-A capture's parsed form is one Parquet file at ``parsed/<source>/<parser>/<sha256>.parquet``:
-the rows of its payload, with the columns the staging model for its feed reads, and in the
-file's own metadata the capture's identity, the parser, and the shape. The file is keyed by
-the capture's SHA-256 and by the parser, whose name changes whenever what is read changes,
-so a capture is read again only when the reading is new. A parsed form can always be made
-again from its capture. Two runs that parse one capture write the same file, each whole.
+A capture's parsed form is one Parquet file at
+``parsed/<source>/<parser>/<sha256>.parquet``: the rows of its payload, with the columns
+the staging model for its feed reads, and in the file's own metadata the capture's
+identity, the parser, and the shape. The file is keyed by the capture's SHA-256 and by
+the parser, whose name changes whenever what is read changes, so a capture is read again
+only when the reading is new. A parsed form can always be made again from its capture.
+Two runs that parse one capture write the same file, each whole.
 
 The shape of a payload is every field path its rows hold with the kind of value there
-(text, a number, true or false), read over every row, or over a fixed sample of a payload
-with more than a million rows. A record whose keys are names, not fields, counts as one
-path, and so does a field kept as it comes. A capture fits the newest version of its feed's
-shape whose required columns it has and whose columns are of the kinds read; one that fits
-no version is refused, naming the fields in the way. ``notices`` says what each capture's
-shape gained, lost, or changed against the capture before it, which no test of a model can
-see: a test checks the columns a model reads, and this watches what the source sends.
+(text, a number, true or false), read over every row, or over a fixed sample of a
+payload with more than a million rows. A record whose keys are names, not fields, counts
+as one path, and so does a field kept as it comes. A capture fits the newest version of
+its feed's shape whose required columns it has and whose columns are of the kinds read;
+one that fits no version is refused, naming the fields in the way. ``notices`` says what
+each capture's shape gained, lost, or changed against the capture before it, which no
+test of a model can see: a test checks the columns a model reads, and this watches what
+the source sends.
 """
 
 import gzip
 import json
 import lzma
-import os
 import zlib
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
@@ -33,7 +34,7 @@ from typing import Any
 import duckdb
 import pyarrow.parquet as pq
 
-from riffle.build import payloads
+from riffle.build import payloads, sql
 from riffle.build.project import NAME_COLUMN, ROWS, Feed
 from riffle.captures import Capture, reading
 from riffle.common import files, hashing, times
@@ -59,7 +60,7 @@ EACH, NAMED = "[]", "*"
 
 Path_ = tuple[str, ...]
 Tree = tuple[str, Any]
-"""A declared type: a struct of fields, a list or a map of one type, or a leaf of one kind."""
+"""A declared type: a struct of fields, a list or map of a type, or a leaf of a kind."""
 
 
 class ShapeChanged(RiffleError):
@@ -68,7 +69,7 @@ class ShapeChanged(RiffleError):
 
 @dataclass(frozen=True)
 class Parsed:
-    """A capture's parsed form: where it is, which staging table reads it, and its shape."""
+    """A parsed capture: where it is, which staging table reads it, and its shape."""
 
     capture: Capture
     table: str
@@ -128,15 +129,17 @@ def _kind(leaf: str) -> str:
 def _observed(structure: Any, tree: Tree | None, at: Path_ = ()) -> dict[Path_, str]:
     """Return every leaf a payload's rows hold, by its path.
 
-    Where the declared type is a map the keys are names, so they count as one path; where
-    it is kept as it comes, whatever is inside counts as one leaf.
+    Where the declared type is a map the keys are names, so they count as one path;
+    where it is kept as it comes, whatever is inside counts as one leaf.
     """
     kind, inner = tree or ("", None)
     if (kind, inner) == ("leaf", "any") and structure != "NULL":
         return {at: "any"}
     if isinstance(structure, dict):
         if kind == "map":
-            return _observed(reduce(_merged, structure.values(), "NULL"), inner, (*at, NAMED))
+            return _observed(
+                reduce(_merged, structure.values(), "NULL"), inner, (*at, NAMED)
+            )
         fields = (inner if kind == "struct" else None) or {}
         found: dict[Path_, str] = {}
         for name, below in structure.items():
@@ -154,11 +157,17 @@ def _named(path: Path_) -> str:
 
 def _reads(wanted: str, found: str) -> bool:
     """Say whether a value of the kind found reads as the kind wanted without loss."""
-    return found == "null" or wanted in ("any", found) or (wanted == "text" and found != "any")
+    return (
+        found == "null"
+        or wanted in ("any", found)
+        or (wanted == "text" and found != "any")
+    )
 
 
-def _problems(feed: Feed, declared: Mapping[Path_, str], observed: Mapping[Path_, str]) -> list[str]:
-    """Say what keeps a payload from being read as a feed's shape; nothing when it fits."""
+def _problems(
+    feed: Feed, declared: Mapping[Path_, str], observed: Mapping[Path_, str]
+) -> list[str]:
+    """Say what keeps a payload from reading as a feed's shape; nothing when it fits."""
     present = {path[0] for path in observed}
     wrong = [
         f"{column.name} is missing"
@@ -167,15 +176,24 @@ def _problems(feed: Feed, declared: Mapping[Path_, str], observed: Mapping[Path_
     ]
     for path, wanted in declared.items():
         found = observed.get(path)
-        above = next((path[:n] for n in range(1, len(path)) if path[:n] in observed), None)
+        above = next(
+            (path[:n] for n in range(1, len(path)) if path[:n] in observed), None
+        )
         if found is not None:
             if not _reads(wanted, found):
-                wrong.append(f"{_named(path)} is {WORDS[found]} where {WORDS[wanted]} is read")
+                wrong.append(
+                    f"{_named(path)} is {WORDS[found]} where {WORDS[wanted]} is read"
+                )
         elif above is not None:
             if observed[above] not in ("null", "any"):
-                wrong.append(f"{_named(above)} is {WORDS[observed[above]]} where a record or a list is read")
+                wrong.append(
+                    f"{_named(above)} is {WORDS[observed[above]]} where a record or a "
+                    "list is read"
+                )
         elif any(other[: len(path)] == path for other in observed):
-            wrong.append(f"{_named(path)} is a record or a list where {WORDS[wanted]} is read")
+            wrong.append(
+                f"{_named(path)} is a record or a list where {WORDS[wanted]} is read"
+            )
     return list(dict.fromkeys(wrong))
 
 
@@ -201,14 +219,6 @@ def _unpacked(body: bytes, path: Path) -> None:
         raise Unreadable(path, f"does not unpack ({e})") from e
 
 
-def _text(value: str) -> str:
-    return "'" + value.replace("'", "''") + "'"
-
-
-def _name(value: str) -> str:
-    return '"' + value.replace('"', '""') + '"'
-
-
 def _source(feed: Feed, payload: Path, form: str | None = None) -> tuple[str, str]:
     """Return what to select, and from where, to read a payload's rows.
 
@@ -220,49 +230,83 @@ def _source(feed: Feed, payload: Path, form: str | None = None) -> tuple[str, st
     key, each = ROWS.fullmatch(feed.rows).group("key", "each")  # type: ignore[union-attr]
     size = max(LEAST_OBJECT, payload.stat().st_size + 1)
     fields = ", ".join(
-        f"{_name(column.name)} {column.type}" for column in feed.columns if column.name != NAME_COLUMN
+        f"{sql.identifier(column.name)} {column.type}"
+        for column in feed.columns
+        if column.name != NAME_COLUMN
     )
     if key is None:
-        columns = ", ".join(f"{_text(column.name)}: {_text(column.type)}" for column in feed.columns)
+        columns = ", ".join(
+            f"{sql.literal(column.name)}: {sql.literal(column.type)}"
+            for column in feed.columns
+        )
         if form is not None:
-            return (
-                "json",
-                f"read_json_objects({_text(str(payload))}, format = 'auto', maximum_object_size = {size})",
+            objects = (
+                f"read_json_objects({sql.literal(str(payload))}, format = 'auto', "
+                f"maximum_object_size = {size})"
             )
-        return "*", f"read_json({_text(str(payload))}, format = 'auto', columns = {{{columns}}})"
+            return "json", objects
+        return (
+            "*",
+            f"read_json({sql.literal(str(payload))}, format = 'auto', columns = "
+            f"{{{columns}}})",
+        )
     row = form or f"struct({fields})"
     held = f"{row}[]" if each == "[*]" else f"map(varchar, {row})"
     read = (
-        f"read_json({_text(str(payload))}, format = 'auto', maximum_object_size = {size}, "
-        f"columns = {{{_text(key)}: {_text(held)}}})"
+        f"read_json({sql.literal(str(payload))}, format = 'auto', maximum_object_size "
+        f"= {size}, columns = {{{sql.literal(key)}: {sql.literal(held)}}})"
     )
     if each == "[*]" or form is not None:
-        rows = _name(key) if each == "[*]" else f"map_values({_name(key)})"
-        return ("json" if form else "unnest(json)"), f"(select unnest({rows}) as json from {read})"
+        rows = (
+            sql.identifier(key)
+            if each == "[*]"
+            else f"map_values({sql.identifier(key)})"
+        )
+        return (
+            "json" if form else "unnest(json)"
+        ), f"(select unnest({rows}) as json from {read})"
     # A record of rows by name gives each row its name, where the feed reads one.
     named = any(column.name == NAME_COLUMN for column in feed.columns)
     return (
-        "unnest(json.value)" + (f", json.key as {_name(NAME_COLUMN)}" if named else ""),
-        f"(select unnest(map_entries({_name(key)})) as json from {read})",
+        "unnest(json.value)"
+        + (f", json.key as {sql.identifier(NAME_COLUMN)}" if named else ""),
+        f"(select unnest(map_entries({sql.identifier(key)})) as json from {read})",
     )
 
 
-def _shape(database: duckdb.DuckDBPyConnection, feed: Feed, payload: Path, rows: int) -> Any:
-    """Return the one structure every row of a payload fits, as DuckDB describes JSON."""
+def _shape(
+    database: duckdb.DuckDBPyConnection, feed: Feed, payload: Path, rows: int
+) -> Any:
+    """Return the one structure every payload row fits, as DuckDB describes JSON."""
     column, source = _source(feed, payload, "json")
-    sample = f" using sample reservoir({SAMPLED_ABOVE} rows) repeatable (1)" if rows > SAMPLED_ABOVE else ""
-    query = f"select json_group_structure({column}) from (select {column} from {source}{sample})"
+    sample = (
+        f" using sample reservoir({SAMPLED_ABOVE} rows) repeatable (1)"
+        if rows > SAMPLED_ABOVE
+        else ""
+    )
+    query = (
+        f"select json_group_structure({column}) from (select {column} from "
+        f"{source}{sample})"
+    )
     (found,) = database.execute(query).fetchone() or (None,)
     return json.loads(found) if found else "NULL"
 
 
 def _trees(database: duckdb.DuckDBPyConnection, feed: Feed) -> Tree:
-    types = database.sql("select " + ", ".join(f"null::{column.type}" for column in feed.columns)).types
-    return "struct", {column.name: _tree(kind) for column, kind in zip(feed.columns, types, strict=True)}
+    types = database.sql(
+        "select " + ", ".join(f"null::{column.type}" for column in feed.columns)
+    ).types
+    return "struct", {
+        column.name: _tree(kind)
+        for column, kind in zip(feed.columns, types, strict=True)
+    }
 
 
 def _fitted(
-    database: duckdb.DuckDBPyConnection, capture: Capture, versions: Sequence[Feed], payload: Path
+    database: duckdb.DuckDBPyConnection,
+    capture: Capture,
+    versions: Sequence[Feed],
+    payload: Path,
 ) -> tuple[Feed, dict[Path_, str]]:
     """Pick the newest version of a feed's shape that a payload fits.
 
@@ -270,7 +314,9 @@ def _fitted(
         ShapeChanged: It fits none.
     """
     column, source = _source(versions[0], payload, "json")
-    (rows,) = database.execute(f"select count(*) from (select {column} from {source})").fetchone() or (0,)
+    (rows,) = database.execute(
+        f"select count(*) from (select {column} from {source})"
+    ).fetchone() or (0,)
     structure = _shape(database, versions[0], payload, rows)
     refused = []
     for feed in versions:
@@ -281,9 +327,10 @@ def _fitted(
             return feed, observed
         refused.append(f"{feed.table}: {'; '.join(wrong)}")
     raise ShapeChanged(
-        f"the capture of {capture.source} {capture.feed} made {times.stamp(capture.stamp)} "
-        f"(sha256 {capture.sha256}) has a shape no staging model reads. {'. '.join(refused)}. "
-        "Add a version of the staging model for the new shape, or set the capture aside in curation."
+        f"the capture of {capture.source} {capture.feed} made "
+        f"{times.stamp(capture.stamp)} (sha256 {capture.sha256}) has a shape no "
+        f"staging model reads. {'. '.join(refused)}. Add a version of the staging "
+        "model for the new shape, or set the capture aside in curation."
     )
 
 
@@ -308,14 +355,23 @@ def _kept(capture: Capture, feed: Feed, path: Path) -> Parsed:
     """
     try:
         said = {
-            key.decode(): value.decode() for key, value in (pq.read_metadata(path).metadata or {}).items()
+            key.decode(): value.decode()
+            for key, value in (pq.read_metadata(path).metadata or {}).items()
         }
         if said["riffle.sha256"] != capture.sha256:
             raise KeyError("riffle.sha256")
-        return Parsed(capture, feed.table, path, said["riffle.shape"], json.loads(said["riffle.paths"]))
+        return Parsed(
+            capture,
+            feed.table,
+            path,
+            said["riffle.shape"],
+            json.loads(said["riffle.paths"]),
+        )
     except (OSError, ValueError, KeyError) as e:
         raise Unreadable(
-            path, f"is not the parsed form of {capture.sha256} ({e!r}); delete it and parse again"
+            path,
+            f"is not the parsed form of {capture.sha256} ({e!r}); delete it and parse "
+            "again",
         ) from e
 
 
@@ -326,23 +382,23 @@ def _written_from(
     payload: Path,
     parsed: Path,
 ) -> Parsed:
-    """Write an unpacked payload's rows as the parsed form of its capture, whole or not at all."""
+    """Write an unpacked payload's rows as its capture's parsed form, all or nothing."""
     feed, observed = _fitted(database, capture, versions, payload)
     paths = {_named(path): kind for path, kind in sorted(observed.items())}
     path = parsed / capture.source / feed.parser / f"{capture.sha256}.parquet"
-    made = Parsed(capture, feed.table, path, hashing.sha256(hashing.canonical(paths)), paths)
-    said = ", ".join(f"{_name(key)}: {_text(value)}" for key, value in _written(made).items())
+    made = Parsed(
+        capture, feed.table, path, hashing.sha256(hashing.canonical(paths)), paths
+    )
+    said = ", ".join(
+        f"{sql.identifier(key)}: {sql.literal(value)}"
+        for key, value in _written(made).items()
+    )
     column, source = _source(feed, payload)
-    path.parent.mkdir(parents=True, exist_ok=True)
-    part = path.with_name(f".{path.name}.{os.getpid()}.part")
-    try:
+    with files.replacing(path) as part:
         database.execute(
-            f"copy (select {column} from {source}) to {_text(str(part))} "
+            f"copy (select {column} from {source}) to {sql.literal(str(part))} "
             f"(format parquet, compression zstd, kv_metadata {{{said}}})"
         )
-        part.replace(path)
-    finally:
-        part.unlink(missing_ok=True)
     return made
 
 
@@ -358,7 +414,9 @@ def _one(
         path = parsed / capture.source / feed.parser / f"{capture.sha256}.parquet"
         if path.exists():
             return _kept(capture, feed, path)
-    body = payloads.rows(capture, reading.unpacked(capture, reading.load(capture, root=root)))
+    body = payloads.rows(
+        capture, reading.unpacked(capture, reading.load(capture, root=root))
+    )
     with TemporaryDirectory(prefix="riffle-parse-") as scratch:
         payload = Path(scratch) / "payload.json"
         _unpacked(body, payload)
@@ -366,12 +424,15 @@ def _one(
             return _written_from(database, capture, versions, payload, parsed)
         except duckdb.Error as e:
             raise Unreadable(
-                f"{capture.source} {capture.feed} (sha256 {capture.sha256})", f"cannot be read as rows ({e})"
+                f"{capture.source} {capture.feed} (sha256 {capture.sha256})",
+                f"cannot be read as rows ({e})",
             ) from e
 
 
-def parse(captures: Iterable[Capture], feeds: Sequence[Feed], *, root: Path | None = None) -> list[Parsed]:
-    """Return the parsed form of each capture a staging model reads, parsing those that have none.
+def parse(
+    captures: Iterable[Capture], feeds: Sequence[Feed], *, root: Path | None = None
+) -> list[Parsed]:
+    """Return the parsed form of each capture a staging model reads, making any missing.
 
     A capture of a feed no staging model reads has no parsed form and is left out.
 
@@ -388,7 +449,9 @@ def parse(captures: Iterable[Capture], feeds: Sequence[Feed], *, root: Path | No
     found = []
     with duckdb.connect() as database:
         for capture in captures:
-            versions = [feed for feed in feeds if feed.covers(capture.source, capture.feed)]
+            versions = [
+                feed for feed in feeds if feed.covers(capture.source, capture.feed)
+            ]
             if versions:
                 found.append(_one(database, capture, versions, parsed, root))
     return found
@@ -403,12 +466,15 @@ def notices(parsed: Sequence[Parsed]) -> list[str]:
         last = before.get(feed)
         before[feed] = each
         if last is not None and last.shape != each.shape:
-            changes = [f"gained {path}" for path in each.paths if path not in last.paths]
+            changes = [
+                f"gained {path}" for path in each.paths if path not in last.paths
+            ]
             changes += [f"lost {path}" for path in last.paths if path not in each.paths]
             changes += [
                 f"{path} was {WORDS[last.paths[path]]} and is {WORDS[kind]}"
                 for path, kind in each.paths.items()
-                if "null" not in (kind, last.paths.get(path, "null")) and kind != last.paths[path]
+                if "null" not in (kind, last.paths.get(path, "null"))
+                and kind != last.paths[path]
             ]
             if changes:
                 said.append(

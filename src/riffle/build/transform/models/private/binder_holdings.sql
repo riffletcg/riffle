@@ -6,4 +6,4 @@ from {{ ref('int_private__lots') }}
 where binder is not null
     and binder_type = 'binder'
     and qty > 0
-    and export = (select max(export) from {{ ref('int_private__lots') }})
+    and export = (select max(lots.export) from {{ ref('int_private__lots') }} as lots)

@@ -1,10 +1,11 @@
 """What every source implements, and what it hands back.
 
-A source has one of two shapes. A feed source publishes named feeds on a cadence: it lists
-them, says cheaply whether a feed has something new, and fetches one. A queue source
-discovers items from index pages and owes each until it is kept. Either way a fetch hands
-back the whole exchange (the request as sent, the status line, the headers as received,
-and the body as received, before any content decoding) with the one outcome it came to.
+A source has one of two shapes. A feed source publishes named feeds on a cadence: it
+lists them, says cheaply whether a feed has something new, and fetches one. A queue
+source discovers items from index pages and owes each until it is kept. Either way a
+fetch hands back the whole exchange (the request as sent, the status line, the headers
+as received, and the body as received, before any content decoding) with the one outcome
+it came to.
 
 A provider never writes. Its state is handed to it, what the store already holds is read
 through ``Known``, and whoever called it keeps what it returns.
@@ -53,9 +54,31 @@ class Request:
     headers: Headers
 
 
+class Answered:
+    """What an answer's status line and headers say.
+
+    They are read the same way wherever an answer is held.
+    """
+
+    status_line: str | None
+    headers: Headers
+
+    @property
+    def status(self) -> int | None:
+        """Return the status code, or None when no response came."""
+        return None if self.status_line is None else int(self.status_line.split()[1])
+
+    def header(self, name: str) -> str | None:
+        """Return the first header of that name, whatever its case."""
+        wanted = name.lower()
+        return next(
+            (value for key, value in self.headers if key.lower() == wanted), None
+        )
+
+
 @dataclass(frozen=True)
 class Stamp:
-    """When the source made what it served, by its own clock, and where that time was read.
+    """When the source made what it served, by its clock, and where that time was read.
 
     The basis is ``fetched`` when the source gave no time and the fetch time stands in.
     """
@@ -73,7 +96,7 @@ class Feed:
     accept: str = "*/*"
     max_bytes: int = 64 << 20
     needs: str | None = None
-    """A feed that must be fetched earlier in the same run, because this one reads it."""
+    """A feed that must be fetched earlier in the run, because this one reads it."""
     kind: str = ""
     """What a request for it counts as in the source's daily budget."""
     absent: tuple[int, ...] = (404,)
@@ -105,11 +128,11 @@ class Check:
     why: str = ""
     stamp: Stamp | None = None
     fetched: "Fetched | None" = None
-    """The exchange, when checking cost a request that failed: it is recorded like a fetch's."""
+    """The exchange when checking cost a failed request, recorded like a fetch's."""
 
 
 @dataclass(frozen=True)
-class Fetched:
+class Fetched(Answered):
     """One whole exchange and what it came to."""
 
     request: Request
@@ -126,20 +149,10 @@ class Fetched:
     detail: str = ""
     """What is missing or what went wrong, for a person; empty when nothing did."""
 
-    @property
-    def status(self) -> int | None:
-        """Return the status code, or None when no response came."""
-        return None if self.status_line is None else int(self.status_line.split()[1])
-
-    def header(self, name: str) -> str | None:
-        """Return the first header of that name, whatever its case."""
-        wanted = name.lower()
-        return next((value for key, value in self.headers if key.lower() == wanted), None)
-
 
 @dataclass(frozen=True)
 class Discovered:
-    """What reading one index page found: the items it lists, and the page's own exchange."""
+    """What reading one index page found: the items it lists and the page's exchange."""
 
     items: tuple[Item, ...]
     fetched: Fetched
@@ -151,7 +164,7 @@ class Known(Protocol):
     """What the store already holds for a source, read and never written."""
 
     def latest(self, feed: str) -> bytes | None:
-        """Return the newest kept body of a feed, after content decoding; None if none is kept."""
+        """Return a feed's newest kept body, content-decoded; None if none is kept."""
         ...
 
     def made(self, feed: str) -> Sequence[datetime]:
@@ -191,7 +204,7 @@ class QueueProvider(Protocol):
     name: str
 
     def discover(self) -> Discovered | None:
-        """Read the one index page that is due, if any; the items it lists become owed."""
+        """Read the one index page due, if any; the items it lists become owed."""
         ...
 
     def owed(self) -> list[Item]:

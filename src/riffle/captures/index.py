@@ -73,7 +73,7 @@ class Capture:
     record: str
     """The record's id."""
     refers_to: str
-    """The id of the record that holds a revisit's bytes; empty for any other capture."""
+    """The id of the record holding a revisit's bytes; empty for any other capture."""
     conversion: str
     file: str
     """The record's file, as a path under the store's ``warc`` folder."""
@@ -82,11 +82,15 @@ class Capture:
 
     @property
     def identity(self) -> tuple[str, str, datetime, str]:
-        """Return what names the capture wherever the store is moved: source, feed, stamp, SHA-256."""
+        """Return what names the capture wherever the store moves.
+
+        That is its source, feed, stamp, and SHA-256.
+        """
         return self.source, self.feed, self.stamp, self.sha256
 
     @property
     def end(self) -> int:
+        """Return the offset just past the capture's record."""
         return self.offset + self.length
 
 
@@ -121,11 +125,15 @@ def parse(line: str, store: str, where: Path | str = "an index") -> Capture:
             length=int(entry["length"]),
         )
     except (KeyError, TypeError, ValueError) as e:
-        raise Unreadable(where, f"holds a line that is not an index line ({e!r})") from e
+        raise Unreadable(
+            where, f"holds a line that is not an index line ({e!r})"
+        ) from e
 
 
-def lines(store: Store, path: Path, start: int = 0, end: int | None = None) -> list[str]:
-    """Return the index line of each capture in a record file, from one offset to another."""
+def lines(
+    store: Store, path: Path, start: int = 0, end: int | None = None
+) -> list[str]:
+    """Return each capture's index line in a record file, between two offsets."""
     out = StringIO()
     with path.open("rb") as f:
         f.seek(start)
@@ -140,19 +148,11 @@ def lines(store: Store, path: Path, start: int = 0, end: int | None = None) -> l
     return out.getvalue().splitlines()
 
 
-def read_lines(path: Path) -> list[str]:
-    """Return an index file's lines; none when the file is not there."""
-    try:
-        return path.read_text(encoding="utf-8").splitlines()
-    except FileNotFoundError:
-        return []
-    except (OSError, UnicodeDecodeError) as e:
-        raise Unreadable(path, f"cannot be read ({e})") from e
-
-
 def write_sorted(store: Store, source: str, at: Month) -> bool:
     """Write a month's sorted index from its journal; say whether the file changed."""
-    wanted = "".join(line + "\n" for line in sorted(read_lines(store.journal(source, at))))
+    wanted = "".join(
+        line + "\n" for line in sorted(files.read_lines(store.journal(source, at)))
+    )
     path = store.sorted(source, at)
     if path.exists() and path.read_text(encoding="utf-8") == wanted:
         return False
@@ -162,7 +162,7 @@ def write_sorted(store: Store, source: str, at: Month) -> bool:
 
 @dataclass
 class Index:
-    """Everything one store holds for one source, read once and kept in step with what is written."""
+    """What one store holds for one source, read once and kept in step with writes."""
 
     store: Store
     source: str
@@ -179,7 +179,7 @@ class Index:
         index = cls(store, source)
         for at in store.indexed(source):
             path = store.journal(source, at)
-            for line in read_lines(path):
+            for line in files.read_lines(path):
                 index.add(parse(line, store.name, path))
         for kept in index.feeds.values():
             kept.sort(key=lambda capture: capture.at)
@@ -205,10 +205,13 @@ class Index:
     def last(self, feed: str, by: datetime | None = None) -> Capture | None:
         """Return a feed's newest capture, or its newest made no later than a time."""
         kept = self.feeds.get(feed, ())
-        return next((capture for capture in reversed(kept) if by is None or capture.at <= by), None)
+        return next(
+            (capture for capture in reversed(kept) if by is None or capture.at <= by),
+            None,
+        )
 
     def original(self, capture: Capture) -> Capture:
-        """Return the capture that holds a capture's bytes: itself, unless it is a revisit.
+        """Return the capture holding a capture's bytes: itself, unless it is a revisit.
 
         Raises:
             Unreadable: A revisit points at a record the index does not hold.
@@ -220,12 +223,12 @@ class Index:
         except KeyError:
             raise Unreadable(
                 self.store.warc / capture.file,
-                f"holds a revisit of {capture.feed} that points at {capture.refers_to or 'nothing'}, "
-                "which the index does not hold",
+                f"holds a revisit of {capture.feed} that points at "
+                f"{capture.refers_to or 'nothing'}, which the index does not hold",
             ) from None
 
     def same(self, feed: str, at: datetime, sha256: str) -> Capture | None:
-        """Return the capture of a feed made at that instant with those bytes, if one is kept."""
+        """Return a feed's kept capture from that instant with those bytes, if any."""
         return self._made.get((feed, at, sha256))
 
     def digests(self) -> dict[str, str]:

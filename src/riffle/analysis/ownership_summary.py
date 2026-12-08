@@ -1,18 +1,20 @@
-"""Ownership: each list against the collection, card by card: owned, partly owned, or missing.
+"""Ownership: each list's cards against the collection: owned, partly owned, or missing.
 
-A card is owned when the collection holds at least as many copies as the list plays, in any
-printing; partly owned when it holds some but fewer; missing when it holds none. A line that
-matched no card is reported as no card, never dropped. A plain basic land is always owned,
-since one is had at any table for nothing; a snow-covered basic is a card like any other.
+A card is owned when the collection holds at least as many copies as the list plays, in
+any printing; partly owned when it holds some but fewer; missing when it holds none. A
+line that matched no card is reported as no card, never dropped. A plain basic land is
+always owned, since one is had at any table for nothing; a snow-covered basic is a card
+like any other.
 
-A lot of the collection counts toward a card through its printing alone. A lot whose printing
-the catalog does not know is counted apart and never matched to a card by the name its export
-gave, since a name cannot say which printing, or even which card, was meant. Where a line names
-a printing, the copies held of that printing are shown beside the rest.
+A lot of the collection counts toward a card through its printing alone. A lot whose
+printing the catalog does not know is counted apart and never matched to a card by the
+name its export gave, since a name cannot say which printing, or even which card, was
+meant. Where a line names a printing, the copies held of that printing are shown beside
+the rest.
 
-A list of a format played on Magic: The Gathering Arena is also counted in wildcards: the
-collection holds paper, so every copy is still to get there, at most four of a card, each by
-the cheapest rarity the card has on Arena.
+A list of a format played on Magic: The Gathering Arena is also counted in wildcards:
+the collection holds paper, so every copy is still to get there, at most four of a card,
+each by the cheapest rarity the card has on Arena.
 """
 
 from collections import Counter, defaultdict
@@ -32,14 +34,14 @@ OWNED, PARTLY, MISSING, NO_CARD = "owned", "partly owned", "missing", "no card"
 STATUSES = (OWNED, PARTLY, MISSING, NO_CARD)
 ARENA = "arena"
 PLAYSET = 4
-"""The most copies of a card a list on Arena needs wildcards for: four make a full set."""
+"""The most copies of a card an Arena list needs wildcards for: four make a full set."""
 RARITIES = ("common", "uncommon", "rare", "mythic")
 NOT_ON_ARENA = "not on Arena"
 
 
 @dataclass(frozen=True)
 class Need:
-    """One card of a list: the copies it plays, the copies held, and those of the printing it names.
+    """A list's card: copies it plays, copies held, and those of the printing it names.
 
     Attributes:
         name: The card's name, or the line's own words when it matched no card.
@@ -59,7 +61,7 @@ class Need:
 
     @property
     def status(self) -> str:
-        """Return whether the card is owned, partly owned, missing, or no card at all."""
+        """Return whether the card is owned, partly owned, missing, or not a card."""
         if self.item_id is None:
             return NO_CARD
         if self.basic or self.held >= self.needed:
@@ -75,7 +77,9 @@ class Need:
 def held(
     holdings: Iterable[Holding], items: Mapping[str, str]
 ) -> tuple[dict[str, Counter[str]], list[Holding]]:
-    """Return the copies held of each card, by printing, and the lots no known printing ties to a card.
+    """Return the copies held of each card, by printing.
+
+    Also return the lots that no known printing ties to a card.
 
     Args:
         holdings: The collection's lots.
@@ -93,10 +97,15 @@ def held(
 
 
 def needs(kept: Kept, copies: Mapping[str, Counter[str]]) -> list[Need]:
-    """Return each card of a list once, in the order the list first names it, against the copies held."""
+    """Return each card of a list once, against the copies held.
+
+    Cards come in the order the list first names them.
+    """
     lines: dict[tuple[str | None, str | None], list[lists.Line]] = {}
     for line in kept.lines:
-        lines.setdefault((line.item_id, None if line.item_id else line.name), []).append(line)
+        lines.setdefault(
+            (line.item_id, None if line.item_id else line.name), []
+        ).append(line)
     found = []
     for (item_id, _name), each in lines.items():
         needed = sum(line.count for line in each)
@@ -128,7 +137,9 @@ def on_arena(kept: Kept) -> bool:
         return False
 
 
-def rarities(printings: Iterable[Mapping[str, Any]], products: Iterable[Mapping[str, Any]]) -> dict[str, str]:
+def rarities(
+    printings: Iterable[Mapping[str, Any]], products: Iterable[Mapping[str, Any]]
+) -> dict[str, str]:
     """Return each card's cheapest rarity among its printings on Arena, by card."""
     there = {row["product_id"] for row in products if ARENA in (row["markets"] or ())}
     found: dict[str, str] = {}
@@ -141,7 +152,10 @@ def rarities(printings: Iterable[Mapping[str, Any]], products: Iterable[Mapping[
 
 
 def wildcards(needed: Sequence[Need], rarity: Mapping[str, str]) -> Counter[str]:
-    """Return the wildcards a list needs on Arena, by rarity; a card not there is counted apart."""
+    """Return the wildcards a list needs on Arena, by rarity.
+
+    A card not on Arena is counted apart.
+    """
     found: Counter[str] = Counter()
     for need in needed:
         if need.item_id and not need.basic:
@@ -149,8 +163,13 @@ def wildcards(needed: Sequence[Need], rarity: Mapping[str, str]) -> Counter[str]
     return found
 
 
-def collected(context: Context, kept: Sequence[Kept]) -> tuple[dict[str, Counter[str]], list[Holding]]:
-    """Return the collection's copies of each card the lists' games know, and the lots tied to none."""
+def collected(
+    context: Context, kept: Sequence[Kept]
+) -> tuple[dict[str, Counter[str]], list[Holding]]:
+    """Return the collection's copies of each card the lists' games know.
+
+    Also return the lots tied to no card.
+    """
     items = {
         each.product_id: each.item_id
         for game in sorted({one.game for one in kept})
@@ -165,21 +184,28 @@ def run(context: Context) -> Report:
     copies, loose = collected(context, kept)
     arena = [each for each in kept if on_arena(each)]
     rarity = (
-        rarities(context.rows("catalog", "printings"), context.rows("catalog", "products")) if arena else {}
+        rarities(
+            context.rows("catalog", "printings"), context.rows("catalog", "products")
+        )
+        if arena
+        else {}
     )
     per_list = [(each, needs(each, copies)) for each in kept]
     tables = [
         Table(
             "lists",
-            "One row a list: how many of its cards are owned, partly owned, missing, and no card, and the "
-            "copies still to get.",
+            "One row a list: how many of its cards are owned, partly owned, missing, "
+            "and no card, and the copies still to get.",
             ("list", "game", "format", *STATUSES, "copies to get"),
             [
                 (
                     each.name,
                     each.game,
                     each.format,
-                    *(sum(need.status == status for need in found) for status in STATUSES),
+                    *(
+                        sum(need.status == status for need in found)
+                        for status in STATUSES
+                    ),
                     sum(need.short for need in found),
                 )
                 for each, found in per_list
@@ -187,26 +213,54 @@ def run(context: Context) -> Report:
         ),
         Table(
             "cards",
-            "One row a card of a list: the copies the list plays, the copies held in any printing, those "
-            "held of the printing the list names where it names one, its status, and the copies to get.",
-            ("list", "card", "needed", "held", "held of its printing", "status", "to get"),
+            "One row a card of a list: the copies the list plays, the copies held in "
+            "any printing, those held of the printing the list names where it names "
+            "one, its status, and the copies to get.",
+            (
+                "list",
+                "card",
+                "needed",
+                "held",
+                "held of its printing",
+                "status",
+                "to get",
+            ),
             [
-                (each.name, need.name, need.needed, need.held, need.pinned, need.status, need.short)
+                (
+                    each.name,
+                    need.name,
+                    need.needed,
+                    need.held,
+                    need.pinned,
+                    need.status,
+                    need.short,
+                )
                 for each, found in per_list
                 for need in found
             ],
         ),
     ]
     if arena:
-        counted = {each.list_id: wildcards(found, rarity) for each, found in per_list if on_arena(each)}
+        counted = {
+            each.list_id: wildcards(found, rarity)
+            for each, found in per_list
+            if on_arena(each)
+        }
         tables.append(
             Table(
                 "wildcards",
-                "One row a list of a format played on Arena: the wildcards it needs by rarity, at most four "
-                "copies of a card, each at its cheapest rarity there; a card not on Arena is counted apart.",
+                "One row a list of a format played on Arena: the wildcards it needs by "
+                "rarity, at most four copies of a card, each at its cheapest rarity "
+                "there; a card not on Arena is counted apart.",
                 ("list", *RARITIES, NOT_ON_ARENA),
                 [
-                    (each.name, *(counted[each.list_id][name] for name in (*RARITIES, NOT_ON_ARENA)))
+                    (
+                        each.name,
+                        *(
+                            counted[each.list_id][name]
+                            for name in (*RARITIES, NOT_ON_ARENA)
+                        ),
+                    )
                     for each in arena
                 ],
             )
@@ -214,9 +268,9 @@ def run(context: Context) -> Report:
     return Report(
         "Ownership",
         [
-            f"Lists held against the collection: {len(kept)}. Lots with no printing the catalog knows: "
-            f"{len(loose)}, holding {sum(each.qty for each in loose)} copies; they "
-            "count toward no card."
+            f"Lists held against the collection: {len(kept)}. Lots with no printing "
+            f"the catalog knows: {len(loose)}, holding "
+            f"{sum(each.qty for each in loose)} copies; they count toward no card."
         ],
         tables,
         (),
@@ -230,20 +284,23 @@ def run(context: Context) -> Report:
             Decision(
                 "A plain basic land",
                 "always owned; a snow-covered basic is not",
-                "plain basics are free at any table and in every game client; snow-covered ones are cards",
+                "plain basics are free at any table and in every game client; "
+                "snow-covered ones are cards",
                 "A table without spare basic lands.",
             ),
             Decision(
                 "A lot with no known printing",
                 "counted toward no card",
-                "a name alone cannot say which printing, or which card, an export meant",
+                "a name alone cannot say which printing, or which card, an export "
+                "meant",
                 "The catalog learning the printing, which ties the lot to its card.",
             ),
             Decision(
                 "An Arena list",
-                "a list whose format is played on Arena first; every copy needs a wildcard, at most four a "
-                "card",
-                "the collection holds paper, and four copies of a card are a full set on Arena",
+                "a list whose format is played on Arena first; every copy needs a "
+                "wildcard, at most four a card",
+                "the collection holds paper, and four copies of a card are a full set "
+                "on Arena",
                 "An Arena collection kept beside the paper one.",
             ),
         ],
@@ -262,8 +319,8 @@ def run(context: Context) -> Report:
 
 ANALYSIS = Analysis(
     "ownership",
-    "Each list against the collection: every card owned, partly owned, or missing, the copies to get, "
-    "and an Arena list's wildcards by rarity.",
+    "Each list against the collection: every card owned, partly owned, or missing, the "
+    "copies to get, and an Arena list's wildcards by rarity.",
     running.LISTS,
     run,
 )

@@ -3,9 +3,10 @@
 The record format has no record for a fetch that failed, so this log is Riffle's own. A
 line says which feed was asked, when the asking started and finished, the outcome, the
 status and the size and SHA-256 of what came back, when the feed was due, any time the
-source asked not to be asked before, the record that was written, if one was, and who did
-the asking. Lines are appended to one file a source and month, by the month the attempt
-started in, and never changed.
+source asked not to be asked before, the record that was written, if one was, the answer
+kept in the exchange log when no capture was made of it, and who did the asking. Lines
+are appended to one file a source and month, by the month the attempt started in, and
+never changed.
 """
 
 import json
@@ -36,14 +37,16 @@ class Attempt:
     due: datetime | None = None
     not_before: datetime | None = None
     record: str | None = None
-    """The id of the record written for it, when one was."""
+    """The id of the capture's record written for it, when one was."""
+    exchange: str | None = None
+    """The exchange log's record id for an answer with no capture, when one came."""
     url: str = ""
     detail: str = ""
     """What was missing or went wrong, or where the line came from, for a person."""
 
     @property
     def failed(self) -> bool:
-        """Say whether the attempt failed: a pause asked for, no answer, or an answer in part."""
+        """Say if the attempt failed: a pause asked for, no answer, or part of one."""
         return self.outcome in FAILURES
 
     def line(self) -> str:
@@ -61,6 +64,7 @@ class Attempt:
                 "due": times.stamp_optional(self.due),
                 "not_before": times.stamp_optional(self.not_before),
                 "record": self.record,
+                "exchange": self.exchange,
                 "capturer": self.capturer,
                 "url": self.url,
                 "detail": self.detail,
@@ -90,16 +94,21 @@ def parse(line: str, where: object = "an attempt log") -> Attempt:
             due=times.parse_optional(entry["due"]),
             not_before=times.parse_optional(entry["not_before"]),
             record=entry["record"],
+            exchange=entry.get("exchange"),
             url=entry.get("url", ""),
             detail=entry.get("detail", ""),
         )
     except (KeyError, TypeError, ValueError) as e:
-        raise Unreadable(str(where), f"holds a line that is not an attempt ({e!r})") from e
+        raise Unreadable(
+            str(where), f"holds a line that is not an attempt ({e!r})"
+        ) from e
 
 
 def append(store: Store, attempt: Attempt) -> None:
     """Append an attempt to its source's log for the month it started in."""
-    files.append_line(store.attempts(attempt.source, month(attempt.started)), attempt.line())
+    files.append_line(
+        store.attempts(attempt.source, month(attempt.started)), attempt.line()
+    )
 
 
 def read(store: Store, source: str, newest_first: bool = False) -> Iterator[Attempt]:
@@ -107,9 +116,5 @@ def read(store: Store, source: str, newest_first: bool = False) -> Iterator[Atte
     months = store.attempted(source)
     for at in reversed(months) if newest_first else months:
         path = store.attempts(source, at)
-        try:
-            text = path.read_text(encoding="utf-8")
-        except (OSError, UnicodeDecodeError) as e:
-            raise Unreadable(path, f"cannot be read ({e})") from e
-        for line in text.splitlines():
+        for line in files.read_lines(path):
             yield parse(line, path)

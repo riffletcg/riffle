@@ -1,13 +1,13 @@
 """The collect loop: ask one source's provider what is new, and record whatever comes.
 
 A run takes the source's lock, reads its state and what the store holds, and then asks.
-Before every request the source's pace is asked whether it may go, and robots.txt whether
-the address may be asked. The few seconds the limits keep between two requests are waited
-out. Anything longer is not: a pause the source asked for, a back-off after a failure, and
-a day's spent budget are written to the source's state directory, the feed waits for a
-later run, and that run, or the next after a restart, still honours them. After every exchange the
-state is changed by its outcome and written back, the capture is written when there is
-one, and an attempt line is written whatever happened.
+Before every request the source's pace is asked whether it may go, and robots.txt
+whether the address may be asked. The few seconds the limits keep between two requests
+are waited out. Anything longer is not: a pause the source asked for, a back-off after a
+failure, and a day's spent budget are written to the source's state directory, the feed
+waits for a later run, and that run, or the next after a restart, still honours them.
+After every exchange the state is changed by its outcome and written back, the capture
+is written when there is one, and an attempt line is written whatever happened.
 
 A feed source is asked feed by feed, in the order its provider lists them; the list is
 read again whenever a kept feed is one that others read, since it names them. A queue
@@ -31,7 +31,14 @@ from riffle.common import files, times
 from riffle.common.errors import RiffleError, Unreadable
 from riffle.sources import cadence, outcomes, pace, robots
 from riffle.sources import state as states
-from riffle.sources.contract import KEEPS, Feed, Fetched, Outcome, Provider, QueueProvider
+from riffle.sources.contract import (
+    KEEPS,
+    Feed,
+    Fetched,
+    Outcome,
+    Provider,
+    QueueProvider,
+)
 from riffle.sources.definition import Definition
 from riffle.sources.http import Client
 from riffle.sources.robots import Rule, Rules
@@ -42,7 +49,9 @@ ROBOTS_FEED = "robots/"
 ABSENT = tuple(range(400, 500))
 """A host that answers any client error for its robots.txt has none."""
 INDEX = "the index"
-"""What a queue source's skipped index page is listed as: which page is the provider's to say."""
+"""What a queue source's skipped index page is listed as.
+
+Which page it is is the provider's to say."""
 
 
 class Held(RiffleError):
@@ -51,7 +60,7 @@ class Held(RiffleError):
 
 @dataclass(frozen=True)
 class Skipped:
-    """A feed that was not asked, and why; when it may be asked again, where that is known."""
+    """A feed not asked, and why; when it may be asked again, where that is known."""
 
     feed: str
     why: str
@@ -66,7 +75,9 @@ class Collected:
     attempts: list[Attempt] = field(default_factory=list)
     skipped: list[Skipped] = field(default_factory=list)
     notices: list[str] = field(default_factory=list)
-    """What a person should look at: a refusal by robots.txt, a run of empty answers, a mended file."""
+    """What a person should look at.
+
+    That is a refusal by robots.txt, a run of empty answers, or a mended file."""
 
     @property
     def kept(self) -> list[Attempt]:
@@ -84,7 +95,8 @@ def _rules_table(rules: Rules) -> dict[str, Any]:
         "fetched": times.stamp(rules.fetched),
         "closed": rules.closed,
         "groups": [
-            [list(agents), [[rule.allow, rule.path] for rule in group]] for agents, group in rules.groups
+            [list(agents), [[rule.allow, rule.path] for rule in group]]
+            for agents, group in rules.groups
         ],
     }
 
@@ -98,7 +110,7 @@ def _read_rules(table: dict[str, Any]) -> Rules:
 
 
 class _Run:
-    """One run over one source: its state, its view of the store, and what it has done so far."""
+    """One run over a source: its state, its view of the store, and what it has done."""
 
     def __init__(
         self,
@@ -128,7 +140,9 @@ class _Run:
         self.state = states.load(self._files, writer.index.digests())
         self.rules = self._load_rules()
         self.view = View(writer.store, writer.index, writer.layout.root)
-        self.provider = sources.provider(definition, client, self.state, self.view, clock)
+        self.provider = sources.provider(
+            definition, client, self.state, self.view, clock
+        )
         self.mark = len(client.sent)
         client.permit = self.permit
 
@@ -139,10 +153,12 @@ class _Run:
                 raise ValueError(f"version {held['version']!r}")
             return {host: _read_rules(table) for host, table in held["data"].items()}
         except (KeyError, TypeError, ValueError) as e:
-            raise Unreadable(self.folder / ROBOTS, f"does not hold what it should ({e!r})") from e
+            raise Unreadable(
+                self.folder / ROBOTS, f"does not hold what it should ({e!r})"
+            ) from e
 
     def save(self) -> None:
-        """Write each state file whose content has changed since it was read or written."""
+        """Write each state file whose content changed since it was read or written."""
         wanted = states.dump(self.state)
         rules = {host: _rules_table(rules) for host, rules in self.rules.items()}
         wanted[ROBOTS] = {"version": states.VERSION, "data": rules}
@@ -163,19 +179,29 @@ class _Run:
         self.save()
 
     def record(
-        self, feed: str, fetched: Fetched, started: datetime, kind: str = "", due: datetime | None = None
+        self,
+        feed: str,
+        fetched: Fetched,
+        started: datetime,
+        kind: str = "",
+        due: datetime | None = None,
     ) -> Attempt:
-        """Change the state by an exchange, write its capture and attempt line, and save the state."""
+        """Change the state by an exchange and write its capture and attempt line.
+
+        Then save the state.
+        """
         self.state.record(feed, fetched, self._sent(), self.limits, started, kind)
-        attempt = self.writer.exchange(feed, fetched, started, self.clock(), due).attempt
+        attempt = self.writer.exchange(
+            feed, fetched, started, self.clock(), due
+        ).attempt
         self._noted(attempt)
         return attempt
 
     def permit(self, url: str) -> str:
         """Say why robots.txt keeps a request from going, or nothing when it may go.
 
-        A host's robots.txt is read first when it has not been read within a day, and the
-        request it was read for then waits its turn like any other.
+        A host's robots.txt is read first when it has not been read within a day, and
+        the request it was read for then waits its turn like any other.
         """
         parts = urlsplit(url)
         if parts.path == "/robots.txt":
@@ -198,37 +224,57 @@ class _Run:
 
     def _read_robots(self, url: str, host: str) -> Rules:
         """Fetch a host's robots.txt, keep it like any feed, and return its rules."""
-        feed = Feed(ROBOTS_FEED + host, robots.address(url), "text/plain", robots.MAX_BYTES, absent=ABSENT)
+        feed = Feed(
+            ROBOTS_FEED + host,
+            robots.address(url),
+            "text/plain",
+            robots.MAX_BYTES,
+            absent=ABSENT,
+        )
         now = self._wait(feed.name, note=False)
         if now is None:
             return Rules(self.clock(), closed="the source is paused")
-        exchange = self.client.ask(feed.url, accept=feed.accept, max_bytes=feed.max_bytes)
+        exchange = self.client.ask(
+            feed.url, accept=feed.accept, max_bytes=feed.max_bytes
+        )
         last = self.state.digests.get(feed.name)
-        fetched = outcomes.settle(exchange, feed, now, lambda answered: outcomes.Reading(), last)
+        fetched = outcomes.settle(
+            exchange, feed, now, lambda answered: outcomes.Reading(), last
+        )
         attempt = self.record(feed.name, fetched, now)
         # A host without a robots.txt has no rules; that is not a run of empty answers.
         self.state.empties.pop(feed.name, None)
         rules = robots.read(exchange, now)
         if attempt.outcome == Outcome.THROTTLED:
             rules = Rules(now, closed="the host asked for a pause")
-        # A file that could not be read is asked for again by the next run, not in a day.
+        # A file that could not be read is asked for again by the next run, not in a
+        # day.
         if not rules.closed:
             self.rules[host] = rules
             self.save()
         return rules
 
-    def _wait(self, feed: str, kind: str = "", ahead: int = 0, note: bool = True) -> datetime | None:
-        """Wait out the space the limits keep between requests, and return the time a request may go.
+    def _wait(
+        self, feed: str, kind: str = "", ahead: int = 0, note: bool = True
+    ) -> datetime | None:
+        """Wait out the limits' gap between requests, and return when a request may go.
 
         Returns:
-            The time, or None when a pause, a not-before time, or the day's budget keeps the
-            request from going in this run; the feed is then noted as skipped.
+            The time, or None when a pause, a not-before time, or the day's budget keeps
+            the request from going in this run; the feed is then noted as skipped.
         """
         waited = None
         while True:
             now = self.clock()
             verdict = pace.allow(
-                self.limits, self.state.pace, self.state.budget, self.state.not_before, feed, now, kind, ahead
+                self.limits,
+                self.state.pace,
+                self.state.budget,
+                self.state.not_before,
+                feed,
+                now,
+                kind,
+                ahead,
             )
             if verdict.ok:
                 return now
@@ -241,7 +287,7 @@ class _Run:
             waited = now
 
     def ask(self, provider: Provider, feed: Feed, ahead: int) -> bool:
-        """Ask one feed, if it is due and may be asked; say whether new content was kept."""
+        """Ask a feed if it is due and allowed; say whether new content was kept."""
         due = None
         if self.every is not None:
             now = self.clock()
@@ -267,7 +313,10 @@ class _Run:
                 if started is None:
                     return False
             fetched = provider.fetch(feed)
-            return self.record(feed.name, fetched, started, feed.kind, due).outcome == Outcome.LIST
+            return (
+                self.record(feed.name, fetched, started, feed.kind, due).outcome
+                == Outcome.LIST
+            )
         if not sent:
             self.done.skipped.append(Skipped(feed.name, check.why))
             return False
@@ -290,7 +339,7 @@ class _Run:
         return False
 
     def feeds(self, provider: Provider) -> None:
-        """Ask every feed the provider lists, reading the list again as kept feeds name more."""
+        """Ask each feed the provider lists, rereading as kept feeds name more."""
         handled: set[str] = set()
         pending: deque[Feed] = deque()
         waiting: Counter[str] = Counter()
@@ -298,7 +347,9 @@ class _Run:
 
         def relist() -> None:
             pending.clear()
-            pending.extend(feed for feed in provider.feeds() if feed.name not in handled)
+            pending.extend(
+                feed for feed in provider.feeds() if feed.name not in handled
+            )
             waiting.clear()
             waiting.update(feed.kind for feed in pending)
 
@@ -308,10 +359,14 @@ class _Run:
             waiting[feed.kind] -= 1
             handled.add(feed.name)
             ahead = (
-                sum(waiting[kind] for kind in order[: order.index(feed.kind)]) if feed.kind in order else 0
+                sum(waiting[kind] for kind in order[: order.index(feed.kind)])
+                if feed.kind in order
+                else 0
             )
             kept = self.ask(provider, feed, ahead)
-            if not pending or (kept and any(later.needs == feed.name for later in pending)):
+            if not pending or (
+                kept and any(later.needs == feed.name for later in pending)
+            ):
                 relist()
 
     def queue(self, provider: QueueProvider) -> None:
@@ -332,11 +387,15 @@ class _Run:
         self.state.pace.run_ended(asked > 0 and whole == asked, self.limits)
 
     def run(self) -> Collected:
+        """Ask the source what the pace allows, and say what was done.
+
+        The state is saved whatever happens.
+        """
         try:
             if hasattr(self.provider, "discover"):
                 self.queue(cast(QueueProvider, self.provider))
             else:
-                self.feeds(cast(Provider, self.provider))
+                self.feeds(self.provider)
         finally:
             self.save()
         for feed, empties in self.state.empties.items():
@@ -364,13 +423,14 @@ def collect(
     Args:
         definition: The source, as its definition describes it.
         root: The data directory; the one in use when not given.
-        client: The client to ask through; one for the definition's hosts when not given.
+        client: The client to ask through; one for the definition's hosts when not
+            given.
         clock: The clock.
         sleep: Waits so many seconds; the clock given must move by as much.
-        every: How often the run is started. With it, a feed is asked only when its learned
-            cadence says it is due; without it, every feed is asked.
-        exceptions: Address prefixes that may be asked although robots.txt disallows them,
-            because a person has recorded a decision that they may.
+        every: How often the run is started. With it, a feed is asked only when its
+            learned cadence says it is due; without it, every feed is asked.
+        exceptions: Address prefixes that may be asked although robots.txt disallows
+            them, because a person has recorded a decision that they may.
 
     Raises:
         Held: The source's definition holds it, so nothing is asked.
@@ -378,7 +438,9 @@ def collect(
         Unreadable: The source's state or index cannot be read. Nothing is reset.
     """
     if definition.held:
-        raise Held(f"{definition.name} is held, so nothing was asked: {definition.held}")
+        raise Held(
+            f"{definition.name} is held, so nothing was asked: {definition.held}"
+        )
     layout = files.layout(root)
     asks = client or Client(definition.hosts, clock=clock)
     try:

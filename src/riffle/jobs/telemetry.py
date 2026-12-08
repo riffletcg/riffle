@@ -7,40 +7,50 @@ that was never told of a collector sends nothing anywhere.
 """
 
 import os
-from importlib.metadata import PackageNotFoundError, version
 
 from opentelemetry import trace
 from opentelemetry.sdk.resources import Resource
 from opentelemetry.sdk.trace import TracerProvider
-from opentelemetry.sdk.trace.export import BatchSpanProcessor, SimpleSpanProcessor, SpanExporter
+from opentelemetry.sdk.trace.export import (
+    BatchSpanProcessor,
+    SimpleSpanProcessor,
+    SpanExporter,
+)
+
+from riffle.common import version
 
 SERVICE = "riffle"
 NAMED = ("OTEL_EXPORTER_OTLP_ENDPOINT", "OTEL_EXPORTER_OTLP_TRACES_ENDPOINT")
 
 
 def provider(exporter: SpanExporter | None = None) -> TracerProvider:
-    """Build a tracer provider that names this installation and sends its spans to an exporter.
+    """Build a tracer provider that names this installation and exports its spans.
 
     Args:
-        exporter: Where spans go, each as it ends. When not given they are batched and sent
-            to the collector the environment names, if it names one.
+        exporter: Where spans go, each as it ends. When not given they are batched and
+            sent to the collector the environment names, if it names one.
     """
-    try:
-        installed = version(SERVICE)
-    except PackageNotFoundError:
-        installed = "0"
-    made = TracerProvider(resource=Resource.create({"service.name": SERVICE, "service.version": installed}))
+    made = TracerProvider(
+        resource=Resource.create(
+            {"service.name": SERVICE, "service.version": version()}
+        )
+    )
     if exporter is not None:
         made.add_span_processor(SimpleSpanProcessor(exporter))
     elif any(os.environ.get(name) for name in NAMED):
-        from opentelemetry.exporter.otlp.proto.http.trace_exporter import OTLPSpanExporter
+        from opentelemetry.exporter.otlp.proto.http.trace_exporter import (
+            OTLPSpanExporter,
+        )
 
         made.add_span_processor(BatchSpanProcessor(OTLPSpanExporter()))
     return made
 
 
 def setup() -> TracerProvider:
-    """Set telemetry up for this process, once; the provider's ``shutdown`` sends what is left."""
+    """Set telemetry up for this process, once.
+
+    The provider's ``shutdown`` sends what is left.
+    """
     made = provider()
     trace.set_tracer_provider(made)
     return made

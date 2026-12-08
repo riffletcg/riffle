@@ -33,7 +33,9 @@ sources:
         description: An id of another source settled by hand, with the seed of the row it belongs to.
       - name: known_items
       - name: sources
-        description: Each source, whether its rows stay out of every release, and the zone its days are in.
+        description: Each source, whether its rows stay out of every release, whether its players' handles may be shown, whether its results may be made into win rates, the address of a player's profile page with {handle} in it (empty where it has none a player can edit), its own name and the games its results are of where it gives them, and the zone its days are in.
+      - name: rules_documents
+        description: Each publisher's rules document its source's definition lists, with the game, kind, and title it is given.
       - name: currencies
       - name: vendors
       - name: conditions

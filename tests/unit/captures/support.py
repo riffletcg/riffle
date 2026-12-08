@@ -1,5 +1,10 @@
-"""What the capture tests share: a clock that a wait moves, a run of the collect loop over a
-made-up site, and for every source one feed with the pages a run needs to reach it."""
+"""What the capture tests share.
+
+That is a clock, a collect run over a made-up site, and a feed a source.
+
+The clock moves only when something waits. Each source has one feed, with the pages a
+run needs to reach it.
+"""
 
 import shutil
 from dataclasses import dataclass, field, replace
@@ -47,7 +52,7 @@ class Clock:
 
 @dataclass(frozen=True)
 class Target:
-    """One feed of a source, where it is served, a body it keeps, and the pages that lead to it."""
+    """One feed: where it is served, a body it keeps, and the pages that lead to it."""
 
     source: str
     feed: str
@@ -64,12 +69,19 @@ TCGCSV = test_tcgcsv.BASE
 TARGETS = {
     target.source: target
     for target in (
-        Target("cardkingdom", "pricelist", test_cardkingdom.URL, test_cardkingdom.WHOLE),
-        Target("cardmarket", "price-guide/1", test_cardmarket.URL, test_cardmarket.WHOLE),
+        Target(
+            "cardkingdom", "pricelist", test_cardkingdom.URL, test_cardkingdom.WHOLE
+        ),
+        Target(
+            "cardmarket", "price-guide/1", test_cardmarket.URL, test_cardmarket.WHOLE
+        ),
         Target("goatbots", "price-history", test_goatbots.URL, test_goatbots.WHOLE),
         Target("manapool", "singles", test_manapool.URL, test_manapool.WHOLE),
         Target(
-            "mtgjson", "BuildManifest.json", f"{test_mtgjson.BASE}/BuildManifest.json", test_mtgjson.MANIFEST
+            "mtgjson",
+            "BuildManifest.json",
+            f"{test_mtgjson.BASE}/BuildManifest.json",
+            test_mtgjson.MANIFEST,
         ),
         Target(
             "mtgo",
@@ -107,14 +119,21 @@ TARGETS = {
 
 
 def collect(
-    name: str, site: Site, root: Path, clock: Clock | None = None, described=None, **more
+    name: str,
+    site: Site,
+    root: Path,
+    clock: Clock | None = None,
+    described=None,
+    **more,
 ) -> Collected:
     """Run a source's collect loop once over a made-up site."""
     clock = clock or Clock()
     described = described or defined(name)
     client = Client(described.hosts, transport=httpx.MockTransport(site), clock=clock)
     try:
-        return captures.collect(described, root=root, client=client, clock=clock, sleep=clock.sleep, **more)
+        return captures.collect(
+            described, root=root, client=client, clock=clock, sleep=clock.sleep, **more
+        )
     finally:
         client.close()
 
@@ -122,12 +141,21 @@ def collect(
 def fetched(url: str, body: bytes, made: datetime, headers=()) -> Fetched:
     """Build a whole exchange that kept a body."""
     request = Request("GET", url, (("Accept", "*/*"),))
-    return Fetched(request, "HTTP/1.1 200 OK", tuple(headers), body, Stamp(made, "fetched"), Outcome.LIST)
+    return Fetched(
+        request,
+        "HTTP/1.1 200 OK",
+        tuple(headers),
+        body,
+        Stamp(made, "fetched"),
+        Outcome.LIST,
+    )
 
 
 def keep(root: Path, target: Target, at: datetime, body: bytes | None = None) -> None:
     """Put a capture of a target's feed in the store as an earlier run would have."""
-    with Writer(files.layout(root), target.source, defined(target.source).store, COLLECTOR) as writer:
+    with Writer(
+        files.layout(root), target.source, defined(target.source).store, COLLECTOR
+    ) as writer:
         body = target.whole if body is None else body
         writer.exchange(target.feed, fetched(target.url, body, at), at, at)
 
@@ -142,26 +170,49 @@ FIXTURE = Path(__file__).parents[2] / "fixtures" / "captures" / "store"
 earlier writer made. ``python -m tests.unit.captures.support`` builds it again."""
 LIST = "https://lists.example/prices"
 OCTOBER = datetime(2026, 10, 31, 23, 30, tzinfo=NOW.tzinfo)
-# {"prices": [1, 2, 3]} gzipped as Python 3.13 and later write it; 3.12 names the system in the header.
-PACKED = bytes.fromhex("1f8b08000000000002ffab562a28ca4c4e2d56b2528836d45130d251308ead05009a3d4fee15000000")
+# {"prices": [1, 2, 3]} gzipped as Python 3.13 and later write it; 3.12 names the system
+# in the header.
+PACKED = bytes.fromhex(
+    "1f8b08000000000002ffab562a28ca4c4e2d56b2528836d45130d251308ead05009a3d4fee15000000"
+)
 
 
 def fixture_store(root: Path) -> None:
-    """Build the fixture store: every kind of record, two months, all three stores, and failed attempts."""
+    """Build the fixture store.
+
+    It has every kind of record, two months, all three stores, and failed attempts.
+    """
     layout = files.layout(root)
-    encoded = [("Content-Type", "application/json"), ("Content-Encoding", "gzip"), ("ETag", '"v1"')]
+    encoded = [
+        ("Content-Type", "application/json"),
+        ("Content-Encoding", "gzip"),
+        ("ETag", '"v1"'),
+    ]
     throttled = replace(
         fetched(LIST, b"slow down", NOW),
         status_line="HTTP/1.1 429 Too Many Requests",
         outcome=Outcome.THROTTLED,
     )
     silent = replace(
-        fetched(LIST, b"", NOW), status_line=None, body=None, outcome=Outcome.TRANSPORT, detail="timed out"
+        fetched(LIST, b"", NOW),
+        status_line=None,
+        body=None,
+        outcome=Outcome.TRANSPORT,
+        detail="timed out",
     )
     with Writer(layout, "example", places.PUBLIC, COLLECTOR) as writer:
-        first = writer.exchange("prices", fetched(LIST, PACKED, OCTOBER, encoded), OCTOBER, OCTOBER)
-        writer.exchange("prices", fetched(LIST, PACKED, OCTOBER, encoded), OCTOBER + DAY, OCTOBER + DAY)
-        writer.exchange("prices", fetched(LIST, b'{"prices": []}', NOW - DAY), NOW - DAY, NOW - DAY)
+        first = writer.exchange(
+            "prices", fetched(LIST, PACKED, OCTOBER, encoded), OCTOBER, OCTOBER
+        )
+        writer.exchange(
+            "prices",
+            fetched(LIST, PACKED, OCTOBER, encoded),
+            OCTOBER + DAY,
+            OCTOBER + DAY,
+        )
+        writer.exchange(
+            "prices", fetched(LIST, b'{"prices": []}', NOW - DAY), NOW - DAY, NOW - DAY
+        )
         writer.exchange("prices", throttled, NOW, NOW)
         writer.exchange("prices", silent, NOW + DAY, NOW + DAY)
         writer.conversion(
@@ -175,7 +226,9 @@ def fixture_store(root: Path) -> None:
             first.capture.record if first.capture else "",
         )
     with Writer(layout, "example", places.PRIVATE, COLLECTOR) as writer:
-        writer.exchange("stock", fetched(LIST + "/stock", b"id,count\n1,4\n", NOW), NOW, NOW)
+        writer.exchange(
+            "stock", fetched(LIST + "/stock", b"id,count\n1,4\n", NOW), NOW, NOW
+        )
     with Writer(layout, "manabox", places.OWNER, OWNER) as writer:
         writer.resource(
             "collection",

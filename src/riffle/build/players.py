@@ -1,10 +1,11 @@
-"""Players as keyed pseudonyms: the same player gets the same id in every build, and no name.
+"""Players as keyed pseudonyms: the same id for a player in every build, and no name.
 
-A player's id is the HMAC-SHA-256 of the source and the handle, the handle normalised as the
-core normalises it, under a key that is a secret: the owner keeps it, and the build reads it
-from the environment. Without the key nobody can turn a handle into its id, so a released
-id says nothing about who played. The id is written as UUID text, from the first sixteen
-bytes of the digest, like every other id. A build without the key gives no player an id.
+A player's id is the HMAC-SHA-256 of the source and the handle, the handle normalised as
+the core normalises it, under a key that is a secret: the owner keeps it, and the build
+reads it from the environment. Without the key nobody can turn a handle into its id, so
+a released id says nothing about who played. The id is written as UUID text, from the
+first sixteen bytes of the digest, like every other id. A build without the key gives no
+player an id.
 """
 
 import hmac
@@ -17,7 +18,7 @@ KEY = "RIFFLE_PSEUDONYM_KEY"
 
 
 def key() -> bytes | None:
-    """Return the key pseudonyms are made under; None where the environment does not hold one."""
+    """Return the key pseudonyms are made under; None where the environment has none."""
     held = os.environ.get(KEY, "")
     return held.encode() if held else None
 

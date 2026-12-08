@@ -1,4 +1,4 @@
-"""The registry: which game declares which capability, and which models a build runs for it."""
+"""The registry: each game's capabilities, and which models a build runs for it."""
 
 import pytest
 
@@ -7,8 +7,17 @@ from riffle.build import registry
 from riffle.build.project import Model
 from riffle.curation import Game
 
-MAGIC = Game("mtg", "Magic: The Gathering", ("card",), ("paper",), ("nonfoil",), ("identity", "parts"))
-FLESH = Game("fab", "Flesh and Blood", ("card",), ("paper",), ("nonfoil",), ("identity",))
+MAGIC = Game(
+    "mtg",
+    "Magic: The Gathering",
+    ("card",),
+    ("paper",),
+    ("nonfoil",),
+    ("identity", "parts"),
+)
+FLESH = Game(
+    "fab", "Flesh and Blood", ("card",), ("paper",), ("nonfoil",), ("identity",)
+)
 GAMES = registry.Registry({"mtg": MAGIC, "fab": FLESH})
 
 
@@ -28,14 +37,20 @@ MODELS = (
 
 def test_a_game_that_declares_a_capability_is_given_its_models():
     assert GAMES.require("mtg", "parts") is MAGIC
-    assert [each.name for each in GAMES.models("mtg", "identity", MODELS)] == ["mtg__items", "int_mtg__cards"]
+    assert [each.name for each in GAMES.models("mtg", "identity", MODELS)] == [
+        "mtg__items",
+        "int_mtg__cards",
+    ]
 
 
 def test_an_undeclared_capability_is_refused_by_name():
     with pytest.raises(build.Undeclared) as refused:
         GAMES.models("fab", "parts", MODELS)
 
-    assert str(refused.value) == "Flesh and Blood (fab) does not declare the capability parts"
+    assert (
+        str(refused.value)
+        == "Flesh and Blood (fab) does not declare the capability parts"
+    )
 
 
 def test_an_undeclared_game_is_refused_by_name():
@@ -53,14 +68,16 @@ def test_a_build_leaves_out_the_models_of_a_capability_a_game_does_not_declare()
 
 
 def test_a_model_of_an_unknown_game_or_of_no_capability_the_build_has_is_refused():
-    with pytest.raises(build.Undeclared, match="no curation file declares the game swl"):
+    with pytest.raises(
+        build.Undeclared, match="no curation file declares the game swl"
+    ):
         GAMES.selected([model("swl__units", "swl", "identity")])
     with pytest.raises(build.Undeclared) as refused:
         GAMES.selected([model("mtg__decks", "mtg", "legality")])
 
     assert str(refused.value) == (
         "the model mtg__decks is tagged for the capability legality, "
-        "and the build has identity, parts, variants, boosters"
+        "and the build has identity, parts, variants, boosters, rules"
     )
 
 
@@ -69,4 +86,6 @@ def test_the_checkouts_games_declare_what_the_projects_models_are_tagged_for():
 
     assert chosen.left_out == ()
     assert set(chosen.providers["items"]) == {"mtg", "fab", "swl"}
-    assert {"identity", "parts", "variants", "boosters"} <= set(registry.read().game("mtg").capabilities)
+    assert {"identity", "parts", "variants", "boosters"} <= set(
+        registry.read().game("mtg").capabilities
+    )

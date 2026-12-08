@@ -9,11 +9,15 @@ from riffle import build
 from riffle.common import files
 from tests.build.support import golden, recorded
 
-SCHEMA = json.loads((files.CONTRACTS / "build-manifest.schema.json").read_text(encoding="utf-8"))
+SCHEMA = json.loads(
+    (files.CONTRACTS / "build-manifest.schema.json").read_text(encoding="utf-8")
+)
 
 
 def check(manifest: dict) -> None:
-    jsonschema.Draft202012Validator(SCHEMA, format_checker=jsonschema.FormatChecker()).validate(manifest)
+    jsonschema.Draft202012Validator(
+        SCHEMA, format_checker=jsonschema.FormatChecker()
+    ).validate(manifest)
 
 
 def test_the_schema_is_itself_a_schema():

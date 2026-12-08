@@ -55,8 +55,9 @@ with priced as (
 select
     priced.source,
     priced.vendor,
-    coalesce(priced.day, cast(timezone(coalesce(sources.zone, 'UTC'), priced.capture_stamp::timestamptz) as date))
-        as date,
+    coalesce(
+        priced.day, cast(timezone(coalesce(sources.zone, 'UTC'), cast(priced.capture_stamp as timestamptz)) as date)
+    ) as date,
     priced.scheme,
     priced.external_id,
     priced.finish,

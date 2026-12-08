@@ -12,43 +12,117 @@ Three parts, each kept in the data folder under the source's name:
   asked for is due at once. A page that fails is asked again at each of the next runs
   until ROUND tries in a row have failed; then it waits, longer after each round.
 
+The pace and the owed list are written whole and synced, each as {"version": VERSION,
+"data": ...}, and so is any other state a trickle source keeps (write_state,
+read_state). A file written before they carried a version holds the data itself, and is
+read as version 1. A file that cannot be read, is of another version, or does not hold
+what was saved is damaged: it is set aside beside itself as <name>.damaged-<UTC time>,
+an error naming it is logged, and that state starts fresh. Nothing in it is lost, and
+the source goes on being collected: what a stopped collector misses can't be fetched
+later.
+
 MTGO is the first source (riffle.ingest.mtgo); a later event source reuses these with
-its own name. Every time here is UTC.
+its own name. Every time here is UTC, from the one clock (riffle.common.times).
 """
 
 import json
+from collections.abc import Callable
 from dataclasses import asdict, dataclass
-from datetime import UTC, date, datetime, timedelta
+from datetime import date, datetime, timedelta
 from pathlib import Path
+from typing import Any, get_type_hints
 
-from riffle import files
+from riffle.common import files, telemetry, times
+from riffle.common.errors import Unreadable
+from riffle.common.times import now as now
 from riffle.config import data_dir
 
-CEILING = 5  # requests in any WINDOW, whoever makes them
-LEVELS = tuple(range(1, CEILING + 1))  # pages a run
+# The most requests in any WINDOW, whoever makes them.
+CEILING = 5
+# The pages a run may ask for.
+LEVELS = tuple(range(1, CEILING + 1))
 WINDOW = timedelta(minutes=15)
-PAUSES = (timedelta(hours=3), timedelta(hours=6), timedelta(hours=12))  # when the source names no wait
-RECENT_THROTTLE = timedelta(hours=24)  # a throttle this soon after the last pauses longer
-ROUND = 3  # tries in a row: a page that fails is asked again at each of the next two runs
-READY = timedelta(hours=1)  # a page asked for stays ready for the next request about this long
-FRESH_DAYS = 30  # an owed item this young (by its own date) is retried within a day
-RETRY_FIRST = timedelta(hours=1)  # after its first round it waits this, doubling with each round
-RETRY_FRESH = timedelta(days=1)  # up to this
-RETRY_OLD = timedelta(days=7)  # an older one, weekly
-
-
-def now() -> datetime:
-    return datetime.now(UTC)
+# The pauses taken when the source names no wait.
+PAUSES = (timedelta(hours=3), timedelta(hours=6), timedelta(hours=12))
+# A throttle this soon after the last pauses longer.
+RECENT_THROTTLE = timedelta(hours=24)
+# Tries in a row: a page that fails is asked again at each of the next two runs.
+ROUND = 3
+# A page asked for stays ready for the next request about this long.
+READY = timedelta(hours=1)
+# An owed item this young (by its own date) is retried within a day.
+FRESH_DAYS = 30
+# After its first round an owed item waits RETRY_FIRST, doubling with each round up to
+# RETRY_FRESH; an older one waits RETRY_OLD, weekly.
+RETRY_FIRST = timedelta(hours=1)
+RETRY_FRESH = timedelta(days=1)
+RETRY_OLD = timedelta(days=7)
+# The version of the pace and owed files.
+VERSION = 1
+_log = telemetry.logger("trickle")
 
 
 def stamp(t: datetime) -> str:
-    return t.astimezone(UTC).isoformat(timespec="seconds")
+    """Write a time the trickle's way: riffle.common.times.stamp, to the second."""
+    return times.stamp(t.replace(microsecond=0))
 
 
-def _write_json(path: Path, value: object) -> None:
-    """Whole or not at all: a run cut off mid-write leaves the old file."""
-    with files.replacing(path) as part:
-        part.write_text(json.dumps(value, indent=1, sort_keys=True) + "\n", encoding="utf-8")
+def write_state(path: Path, data: object) -> None:
+    """Write a state file whole and synced, with its version."""
+    files.write_versioned(path, VERSION, data)
+
+
+def set_aside_damaged(path: Path, why: str) -> Path:
+    """Move a damaged state file beside itself under a dated name.
+
+    Log an error naming it.
+
+    Returns:
+        Where it was moved: <name>.damaged-<UTC time>, with -1, -2, and so on after a
+        name taken.
+    """
+    aside = files.set_aside(path)
+    _log.error(
+        "%s is damaged (%s): set aside as %s, and its state starts fresh",
+        path,
+        why,
+        aside.name,
+    )
+    return aside
+
+
+def read_state[T](
+    path: Path, build: Callable[[dict[str, Any]], T], fresh: Callable[[], T]
+) -> T:
+    """Read a state file written by write_state, as build makes it; fresh() when none.
+
+    A file build can't make a state of, or that is damaged, is set aside
+    (set_aside_damaged), and the state starts fresh.
+    """
+    try:
+        saved = files.read_versioned(path, VERSION)
+        return fresh() if saved is None else build(saved)
+    except Unreadable as e:
+        set_aside_damaged(path, e.why)
+        return fresh()
+
+
+def _record[T](kind: type[T], table: object, path: Path) -> T:
+    """Build a saved record from a table.
+
+    The table must hold each of its fields, of its type, and no other.
+
+    Raises:
+        Unreadable: The table is not such a record.
+    """
+    fields = get_type_hints(kind)
+    if (
+        not isinstance(table, dict)
+        or table.keys() != fields.keys()
+        or not all(isinstance(table[name], of) for name, of in fields.items())
+    ):
+        raise Unreadable(path, f"holds {table!r} where a {kind.__name__} should be")
+    return kind(**table)
 
 
 # ---- the request log ------------------------------------------------------------
@@ -56,30 +130,39 @@ def _write_json(path: Path, value: object) -> None:
 
 @dataclass
 class Request:
-    at: str  # UTC
+    """One request to a source, as the request log keeps it."""
+
+    at: str
+    """When it was sent, stamped in UTC."""
     url: str
-    status: int | None  # None: no answer at all
+    status: int | None
+    """The answer's status; None when there was no answer at all."""
     bytes: int
     ms: int
-    verdict: str  # what the answer was read as: whole, empty, missing, throttled, error, ...
+    verdict: str
+    """How the answer was read: whole, empty, missing, throttled, error, and so on."""
     note: str = ""
 
 
 class RequestLog:
+    """A source's request log: every request, one line each, appended and synced."""
+
     def __init__(self, source: str) -> None:
+        """Open the log of the source named source."""
         self.path = data_dir() / f"{source}-requests.jsonl"
 
     def add(self, request: Request) -> None:
-        self.path.parent.mkdir(parents=True, exist_ok=True)
-        with self.path.open("a", encoding="utf-8") as f:
-            f.write(json.dumps(asdict(request)) + "\n")
+        """Append a request."""
+        files.append_line(self.path, json.dumps(asdict(request)))
 
     def since(self, start: datetime) -> list[Request]:
-        """Requests at or after start, oldest first. Reads back from the end of the file,
-        only as far as it needs: the log only grows."""
+        """Return the requests at or after start, oldest first.
+
+        It reads back from the end of the file, only as far as it needs: the log only
+        grows.
+        """
         if not self.path.exists():
             return []
-        cutoff = stamp(start)
         size = self.path.stat().st_size
         block = 1 << 16
         while True:
@@ -87,21 +170,26 @@ class RequestLog:
                 f.seek(max(0, size - block))
                 lines = f.read().decode("utf-8", errors="replace").splitlines()
             if block < size:
-                lines = lines[1:]  # the first line may be cut
+                # The first line may be cut.
+                lines = lines[1:]
             rows = [r for line in lines if (r := _request(line)) is not None]
-            if block >= size or (rows and rows[0].at < cutoff):
-                return [r for r in rows if r.at >= cutoff]
+            if block >= size or (rows and times.parse(rows[0].at) < start):
+                return [r for r in rows if times.parse(r.at) >= start]
             block *= 4
 
     def count(self, start: datetime) -> int:
+        """Count the requests at or after start."""
         return len(self.since(start))
 
 
 def _request(line: str) -> Request | None:
+    """Read a log line; None for one that is not a request, such as a line cut off."""
     try:
-        return Request(**json.loads(line))
+        request = Request(**json.loads(line))
+        times.parse(request.at)
     except (ValueError, TypeError):
         return None
+    return request
 
 
 # ---- the pace -------------------------------------------------------------------
@@ -109,18 +197,23 @@ def _request(line: str) -> Request | None:
 
 @dataclass
 class Pace:
+    """How hard a source is asked: pages a run, and any pause it asked for."""
+
     level: int = LEVELS[0]
     paused_until: str | None = None
     last_throttle: str | None = None
-    pause_step: int = 0  # which of PAUSES the last throttle took
-    why: str = ""  # what the source said, for the last pause
-    oldest_first: bool = False  # the next run's first event never asked for is the oldest
+    pause_step: int = 0
+    """Which of PAUSES the last throttle took."""
+    why: str = ""
+    """What the source said, for the last pause."""
+    oldest_first: bool = False
+    """Whether the next run's first event never asked for is the oldest."""
 
     def paused(self, at: datetime) -> datetime | None:
         """When the pause ends, while there is one."""
         if self.paused_until is None:
             return None
-        until = datetime.fromisoformat(self.paused_until)
+        until = times.parse(self.paused_until)
         return until if until > at else None
 
     def budget(self, log: RequestLog, at: datetime) -> int:
@@ -128,45 +221,63 @@ class Pace:
         return max(0, min(self.level, CEILING - log.count(at - WINDOW)))
 
     def all_whole(self) -> bool:
-        """A run whose every answer was whole: one more page a run, up to the ceiling. True
-        when it rose."""
+        """Add a page a run, up to the ceiling, after a run with every answer whole.
+
+        Returns:
+            Whether the level rose.
+        """
         if self.level >= LEVELS[-1]:
             return False
         self.level += 1
         return True
 
-    def throttled(self, at: datetime, why: str, wait: timedelta | None = None) -> datetime:
-        """The source asked for a pause: as long as it says, else one of PAUSES, longer
-        each time it happens again within RECENT_THROTTLE; and a page a run fewer.
-        Returns when the pause ends."""
+    def throttled(
+        self, at: datetime, why: str, wait: timedelta | None = None
+    ) -> datetime:
+        """Pause as the source asked, and ask a page a run fewer.
+
+        The pause is as long as the source says, else one of PAUSES, longer each time it
+        happens again within RECENT_THROTTLE.
+
+        Returns:
+            When the pause ends.
+        """
         again = (
             self.last_throttle is not None
-            and at - datetime.fromisoformat(self.last_throttle) <= RECENT_THROTTLE
+            and at - times.parse(self.last_throttle) <= RECENT_THROTTLE
         )
         self.pause_step = min(self.pause_step + 1, len(PAUSES) - 1) if again else 0
-        until = at + (PAUSES[self.pause_step] if wait is None else max(wait, timedelta(0)))
+        until = at + (
+            PAUSES[self.pause_step] if wait is None else max(wait, timedelta(0))
+        )
         self.paused_until, self.last_throttle, self.why = stamp(until), stamp(at), why
         self.level = max(LEVELS[0], self.level - 1)
         return until
 
 
 def pace_path(source: str) -> Path:
+    """Return where a source's pace is kept."""
     return data_dir() / f"{source}-pace.json"
 
 
 def load_pace(source: str) -> Pace:
-    """The saved pace; what an older build saved that this one doesn't keep is left out."""
-    saved = files.read_json_object(pace_path(source))
-    try:
-        pace = Pace(**{k: v for k, v in saved.items() if k in Pace.__dataclass_fields__})
+    """Read the saved pace, its level within LEVELS.
+
+    Return a new pace when none was saved or it is damaged.
+    """
+    path = pace_path(source)
+
+    def build(saved: dict[str, Any]) -> Pace:
+        pace = _record(Pace, saved, path)
         pace.level = min(max(pace.level, LEVELS[0]), LEVELS[-1])
-    except TypeError:
-        return Pace()
-    return pace
+        return pace
+
+    return read_state(path, build, Pace)
 
 
 def save_pace(source: str, pace: Pace) -> None:
-    _write_json(pace_path(source), asdict(pace))
+    """Save a source's pace, whole and synced."""
+    write_state(pace_path(source), asdict(pace))
 
 
 # ---- the owed list ----------------------------------------------------------------
@@ -174,86 +285,105 @@ def save_pace(source: str, pace: Pace) -> None:
 
 @dataclass
 class Owed:
-    day: str  # the item's own date, by the source's clock
-    found: str  # UTC time it was first listed
-    tries: int = 0  # misses: answers believed empty, 404s, redirects
-    last_try: str | None = None
-    last: str = ""  # what the last try came to
-    asks: int = 0  # every try, whatever it came to
-    again: int = 0  # retries left in its round, one at each of the next runs
-    rounds: int | None = None  # waits so far: how long the next one is
+    """Something a source listed that isn't stored yet, and how asking for it went."""
 
-    def __post_init__(self) -> None:
-        if self.last_try is not None:  # a list saved before asks were counted
-            self.asks = max(self.asks, self.tries, 1)
-        if self.rounds is None:  # saved before rounds: every try waited, as a round does
-            self.rounds = self.asks
+    day: str
+    """The item's own date, by the source's clock."""
+    found: str
+    """When it was first listed, stamped in UTC."""
+    tries: int = 0
+    """Misses: answers believed empty, 404s, and redirects."""
+    last_try: str | None = None
+    last: str = ""
+    """What the last try came to."""
+    asks: int = 0
+    """Every try, whatever it came to."""
+    again: int = 0
+    """Retries left in its round, one at each of the next runs."""
+    rounds: int = 0
+    """Waits so far, which say how long the next one is."""
 
     def warm(self) -> bool:
-        """In a round not over: its last try failed, and a page that was slow to build is
-        ready for the next request."""
+        """Say whether it is in a round not over.
+
+        Its last try failed, and a page that was slow to build is ready for the next
+        request.
+        """
         return self.again > 0
 
     def ready(self, at: datetime) -> bool:
-        """In a round not over, and asked within READY: the page its last try started
-        building is ready now. A round whose next run came late starts cold."""
-        return self.warm() and at - datetime.fromisoformat(str(self.last_try)) < READY
+        """Say whether it is in a round not over and was asked within READY.
+
+        The page its last try started building is ready now. A round whose next run came
+        late starts cold.
+        """
+        return self.warm() and at - times.parse(str(self.last_try)) < READY
 
     def retry_at(self) -> datetime | None:
-        """When it's due again: at the next run while its round lasts; after the round,
+        """Return when it is due again; None when never asked for, and so due now.
+
+        It is due at the next run while its round lasts. After the round, it waits
         RETRY_FIRST after the last try, doubling with each round up to RETRY_FRESH while
-        FRESH_DAYS young at that try, else RETRY_OLD. None when it was never asked for,
-        and so is due now."""
+        FRESH_DAYS young at that try, else RETRY_OLD.
+        """
         if self.last_try is None:
             return None
-        last = datetime.fromisoformat(self.last_try)
+        last = times.parse(self.last_try)
         old = (last.date() - date.fromisoformat(self.day)).days > FRESH_DAYS
         if self.warm():
             return last
         if old:
             return last + RETRY_OLD
-        return last + min(RETRY_FIRST * 2 ** min(max(self.rounds or 0, 1) - 1, 10), RETRY_FRESH)
+        return last + min(
+            RETRY_FIRST * (1 << min(max(self.rounds, 1) - 1, 10)), RETRY_FRESH
+        )
 
     def due(self, at: datetime) -> bool:
+        """Say whether it is due at at."""
         retry = self.retry_at()
         return retry is None or at >= retry
 
     def tried(self, at: datetime, outcome: str, miss: bool) -> None:
-        """A failed try: it starts a round, or goes on with the one it's in. A round that's
-        over adds a wait."""
+        """Count a failed try: it starts a round, or goes on with the one it is in.
+
+        A round that is over adds a wait.
+        """
         self.last_try, self.last = stamp(at), outcome
         self.tries += miss
         self.asks += 1
         self.again = self.again - 1 if self.again else ROUND - 1
         if not self.again:
-            self.rounds = (self.rounds or 0) + 1
+            self.rounds += 1
 
 
 def owed_path(source: str) -> Path:
+    """Return where a source's owed list is kept."""
     return data_dir() / f"{source}-owed.json"
 
 
 def load_owed(source: str) -> dict[str, Owed]:
-    out = {}
-    for key, value in files.read_json_object(owed_path(source)).items():
-        try:
-            out[key] = Owed(**value)
-        except TypeError:
-            continue
-    return out
+    """Read the saved owed list; an empty one when none was saved or it is damaged."""
+    path = owed_path(source)
+    return read_state(
+        path,
+        lambda saved: {key: _record(Owed, value, path) for key, value in saved.items()},
+        dict,
+    )
 
 
 def save_owed(source: str, owed: dict[str, Owed]) -> None:
-    _write_json(owed_path(source), {k: asdict(v) for k, v in owed.items()})
+    """Save a source's owed list, whole and synced."""
+    write_state(owed_path(source), {k: asdict(v) for k, v in owed.items()})
 
 
 def set_aside_path(source: str) -> Path:
+    """Return where a source keeps the owed items it will never ask for."""
     return data_dir() / f"{source}-owed-set-aside.jsonl"
 
 
 def set_aside(source: str, key: str, entry: Owed, why: str, at: datetime) -> None:
-    """Keep an owed item that will never be asked for: one line, with why and when."""
-    path = set_aside_path(source)
-    path.parent.mkdir(parents=True, exist_ok=True)
-    with path.open("a", encoding="utf-8") as f:
-        f.write(json.dumps({"key": key, "why": why, "at": stamp(at), **asdict(entry)}) + "\n")
+    """Keep an owed item never to be asked for: one line, with why and when, synced."""
+    files.append_line(
+        set_aside_path(source),
+        json.dumps({"key": key, "why": why, "at": stamp(at), **asdict(entry)}),
+    )

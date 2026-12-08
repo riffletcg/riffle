@@ -1,13 +1,13 @@
-"""The build manifest: what a build read, what ran it, what it made, and how it was judged.
+"""The build manifest: what a build read and made, what ran it, and how it was judged.
 
 The manifest is one JSON file in the build's folder, of the shape the schema in the
-repository's ``contracts`` folder gives. It names the captures by identity, the code by its
-full commit and the tag at it, the engine by its versions, the machine by its platform and
-the lockfile's digest, and the writer by its settings, so the same build can be made again
-and compared, and a release can name its code without asking git; and it holds each
-table's size and two digests, and for each
-dataset what the quality gates found and which build the dataset is read from once this one
-is done. It names private inputs, so it is never part of a release.
+repository's ``contracts`` folder gives. It names the captures by identity, the code by
+its full commit and the tag at it, the engine by its versions, the machine by its
+platform and the lockfile's digest, and the writer by its settings, so the same build
+can be made again and compared, and a release can name its code without asking git; and
+it holds each table's size and two digests, and for each dataset what the quality gates
+found and which build the dataset is read from once this one is done. It names private
+inputs, so it is never part of a release.
 """
 
 import platform
@@ -24,7 +24,7 @@ from riffle.build.export import Table
 from riffle.build.parsing import Parsed
 from riffle.build.project import THREADS
 from riffle.build.quality import Judged
-from riffle.common import files, hashing, times
+from riffle.common import files, hashing, times, version
 from riffle.common.errors import Unreadable
 from riffle.curation import reading
 
@@ -35,14 +35,18 @@ IMAGE = "RIFFLE_IMAGE"
 """The environment variable a container image names itself in, by digest."""
 HERE = Path(__file__).resolve()
 LOCKFILE = HERE.parents[3] / "uv.lock"
-"""The lockfile of the checkout the build runs from; there is none in an installed wheel."""
+"""The lockfile of the checkout the build runs from; an installed wheel has none."""
 
 
 def _git(folder: Path, *words: str) -> str:
-    """Ask git one thing about a folder; empty when the folder is in no checkout or git is not there."""
+    """Ask git one thing about a folder; empty outside a checkout or without git."""
     try:
         done = subprocess.run(
-            ["git", "-C", str(folder), *words], capture_output=True, text=True, timeout=30, check=True
+            ["git", "-C", str(folder), *words],
+            capture_output=True,
+            text=True,
+            timeout=30,
+            check=True,
         )
     except (OSError, subprocess.SubprocessError):
         return ""
@@ -50,12 +54,15 @@ def _git(folder: Path, *words: str) -> str:
 
 
 def commit(folder: Path = HERE.parent) -> str:
-    """Return the short commit of the checkout a folder is in; empty when it is in none."""
+    """Return the short commit of a folder's checkout; empty when it is in none."""
     return _git(folder, "rev-parse", "--short=7", "HEAD")
 
 
 def _repository(folder: Path) -> str | None:
-    """Return where a folder's checkout is published, as an address with no name or key in it."""
+    """Return where a folder's checkout is published.
+
+    The address has no name or key in it.
+    """
     address = _git(folder, "remote", "get-url", "origin")
     host, colon, path = address.partition(":")
     if colon and "://" not in address:
@@ -68,32 +75,41 @@ def _repository(folder: Path) -> str | None:
 
 def _checkout(folder: Path) -> dict[str, Any]:
     """Return where a folder's checkout is published and its full commit."""
-    return {"repository": _repository(folder), "commit": _git(folder, "rev-parse", "HEAD") or None}
+    return {
+        "repository": _repository(folder),
+        "commit": _git(folder, "rev-parse", "HEAD") or None,
+    }
 
 
 def code(folder: Path = HERE.parent) -> dict[str, Any]:
-    """Return the code a build runs: its checkout, the tag at its commit, and its version."""
+    """Return the code a build runs: its checkout, its commit's tag, and its version."""
     tag = _git(folder, "describe", "--tags", "--exact-match", "HEAD") or None
-    return _checkout(folder) | {"tag": tag, "version": metadata.version("riffle")}
+    return _checkout(folder) | {"tag": tag, "version": version()}
 
 
 def engine() -> dict[str, str]:
     """Return the versions of everything that decides a file's bytes."""
-    return {"python": platform.python_version()} | {name: metadata.version(name) for name in ENGINE}
+    return {"python": platform.python_version()} | {
+        name: metadata.version(name) for name in ENGINE
+    }
 
 
 def environment(image: str | None) -> dict[str, Any]:
-    """Return where a build runs: the image, the thread count, the platform, and the lockfile's digest."""
+    """Return where a build runs: image, threads, platform, and lockfile digest."""
     return {
         "image": image or None,
         "threads": THREADS,
-        "platform": {"os": platform.system(), "arch": platform.machine(), "kernel": platform.release()},
+        "platform": {
+            "os": platform.system(),
+            "arch": platform.machine(),
+            "kernel": platform.release(),
+        },
         "lockfile_sha256": hashing.sha256(LOCKFILE) if LOCKFILE.is_file() else None,
     }
 
 
 def curated(root: Path | None = None) -> dict[str, Any]:
-    """Return which curation a build read: its checkout's commit, and the digest of its files."""
+    """Return the curation a build read: its checkout's commit and its files' digest."""
     folder = reading.folder(root)
     held = {
         str(path.relative_to(folder)): hashing.sha256(path)
@@ -138,7 +154,9 @@ def written(
         "environment": environment(image),
         "parquet": export.SETTINGS,
         "curation": dict(curation),
-        "inputs": [inputs.written(each.capture) | {"shape": each.shape} for each in parsed],
+        "inputs": [
+            inputs.written(each.capture) | {"shape": each.shape} for each in parsed
+        ],
         "tables": [
             {
                 "dataset": each.dataset,

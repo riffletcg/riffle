@@ -6,8 +6,9 @@ terms pages kept as a feed of their own, the limits its pace enforces, its attri
 text, and options only its provider reads. What can only be learned from the source (a
 tcgcsv set's address, a Scryfall download link) is not here; the provider works it out.
 
-A definition that says ``held`` names a source no collector may ask yet, with the reason:
-its terms are unread, or the rights register does not yet allow what would be kept.
+A definition that says ``held`` names a source no collector may ask yet, with the
+reason: its terms are unread, or the rights register does not yet allow what would be
+kept.
 """
 
 from collections.abc import Mapping
@@ -53,7 +54,9 @@ class Definition:
         try:
             return self.options[name]
         except KeyError:
-            raise BadDefinition(f"{self.name}'s definition has no option {name!r}") from None
+            raise BadDefinition(
+                f"{self.name}'s definition has no option {name!r}"
+            ) from None
 
 
 def _seconds(table: Mapping[str, Any], key: str, default: timedelta) -> timedelta:
@@ -86,14 +89,20 @@ def read(table: Mapping[str, Any]) -> Definition:
         pace = table["pace"]
         store = table["store"]
         if store not in STORES:
-            raise BadDefinition(f"{name}'s store is {store!r}, not one of {', '.join(STORES)}")
+            raise BadDefinition(
+                f"{name}'s store is {store!r}, not one of {', '.join(STORES)}"
+            )
         budget = table.get("budget", {})
-        default = Limits(requests=int(pace["requests"]), window=timedelta(seconds=pace["window_seconds"]))
+        default = Limits(
+            requests=int(pace["requests"]),
+            window=timedelta(seconds=pace["window_seconds"]),
+        )
         limits = Limits(
             requests=default.requests,
             window=default.window,
             gap=_seconds(pace, "gap_seconds", default.gap),
-            pauses=tuple(timedelta(seconds=s) for s in pace.get("pause_seconds", ())) or default.pauses,
+            pauses=tuple(timedelta(seconds=s) for s in pace.get("pause_seconds", ()))
+            or default.pauses,
             recent=_seconds(pace, "recent_seconds", default.recent),
             backoff=_seconds(pace, "backoff_seconds", default.backoff),
             backoff_cap=_seconds(pace, "backoff_cap_seconds", default.backoff_cap),
@@ -107,7 +116,10 @@ def read(table: Mapping[str, Any]) -> Definition:
             hosts=tuple(table["hosts"]),
             limits=limits,
             feeds=tuple(_feed(name, feed) for feed in table.get("feeds", ())),
-            terms=tuple(_feed(name, {"max_bytes": 8 << 20, **feed}) for feed in table.get("terms", ())),
+            terms=tuple(
+                _feed(name, {"max_bytes": 8 << 20, **feed})
+                for feed in table.get("terms", ())
+            ),
             attribution=table.get("attribution", ""),
             options=dict(table.get("options", {})),
             held=table.get("held", ""),

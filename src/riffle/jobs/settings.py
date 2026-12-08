@@ -1,29 +1,37 @@
-"""What the jobs need to be told about one machine: where to check in, and where the copies go.
+"""What the jobs are told about one machine: where to check in, and where copies go.
 
 The settings are the ``[jobs]`` table of the configuration file. Nothing here has a
 default that reaches outside the machine: with no settings no check is pinged, no notice
 is sent, nothing is uploaded, and no backup has anywhere to go.
 
     [jobs]
-    notify = "https://push.example/a-topic"         where a failure notice is posted
-    rclone_config = "~/.config/rclone/rclone.conf"  the file that holds rclone's remotes
+    notify_url = "https://push.example/a-topic"
+        where a failure notice is posted
+    rclone_config = "~/.config/rclone/rclone.conf"
+        the file that holds rclone's remotes
     heartbeat_remote = "r2:riffle-heartbeat/heartbeat.json"
     second_capture_remote = "r2:riffle-second-capture"
 
-    [jobs.monitor]                                  each job's own check
+    [jobs.monitor]
+        each job's own check
     backup = "https://monitor.example/ping/1234"
 
     [jobs.backup]
-    dataset = "tank/data"                           the ZFS dataset the data directory is on
-    also = ["~/riffle/curation"]                    more folders for the nightly backup
+    dataset = "tank/data"
+        the ZFS dataset the data directory is on
+    also = ["~/riffle/curation"]
+        more folders for the nightly backup
 
-    [jobs.backup.copies.first]                      one table for each copy off the machine
+    [jobs.backup.copies.first]
+        one table for each copy off the machine
     repository_file = "~/.config/riffle/first-repository"
     password_file = "~/.config/riffle/first-password"
 
-A value that is a secret can be kept out of the file: ``notify_file`` and ``monitor_file``
-name a file that holds the value, and a path may name an environment variable, so a unit
-that is handed its secrets in ``$CREDENTIALS_DIRECTORY`` reads only its own.
+A value that is a secret can be kept out of the file: ``notify_url_file`` and
+``monitor_file`` name a file that holds the value, and a path may name an environment
+variable, so a unit that is handed its secrets in ``$CREDENTIALS_DIRECTORY`` reads only
+its own. The address was once named ``notify`` (and ``notify_file``), which is still
+read, with a notice, so that the name ``notify`` means only the command.
 """
 
 import os
@@ -32,7 +40,11 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
+from riffle.common import files
 from riffle.common.errors import RiffleError
+
+RENAMED = {"notify": "notify_url", "notify_file": "notify_url_file"}
+"""Keys of the table that were renamed, by their old names, which are still read."""
 
 
 class BadSettings(RiffleError):
@@ -41,7 +53,10 @@ class BadSettings(RiffleError):
 
 @dataclass(frozen=True)
 class Copy:
-    """One restic repository off the machine: the file that says where it is, and its password's."""
+    """One restic repository off the machine.
+
+    It names the file that says where it is, and its password's.
+    """
 
     name: str
     repository_file: Path
@@ -56,7 +71,8 @@ class Settings:
     """Each job's check address on the hosted monitor, by the job's name."""
     monitor_file: Path | None = None
     """A file holding the check address of whichever job is running."""
-    notify: str = ""
+    notify_url: str = ""
+    """Where a failure notice is posted."""
     rclone_config: Path | None = None
     heartbeat_remote: str = ""
     second_capture_remote: str = ""
@@ -78,7 +94,9 @@ class Settings:
             if copy.name == name:
                 return copy
         known = ", ".join(copy.name for copy in self.copies) or "none"
-        raise BadSettings(f"the settings name no copy called {name!r}; the copies are: {known}")
+        raise BadSettings(
+            f"the settings name no copy called {name!r}; the copies are: {known}"
+        )
 
 
 def _path(text: object) -> Path:
@@ -92,15 +110,12 @@ def _optional(table: Mapping[str, Any], key: str) -> Path | None:
 
 
 def _held(path: Path | None) -> str:
-    """Return what a secret's file holds; empty when there is no such file."""
-    if path is None:
-        return ""
-    try:
-        return path.read_text(encoding="utf-8").strip()
-    except FileNotFoundError:
-        return ""
-    except (OSError, UnicodeDecodeError) as e:
-        raise BadSettings(f"{path} cannot be read ({e})") from e
+    """Return what a secret's file holds; empty when there is no such file.
+
+    Raises:
+        Unreadable: The file is there and cannot be read.
+    """
+    return "" if path is None else (files.read_text(path) or "").strip()
 
 
 def _text(table: Mapping[str, Any], key: str) -> str:
@@ -110,17 +125,37 @@ def _text(table: Mapping[str, Any], key: str) -> str:
     return value
 
 
+def renamed(table: Mapping[str, Any] | None) -> list[str]:
+    """Return a notice for each renamed key the config's ``[jobs]`` table still uses."""
+    return [
+        f"[jobs] {old} is deprecated; name it {new}"
+        for old, new in RENAMED.items()
+        if old in (table or {})
+    ]
+
+
 def read(table: Mapping[str, Any] | None) -> Settings:
-    """Build the settings from the configuration's ``[jobs]`` table; none of it is required.
+    """Build the settings from the configuration's ``[jobs]`` table.
+
+    None of the table is required.
+
+    A renamed key is read under its new name, unless the table names that too.
 
     Raises:
         BadSettings: A value is of the wrong kind.
     """
-    table = table or {}
+    table = dict(table or {})
+    for old, new in RENAMED.items():
+        if old in table:
+            table.setdefault(new, table.pop(old))
     try:
         backup = table.get("backup", {})
         copies = tuple(
-            Copy(name, _path(copy.get("repository_file")), _path(copy.get("password_file")))
+            Copy(
+                name,
+                _path(copy.get("repository_file")),
+                _path(copy.get("password_file")),
+            )
             for name, copy in backup.get("copies", {}).items()
         )
         monitor = dict(table.get("monitor", {}))
@@ -129,7 +164,8 @@ def read(table: Mapping[str, Any] | None) -> Settings:
         return Settings(
             monitor=monitor,
             monitor_file=_optional(table, "monitor_file"),
-            notify=_text(table, "notify") or _held(_optional(table, "notify_file")),
+            notify_url=_text(table, "notify_url")
+            or _held(_optional(table, "notify_url_file")),
             rclone_config=_optional(table, "rclone_config"),
             heartbeat_remote=_text(table, "heartbeat_remote"),
             second_capture_remote=_text(table, "second_capture_remote"),
@@ -138,4 +174,6 @@ def read(table: Mapping[str, Any] | None) -> Settings:
             copies=copies,
         )
     except (AttributeError, TypeError) as e:
-        raise BadSettings(f"the [jobs] settings are not tables of the shape they should be ({e})") from e
+        raise BadSettings(
+            f"the [jobs] settings are not tables of the shape they should be ({e})"
+        ) from e

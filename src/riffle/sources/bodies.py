@@ -1,4 +1,4 @@
-"""Looking inside a body just far enough to say whether it is whole, empty, and when it was made.
+"""Looking inside a body just enough to say if it is whole, empty, and when it was made.
 
 A provider recognises what it can tell cheaply and surely: a compressed stream that ends
 before it should, a JSON document that does not close, an archive without the file it
@@ -30,37 +30,101 @@ _ZIP_DAMAGE = (
 )
 
 
-def _unpacked(unpacker: Any, data: bytes, most: int) -> Iterator[int]:
-    """Feed data through an unpacker a piece at a time, yielding the bytes out so far."""
-    out = 0
+GZIP = zlib.MAX_WBITS | 16
+"""Window bits that read a gzip stream; ``zlib.MAX_WBITS`` alone reads a zlib one."""
+
+
+class PastLimit(ValueError):
+    """A compressed stream unpacks past the most bytes it may."""
+
+
+class Inflater:
+    """Unpack a compressed stream arriving in pieces, member by member, within a limit.
+
+    A gzip file may be several members one after another, and each is unpacked. Each
+    step gives CHUNK bytes at most and never more than one byte past the limit, so no
+    piece of the stream unpacks whole in memory.
+    """
+
+    def __init__(self, most: int, wbits: int = GZIP) -> None:
+        """Start a stream that may unpack to most bytes, read with the given wbits."""
+        self.most, self.out, self.wbits = most, 0, wbits
+        self.unpacker = zlib.decompressobj(wbits)
+        self.within = False
+
+    @property
+    def whole(self) -> bool:
+        """Return whether what came so far ends where a member does."""
+        return not self.within
+
+    def pieces(self, data: bytes) -> Iterator[bytes]:
+        """Yield what the stream's next bytes unpack to, a step at a time.
+
+        Raises:
+            PastLimit: The stream unpacks past the most bytes it may.
+            zlib.error: The stream is damaged, or something that is not a member follows
+                one.
+        """
+        more = bool(data)
+        while more:
+            self.within = True
+            step = min(CHUNK, self.most + 1 - self.out)
+            out = self.unpacker.decompress(data, step)
+            self.out += len(out)
+            # A step stops one byte past the limit, and what came within it is handed on
+            # first.
+            past = self.out > self.most
+            taken = out[:-1] if past else out
+            if taken:
+                yield taken
+            if past:
+                raise PastLimit(f"unpacks past the limit of {self.most:,} bytes")
+            if self.unpacker.eof:
+                data, self.within = self.unpacker.unused_data, False
+                self.unpacker = zlib.decompressobj(self.wbits)
+                more = bool(data)
+            else:
+                data = self.unpacker.unconsumed_tail
+                # A full step out can leave more held back, which the next step brings
+                # out.
+                more = bool(data) or len(out) == step
+
+
+def inflated(data: bytes, most: int, wbits: int = GZIP) -> Iterator[bytes]:
+    """Yield what a whole compressed stream unpacks to, as ``Inflater`` does.
+
+    Raises:
+        PastLimit: The stream unpacks past most bytes.
+        zlib.error: The data is damaged, or something that is not a member follows the
+            last.
+        EOFError: The data ends inside a member.
+    """
+    inflater = Inflater(most, wbits)
     view = memoryview(data)
     for start in range(0, len(view), CHUNK):
-        piece = bytes(view[start : start + CHUNK])
-        while piece:
-            out += len(unpacker.decompress(piece, CHUNK))
-            if out > most:
-                yield out
-                return
-            piece = b"" if unpacker.eof else getattr(unpacker, "unconsumed_tail", b"")
-    yield out
+        yield from inflater.pieces(bytes(view[start : start + CHUNK]))
+    if not inflater.whole:
+        raise EOFError("the data ends inside a member")
 
 
 def gzip_problem(data: bytes, most: int) -> str:
-    """Say what is wrong with a gzip file, without keeping what it unpacks to; "" if nothing."""
+    """Say what is wrong with a gzip file without keeping its content; "" if nothing."""
     if data[:2] != b"\x1f\x8b":
         return "it is not gzip"
-    unpacker = zlib.decompressobj(zlib.MAX_WBITS | 16)
     try:
-        for out in _unpacked(unpacker, data, most):
-            if out > most:
-                return f"it unpacks past the limit of {most:,} bytes"
+        for _v in inflated(data, most):
+            pass
+    except PastLimit as e:
+        return f"it {e}"
     except zlib.error as e:
         return f"it is corrupt ({e})"
-    return "" if unpacker.eof else "it is cut off before its end"
+    except EOFError:
+        return "it is cut off before its end"
+    return ""
 
 
 def xz_problem(data: bytes, most: int) -> str:
-    """Say what is wrong with an xz file, without keeping what it unpacks to; "" if nothing."""
+    """Say what is wrong with an xz file without keeping its content; "" if nothing."""
     unpacker = lzma.LZMADecompressor(format=lzma.FORMAT_XZ)
     try:
         out = 0
@@ -88,7 +152,7 @@ def unwrapped(data: bytes, wrapper: tuple[bytes, bytes] | None) -> bytes:
 
 
 def json_problem(data: bytes) -> str:
-    """Say why a body is not a whole JSON document, judged at its two ends; "" if it is one.
+    """Say why a body is not a whole JSON document, judged by its two ends; "" if whole.
 
     A document of tens of megabytes is not parsed to learn that it was cut off: it must
     open as an object or an array and close as the same.
@@ -102,10 +166,12 @@ def json_problem(data: bytes) -> str:
 
 
 def rows(data: bytes, key: str) -> tuple[str, str]:
-    """Say what a JSON object's rows, under a key, lack: what is missing, and what is empty.
+    """Say what a JSON object's rows, under a key, lack.
 
-    Only a small document is parsed: one that holds rows is far larger than one that holds
-    none, and a large one is not read through to learn that it has some.
+    That is what is missing, and what is empty.
+
+    Only a small document is parsed: one that holds rows is far larger than one that
+    holds none, and a large one is not read through to learn that it has some.
 
     Returns:
         Two texts, both empty when nothing is known to be wrong. The first says the
@@ -123,13 +189,15 @@ def rows(data: bytes, key: str) -> tuple[str, str]:
 
 
 def first_object(data: bytes, key: str) -> dict[str, Any]:
-    """Return the object a document opens with under a key, such as its ``meta``; {} if none.
+    """Return a document's opening object under a key, such as its ``meta``; {} if none.
 
     Only an object that is the document's first member, holds no nested value, and ends
     within the first few kilobytes is read: anything else is not what a source's stamp
     lives in.
     """
-    found = re.match(rb'\s*\{\s*"%s"\s*:\s*(\{[^{}]*\})' % re.escape(key.encode()), data[:HEAD])
+    found = re.match(
+        rb'\s*\{\s*"%s"\s*:\s*(\{[^{}]*\})' % re.escape(key.encode()), data[:HEAD]
+    )
     if found is None:
         return {}
     try:
@@ -173,14 +241,21 @@ def zip_entry(archive: zipfile.ZipFile, entry: str, most: int) -> bytes | str:
             body = f.read(most + 1)
     except _ZIP_DAMAGE:
         return f"{entry} is damaged"
-    return body if len(body) <= most else f"{entry} unpacks past the limit of {most:,} bytes"
+    return (
+        body
+        if len(body) <= most
+        else f"{entry} unpacks past the limit of {most:,} bytes"
+    )
 
 
 def zip_damage(archive: zipfile.ZipFile, most: int) -> str:
-    """Say which file of a zip is damaged or too big to be what it claims; "" if none is."""
+    """Say which zip member is damaged or too big for what it claims; "" if none is."""
     for info in archive.infolist():
         if info.file_size > most:
-            return f"{info.filename} unpacks to {info.file_size:,} bytes, past the limit of {most:,}"
+            return (
+                f"{info.filename} unpacks to {info.file_size:,} bytes, past the "
+                f"limit of {most:,}"
+            )
     try:
         broken = archive.testzip()
     except _ZIP_DAMAGE as e:

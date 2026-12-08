@@ -1,18 +1,18 @@
-"""A table's schema as readers that do not use dbt take it: an Arrow schema, written as JSON.
+"""A table's schema as readers without dbt take it: an Arrow schema, written as JSON.
 
-A table's contract is what the dbt project declares for it: its columns, their types, which
-of them must have a value, and whose value each is. ``schema`` turns that into the Arrow
-schema every build writes the table with, and ``document`` writes an Arrow schema as JSON,
-in the form Arrow's own tools exchange schemas in. One file a table is kept in the
-repository's ``contracts/tables`` folder, written by ``write``; ``drift`` says where the
-files and the project have come apart, so the two cannot differ unnoticed. Neither ever
-writes or expects the schema of a table that may not be released, so the private dataset's
-never reaches the repository, whatever list of tables either is given.
+A table's contract is what the dbt project declares for it: its columns, their types,
+which of them must have a value, and whose value each is. ``schema`` turns that into the
+Arrow schema every build writes the table with, and ``document`` writes an Arrow schema
+as JSON, in the form Arrow's own tools exchange schemas in. One file a table is kept in
+the repository's ``contracts/tables`` folder, written by ``write``; ``drift`` says where
+the files and the project have come apart, so the two cannot differ unnoticed. Neither
+ever writes or expects the schema of a table that may not be released, so the private
+dataset's never reaches the repository, whatever list of tables either is given.
 
 The schema's metadata names the table, its dataset, its key, and its ``schema_version``,
 and for a table whose rows come from several sources, ``sourced_by``, the column naming
-each row's source; each field's metadata carries ``origin``: ``riffle`` for a value Riffle derives or curates,
-or the source the value is taken from.
+each row's source; each field's metadata carries ``origin``: ``riffle`` for a value
+Riffle derives or curates, or the source the value is taken from.
 """
 
 import json
@@ -65,9 +65,15 @@ def arrow(kind: str) -> pa.DataType:
     if mapped := MAPPED.fullmatch(kind):
         return pa.map_(arrow(mapped[1]), arrow(mapped[2]))
     if listed := LISTED.fullmatch(kind):
-        # A list's member has the name Parquet gives it, so a file read back has this very type.
-        return pa.list_(pa.field(MEMBER, arrow(listed[1])), int(listed[2]) if listed[2] else -1)
-    raise Unknown(f"a released table cannot have a column of type {kind}: it has no Arrow type here")
+        # A list's member has the name Parquet gives it, so a file read back has this
+        # very type.
+        return pa.list_(
+            pa.field(MEMBER, arrow(listed[1])), int(listed[2]) if listed[2] else -1
+        )
+    raise Unknown(
+        f"a released table cannot have a column of type {kind}: it has no Arrow type "
+        "here"
+    )
 
 
 def schema(model: Model) -> pa.Schema:
@@ -94,7 +100,10 @@ def schema(model: Model) -> pa.Schema:
 
 
 def _metadata(held: dict[bytes, bytes] | None) -> list[dict[str, str]]:
-    return [{"key": key.decode(), "value": value.decode()} for key, value in sorted((held or {}).items())]
+    return [
+        {"key": key.decode(), "value": value.decode()}
+        for key, value in sorted((held or {}).items())
+    ]
 
 
 def _type(kind: pa.DataType) -> dict[str, Any]:
@@ -104,13 +113,19 @@ def _type(kind: pa.DataType) -> dict[str, Any]:
     if pa.types.is_boolean(kind):
         return {"name": "bool"}
     if pa.types.is_integer(kind):
-        return {"name": "int", "bitWidth": kind.bit_width, "isSigned": pa.types.is_signed_integer(kind)}
+        return {
+            "name": "int",
+            "bitWidth": kind.bit_width,
+            "isSigned": pa.types.is_signed_integer(kind),
+        }
     if pa.types.is_floating(kind):
         return {"name": "floatingpoint", "precision": FLOATS[str(kind).upper()]}
     if pa.types.is_date32(kind):
         return {"name": "date", "unit": "DAY"}
     if pa.types.is_timestamp(kind) and kind.unit == "us":
-        return {"name": "timestamp", "unit": "MICROSECOND"} | ({"timezone": kind.tz} if kind.tz else {})
+        return {"name": "timestamp", "unit": "MICROSECOND"} | (
+            {"timezone": kind.tz} if kind.tz else {}
+        )
     if pa.types.is_decimal(kind):
         return {
             "name": "decimal",
@@ -128,10 +143,10 @@ def _type(kind: pa.DataType) -> dict[str, Any]:
 
 
 def _children(kind: pa.DataType) -> list[dict[str, Any]]:
-    """Write the fields inside a list or a map, by the names Arrow's JSON form gives them.
+    """Write the fields inside a list or map, by the names Arrow's JSON form gives them.
 
-    A list's member is named item, and a map's entries are a struct of a key that is never
-    empty and a value, whatever the writer called them.
+    A list's member is named item, and a map's entries are a struct of a key that is
+    never empty and a value, whatever the writer called them.
     """
     if pa.types.is_map(kind):
         entries = {
@@ -145,7 +160,11 @@ def _children(kind: pa.DataType) -> list[dict[str, Any]]:
             "metadata": [],
         }
         return [entries]
-    if pa.types.is_list(kind) or pa.types.is_large_list(kind) or pa.types.is_fixed_size_list(kind):
+    if (
+        pa.types.is_list(kind)
+        or pa.types.is_large_list(kind)
+        or pa.types.is_fixed_size_list(kind)
+    ):
         return [_field(kind.value_field.with_name("item").with_nullable(True))]
     return []
 
@@ -162,7 +181,10 @@ def _field(field: pa.Field) -> dict[str, Any]:
 
 def document(held: pa.Schema) -> dict[str, Any]:
     """Write an Arrow schema as JSON."""
-    return {"fields": [_field(field) for field in held], "metadata": _metadata(held.metadata)}
+    return {
+        "fields": [_field(field) for field in held],
+        "metadata": _metadata(held.metadata),
+    }
 
 
 def _tables(folder: Path | None) -> Path:
@@ -170,17 +192,26 @@ def _tables(folder: Path | None) -> Path:
 
 
 def path(model: Model, folder: Path | None = None) -> Path:
-    """Return where a table's schema file is kept; under the repository's own folder when none is given."""
+    """Return where a table's schema file is kept.
+
+    It is under the repository's own folder when no folder is given.
+    """
     return _tables(folder) / f"{model.dataset}.{model.table}.json"
 
 
-def _expected(models: Sequence[Model], folder: Path | None) -> dict[Path, dict[str, Any]]:
-    """Return each schema file the tables that may be released should have, and what it says."""
-    return {path(model, folder): document(schema(model)) for model in models if model.released}
+def _expected(
+    models: Sequence[Model], folder: Path | None
+) -> dict[Path, dict[str, Any]]:
+    """Return each schema file the releasable tables should have, and what it says."""
+    return {
+        path(model, folder): document(schema(model))
+        for model in models
+        if model.released
+    }
 
 
 def write(models: Sequence[Model], folder: Path | None = None) -> list[Path]:
-    """Write every released table's schema file, and remove the file of a table that is gone."""
+    """Write each released table's schema file and remove any of a table now gone."""
     kept = _expected(models, folder)
     for each, said in kept.items():
         files.write_json(each, said)
@@ -190,7 +221,10 @@ def write(models: Sequence[Model], folder: Path | None = None) -> list[Path]:
 
 
 def drift(models: Sequence[Model], folder: Path | None = None) -> list[str]:
-    """Say where the schema files differ from what the project declares; nothing when they agree."""
+    """Say where the schema files differ from what the project declares.
+
+    Nothing is said when they agree.
+    """
     wrong = []
     expected = _expected(models, folder)
     for each, said in sorted(expected.items()):

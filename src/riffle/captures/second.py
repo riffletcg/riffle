@@ -1,39 +1,52 @@
-"""The second capture, from this machine's side: what it is told, and what it kept, brought in.
+"""The second capture, from this machine: what it is told, and what it kept, brought in.
 
-Some feeds cannot be asked again: a price list is replaced by the next and the old one is
-gone. A small collector on another network covers these while this machine cannot. It is
-told how each such feed stands (``standing``) and asks a feed itself only once this machine
-has missed it. What it gets it keeps in a bucket of its own, computing nothing: the body as
-it came, and beside it the exchange it came in.
+Some feeds cannot be asked again: a price list is replaced by the next and the old one
+is gone. A small collector on another network covers these while this machine cannot. It
+is told how each such feed stands (``standing``) and asks a feed itself only once this
+machine has missed it. What it gets it keeps in a bucket of its own, computing nothing:
+the body as it came, and beside it the exchange it came in.
 
 Nothing in the bucket is ever written twice or removed by this machine, which only reads
-it. So each try of a slot has objects of its own, and a try cut short harms no later one.
+it. So each try of a slot has objects of its own, and a try cut short harms no later
+one.
 
 ``reconcile`` reads a folder that holds the bucket's objects and brings them into the
 store through the one writer, with the capturer ``worker``. For each slot the second
 capture acted on, one of five things is true, and the report says which:
 
-    reef only   it failed, and this machine asked the feed in the slot all the same
-    imported    only it has the feed for the slot: its capture is written
-    same        both have the feed, with the same content: nothing is written
-    differ      both have the feed, and the content differs: both are kept, and it is told
-    lost        neither has it: an attempt line says so, and it is told
+    reef only
+        it failed, and this machine asked the feed in the slot all the same
+    imported
+        only it has the feed for the slot: its capture is written
+    same
+        both have the feed, with the same content: nothing is written
+    differ
+        both have the feed, and the content differs: both are kept, and it is told
+    lost
+        neither has it: an attempt line says so, and it is told
 
-What has been dealt with is moved under ``reconciled`` in the folder, so a second reading
-finds nothing to do and the caller knows what not to copy from the bucket again. Anything
-that could not be dealt with stays where it is and is named, and after two days it is told.
+What has been dealt with is moved under ``reconciled`` in the folder, so a second
+reading finds nothing to do and the caller knows what not to copy from the bucket again.
+Anything that could not be dealt with stays where it is and is named, and after two days
+it is told.
 
 The layout of the bucket, and so of the folder:
 
-    captures/<source>/<feed>/<slot>/<try>/body            the body as the second capture got it
-    captures/<source>/<feed>/<slot>/<try>/exchange.json   the exchange; written last
-    misses/<source>/<feed>/<slot>/<try>.json              a try that kept nothing
-    reconciled/...                                        in the folder only: what is dealt with
+    captures/<source>/<feed>/<slot>/<try>/body
+        the body as the second capture got it
+    captures/<source>/<feed>/<slot>/<try>/exchange.json
+        the exchange; written last
+    misses/<source>/<feed>/<slot>/<try>.json
+        a try that kept nothing
+    reconciled/...
+        in the folder only: what is dealt with
 
-A feed's name is percent-encoded in a key. A slot is named by its first moment and a try by
-the tick of the second capture's timer it was made on, each written as ``20261202T120000Z``.
+A feed's name is percent-encoded in a key. A slot is named by its first moment and a try
+by the tick of the second capture's timer it was made on, each written as
+``20261202T120000Z``.
 """
 
+import itertools
 import shutil
 from collections.abc import Iterator, Mapping, Sequence
 from dataclasses import dataclass, field
@@ -57,20 +70,19 @@ from riffle.sources.http import Exchange, Undecodable, decoded
 
 WORKER = "worker"
 """The second capture, on another network."""
-VERSION = 1
 CAPTURES, MISSES, RECONCILED = "captures", "misses", "reconciled"
 EXCHANGE, BODY = "exchange.json", "body"
 OLD = timedelta(days=2)
 """How long something may wait in the bucket before a person is told."""
 ENCODING = ("content-encoding", "content-length", "transfer-encoding")
 MOVED = "X-Archive-Orig-"
-"""What goes before the name of a header that described the body before it was decoded."""
+"""What precedes the name of a header that described the body before it was decoded."""
 BEGINNING = 4096
 """How much of a body is read to see whether it is in the encoding its headers name."""
 
 
 class BadCover(RiffleError):
-    """A source's list of feeds for the second capture is not of the shape it should be."""
+    """A source's list of feeds for the second capture is not of the right shape."""
 
 
 @dataclass(frozen=True)
@@ -78,7 +90,8 @@ class Via:
     """How to find a feed's address, when another feed of the source names it.
 
     The other feed is a JSON document. In its list under ``list``, the first entry whose
-    fields equal ``where`` gives the address, under the first of ``keys`` it has as text.
+    fields equal ``where`` gives the address, under the first of ``keys`` it has as
+    text.
     """
 
     feed: str
@@ -89,7 +102,10 @@ class Via:
 
 @dataclass(frozen=True)
 class Cover:
-    """One rule of a source's table: feeds the second capture covers, by a pattern of their names."""
+    """One rule of a source's table: feeds the second capture covers.
+
+    The feeds are given by a pattern of their names.
+    """
 
     feed: str
     via: Via | None = None
@@ -108,12 +124,21 @@ def covers(listed: Sequence[Mapping[str, Any]] | None) -> tuple[Cover, ...]:
             rules.append(
                 Cover(
                     str(entry["feed"]),
-                    via and Via(str(via["feed"]), str(via["list"]), dict(via["where"]), tuple(via["keys"])),
+                    via
+                    and Via(
+                        str(via["feed"]),
+                        str(via["list"]),
+                        dict(via["where"]),
+                        tuple(via["keys"]),
+                    ),
                 )
             )
         return tuple(rules)
     except (AttributeError, KeyError, TypeError, ValueError) as e:
-        raise BadCover(f"a second_capture entry is not a rule: it has no feed, or half a via ({e!r})") from e
+        raise BadCover(
+            "a second_capture entry is not a rule: it has no feed, or half a via "
+            f"({e!r})"
+        ) from e
 
 
 @dataclass(frozen=True)
@@ -144,7 +169,9 @@ class Standing:
             "accept": self.accept,
             "hosts": list(self.hosts),
             "checked": times.stamp(self.checked),
-            "not_before": None if self.not_before is None else times.stamp(self.not_before),
+            "not_before": None
+            if self.not_before is None
+            else times.stamp(self.not_before),
             "due_by": times.stamp(self.due_by),
             "every_seconds": int(self.every.total_seconds()),
             "via": self.via,
@@ -152,17 +179,21 @@ class Standing:
 
 
 def life(made: Sequence[datetime]) -> timedelta:
-    """Return the shortest a feed's publishes have lately lived: its shortest gap of the last 30 days.
+    """Return the shortest a feed's publishes have lately lived.
+
+    That is its shortest gap of the last 30 days.
 
     Args:
         made: When its publishes were made, oldest first, with two at least.
     """
-    gaps = [(b - a, b) for a, b in zip(made, made[1:], strict=False)]
+    gaps = [(b - a, b) for a, b in itertools.pairwise(made)]
     return min(gap for gap, end in gaps if end >= made[-1] - lateness.WINDOW)
 
 
-def paused(layout: Layout, source: str, now: datetime) -> tuple[dict[str, datetime], datetime | None]:
-    """Return a source's waits that are still to come: each feed's, and the whole source's."""
+def paused(
+    layout: Layout, source: str, now: datetime
+) -> tuple[dict[str, datetime], datetime | None]:
+    """Return a source's waits still to come: each feed's, and the whole source's."""
 
     def data(name: str) -> dict[str, Any]:
         held = files.read_json(layout.state(source) / name, {})
@@ -173,8 +204,12 @@ def paused(layout: Layout, source: str, now: datetime) -> tuple[dict[str, dateti
         until = data("pace.json").get("paused_until")
         whole = None if until is None else times.parse(until)
     except (TypeError, ValueError, AttributeError) as e:
-        raise Unreadable(layout.state(source), f"holds waits that are not times ({e!r})") from e
-    return {feed: at for feed, at in feeds.items() if at > now}, whole if whole and whole > now else None
+        raise Unreadable(
+            layout.state(source), f"holds waits that are not times ({e!r})"
+        ) from e
+    return {
+        feed: at for feed, at in feeds.items() if at > now
+    }, whole if whole and whole > now else None
 
 
 def standing(
@@ -188,8 +223,8 @@ def standing(
 ) -> list[Standing]:
     """Say how each covered feed of a source stands, from what the store holds for it.
 
-    A feed is left out until it has been asked once and has two publishes on record, since
-    until then nothing says how long a publish of it lives.
+    A feed is left out until it has been asked once and has two publishes on record,
+    since until then nothing says how long a publish of it lives.
 
     Args:
         definition: The source.
@@ -208,15 +243,20 @@ def standing(
     with shadow.asking_nothing(definition, view, lambda: now) as provider:
         listed: list[Feed] = getattr(provider, "feeds", list)()
         for feed in listed:
-            rule = next((rule for rule in covered if fnmatchcase(feed.name, rule.feed)), None)
+            rule = next(
+                (rule for rule in covered if fnmatchcase(feed.name, rule.feed)), None
+            )
             made = sorted(set(view.made(feed.name)))
             checked = view.asked(feed.name)
             if rule is not None and checked is not None and len(made) > 1:
                 lives = life(made)
-                # Half a life leaves the second capture the other half to ask in. A feed this
-                # machine checks rarely is given its own next check, and two heartbeats, first.
+                # Half a life leaves the second capture the other half to ask in. A feed
+                # this machine checks rarely is given its own next check, and two
+                # heartbeats, first.
                 far = cadence.far(made, view.checks(feed.name, now), now, every)
-                wait = max((at for at in (waits.get(feed.name), whole) if at), default=None)
+                wait = max(
+                    (at for at in (waits.get(feed.name), whole) if at), default=None
+                )
                 found.append(
                     Standing(
                         source=definition.name,
@@ -264,16 +304,22 @@ class Reconciled:
     stuck: list[str] = field(default_factory=list)
     """What has waited more than two days."""
     moved: list[str] = field(default_factory=list)
-    """The keys, under the folder, of what was dealt with; each is now under ``reconciled``."""
+    """The folder keys of what was dealt with; each is now under ``reconciled``."""
 
     @property
     def notices(self) -> list[str]:
         """Return what a person should be told, a line each."""
         said = [
-            f"this machine and the second capture differ on {slot}; both are kept" for slot in self.differ
+            f"this machine and the second capture differ on {slot}; both are kept"
+            for slot in self.differ
         ]
-        said += [f"{slot} was missed by this machine and by the second capture" for slot in self.lost]
-        return said + [f"{what} has waited in the bucket more than two days" for what in self.stuck]
+        said += [
+            f"{slot} was missed by this machine and by the second capture"
+            for slot in self.lost
+        ]
+        return said + [
+            f"{what} has waited in the bucket more than two days" for what in self.stuck
+        ]
 
 
 @dataclass(frozen=True)
@@ -313,34 +359,48 @@ def _kept(path: Path) -> _Kept:
             every=timedelta(seconds=float(held["every_seconds"])),
             started=times.parse(held["started"]),
             finished=times.parse(held["finished"]),
-            request=Request(str(request["method"]), str(request["url"]), _pairs(request["headers"])),
-            status_line=f"HTTP/1.1 {int(held['status'])} {held.get('status_text', '')}".rstrip(),
+            request=Request(
+                str(request["method"]), str(request["url"]), _pairs(request["headers"])
+            ),
+            status_line=(
+                f"HTTP/1.1 {int(held['status'])} {held.get('status_text', '')}"
+            ).rstrip(),
             headers=_pairs(held["headers"]),
             size=int(held["bytes"]),
         )
     except (KeyError, TypeError, ValueError) as e:
-        raise Unreadable(path, f"is not an exchange the second capture wrote ({e!r})") from e
+        raise Unreadable(
+            path, f"is not an exchange the second capture wrote ({e!r})"
+        ) from e
 
 
 def _exchange(kept: _Kept, body: bytes) -> tuple[Exchange, bool]:
-    """Build the exchange as it is kept, and say whether its body came without its encoding.
+    """Build the exchange as kept, and say whether its body came without its encoding.
 
-    What runs the second capture may take a content encoding off a body before the second
-    capture sees it. Such a body does not begin as its headers say it is encoded, so the
-    headers that described it as served are set aside.
+    What runs the second capture may take a content encoding off a body before the
+    second capture sees it. Such a body does not begin as its headers say it is encoded,
+    so the headers that described it as served are set aside.
     """
     try:
-        decoded(Exchange(kept.request, kept.status_line, kept.headers, body[:BEGINNING]), 1, partial=True)
+        decoded(
+            Exchange(kept.request, kept.status_line, kept.headers, body[:BEGINNING]),
+            1,
+            partial=True,
+        )
     except Undecodable:
         headers = tuple(
-            (MOVED + name if name.lower() in ENCODING else name, value) for name, value in kept.headers
+            (MOVED + name if name.lower() in ENCODING else name, value)
+            for name, value in kept.headers
         )
         return Exchange(kept.request, kept.status_line, headers, body), True
     return Exchange(kept.request, kept.status_line, kept.headers, body), False
 
 
 def _content(exchange: Exchange) -> str:
-    """Return the SHA-256 of an answer's content, after content decoding, so two encodings compare."""
+    """Return the SHA-256 of an answer's content, after content decoding.
+
+    Two encodings of one content then compare equal.
+    """
     try:
         return hashing.sha256(decoded(exchange, reading.MOST))
     except Undecodable:
@@ -364,21 +424,26 @@ class _Reef:
                 ]
 
     def asked_in(self, feed: str, slot: datetime, every: timedelta) -> bool:
-        """Say whether this machine asked a feed in a slot without the attempt failing."""
-        return any(a.feed == feed and slot <= a.started < slot + every for a in self.asked)
+        """Say whether this machine asked a feed in a slot without failing."""
+        return any(
+            a.feed == feed and slot <= a.started < slot + every for a in self.asked
+        )
 
     def has(self, feed: str, slot: datetime, every: timedelta, content: str) -> bool:
-        """Say whether this machine kept that content for a feed in a slot or the slots beside it."""
+        """Say whether this machine kept that content for a feed in or beside a slot."""
         index = self.writer.index
         near = [
             capture
             for capture in index.feeds.get(feed, ())
-            if capture.capturer != WORKER and slot - every <= capture.at < slot + 2 * every
+            if capture.capturer != WORKER
+            and slot - every <= capture.at < slot + 2 * every
         ]
         return any(self._content(capture) == content for capture in near)
 
     def _content(self, capture: Capture) -> str:
-        loaded = reading.load(capture, root=self.writer.layout.root, index=self.writer.index)
+        loaded = reading.load(
+            capture, root=self.writer.layout.root, index=self.writer.index
+        )
         return hashing.sha256(reading.unpacked(capture, loaded))
 
 
@@ -394,27 +459,42 @@ def _settle(folder: Path, path: Path, done: Reconciled) -> None:
 
 
 def _slot(text: str) -> datetime:
-    return times.parse(f"{text[:4]}-{text[4:6]}-{text[6:11]}:{text[11:13]}:{text[13:15]}Z")
+    return times.parse(
+        f"{text[:4]}-{text[4:6]}-{text[6:11]}:{text[11:13]}:{text[13:15]}Z"
+    )
 
 
 def _old(folder: Path, path: Path, slot: str, now: datetime, done: Reconciled) -> bool:
-    """Say whether something still in the folder is of a slot that began more than two days ago."""
+    """Say whether something left in the folder is of a slot begun over two days ago."""
     try:
         return now - _slot(slot) > OLD
     except ValueError:
-        done.waiting.append(f"{path.relative_to(folder).as_posix()}: its slot's name is not a time")
+        done.waiting.append(
+            f"{path.relative_to(folder).as_posix()}: its slot's name is not a time"
+        )
         return False
 
 
 def _exchanges(
-    folder: Path, kept: Sequence[_Kept], definition: Definition, root: Path | None, done: Reconciled
+    folder: Path,
+    kept: Sequence[_Kept],
+    definition: Definition,
+    root: Path | None,
+    done: Reconciled,
 ) -> None:
     with shadow.replaying(definition, WORKER, root) as (writer, provider, now):
         reef = _Reef(writer, min(one.slot for one in kept))
         for one in sorted(kept, key=lambda one: one.started):
-            body = (one.folder / BODY).read_bytes() if (one.folder / BODY).exists() else None
+            body = (
+                (one.folder / BODY).read_bytes()
+                if (one.folder / BODY).exists()
+                else None
+            )
             if body is None or len(body) != one.size:
-                done.waiting.append(f"{one.name}: its body is not the {one.size:,} bytes the exchange names")
+                done.waiting.append(
+                    f"{one.name}: its body is not the {one.size:,} bytes the exchange "
+                    "names"
+                )
             else:
                 now.append(one.started)
                 exchange, bare = _exchange(one, body)
@@ -423,18 +503,29 @@ def _exchanges(
                     done.same.append(one.name)
                 else:
                     listed: list[Feed] = getattr(provider, "feeds", list)()
-                    feed = next((feed for feed in listed if feed.name == one.feed), None)
+                    feed = next(
+                        (feed for feed in listed if feed.name == one.feed), None
+                    )
                     if feed is None:
-                        fetched = shadow.unread(exchange, Feed(one.feed, one.request.url), one.started)
+                        fetched = shadow.unread(
+                            exchange, Feed(one.feed, one.request.url), one.started
+                        )
                     else:
                         fetched = provider.served(feed, exchange)
-                    said = [f"kept by the second capture for the slot from {times.stamp(one.slot)}"]
+                    said = [
+                        "kept by the second capture for the slot from "
+                        f"{times.stamp(one.slot)}"
+                    ]
                     if bare:
                         said.append("the body is as decoded, not as served")
                     if fetched.detail:
                         said.append(fetched.detail)
                     written = writer.exchange(
-                        one.feed, fetched, one.started, one.finished, detail="; ".join(said)
+                        one.feed,
+                        fetched,
+                        one.started,
+                        one.finished,
+                        detail="; ".join(said),
                     )
                     if written.capture is None:
                         (done.reef_only if both else done.lost).append(one.name)
@@ -451,11 +542,13 @@ def _misses(
     now: datetime,
     done: Reconciled,
 ) -> None:
-    with Writer(files.layout(root), definition.name, definition.store, WORKER, replay=True) as writer:
+    with Writer(
+        files.layout(root), definition.name, definition.store, WORKER, replay=True
+    ) as writer:
         reef: _Reef | None = None
         for tries in missed:
             # The last try of a slot says how the slot ended.
-            path = sorted(tries.glob("*.json"))[-1]
+            path = max(tries.glob("*.json"))
             held = files.read_json(path)
             try:
                 feed = str(held["feed"])
@@ -463,16 +556,26 @@ def _misses(
                 every = timedelta(seconds=float(held["every_seconds"]))
                 last = times.parse(held["started"])
                 status = held.get("status")
-                why = str(held.get("error") or (f"HTTP {status}" if status else "no answer"))
+                why = str(
+                    held.get("error") or (f"HTTP {status}" if status else "no answer")
+                )
             except (KeyError, TypeError, ValueError) as e:
-                raise Unreadable(path, f"is not a miss the second capture wrote ({e!r})") from e
+                raise Unreadable(
+                    path, f"is not a miss the second capture wrote ({e!r})"
+                ) from e
             name = f"{definition.name} {feed} from {times.stamp(slot)}"
             key = Path(CAPTURES) / tries.relative_to(folder / MISSES)
-            made_good = any(any((base / key).glob(f"*/{EXCHANGE}")) for base in (folder, folder / RECONCILED))
+            made_good = any(
+                any((base / key).glob(f"*/{EXCHANGE}"))
+                for base in (folder, folder / RECONCILED)
+            )
             if made_good:
                 _settle(folder, tries, done)
             elif slot + every > now:
-                done.waiting.append(f"{name}: the slot is not over, and the second capture may yet get it")
+                done.waiting.append(
+                    f"{name}: the slot is not over, and the second capture may yet get "
+                    "it"
+                )
             else:
                 reef = reef or _Reef(writer, slot)
                 if reef.asked_in(feed, slot, every):
@@ -484,11 +587,16 @@ def _misses(
                             feed=feed,
                             started=last,
                             finished=last,
-                            outcome=(Outcome.THROTTLED if status == 429 else Outcome.TRANSPORT).value,
+                            outcome=(
+                                Outcome.THROTTLED
+                                if status == 429
+                                else Outcome.TRANSPORT
+                            ).value,
                             capturer=WORKER,
                             status=status if isinstance(status, int) else None,
                             url=str(held.get("url", "")),
-                            detail=f"missed by this machine and by the second capture, whose last try: {why}",
+                            detail="missed by this machine and by the second capture, "
+                            f"whose last try: {why}",
                         )
                     )
                     done.lost.append(name)
@@ -520,10 +628,36 @@ def reconcile(
         now: The time; the clock's when not given.
 
     Returns:
-        What each slot came to, what waits, and the keys that were moved under ``reconciled``.
+        What each slot came to, what waits, and the keys that were moved under
+        ``reconciled``.
     """
     now = now or times.now()
     done = Reconciled()
+    kept, missed = _gathered(folder, done)
+    for source in sorted({*kept, *missed}):
+        definition = definitions.get(source)
+        if definition is None:
+            done.waiting.append(f"{source}: there is no source of that name")
+        else:
+            try:
+                if source in kept:
+                    _exchanges(folder, kept[source], definition, root, done)
+                if source in missed:
+                    _misses(folder, missed[source], definition, root, now, done)
+            except Locked:
+                done.waiting.append(
+                    f"{source}: another run is writing it, so its slots wait"
+                )
+            except Unreadable as e:
+                done.waiting.append(str(e))
+    _swept(folder, now, done)
+    return done
+
+
+def _gathered(
+    folder: Path, done: Reconciled
+) -> tuple[dict[str, list[_Kept]], dict[str, list[Path]]]:
+    """Read every capture and every slot missed that the bucket holds, by source."""
     kept: dict[str, list[_Kept]] = {}
     for path in _found(folder, CAPTURES, f"*/*/*/*/{EXCHANGE}"):
         done.read += 1
@@ -536,20 +670,11 @@ def reconcile(
     for tries in _missed(folder):
         done.read += 1
         missed.setdefault(tries.parent.parent.name, []).append(tries)
-    for source in sorted({*kept, *missed}):
-        definition = definitions.get(source)
-        if definition is None:
-            done.waiting.append(f"{source}: there is no source of that name")
-        else:
-            try:
-                if source in kept:
-                    _exchanges(folder, kept[source], definition, root, done)
-                if source in missed:
-                    _misses(folder, missed[source], definition, root, now, done)
-            except Locked:
-                done.waiting.append(f"{source}: another run is writing it, so its slots wait")
-            except Unreadable as e:
-                done.waiting.append(str(e))
+    return kept, missed
+
+
+def _swept(folder: Path, now: datetime, done: Reconciled) -> None:
+    """Settle tries that kept nothing, and name those left too long to settle here."""
     for began in _found(folder, CAPTURES, "*/*/*/*"):
         if _old(folder, began, began.parent.name, now, done):
             if (began / EXCHANGE).exists():
@@ -560,4 +685,3 @@ def reconcile(
     for tries in _missed(folder):
         if _old(folder, tries, tries.name, now, done):
             done.stuck.append(tries.relative_to(folder).as_posix())
-    return done

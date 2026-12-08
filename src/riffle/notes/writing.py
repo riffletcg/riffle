@@ -1,10 +1,11 @@
 """The write contract: what Riffle may write in a folder of notes, and how.
 
 A note a person wrote is read and never written. Riffle writes only its own folders,
-``_generated`` and ``_log``, and there a note is written whole or not at all, and only when
-what it says has changed, so a sync service uploads nothing on a day nothing moved. A note
-Riffle no longer makes is pruned, but never a README. A sync service's conflict copy is
-named and never read or removed, and a note that is not UTF-8 is skipped and named.
+``_generated`` and ``_log``, and there a note is written whole or not at all, and only
+when what it says has changed, so a sync service uploads nothing on a day nothing moved.
+A note Riffle no longer makes is pruned, but never a README. A sync service's conflict
+copy is named and never read or removed, and a note that is not UTF-8 is skipped and
+named.
 """
 
 import os
@@ -13,8 +14,8 @@ from pathlib import Path
 
 from riffle.common.errors import RiffleError
 from riffle.common.files import atomic_write
-from riffle.lists.files import OWN, is_conflict
-from riffle.notes.links import key
+from riffle.common.links import key
+from riffle.common.markdown import OWN, is_conflict
 
 GENERATED = "_generated"
 README = "README.md"
@@ -31,7 +32,8 @@ class Exported:
     """What an export did to the notes.
 
     Attributes:
-        written: The notes written, because they were new, missing, or said something else.
+        written: The notes written, because they were new, missing, or said something
+            else.
         unchanged: The notes left alone, because they already said the same.
         pruned: The notes removed, because nothing makes them any more.
         unread: The notes that could not be read, each with why.
@@ -48,8 +50,10 @@ class Folder:
     """A folder of notes as an export finds it.
 
     Attributes:
-        people: The text of each note a person wrote that is in view, outside any dot folder.
-        riffle: Every note in Riffle's own folders, which an export may rewrite or prune.
+        people: The text of each note a person wrote that is in view, outside any dot
+            folder.
+        riffle: Every note in Riffle's own folders, which an export may rewrite or
+            prune.
     """
 
     people: dict[Path, str] = field(default_factory=dict)
@@ -57,7 +61,7 @@ class Folder:
 
 
 def read(path: Path, done: Exported) -> Folder:
-    """Read a folder of notes, naming each conflict copy and each note that is not UTF-8."""
+    """Read a folder of notes, naming each conflict copy and each note not in UTF-8."""
     found = Folder()
     for at, folders, names in os.walk(path):
         folders.sort()
@@ -103,10 +107,17 @@ def write(path: Path, text: str, done: Exported) -> None:
 
 
 def prune(found: Folder, done: Exported) -> None:
-    """Remove each note of Riffle's this export did not make, but a README, and then any folder left empty."""
+    """Remove each note of Riffle's this export did not make, but a README.
+
+    Then remove any folder left empty.
+    """
     made = {key(str(each)) for each in done.written + done.unchanged}
     for note in found.riffle:
-        if GENERATED in note.parts and note.name != README and key(str(note)) not in made:
+        if (
+            GENERATED in note.parts
+            and note.name != README
+            and key(str(note)) not in made
+        ):
             note.unlink()
             done.pruned.append(note)
             folder = note.parent

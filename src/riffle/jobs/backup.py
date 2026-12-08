@@ -2,26 +2,27 @@
 
 A backup is taken after every collector's run that kept something: the three stores, the
 collectors' state, and the digests, to every copy the settings name, each a restic
-repository. Once a night everything else goes too, except what can be made again from the
-captures. Where the data directory is on a ZFS dataset, a backup reads a snapshot taken
-for it, so every file in it is from one moment; elsewhere it reads the live directory. The
-snapshot has one name and is taken anew each time, and restic is run inside it, so a
-file's path in a backup is its path under the data directory wherever that is mounted.
+repository. Once a night everything else goes too, except what can be made again from
+the captures. Where the data directory is on a ZFS dataset, a backup reads a snapshot
+taken for it, so every file in it is from one moment; elsewhere it reads the live
+directory. The snapshot has one name and is taken anew each time, and restic is run
+inside it, so a file's path in a backup is its path under the data directory wherever
+that is mounted.
 
 What makes a copy safe from this machine is outside this module: each repository is
-reached through a front that only appends, and the far side keeps deleted and overwritten
-objects for a time. Nothing here forgets a snapshot or prunes a repository, and this
-machine holds no key that could.
+reached through a front that only appends, and the far side keeps deleted and
+overwritten objects for a time. Nothing here forgets a snapshot or prunes a repository,
+and this machine holds no key that could.
 
 After a copy is taken, the size of every index journal as the copy holds it is written
 down. A line a journal has gained since is a capture that copy does not hold yet, which
 is how ``unprotected`` counts them without asking the repository.
 
-A restore names its snapshot; ``latest`` is refused, because the newest snapshot is the one
-most likely to hold a mistake. What is restored is proved the way the store proves itself:
-every record against its index line and its SHA-256, and the index against the digests.
-A drill does this into a scratch folder from the newest snapshot before a day, times it,
-and writes down how it went.
+A restore names its snapshot; ``latest`` is refused, because the newest snapshot is the
+one most likely to hold a mistake. What is restored is proved the way the store proves
+itself: every record against its index line and its SHA-256, and the index against the
+digests. A drill does this into a scratch folder from the newest snapshot before a day,
+times it, and writes down how it went.
 """
 
 import json
@@ -45,7 +46,7 @@ from riffle.jobs.tools import Failed, Runner
 SET = ("captures", "captures-private", "captures-owner", "state", "digests")
 """What a backup after a collector's run holds."""
 LEFT_OUT = ("builds", "parsed", "pictures", "releases", "drill", "second")
-"""What the nightly backup leaves out: it is made again from the captures, or is scratch."""
+"""What the nightly backup leaves out: it is remade from the captures, or is scratch."""
 COLLECT, NIGHTLY = "collect", "nightly"
 HELD = "riffle-backup"
 DAILY = "riffle-daily-"
@@ -97,6 +98,7 @@ class Restored:
 
     @property
     def ok(self) -> bool:
+        """Say whether everything matched."""
         return not self.wrong
 
 
@@ -112,29 +114,47 @@ class Drill:
 
 
 def _restic(copy: Copy, *words: str) -> list[str]:
-    files_ = ["--repository-file", str(copy.repository_file), "--password-file", str(copy.password_file)]
+    files_ = [
+        "--repository-file",
+        str(copy.repository_file),
+        "--password-file",
+        str(copy.password_file),
+    ]
     return ["restic", *files_, *words]
 
 
 def _env(settings: Settings) -> Mapping[str, str] | None:
-    """Return what restic's own rclone needs to find its remotes, when the settings say where."""
-    return {"RCLONE_CONFIG": str(settings.rclone_config)} if settings.rclone_config else None
+    """Return what restic's own rclone needs to find its remotes.
+
+    Return None when the settings don't say where.
+    """
+    return (
+        {"RCLONE_CONFIG": str(settings.rclone_config)}
+        if settings.rclone_config
+        else None
+    )
 
 
 def _copies(settings: Settings) -> tuple[Copy, ...]:
     if not settings.copies:
-        raise BadSettings("the settings name no copy to back up to: add [jobs.backup.copies.<name>]")
+        raise BadSettings(
+            "the settings name no copy to back up to: add [jobs.backup.copies.<name>]"
+        )
     return settings.copies
 
 
 @contextmanager
 def frozen(settings: Settings, layout: Layout, runner: Runner) -> Iterator[Path]:
-    """Hand over the data directory as it is at one moment: a snapshot's, where there is a dataset."""
+    """Hand over the data directory as it is at one moment.
+
+    Where there is a dataset, it is a snapshot's.
+    """
     if not settings.dataset:
         yield layout.root
         return
     held = f"{settings.dataset}@{HELD}"
-    # A run that was killed leaves its snapshot; that there is none to destroy is no error.
+    # A run that was killed leaves its snapshot; that there is none to destroy is no
+    # error.
     runner(["zfs", "destroy", held], None, None)
     tools.must(runner, ["zfs", "snapshot", held])
     try:
@@ -151,7 +171,7 @@ def frozen(settings: Settings, layout: Layout, runner: Runner) -> Iterator[Path]
 
 
 def journals(root: Path) -> dict[str, int]:
-    """Return the size of every index journal under a data directory, by its path under it."""
+    """Return each index journal's size under a data directory, by its path under it."""
     return {
         path.relative_to(root).as_posix(): path.stat().st_size
         for name in places.STORES
@@ -164,7 +184,7 @@ def _record(layout: Layout, copy: str) -> Path:
 
 
 def last(layout: Layout, copy: str) -> dict[str, Any]:
-    """Return what was written down when a copy was last taken; empty when it never was."""
+    """Return what was recorded when a copy was last taken; empty when it never was."""
     held = files.read_json(_record(layout, copy), {})
     return held if isinstance(held, dict) else {}
 
@@ -176,7 +196,11 @@ def _snapshot(out: str) -> str:
             said = json.loads(line)
         except ValueError:
             said = None
-        if isinstance(said, dict) and said.get("message_type") == "summary" and said.get("snapshot_id"):
+        if (
+            isinstance(said, dict)
+            and said.get("message_type") == "summary"
+            and said.get("snapshot_id")
+        ):
             return str(said["snapshot_id"])
     raise Failed("restic backup ended well and named no snapshot")
 
@@ -194,13 +218,14 @@ def backup(
     Args:
         settings: This machine's settings.
         root: The data directory; the one in use when not given.
-        everything: Take the nightly backup: all of the data directory that cannot be made
-            again, and the folders the settings add.
+        everything: Take the nightly backup: all of the data directory that cannot be
+            made again, and the folders the settings add.
         now: The time; the clock's when not given.
         runner: Runs restic and zfs.
 
     Raises:
-        BadSettings: The settings name no copy, or a dataset the data directory is not on.
+        BadSettings: The settings name no copy, or a dataset the data directory is not
+            on.
         Failed: A copy could not be taken. Every copy is tried before this is raised.
     """
     copies = _copies(settings)
@@ -208,23 +233,37 @@ def backup(
     now = now or times.now()
     with frozen(settings, layout, runner) as view:
         sizes = journals(view)
-        if not everything and all(last(layout, copy.name).get("journals") == sizes for copy in copies):
+        if not everything and all(
+            last(layout, copy.name).get("journals") == sizes for copy in copies
+        ):
             return Backed(skipped=NOTHING_NEW)
         if everything:
-            paths = sorted(path.name for path in view.iterdir() if path.name not in LEFT_OUT)
+            paths = sorted(
+                path.name for path in view.iterdir() if path.name not in LEFT_OUT
+            )
             paths += [str(path) for path in settings.also]
         else:
             paths = [name for name in SET if (view / name).exists()]
         tag = NIGHTLY if everything else COLLECT
         # restic reads --time as local time; its snapshots then carry the job's clock.
-        taking = ("backup", "--json", "--time", now.astimezone().strftime("%Y-%m-%d %H:%M:%S"), "--tag", tag)
+        taking = (
+            "backup",
+            "--json",
+            "--time",
+            now.astimezone().strftime("%Y-%m-%d %H:%M:%S"),
+            "--tag",
+            tag,
+        )
         done, failed = [], []
         for copy in copies:
             ran = runner(_restic(copy, *taking, *paths), view, _env(settings))
             try:
                 if ran.code != 0:
                     said = (ran.err.strip() or ran.out.strip()).splitlines()
-                    raise Failed(f"exit code {ran.code}: {said[-1] if said else 'restic said nothing'}")
+                    raise Failed(
+                        f"exit code {ran.code}: "
+                        f"{said[-1] if said else 'restic said nothing'}"
+                    )
                 taken = Copied(copy.name, _snapshot(ran.out), now)
             except Failed as e:
                 failed.append(f"the backup to {copy.name} failed ({e})")
@@ -244,7 +283,7 @@ def backup(
 
 
 def unprotected(layout: Layout, copy: str) -> tuple[int, datetime | None]:
-    """Count the captures a copy does not hold yet, and say when the oldest of them was captured."""
+    """Count the captures a copy lacks, and say when the oldest of them was captured."""
     covered = last(layout, copy).get("journals", {})
     count, oldest = 0, None
     for name in journals(layout.root):
@@ -260,9 +299,13 @@ def unprotected(layout: Layout, copy: str) -> tuple[int, datetime | None]:
 
 
 def read_back(
-    settings: Settings, *, root: Path | None = None, now: datetime | None = None, runner: Runner = tools.run
+    settings: Settings,
+    *,
+    root: Path | None = None,
+    now: datetime | None = None,
+    runner: Runner = tools.run,
 ) -> int:
-    """Have each copy check itself and read back one part in twelve of its data, by the week.
+    """Have each copy check itself and read back a twelfth of its data, by the week.
 
     Returns:
         Which part was read, counted from one; twelve weekly readings read it all.
@@ -274,7 +317,12 @@ def read_back(
     # Weeks counted without a break, so the turn of a year repeats no part.
     part = now.date().toordinal() // 7 % PARTS + 1
     for copy in _copies(settings):
-        tools.must(runner, _restic(copy, "check", f"--read-data-subset={part}/{PARTS}"), None, _env(settings))
+        tools.must(
+            runner,
+            _restic(copy, "check", f"--read-data-subset={part}/{PARTS}"),
+            None,
+            _env(settings),
+        )
     held = {"version": VERSION, "at": times.stamp(now), "part": part, "of": PARTS}
     files.write_json(files.layout(root).jobs / "backup" / "read.json", held)
     return part
@@ -283,7 +331,7 @@ def read_back(
 def daily(
     settings: Settings, *, now: datetime | None = None, runner: Runner = tools.run
 ) -> tuple[str, list[str]]:
-    """Take the day's snapshot of the dataset, and destroy the daily snapshots older than a month.
+    """Snapshot the dataset for the day, and destroy daily snapshots older than a month.
 
     Returns:
         The day's snapshot, and the ones destroyed.
@@ -293,10 +341,24 @@ def daily(
         Failed: zfs refused.
     """
     if not settings.dataset:
-        raise BadSettings("the settings name no ZFS dataset to snapshot: set dataset under [jobs.backup]")
+        raise BadSettings(
+            "the settings name no ZFS dataset to snapshot: set dataset under "
+            "[jobs.backup]"
+        )
     now = now or times.now()
     mine = f"{settings.dataset}@{DAILY}"
-    asked = ["zfs", "list", "-H", "-o", "name", "-t", "snapshot", "-d", "1", settings.dataset]
+    asked = [
+        "zfs",
+        "list",
+        "-H",
+        "-o",
+        "name",
+        "-t",
+        "snapshot",
+        "-d",
+        "1",
+        settings.dataset,
+    ]
     listed = tools.must(runner, asked)
     held = [name for name in listed.split() if name.startswith(mine)]
     today = f"{mine}{now:%Y%m%d}"
@@ -309,27 +371,44 @@ def daily(
     return today, old
 
 
-def snapshots(settings: Settings, copy: str, *, runner: Runner = tools.run) -> list[Snapshot]:
+def snapshots(
+    settings: Settings, copy: str, *, runner: Runner = tools.run
+) -> list[Snapshot]:
     """List the snapshots a copy holds, oldest first.
 
     Raises:
         Failed: The copy could not be listed.
     """
-    out = tools.must(runner, _restic(settings.copy(copy), "snapshots", "--json"), None, _env(settings))
+    out = tools.must(
+        runner,
+        _restic(settings.copy(copy), "snapshots", "--json"),
+        None,
+        _env(settings),
+    )
     try:
         found = [
-            Snapshot(str(one["id"]), times.parse(one["time"]), tuple(one.get("tags") or ()))
+            Snapshot(
+                str(one["id"]), times.parse(one["time"]), tuple(one.get("tags") or ())
+            )
             for one in json.loads(out)
         ]
     except (KeyError, TypeError, ValueError) as e:
-        raise Failed(f"restic listed the snapshots of {copy} in a form that cannot be read ({e!r})") from e
+        raise Failed(
+            f"restic listed the snapshots of {copy} in a form that cannot be read "
+            f"({e!r})"
+        ) from e
     return sorted(found, key=lambda snapshot: snapshot.at)
 
 
 def restore(
-    settings: Settings, copy: str, snapshot: str, target: Path, *, runner: Runner = tools.run
+    settings: Settings,
+    copy: str,
+    snapshot: str,
+    target: Path,
+    *,
+    runner: Runner = tools.run,
 ) -> Restored:
-    """Restore one named snapshot of a copy into an empty folder, and prove the store in it.
+    """Restore a named snapshot of a copy into an empty folder, and prove its store.
 
     Args:
         settings: This machine's settings.
@@ -343,15 +422,25 @@ def restore(
         Failed: The target holds something, or restic could not restore.
     """
     if snapshot == "latest":
-        raise BadSettings("a restore names its snapshot: list them, and choose one from before the mistake")
+        raise BadSettings(
+            "a restore names its snapshot: list them, and choose one from before the "
+            "mistake"
+        )
     if target.exists() and any(target.iterdir()):
-        raise Failed(f"{target} holds something already, and a restore writes only into an empty folder")
-    words = _restic(settings.copy(copy), "restore", snapshot, "--target", str(target), "--verify")
+        raise Failed(
+            f"{target} holds something already, and a restore writes only into an "
+            "empty folder"
+        )
+    words = _restic(
+        settings.copy(copy), "restore", snapshot, "--target", str(target), "--verify"
+    )
     tools.must(runner, words, None, _env(settings))
     report = captures.fsck(root=target)
     kept, wrong = captures.digests.check(root=target)
     found = [str(finding) for finding in report.open]
-    return Restored(copy, snapshot, target, report.captures, len(kept), (*found, *wrong))
+    return Restored(
+        copy, snapshot, target, report.captures, len(kept), (*found, *wrong)
+    )
 
 
 def _drills(layout: Layout) -> Path:
@@ -368,26 +457,34 @@ def drill(
     now: datetime | None = None,
     runner: Runner = tools.run,
 ) -> Drill:
-    """Restore a copy's newest snapshot from before a time into scratch, prove it, and write it down.
+    """Restore into scratch a copy's newest snapshot before a time; prove and record it.
 
     Args:
         settings: This machine's settings.
         copy: The copy to restore from.
-        before: Take the newest snapshot from before this time; from before now when not given.
+        before: Take the newest snapshot from before this time; from before now when not
+            given.
         root: The data directory; the one in use when not given.
-        scratch: The folder to restore into; ``drill`` in the data directory when not given.
-            It is emptied before and removed after.
+        scratch: The folder to restore into; ``drill`` in the data directory when not
+            given. It is emptied before and removed after.
         now: The time; the clock's when not given.
         runner: Runs restic.
 
     Raises:
-        Failed: The copy holds no snapshot from before that time, or could not be restored.
+        Failed: The copy holds no snapshot from before that time, or could not be
+            restored.
     """
     layout = files.layout(root)
     now = now or times.now()
-    held = [one for one in snapshots(settings, copy, runner=runner) if one.at <= (before or now)]
+    held = [
+        one
+        for one in snapshots(settings, copy, runner=runner)
+        if one.at <= (before or now)
+    ]
     if not held:
-        raise Failed(f"{copy} holds no snapshot from before {times.stamp(before or now)}")
+        raise Failed(
+            f"{copy} holds no snapshot from before {times.stamp(before or now)}"
+        )
     scratch = scratch or layout.root / "drill"
     shutil.rmtree(scratch, ignore_errors=True)
     started = time.monotonic()
@@ -444,5 +541,7 @@ def standing(settings: Settings, layout: Layout) -> list[Standing]:
         waiting, oldest = unprotected(layout, copy.name)
         at = times.parse(held["at"]) if "at" in held else None
         drilled = drills.get(copy.name, {})
-        found.append(Standing(copy.name, at, held.get("snapshot", ""), waiting, oldest, drilled))
+        found.append(
+            Standing(copy.name, at, held.get("snapshot", ""), waiting, oldest, drilled)
+        )
     return found

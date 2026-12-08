@@ -1,13 +1,14 @@
 """The work the orchestrator schedules, as plain functions a person can run by hand.
 
-Each task is one call into the platform: parse the new captures, build the public datasets,
-build the owner's private dataset, verify the newest build, copy the public datasets to the
-Mac, fetch pictures, and make the recognition index. ``run`` runs a task by name and writes
-one line in the job log however it ends, so the job log says what ran under the orchestrator
-as it does for the timer jobs. Nothing here imports the orchestrator.
+Each task is one call into the platform: parse the new captures, build the public
+datasets, build the owner's private dataset, verify the newest build, copy the public
+datasets to the Mac, fetch pictures, and make the recognition index. ``run`` runs a task
+by name and writes one line in the job log however it ends, so the job log says what ran
+under the orchestrator as it does for the timer jobs. Nothing here imports the
+orchestrator.
 
-A task that finds nothing to do raises ``Skipped``, which is recorded as ``skipped`` and is
-not a failure.
+A task that finds nothing to do raises ``Skipped``, which is recorded as ``skipped`` and
+is not a failure.
 """
 
 from collections.abc import Callable
@@ -41,13 +42,15 @@ class Failed(RiffleError):
 
 @dataclass(frozen=True)
 class Task:
-    """One task: what it does, the function that does it, and the command that runs it by hand."""
+    """One task: what it does, its function, and the command that runs it by hand."""
 
     name: str
     does: str
     function: Callable[..., str]
     command: tuple[str, ...] = ()
-    """The command line's own command for the same work; empty where the task is the only way."""
+    """The command line's own command for the same work.
+
+    It is empty where the task is the only way."""
 
 
 def parse(*, root: Path | None = None) -> str:
@@ -94,9 +97,10 @@ def verify(*, root: Path | None = None) -> str:
 def sync(target: str, *, root: Path | None = None, runner: Runner = run_tool) -> str:
     """Copy the folder of each public dataset that is current to the Mac, with rsync.
 
-    Each dataset's folder lands at the same place under the target as under ``builds``, so
-    the Mac holds the very files reef serves. The private dataset is never copied: the Mac
-    builds its own. Which build the Mac reads each dataset from is the Mac's to say.
+    Each dataset's folder lands at the same place under the target as under ``builds``,
+    so the Mac holds the very files reef serves. The private dataset is never copied:
+    the Mac builds its own. Which build the Mac reads each dataset from is the Mac's to
+    say.
 
     Args:
         target: Where rsync copies to: the Mac's ``builds`` folder, as ``host:path``.
@@ -109,7 +113,11 @@ def sync(target: str, *, root: Path | None = None, runner: Runner = run_tool) ->
     """
     if not target:
         raise Skipped("no Mac is named to copy the build to")
-    served = {dataset: named for dataset, named in build.served(root=root).items() if dataset != PRIVATE}
+    served = {
+        dataset: named
+        for dataset, named in build.served(root=root).items()
+        if dataset != PRIVATE
+    }
     if not served:
         raise Skipped("no public dataset is current, so there is nothing to copy")
     folders = [f"{named}/{dataset}/" for dataset, named in sorted(served.items())]
@@ -140,12 +148,12 @@ def _picture_sources() -> list[Served]:
 
 
 def pictures(*, root: Path | None = None) -> str:
-    """Fetch a picture of each piece of art in the current catalog into the private cache.
+    """Fetch a picture of every artwork in the current catalog to the private cache.
 
     Raises:
         Skipped: No catalog is current, or no source serves pictures.
     """
-    printings = build.read(_catalog(root), indexing.CATALOG, "printings", root=root).to_pylist()
+    printings = build.rows(_catalog(root), indexing.CATALOG, "printings", root=root)
     sources = _picture_sources()
     if not sources:
         raise Skipped("no source's definition says it serves pictures")
@@ -154,12 +162,16 @@ def pictures(*, root: Path | None = None) -> str:
         f"{len(done.kept)} pictures kept, {done.already} already held, "
         f"{len(done.missing)} missing, {len(done.failed)} failed"
     )
-    stopped = "".join(f"; {source} {why}" for source, why in sorted(done.stopped.items()))
+    stopped = "".join(
+        f"; {source} {why}" for source, why in sorted(done.stopped.items())
+    )
     return said + stopped
 
 
 def recognition(*, root: Path | None = None) -> str:
-    """Make the recognition index of each game that has the numbers for one, from the current catalog.
+    """Make the recognition index of each game that has the numbers for one.
+
+    The indexes are made from the current catalog.
 
     Each index is kept with its printings in the build it was made from, in the folder
     ``recognition.folder`` names.
@@ -170,12 +182,17 @@ def recognition(*, root: Path | None = None) -> str:
     build_id = _catalog(root)
     games = sorted(indexing.recognised())
     if not games:
-        raise Skipped("no game declares recognition with the numbers a scan is decided by")
+        raise Skipped(
+            "no game declares recognition with the numbers a scan is decided by"
+        )
     made = []
     for game in games:
         index = indexing.index(build_id, game, root=root)
         index.write(indexing.folder(build_id, game, root=root))
-        made.append(f"{game} {index.entries} entries, {len(index.unpictured)} printings unpictured")
+        made.append(
+            f"{game} {index.entries} entries, {len(index.unpictured)} printings "
+            "unpictured"
+        )
     return f"build {build_id}: {'; '.join(made)}"
 
 
@@ -183,11 +200,24 @@ TASKS = {
     task.name: task
     for task in (
         Task("parse", "parse new captures", parse, ("riffle", "build", "parse")),
-        Task("build", "build the public datasets", build_public, ("riffle", "build", "run")),
         Task(
-            "build-private", "build the private dataset", build_private, ("riffle", "build", "run", PRIVATE)
+            "build",
+            "build the public datasets",
+            build_public,
+            ("riffle", "build", "run"),
         ),
-        Task("verify-build", "verify the newest build", verify, ("riffle", "build", "verify")),
+        Task(
+            "build-private",
+            "build the private dataset",
+            build_private,
+            ("riffle", "build", "run", PRIVATE),
+        ),
+        Task(
+            "verify-build",
+            "verify the newest build",
+            verify,
+            ("riffle", "build", "verify"),
+        ),
         Task("sync", "copy the public datasets to the Mac", sync),
         Task("pictures", "fetch pictures", pictures),
         Task("recognition-index", "make the recognition index", recognition),
@@ -195,7 +225,9 @@ TASKS = {
 }
 
 
-def run(name: str, *args: Any, clock: Callable[[], datetime] = times.now, **kwargs: Any) -> str:
+def run(
+    name: str, *args: Any, clock: Callable[[], datetime] = times.now, **kwargs: Any
+) -> str:
     """Run one task by name and write its line in the job log, however it ends.
 
     Args:

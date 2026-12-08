@@ -1,12 +1,13 @@
 """SHA-256 of bytes and files, and the canonical JSON a content digest is taken over.
 
-``plain`` turns a row read from a table into values JSON holds: a time stamped in UTC, and a
-day and a decimal written as text, so the same rows give the same JSON wherever they are read.
+``plain`` turns a row read from a table into values JSON holds: a time stamped in UTC,
+and a day and a decimal written as text, so the same rows give the same JSON wherever
+they are read.
 
-Canonical JSON is the JSON Canonicalization Scheme (RFC 8785): object keys sorted by their
-UTF-16 code units, no white space, strings escaped the one way the scheme allows, and
-numbers written as ECMAScript writes them. Two values that are equal as JSON have one
-canonical form, so its digest names the value.
+Canonical JSON is the JSON Canonicalization Scheme (RFC 8785): object keys sorted by
+their UTF-16 code units, no white space, strings escaped the one way the scheme allows,
+and numbers written as ECMAScript writes them. Two values that are equal as JSON have
+one canonical form, so its digest names the value.
 """
 
 import hashlib
@@ -36,7 +37,7 @@ def sha256(data: bytes | Path) -> str:
 
 
 def plain(value: Any) -> Any:
-    """Return a value as JSON holds it: a time stamped in UTC, a day and a decimal as text."""
+    """Return a value as JSON holds it: a time in UTC, a day and a decimal as text."""
     if isinstance(value, datetime):
         return times.stamp(value)
     if isinstance(value, date):
@@ -68,10 +69,16 @@ def _canonical(value: object) -> str:
         if not all(isinstance(key, str) for key in value):
             raise TypeError("canonical JSON takes only text keys")
         keys = sorted(value, key=lambda key: key.encode("utf-16-be"))
-        return "{" + ",".join(f"{_canonical(key)}:{_canonical(value[key])}" for key in keys) + "}"
+        return (
+            "{"
+            + ",".join(f"{_canonical(key)}:{_canonical(value[key])}" for key in keys)
+            + "}"
+        )
     if isinstance(value, Sequence) and not isinstance(value, bytes | bytearray):
         return "[" + ",".join(_canonical(item) for item in value) + "]"
-    raise TypeError(f"canonical JSON cannot hold a {type(value).__name__}; write a decimal as text")
+    raise TypeError(
+        f"canonical JSON cannot hold a {type(value).__name__}; write a decimal as text"
+    )
 
 
 def _number(value: float) -> str:
@@ -96,7 +103,7 @@ def _number(value: float) -> str:
 
 
 def _digits(text: str) -> tuple[str, int]:
-    """Split a float's repr into its significant digits and where the decimal point falls.
+    """Split a float's repr into its significant digits and its decimal point's place.
 
     The point's place counts from the left of the digits: ("125", 1) is 1.25.
     """

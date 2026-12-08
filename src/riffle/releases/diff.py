@@ -3,15 +3,15 @@
 Rows are matched by each table's key. A key is added, retired (its row now carries a
 ``retired_at``; it is kept, never removed), removed (gone, which only a rights decision
 does), or changed, with the columns that changed. A row seen again in a later capture is
-not a change, so ``last_seen`` and ``updated_at``, which only say when a row was last seen
-and last changed, are not compared.
+not a change, so ``last_seen`` and ``updated_at``, which only say when a row was last
+seen and last changed, are not compared.
 
-Each change has a reason class: ``schema`` when a column it touches was added or changed in
-the schema; ``world`` when the captures of the sources that feed the table differ between
-the two releases, since a source changed something (an erratum, a ban, a price); and
-``correction`` when the same captures gave a different row, since curation or code did.
-Lineage is known per table, not per row, so the class is the table's: a table whose inputs
-changed classes every change ``world``.
+Each change has a reason class: ``schema`` when a column it touches was added or changed
+in the schema; ``world`` when the captures of the sources that feed the table differ
+between the two releases, since a source changed something (an erratum, a ban, a price);
+and ``correction`` when the same captures gave a different row, since curation or code
+did. Lineage is known per table, not per row, so the class is the table's: a table whose
+inputs changed classes every change ``world``.
 
 ``CHANGELOG.md`` says the same in prose, grouped as Keep a Changelog groups its entries:
 Added, Changed, Fixed (the corrections), Removed, and Deprecated.
@@ -25,6 +25,7 @@ from typing import Any
 import pyarrow.parquet as pq
 
 from riffle.common.hashing import plain
+from riffle.common.words import count
 from riffle.releases import versions
 
 SEEN = frozenset({"last_seen", "updated_at"})
@@ -36,26 +37,43 @@ SCHEMA = "schema"
 
 def key(schema: Mapping[str, Any]) -> list[str]:
     """Return a table's key, from the metadata of its schema document."""
-    held = next((each["value"] for each in schema.get("metadata", ()) if each["key"] == "key"), "[]")
-    return json.loads(held)
+    held = next(
+        (each["value"] for each in schema.get("metadata", ()) if each["key"] == "key"),
+        "[]",
+    )
+    found: list[str] = json.loads(held)
+    return found
 
 
-def _rows(folder: Path, table: str, columns: Sequence[str]) -> dict[tuple[Any, ...], dict[str, Any]]:
+def _rows(
+    folder: Path, table: str, columns: Sequence[str]
+) -> dict[tuple[Any, ...], dict[str, Any]]:
     rows = pq.read_table(folder / f"{table}.parquet").to_pylist()
     return {
-        tuple(plain(row[name]) for name in columns): {k: plain(v) for k, v in row.items()} for row in rows
+        tuple(plain(row[name]) for name in columns): {
+            k: plain(v) for k, v in row.items()
+        }
+        for row in rows
     }
 
 
 def _inputs(manifest: Mapping[str, Any]) -> dict[str, tuple[Any, ...]]:
     return {
-        each["source"]: (each["feeds"], each["first_stamp"], each["last_stamp"], each["captures"])
+        each["source"]: (
+            each["feeds"],
+            each["first_stamp"],
+            each["last_stamp"],
+            each["captures"],
+        )
         for each in manifest["inputs"]
     }
 
 
 def _schema(folder: Path, table: str) -> dict[str, Any]:
-    return json.loads((folder / "schema" / f"{table}.json").read_text(encoding="utf-8"))
+    found: dict[str, Any] = json.loads(
+        (folder / "schema" / f"{table}.json").read_text(encoding="utf-8")
+    )
+    return found
 
 
 def difference(
@@ -75,7 +93,12 @@ def difference(
         fed: The sources that feed each table.
     """
     if before is None:
-        return {"against": None, "tables": {}, "tables_added": sorted(tables), "tables_removed": []}
+        return {
+            "against": None,
+            "tables": {},
+            "tables_added": sorted(tables),
+            "tables_removed": [],
+        }
     held = json.loads((before / "manifest.json").read_text(encoding="utf-8"))
     old_tables = {each["table"] for each in held["tables"]}
     old_inputs, new_inputs = _inputs(held), _inputs(inputs)
@@ -83,8 +106,13 @@ def difference(
     for table in sorted(set(tables) & old_tables):
         old_schema, new_schema = _schema(before, table), _schema(after, table)
         kind, said = versions.changes(old_schema, new_schema)
-        touched = {sentence.split()[1] for sentence in said if sentence.startswith("column ")}
-        world = any(old_inputs.get(source) != new_inputs.get(source) for source in fed.get(table, ()))
+        touched = {
+            sentence.split()[1] for sentence in said if sentence.startswith("column ")
+        }
+        world = any(
+            old_inputs.get(source) != new_inputs.get(source)
+            for source in fed.get(table, ())
+        )
         columns = key(new_schema)
         old, new = _rows(before, table, columns), _rows(after, table, columns)
         changed, retired = [], []
@@ -97,14 +125,24 @@ def difference(
             if differing == [RETIRED] and old[each].get(RETIRED) is None:
                 retired.append(list(each))
             elif differing:
-                reason = SCHEMA if touched & set(differing) else WORLD if world else CORRECTION
-                changed.append({"key": list(each), "columns": differing, "reason": reason})
+                reason = (
+                    SCHEMA
+                    if touched & set(differing)
+                    else WORLD
+                    if world
+                    else CORRECTION
+                )
+                changed.append(
+                    {"key": list(each), "columns": differing, "reason": reason}
+                )
         found[table] = {
             "key": columns,
             "schema": {"class": kind, "changes": said},
             "added": sorted((list(each) for each in new.keys() - old.keys()), key=repr),
             "retired": retired,
-            "removed": sorted((list(each) for each in old.keys() - new.keys()), key=repr),
+            "removed": sorted(
+                (list(each) for each in old.keys() - new.keys()), key=repr
+            ),
             "changed": changed,
         }
     return {
@@ -116,13 +154,48 @@ def difference(
 
 
 def breaking(diff: Mapping[str, Any]) -> bool:
-    """Say whether a difference breaks a reader: a table removed, or a breaking schema change."""
+    """Say whether a difference breaks a reader.
+
+    One does when it removes a table or is a breaking schema change.
+    """
     classes = {each["schema"]["class"] for each in diff["tables"].values()}
     return bool(diff["tables_removed"]) or versions.BREAKING in classes
 
 
-def _count(number: int) -> str:
-    return f"{number} row" if number == 1 else f"{number} rows"
+def _entries(table: str, held: Mapping[str, Any]) -> list[tuple[str, str]]:
+    """Return one table's changelog entries, each with the group it goes under."""
+    world = sum(1 for each in held["changed"] if each["reason"] != CORRECTION)
+    found = [
+        (
+            "Removed"
+            if "removed" in sentence
+            else "Added"
+            if "added" in sentence
+            else "Changed",
+            f"- `{table}`: {sentence} ({held['schema']['class']}).",
+        )
+        for sentence in held["schema"]["changes"]
+    ]
+    counted = (
+        ("Added", len(held["added"]), "{}."),
+        ("Changed", world, "{} changed at their source."),
+        ("Fixed", len(held["changed"]) - world, "{} corrected."),
+        ("Deprecated", len(held["retired"]), "{} retired, and kept."),
+    )
+    found += [
+        (group, f"- `{table}`: " + said.format(count(number, "row")))
+        for group, number, said in counted
+        if number
+    ]
+    if held["removed"]:
+        found.append(
+            (
+                "Removed",
+                f"- `{table}`: {len(held['removed'])} rows withheld by a rights "
+                "decision.",
+            )
+        )
+    return found
 
 
 def changelog(diff: Mapping[str, Any], dataset: str, version: str) -> list[str]:
@@ -130,26 +203,13 @@ def changelog(diff: Mapping[str, Any], dataset: str, version: str) -> list[str]:
     groups: dict[str, list[str]] = {
         name: [] for name in ("Added", "Changed", "Fixed", "Removed", "Deprecated")
     }
-    groups["Added"] += [f"- Table `{table}`." for table in diff["tables_added"] if diff["against"]]
+    groups["Added"] += [
+        f"- Table `{table}`." for table in diff["tables_added"] if diff["against"]
+    ]
     groups["Removed"] += [f"- Table `{table}`." for table in diff["tables_removed"]]
     for table, held in diff["tables"].items():
-        for sentence in held["schema"]["changes"]:
-            group = "Removed" if "removed" in sentence else "Added" if "added" in sentence else "Changed"
-            groups[group].append(f"- `{table}`: {sentence} ({held['schema']['class']}).")
-        if held["added"]:
-            groups["Added"].append(f"- `{table}`: {_count(len(held['added']))}.")
-        world = sum(1 for each in held["changed"] if each["reason"] != CORRECTION)
-        fixed = len(held["changed"]) - world
-        if world:
-            groups["Changed"].append(f"- `{table}`: {_count(world)} changed at their source.")
-        if fixed:
-            groups["Fixed"].append(f"- `{table}`: {_count(fixed)} corrected.")
-        if held["retired"]:
-            groups["Deprecated"].append(f"- `{table}`: {_count(len(held['retired']))} retired, and kept.")
-        if held["removed"]:
-            groups["Removed"].append(
-                f"- `{table}`: {len(held['removed'])} rows withheld by a rights decision."
-            )
+        for group, entry in _entries(table, held):
+            groups[group].append(entry)
     lines = [f"## {dataset} {version}", ""]
     if not diff["against"]:
         return [*lines, "The first version: every table is new."]

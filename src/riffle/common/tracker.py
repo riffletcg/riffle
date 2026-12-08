@@ -1,11 +1,12 @@
 """Progress for work a person runs, said one step at a time.
 
 Code that does the work opens a step, updates it as it goes, and ends it: ``ok`` with a
-note, ``warn`` for something to look at that is not a failure, ``fail`` with the reason, or
-``drop`` when there is nothing worth a line. The tracker decides how that is shown. On a
-terminal a running step redraws in place and an ended step is a coloured line. Anywhere
-else, and always when ``CI`` is set, each ended step is one plain line that starts with the
-UTC time, and nothing animates. Warnings and failures go to the error stream.
+note, ``warn`` for something to look at that is not a failure, ``fail`` with the reason,
+or ``drop`` when there is nothing worth a line. The tracker decides how that is shown.
+On a terminal a running step redraws in place and an ended step is a coloured line.
+Anywhere else, and always when ``CI`` is set, each ended step is one plain line that
+starts with the UTC time, and nothing animates. Warnings and failures go to the error
+stream.
 """
 
 import os
@@ -35,7 +36,13 @@ def elapsed(seconds: float) -> str:
 class Step:
     """One piece of work, from the moment it starts until it is ended once."""
 
-    def __init__(self, tracker: "Tracker", label: str, total: int | None, unit: str) -> None:
+    def __init__(
+        self, tracker: "Tracker", label: str, total: int | None, unit: str
+    ) -> None:
+        """Start a step of a tracker's run.
+
+        It has its total, when that is known, and the unit it counts.
+        """
         self._tracker = tracker
         self.label = label
         self.total = total
@@ -78,7 +85,20 @@ class Step:
 class Tracker:
     """Shows each step of a run, and remembers which failed and which warned."""
 
-    def __init__(self, out: TextIO | None = None, err: TextIO | None = None, quiet: bool = False) -> None:
+    def __init__(
+        self, out: TextIO | None = None, err: TextIO | None = None, quiet: bool = False
+    ) -> None:
+        """Show steps on the standard streams, or the ones given.
+
+        A quiet tracker shows nothing.
+
+        Args:
+            out: Where steps that went well are shown.
+            err: Where warnings and failures are shown when the output is not a
+                terminal.
+            quiet: Whether to show nothing and only remember which steps failed and
+                warned.
+        """
         self.out = out if out is not None else sys.stdout
         self.err = err if err is not None else sys.stderr
         self.quiet = quiet
@@ -118,12 +138,10 @@ class Tracker:
         if self.live:
             line = f"\x1b[{_COLOUR[result]}m{_MARK[result]}\x1b[0m {said} ({took})"
         else:
-            line = f"{times.stamp(times.now().replace(microsecond=0))} {result} {said} ({took})"
+            line = (
+                f"{times.stamp(times.now().replace(microsecond=0))} {result} {said} "
+                f"({took})"
+            )
         stream = self.out if step.result == OK or self.live else self.err
         stream.write(line + "\n")
         stream.flush()
-
-
-def silent() -> Tracker:
-    """Return a tracker that records failures and warnings and prints nothing."""
-    return Tracker(quiet=True)

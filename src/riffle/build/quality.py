@@ -1,10 +1,10 @@
-"""Judge a build by its quality gates: what each test found, and which datasets are held.
+"""Judge a build by its quality gates: what each test found and which datasets are held.
 
-Every test of the project belongs to one gate, and curation gives each gate a level. A test
-that finds rows has failed its gate. A gate at ``warn`` is reported and nothing more; a gate
-at ``hold`` keeps every dataset the test guards on the build it was read from before, while
-the other datasets move on. A test that could not run at all is not a finding about the
-data: the build fails.
+Every test of the project belongs to one gate, and curation gives each gate a level. A
+test that finds rows has failed its gate. A gate at ``warn`` is reported and nothing
+more; a gate at ``hold`` keeps every dataset the test guards on the build it was read
+from before, while the other datasets move on. A test that could not run at all is not a
+finding about the data: the build fails.
 """
 
 from collections.abc import Mapping, Sequence
@@ -21,7 +21,10 @@ PASSED = "pass"
 
 @dataclass(frozen=True)
 class Finding:
-    """One test that found rows: its gate, what the gate measures, its level, and how many rows."""
+    """One test that found rows: its gate, the gate's level, and how many rows.
+
+    It also says what the gate measures.
+    """
 
     test: str
     gate: str
@@ -42,7 +45,7 @@ class Judged:
 
     @property
     def held(self) -> bool:
-        """Say whether a gate at ``hold`` failed, so the dataset stays on the build before."""
+        """Say if a ``hold`` gate failed, so the dataset stays on the build before."""
         return any(finding.level == HOLD for finding in self.findings)
 
     def written(self) -> dict[str, Any]:
@@ -71,12 +74,19 @@ def judge(
         check = checks[result.id]
         if check.gate not in gates:
             raise Failed(
-                f"the test {check.name} belongs to the gate {check.gate or 'none'}, which curation has not"
+                f"the test {check.name} belongs to the gate {check.gate or 'none'}, "
+                "which curation has not"
             )
         if result.status not in (PASSED, FOUND):
-            raise Failed(f"the test {check.name} could not run ({result.status}): {result.message}")
+            raise Failed(
+                f"the test {check.name} could not run ({result.status}): "
+                f"{result.message}"
+            )
         if not check.datasets:
-            raise Failed(f"the test {check.name} guards no dataset, so nothing would be held on it")
+            raise Failed(
+                f"the test {check.name} guards no dataset, so nothing would be held on "
+                "it"
+            )
         gate = gates[check.gate]
         for dataset in check.datasets:
             if dataset in tests:
@@ -84,7 +94,15 @@ def judge(
                 if result.status == FOUND:
                     findings[dataset].append(
                         Finding(
-                            check.name, gate.name, gate.dimension, gate.level, result.failures, result.message
+                            check.name,
+                            gate.name,
+                            gate.dimension,
+                            gate.level,
+                            result.failures,
+                            result.message,
                         )
                     )
-    return {dataset: Judged(dataset, tests[dataset], tuple(findings[dataset])) for dataset in datasets}
+    return {
+        dataset: Judged(dataset, tests[dataset], tuple(findings[dataset]))
+        for dataset in datasets
+    }

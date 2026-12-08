@@ -14,11 +14,18 @@ BASE = "https://www.mtgo.com"
 LEAGUE = "modern-league-2026-12-019171"
 CHALLENGE = "pauper-challenge-32-2026-11-3012805432"
 ITEM = Item(LEAGUE, f"{BASE}/decklist/{LEAGUE}", date(2026, 12, 1), f"events/{LEAGUE}")
-WHOLE = b'<html><script>window.MTGO.decklists.data = {"decklists": [{"player": "a"}]};</script></html>'
-BARE = b'<html><script>window.MTGO.decklists.data = {"event_id": "9171"};</script></html>'
+WHOLE = (
+    b'<html><script>window.MTGO.decklists.data = {"decklists": [{"player": '
+    b'"a"}]};</script></html>'
+)
+BARE = (
+    b'<html><script>window.MTGO.decklists.data = {"event_id": "9171"};</script></html>'
+)
 INDEX = (
-    f'<a href="/decklist/{LEAGUE}">League</a> <a href="{BASE}/decklist/{CHALLENGE}">Challenge</a>'
-    f'<a href="/decklist/{LEAGUE}">again</a> <a href="/decklist/vintage-special">no date</a>'
+    f'<a href="/decklist/{LEAGUE}">League</a> <a '
+    f'href="{BASE}/decklist/{CHALLENGE}">Challenge</a><a '
+    f'href="/decklist/{LEAGUE}">again</a> <a href="/decklist/vintage-special">no '
+    "date</a>"
 ).encode()
 DECEMBER = f"{BASE}/decklists/2026/12"
 HOUR = timedelta(hours=1)
@@ -43,7 +50,7 @@ def test_an_event_page_comes_to_each_outcome_every_source_shares(case):
     support.shared(case, "mtgo", lambda source: ITEM, WHOLE)
 
 
-def test_an_event_page_with_its_deck_lists_is_a_list_and_teaches_when_its_kind_is_ready():
+def test_an_event_page_with_deck_lists_is_a_list_and_teaches_when_its_kind_is_ready():
     fetched, source = fetch(WHOLE)
 
     assert fetched.outcome is Outcome.LIST
@@ -60,9 +67,12 @@ def test_an_event_the_site_says_is_not_there_is_empty_counts_as_a_miss_and_stays
 
 
 @pytest.mark.parametrize(
-    "page", [BARE, b"<html>Loading</html>", b'window.MTGO.decklists.data = {"decklists": [}']
+    "page",
+    [BARE, b"<html>Loading</html>", b'window.MTGO.decklists.data = {"decklists": [}'],
 )
-def test_a_page_that_came_without_its_deck_lists_is_partial_and_is_asked_again_at_the_next_run(page):
+def test_a_page_without_its_deck_lists_is_partial_and_asked_again_at_the_next_run(
+    page,
+):
     fetched, source = fetch(page, owing())
 
     assert fetched.outcome is Outcome.PARTIAL
@@ -79,8 +89,10 @@ def test_a_403_is_a_request_to_pause_and_does_not_count_against_the_event():
     assert source.state.owed[LEAGUE].asks == 0
 
 
-def test_discovering_reads_one_index_page_and_owes_each_dated_event_the_store_does_not_hold():
-    source, site = source_with({DECEMBER: INDEX}, store=Store().keep(f"events/{CHALLENGE}"))
+def test_discovering_reads_one_index_page_and_owes_each_dated_event_not_stored():
+    source, site = source_with(
+        {DECEMBER: INDEX}, store=Store().keep(f"events/{CHALLENGE}")
+    )
 
     found = source.discover()
 
@@ -90,12 +102,19 @@ def test_discovering_reads_one_index_page_and_owes_each_dated_event_the_store_do
     assert found.items == (ITEM,)
     assert list(source.state.owed) == [LEAGUE]
     assert source.state.owed[LEAGUE].day == date(2026, 12, 1)
-    assert source.state.sweep["months"]["2026-12"] == {"read": "2026-12-02T12:00:00Z", "events": 2}
+    assert source.state.sweep["months"]["2026-12"] == {
+        "read": "2026-12-02T12:00:00Z",
+        "events": 2,
+    }
 
 
-def test_the_next_run_reads_the_month_just_ended_and_then_walks_back_one_month_at_a_time():
+def test_the_next_run_reads_the_month_just_ended_then_walks_back_a_month_at_a_time():
     source, site = source_with(
-        {DECEMBER: INDEX, f"{BASE}/decklists/2026/11": INDEX, f"{BASE}/decklists/2026/10": INDEX}
+        {
+            DECEMBER: INDEX,
+            f"{BASE}/decklists/2026/11": INDEX,
+            f"{BASE}/decklists/2026/10": INDEX,
+        }
     )
 
     for _v in range(4):
@@ -111,8 +130,12 @@ def test_the_next_run_reads_the_month_just_ended_and_then_walks_back_one_month_a
 
 def test_a_new_month_that_lists_nothing_is_read_and_an_older_one_is_a_failed_try():
     young, _site = source_with({DECEMBER: b"<html>No events yet</html>"})
-    old, _site = source_with({f"{BASE}/decklists/2026/12": INDEX}, now=NOW + timedelta(hours=1))
-    old.state.sweep["months"] = {"2026-12": {"read": "2026-12-02T12:30:00Z", "events": 2}}
+    old, _site = source_with(
+        {f"{BASE}/decklists/2026/12": INDEX}, now=NOW + timedelta(hours=1)
+    )
+    old.state.sweep["months"] = {
+        "2026-12": {"read": "2026-12-02T12:30:00Z", "events": 2}
+    }
 
     first = young.discover()
     second = old.discover()
@@ -123,10 +146,12 @@ def test_a_new_month_that_lists_nothing_is_read_and_an_older_one_is_a_failed_try
     assert second.fetched.outcome is Outcome.EMPTY, "an unknown address is a 404 here"
     november = old.state.sweep["months"]["2026-11"]
     assert states.read_owed(november["miss"]).misses == 1
-    assert november["empty_days"] == ["2026-12-02"], "a 404 is believed: the month lists nothing that day"
+    assert november["empty_days"] == ["2026-12-02"], (
+        "a 404 is believed: the month lists nothing that day"
+    )
 
 
-def test_an_index_whose_answer_fails_is_retried_and_a_throttled_one_counts_for_nothing():
+def test_a_failed_index_answer_is_retried_and_a_throttled_one_counts_for_nothing():
     failing, _site = source_with({DECEMBER: (500, b"")})
     throttled, _site = source_with({DECEMBER: (429, b"")})
 
@@ -136,7 +161,7 @@ def test_an_index_whose_answer_fails_is_retried_and_a_throttled_one_counts_for_n
     assert throttled.state.sweep["months"] == {}
 
 
-def test_owed_events_are_listed_newest_first_as_many_as_the_pace_allows_and_kept_ones_are_no_longer_owed():
+def test_owed_events_go_newest_first_as_the_pace_allows_and_kept_ones_drop_out():
     state = State(
         owed={
             "modern-league-2026-11-289001": Owed(day=date(2026, 11, 28), found=NOW),
@@ -159,7 +184,7 @@ def test_owed_events_are_listed_newest_first_as_many_as_the_pace_allows_and_kept
     assert CHALLENGE not in state.owed
 
 
-def test_an_event_younger_than_its_kind_has_ever_been_served_whole_waits_without_a_request():
+def test_an_event_younger_than_its_kind_was_ever_served_whole_waits_without_a_request():
     state = owing()
     state.sweep["ages"] = {"league": 40.0}
     source, _site = source_with({}, state)
@@ -181,7 +206,11 @@ def test_only_a_recent_event_teaches_when_its_kind_is_ready():
 
 
 def test_a_slug_gives_its_name_date_number_and_kind_and_one_without_a_date_gives_none():
-    assert mtgo.parse(CHALLENGE) == ("pauper-challenge-32", date(2026, 11, 30), 12805432)
+    assert mtgo.parse(CHALLENGE) == (
+        "pauper-challenge-32",
+        date(2026, 11, 30),
+        12805432,
+    )
     assert mtgo.kind(CHALLENGE) == "challenge"
     assert mtgo.kind("vintage-special-2026-11-301") == "other"
     assert mtgo.parse("vintage-special") is None
@@ -189,11 +218,13 @@ def test_a_slug_gives_its_name_date_number_and_kind_and_one_without_a_date_gives
 
 
 def month(read: datetime, events: int = 0, empty_days: int = 0) -> dict:
-    days = [(read.date() - timedelta(days=day)).isoformat() for day in range(empty_days)]
+    days = [
+        (read.date() - timedelta(days=day)).isoformat() for day in range(empty_days)
+    ]
     return {"read": times.stamp(read), "events": events, "empty_days": days}
 
 
-def test_the_current_month_is_read_again_after_an_hour_and_a_month_just_ended_as_often():
+def test_the_current_month_is_reread_after_an_hour_and_a_month_just_ended_as_often():
     read = {
         "2026-12": month(NOW - timedelta(minutes=30), 5),
         "2026-11": month(NOW - timedelta(minutes=30), 9),
@@ -209,10 +240,12 @@ def test_the_current_month_is_read_again_after_an_hour_and_a_month_just_ended_as
     later = datetime(2026, 12, 20, tzinfo=UTC)
     read["2026-12"] = month(later, 5)
     read["2026-07"] = month(later)
-    assert mtgo.next_index(read, later) is None, "a month that ended weeks ago is no longer read hourly"
+    assert mtgo.next_index(read, later) is None, (
+        "a month that ended weeks ago is no longer read hourly"
+    )
 
 
-def test_the_walk_back_ends_after_months_in_a_row_believed_empty_and_still_looks_past_them_now_and_then():
+def test_the_walk_back_stops_at_months_believed_empty_yet_looks_past_now_and_then():
     months = {"2026-11": month(NOW, 9)}
     assert mtgo.sweep_next(months, NOW) == (2026, 10)
     for at in (10, 9, 8):
@@ -226,7 +259,7 @@ def test_the_walk_back_ends_after_months_in_a_row_believed_empty_and_still_looks
     assert mtgo.sweep_next(months, NOW + timedelta(days=7)) == (2026, 7)
 
 
-def test_an_older_month_whose_index_failed_is_read_again_when_its_retry_is_due_unless_believed_empty():
+def test_an_older_month_whose_index_failed_is_reread_when_due_unless_believed_empty():
     failed = Owed(day=date(2026, 9, 30), found=NOW - timedelta(days=9))
     for _v in range(3):
         failed.tried(NOW - timedelta(days=8), "transport")

@@ -8,7 +8,8 @@ through the archive) and asks as many owed events as the source's pace allows.
 
 How long after its date each kind of event is first served whole is learned, and a
 younger event waits without a request. What the provider keeps for itself is in the
-state's ``sweep``: each month's reading, the learned ages, and when a page last came whole.
+state's ``sweep``: each month's reading, the learned ages, and when a page last came
+whole.
 """
 
 import json
@@ -48,10 +49,14 @@ Month = tuple[int, int]
 
 
 def parse(slug: str) -> tuple[str, date, int] | None:
-    """Split an event's slug into its name, its date, and its number; None when it has no date."""
+    """Split an event's slug into name, date, and number; None when it has no date."""
     found = SLUG.fullmatch(slug)
     try:
-        return None if found is None else (found["name"], date.fromisoformat(found["date"]), int(found["id"]))
+        return (
+            None
+            if found is None
+            else (found["name"], date.fromisoformat(found["date"]), int(found["id"]))
+        )
     except ValueError:
         return None
 
@@ -68,17 +73,24 @@ def number(slug: str) -> int:
 
 
 def links(page: str) -> tuple[list[str], int]:
-    """Return the dated events an index page links to, in order, and how many links have no date."""
+    """Return the dated events an index page links to, in order.
+
+    Also count the links that have no date.
+    """
     slugs = list(dict.fromkeys(LINK.findall(page)))
     dated = [slug for slug in slugs if parse(slug)]
     return dated, len(slugs) - len(dated)
 
 
 def lists(page: str) -> dict[str, Any] | None:
-    """Return an event page's data when it holds deck lists; None for a page without them."""
+    """Return an event page's data when it holds deck lists; None otherwise."""
     found = DATA.search(page)
     try:
-        data = None if found is None else json.JSONDecoder().raw_decode(page, found.end())[0]
+        data = (
+            None
+            if found is None
+            else json.JSONDecoder().raw_decode(page, found.end())[0]
+        )
     except ValueError:
         return None
     return data if isinstance(data, dict) and data.get("decklists") else None
@@ -104,13 +116,16 @@ def _miss(seen: dict[str, Any]) -> Owed | None:
 
 
 def _settled(seen: dict[str, Any]) -> bool:
-    """Say whether a month is believed to list no events: nothing listed on several days."""
+    """Say whether a month is believed empty: no events listed on several days."""
     return not _whole(seen) and len(seen.get("empty_days", ())) >= EMPTY_DAYS
 
 
 def _last_asked(seen: dict[str, Any]) -> datetime | None:
     miss = _miss(seen)
-    asked = [seen.get("read"), times.stamp(miss.last_try) if miss and miss.last_try else None]
+    asked = [
+        seen.get("read"),
+        times.stamp(miss.last_try) if miss and miss.last_try else None,
+    ]
     return max((times.parse(at) for at in asked if at), default=None)
 
 
@@ -153,7 +168,12 @@ def next_index(months: dict[str, dict[str, Any]], now: datetime) -> Month | None
         seen = months.get(label(month))
         miss = None if seen is None else _miss(seen)
         last = None if seen is None else _last_asked(seen)
-        if seen is None or (miss is not None and miss.warm()) or last is None or now - last >= REREAD:
+        if (
+            seen is None
+            or (miss is not None and miss.warm())
+            or last is None
+            or now - last >= REREAD
+        ):
             return month
     names = {label(month) for month in near}
     retries = []
@@ -202,7 +222,9 @@ class Mtgo(Source):
 
     def _page(self, name: str, path: str) -> Feed:
         base = self.definition.option("base")
-        return Feed(name, f"{base}/{path}", HTML, int(self.definition.option("page_max_bytes")))
+        return Feed(
+            name, f"{base}/{path}", HTML, int(self.definition.option("page_max_bytes"))
+        )
 
     def _item(self, slug: str, day: date) -> Item:
         feed = self._event(slug)
@@ -212,10 +234,12 @@ class Mtgo(Source):
         return self._page(EVENTS + slug, f"decklist/{slug}")
 
     def _index(self, month: Month) -> Feed:
-        return self._page(INDEXES + label(month), f"decklists/{month[0]}/{month[1]:02d}")
+        return self._page(
+            INDEXES + label(month), f"decklists/{month[0]}/{month[1]:02d}"
+        )
 
     def named(self, url: str) -> Feed | None:
-        """Return the feed kept under an address: an event's page, or a month's index."""
+        """Return the feed kept under an address: an event's page or a month's index."""
         path = url.removeprefix(f"{self.definition.option('base')}/")
         event = EVENT_PATH.fullmatch(path)
         if event is not None:
@@ -226,10 +250,15 @@ class Mtgo(Source):
     def _read_index(self, feed: Feed, exchange: Exchange) -> tuple[Reading, list[str]]:
         slugs, undated = links(self.unpacked(feed, exchange).decode(errors="replace"))
         note = f"{undated:,} links name no date and were left out" if undated else ""
-        return Reading(empty="" if slugs else "the index lists no events", note=note), slugs
+        return Reading(
+            empty="" if slugs else "the index lists no events", note=note
+        ), slugs
 
     def read(self, feed: Feed, exchange: Exchange) -> Reading:
-        """Read a page for what its kind should hold: an index its events, an event its deck lists."""
+        """Read a page for what its kind should hold.
+
+        An index should hold its events, and an event its deck lists.
+        """
         if feed.name.startswith(INDEXES):
             return self._read_index(feed, exchange)[0]
         if lists(self.unpacked(feed, exchange).decode(errors="replace")) is not None:
@@ -241,12 +270,12 @@ class Mtgo(Source):
         return bool(self.known.made(EVENTS + slug))
 
     def _serving(self, now: datetime) -> bool:
-        """Say whether a page came whole lately, so an answer that lists nothing is believed."""
+        """Say whether a page came whole lately, so an empty answer is believed."""
         whole = self.state.sweep.get("whole")
         return whole is not None and now - times.parse(whole) < SERVING
 
     def discover(self) -> Discovered | None:
-        """Read the one index page that is due, if any; the events it lists become owed."""
+        """Read the one index page due, if any; the events it lists become owed."""
         now = self.clock()
         months = self.state.sweep.setdefault("months", {})
         month = next_index(months, now)
@@ -265,7 +294,9 @@ class Mtgo(Source):
             return reading
 
         seen = months.get(key, {})
-        miss = _miss(seen) or Owed(day=date(*before_next) - timedelta(days=1), found=now)
+        miss = _miss(seen) or Owed(
+            day=date(*before_next) - timedelta(days=1), found=now
+        )
         warm = miss.ready(now)
         fetched = self.ask(feed, read)
         outcome = fetched.outcome
@@ -276,19 +307,25 @@ class Mtgo(Source):
         elif outcome is not Outcome.THROTTLED:
             miss.tried(now, outcome.value, miss=fetched.status == 404)
             days = set(seen.get("empty_days", ()))
-            if outcome is Outcome.EMPTY and (fetched.status == 404 or (warm and self._serving(now))):
+            if outcome is Outcome.EMPTY and (
+                fetched.status == 404 or (warm and self._serving(now))
+            ):
                 days.add(now.date().isoformat())
             months[key] = {**seen, "miss": owed_table(miss), "empty_days": sorted(days)}
         new = []
         for slug in found:
             parsed = parse(slug)
-            if parsed is not None and slug not in self.state.owed and not self._kept(slug):
+            if (
+                parsed is not None
+                and slug not in self.state.owed
+                and not self._kept(slug)
+            ):
                 self.state.owed[slug] = Owed(day=parsed[1], found=now)
                 new.append(self._item(slug, parsed[1]))
         return Discovered(tuple(new), fetched, feed.name)
 
     def owed(self) -> list[Item]:
-        """List the owed events due a try, as many as the pace allows, in the order to ask them.
+        """List owed events due a try, as many as the pace allows, in the order to ask.
 
         An event the store holds is no longer owed. One too young for its kind waits.
         """
@@ -297,7 +334,9 @@ class Mtgo(Source):
             del self.state.owed[slug]
         ages = self.state.sweep.get("ages", {})
         ripe = {
-            slug: owed for slug, owed in self.state.owed.items() if not too_young(slug, owed.day, ages, now)
+            slug: owed
+            for slug, owed in self.state.owed.items()
+            if not too_young(slug, owed.day, ages, now)
         }
         in_turn = True if self.definition.options.get("oldest_in_turn") else None
         due = queue.order(ripe, now, in_turn, number)
@@ -305,7 +344,10 @@ class Mtgo(Source):
         return [self._item(slug, ripe[slug].day) for slug in due[:room]]
 
     def fetch(self, item: Item) -> Fetched:
-        """Ask for one event page; a page without its lists is a failed try and stays owed."""
+        """Ask for one event page.
+
+        A page without its lists is a failed try and stays owed.
+        """
         now = self.clock()
         feed = self._event(item.key)
 
@@ -315,7 +357,9 @@ class Mtgo(Source):
                 return reading
             pending = (now.date() - item.day).days < PENDING_DAYS
             why = (
-                "the event is young and its lists are not up yet" if pending else "the site has not built it"
+                "the event is young and its lists are not up yet"
+                if pending
+                else "the site has not built it"
             )
             return Reading(missing=f"{reading.missing}: {why}")
 
@@ -325,5 +369,7 @@ class Mtgo(Source):
             learn(self.state.sweep.setdefault("ages", {}), item.key, now)
             self.state.sweep["whole"] = times.stamp(now)
         elif owed is not None and fetched.outcome is not Outcome.THROTTLED:
-            owed.tried(now, fetched.outcome.value, miss=fetched.outcome is Outcome.EMPTY)
+            owed.tried(
+                now, fetched.outcome.value, miss=fetched.outcome is Outcome.EMPTY
+            )
         return fetched

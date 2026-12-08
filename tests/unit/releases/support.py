@@ -1,8 +1,13 @@
-"""What the release tests share: the two days' store built twice in an image, a register, and stand-ins."""
+"""What the release tests share.
 
+They share the two days' store built twice in an image, a register, and stand-ins.
+"""
+
+import base64
 import json
 import os
 import shutil
+import sys
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from functools import cache
@@ -32,12 +37,15 @@ CODE = {
     "tag": TAG,
     "version": "0.4.0",
 }
-"""The code a release test's builds name: a tagged commit, published where the release says."""
+"""The code a release test's builds name: a tagged commit.
+
+It is published where the release says."""
 PLATFORM = {"os": "Linux", "arch": "x86_64", "kernel": "6.8.0"}
 CURATION = Path(__file__).resolve().parents[3] / "curation"
 WIZARDS = (
-    "Riffle is unofficial Fan Content permitted under the Fan Content Policy. Not approved/endorsed by "
-    "Wizards. Portions of the materials used are property of Wizards of the Coast. ©Wizards of the Coast LLC."
+    "Riffle is unofficial Fan Content permitted under the Fan Content Policy. Not "
+    "approved/endorsed by Wizards. Portions of the materials used are property of "
+    "Wizards of the Coast. ©Wizards of the Coast LLC."
 )
 REGISTER: dict[str, dict[str, Any]] = {
     "scryfall": {
@@ -48,7 +56,8 @@ REGISTER: dict[str, dict[str, Any]] = {
         "public": "yes",
         "attribution": "Card data and images courtesy of Scryfall.",
         "attribution_url": "https://scryfall.com/",
-        "used_under": "Scryfall's API terms, for free Magic software, research, and community content",
+        "used_under": "Scryfall's API terms, for free Magic software, research, "
+        "and community content",
         "notices": [WIZARDS],
     },
     "mtgjson": {
@@ -69,7 +78,7 @@ REGISTER: dict[str, dict[str, Any]] = {
         "show": "yes",
     },
 }
-"""What the terms of Magic's catalog sources allow, as the register would record them."""
+"""What Magic's catalog sources' terms allow, as the register would record them."""
 DESCRIPTION = """
 version = 1
 title = "Riffle {dataset}"
@@ -81,22 +90,50 @@ cadence = "every build, and quarterly as a deposit"
 contact = "the issue tracker at https://github.com/riffletcg/riffle/issues"
 caveats = ["Retired rows are kept, with the time they were retired."]
 """
-TRUST = {name: signing.Identity(signing.WORKFLOW) for name in ("latest", "deposit", "private", "index")}
+TRUST = signing.TRUST
+
+
+def tagged(root: Path, datasets: list[str], **given: Any) -> str:
+    """Build datasets in an image at a tag, as a release needs.
+
+    Return the build's id.
+    """
+    with (
+        mock.patch.dict(os.environ, {IMAGE: IMAGE_NAME}),
+        mock.patch.object(manifests, "code", return_value=CODE),
+    ):
+        return build.build(datasets, root=root, **given).id
 
 
 @cache
 def days() -> tuple[Path, str, str]:
-    """Build the two days' store in an image at a tag: the first day alone, then both; read, never changed."""
+    """Build the two days' store in an image at a tag: the first day alone, then both.
+
+    Tests read it and never change it.
+    """
     root = copied(catalog.STORE, "riffle-release-days-")
     evening = catalog.FIRST + timedelta(hours=12)
-    with mock.patch.dict(os.environ, {IMAGE: IMAGE_NAME}), mock.patch.object(manifests, "code", lambda: CODE):
-        first = build.build(["catalog"], root=root, until=evening, clock=lambda: evening)
-        second = build.build(["catalog"], root=root, clock=lambda: catalog.SECOND + timedelta(hours=2))
-    return root, first.id, second.id
+    first = tagged(root, ["catalog"], until=evening, clock=lambda: evening)
+    second = tagged(
+        root, ["catalog"], clock=lambda: catalog.SECOND + timedelta(hours=2)
+    )
+    return root, first, second
+
+
+@cache
+def priced() -> tuple[Path, str]:
+    """Build the two days' catalog and market together in an image at a tag.
+
+    Tests read it and never change it.
+    """
+    root = copied(catalog.STORE, "riffle-release-priced-")
+    return root, tagged(
+        root, ["catalog", "market"], clock=lambda: catalog.SECOND + timedelta(hours=2)
+    )
 
 
 def attempts(root: Path):
-    """Return the attempt log of a source in a data directory, as staging asks for it."""
+    """Return a source's attempt log in a data directory, as staging asks for it."""
     return lambda source: reading.attempts(source, root=root)
 
 
@@ -105,7 +142,9 @@ def curated(folder: Path, *datasets: str) -> Path:
     shutil.copytree(CURATION, folder)
     for dataset in datasets:
         (folder / "datasets").mkdir(exist_ok=True)
-        (folder / "datasets" / f"{dataset}.toml").write_text(DESCRIPTION.format(dataset=dataset))
+        (folder / "datasets" / f"{dataset}.toml").write_text(
+            DESCRIPTION.format(dataset=dataset)
+        )
     return folder
 
 
@@ -121,7 +160,7 @@ class Clock:
 
 @dataclass
 class Here:
-    """A data directory with the two builds, the buckets, and the stand-ins for one test."""
+    """A data directory with the two builds, buckets, and stand-ins for one test."""
 
     root: Path
     curated: Path
@@ -135,7 +174,9 @@ class Here:
     def public(self) -> Path:
         return self.root / "buckets" / "public"
 
-    def stage(self, which: str, dataset: str = "catalog", **given: Any) -> staging.Staging:
+    def stage(
+        self, which: str, dataset: str = "catalog", **given: Any
+    ) -> staging.Staging:
         given.setdefault("register", REGISTER)
         return staging.stage(
             which,
@@ -157,7 +198,9 @@ def here(tmp_path: Path, monkeypatch) -> Here:
     signer = signing.StandIn(TRUST["latest"], clock=clock)
     deposits = StandIn(tmp_path / "zenodo")
     publisher = publishing.Publisher(
-        public=channels.Folder(root / "buckets" / "public", channels.locks(["catalog", "metagame"]), clock),
+        public=channels.Folder(
+            root / "buckets" / "public", channels.locks(["catalog", "metagame"]), clock
+        ),
         private=channels.Folder(root / "buckets" / "private", {"": 7}, clock),
         signer=signer,
         verifier=signer,
@@ -176,6 +219,13 @@ def here(tmp_path: Path, monkeypatch) -> Here:
     )
 
 
+def everything(staged: staging.Staged) -> bytes:
+    """Return every byte a staged release holds, file after file."""
+    return b"".join(
+        path.read_bytes() for path in sorted(staged.path.rglob("*")) if path.is_file()
+    )
+
+
 def synthetic(
     root: Path,
     dataset: str,
@@ -183,12 +233,15 @@ def synthetic(
     inputs: list[dict[str, str]],
     at: datetime,
 ) -> str:
-    """Keep a build of a dataset made by hand: its tables, which sources feed each, and its inputs.
+    """Keep a build of a dataset made by hand.
+
+    It holds its tables, which sources feed each, and its inputs.
 
     Args:
         root: The data directory.
         dataset: The dataset.
-        tables: Each table's rows, its schema (with its key in the metadata), and the sources that feed it.
+        tables: Each table's rows, its schema (with its key in the metadata), and the
+            sources that feed it.
         inputs: The captures the build read.
         at: When the build ran.
     """
@@ -213,7 +266,11 @@ def synthetic(
             }
         )
         node = f"model.riffle.{table}"
-        nodes[node] = {"name": table, "resource_type": "model", "config": {"meta": {"dataset": dataset}}}
+        nodes[node] = {
+            "name": table,
+            "resource_type": "model",
+            "config": {"meta": {"dataset": dataset}},
+        }
         parents[node] = [f"source.riffle.{source}.feed" for source in fed]
         for source in fed:
             sources[f"source.riffle.{source}.feed"] = {"source_name": source}
@@ -224,7 +281,12 @@ def synthetic(
         "created": at.astimezone(UTC).isoformat().replace("+00:00", "Z"),
         "code": CODE,
         "engine": {"python": "3.12"},
-        "environment": {"image": IMAGE_NAME, "threads": 1, "platform": PLATFORM, "lockfile_sha256": DIGEST},
+        "environment": {
+            "image": IMAGE_NAME,
+            "threads": 1,
+            "platform": PLATFORM,
+            "lockfile_sha256": DIGEST,
+        },
         "parquet": export.SETTINGS,
         "curation": {"commit": None},
         "inputs": inputs,
@@ -242,6 +304,97 @@ def synthetic(
 def schema(key: list[str], **columns: pa.DataType) -> pa.Schema:
     """Return a table's schema, every column Riffle's, with its key."""
     return pa.schema(
-        [pa.field(name, kind, metadata={"origin": "riffle"}) for name, kind in columns.items()],
-        metadata={"key": json.dumps(key), "schema_version": "1", "description": "A row made by hand."},
+        [
+            pa.field(name, kind, metadata={"origin": "riffle"})
+            for name, kind in columns.items()
+        ],
+        metadata={
+            "key": json.dumps(key),
+            "schema_version": "1",
+            "description": "A row made by hand.",
+        },
     )
+
+
+def certified(uri: str, before: bytes = b"") -> bytes:
+    """Return a bundle whose certificate has a URI among its subject alternative names.
+
+    The certificate is in DER.
+    """
+    named = uri.encode()
+    length = bytes([len(named)]) if len(named) < 0x80 else bytes([0x81, len(named)])
+    der = b"\x30\x82\x02\x00" + before + b"\x30\x10\x86" + length + named + b"\x05\x00"
+    raw = base64.b64encode(der).decode()
+    return json.dumps(
+        {"verificationMaterial": {"certificate": {"rawBytes": raw}}}
+    ).encode()
+
+
+GH = """#!{python}
+import hashlib, json, sys
+from pathlib import Path
+from riffle.releases.signing import TRUST, StandIn
+words = sys.argv[1:]
+held = Path({state!r})
+state = json.loads(held.read_text())
+state["calls"].append(" ".join(words))
+assert words[words.index("--repo") + 1] == "riffletcg/riffle"
+if words[:2] == ["run", "list"]:
+    for run in state["runs"]:
+        run["hidden"] -= 1
+    print(json.dumps([
+        {{"databaseId": run["id"], "displayTitle": run["title"]}}
+        for run in state["runs"]
+        if run["hidden"] < 0
+    ]))
+elif words[:2] == ["workflow", "run"] and not state["lost"]:
+    name = next(word for word in words if word.startswith("name="))[5:]
+    state["runs"].append({{
+        "id": 100 + len(state["runs"]),
+        "title": "index " + name,
+        "name": name,
+        "hidden": state["delay"],
+    }})
+elif words[:2] == ["run", "watch"] and state["fail"]:
+    held.write_text(json.dumps(state))
+    sys.stderr.write("the run failed\\n")
+    sys.exit(1)
+elif words[:2] == ["run", "download"]:
+    run = next(run for run in state["runs"] if str(run["id"]) == words[2])
+    staged = Path({staging!r}) / "indexes" / (run["name"] + ".json")
+    if hashlib.sha256(staged.read_bytes()).hexdigest() == run["name"]:
+        out = Path(words[words.index("--dir") + 1])
+        signed = StandIn(TRUST["index"]).sign(staged)
+        (out / "index.json.sigstore.json").write_bytes(signed)
+held.write_text(json.dumps(state))
+"""
+
+
+def workflow(
+    tmp_path: Path, runs: list | None = None, **state
+) -> tuple[signing.Workflow, Path, list]:
+    """Return the build machine's signer, with a stand-in gh.
+
+    It also has a folder for the staging bucket.
+
+    The stand-in gh keeps its runs and the calls made of it in a file, and signs as the
+    release workflow would: the index staged under the digest it is given, once that
+    digest holds.
+    """
+    held = tmp_path / "gh.json"
+    held.write_text(
+        json.dumps(
+            {"runs": runs or [], "calls": [], "lost": False, "fail": False, "delay": 0}
+            | state
+        )
+    )
+    command = tmp_path / "gh"
+    command.write_text(
+        GH.format(
+            python=sys.executable, state=str(held), staging=str(tmp_path / "staging")
+        )
+    )
+    command.chmod(0o755)
+    paused: list[float] = []
+    runs_ = signing.Runs(command=str(command), pause=paused.append, tries=3)
+    return signing.Workflow(channels.Folder(tmp_path / "staging"), runs_), held, paused

@@ -1,4 +1,4 @@
-"""Scryfall: its bulk files, named by an index, its list of sets, and its list of migrations.
+"""Scryfall: its bulk files, named by an index, and its lists of sets and of migrations.
 
 The index says where each bulk file is and when it was last made, so a file is asked for
 only when the index shows a newer one than the store holds. The address comes from the
@@ -59,28 +59,42 @@ class Scryfall(FeedSource):
         return entries(self.kept(INDEX)).get(feed.name.removeprefix(BULK), {})
 
     def _pages(self, listed: str) -> list[Feed]:
-        """List a paged list's further pages, each named by the kept page before it, up to its limit."""
+        """List a paged list's further pages, each named by the page kept before it.
+
+        List them up to the list's limit.
+        """
         first = self.definition.feed(listed)
         pages: list[Feed] = []
         before = listed
         for number in range(2, int(self.definition.option(f"{listed}_pages_max")) + 1):
             page = self.kept(before)
-            more = isinstance(page, dict) and page.get("has_more") and page.get("next_page")
+            more = (
+                isinstance(page, dict)
+                and page.get("has_more")
+                and page.get("next_page")
+            )
             if not isinstance(more, str):
                 break
-            pages.append(Feed(f"{listed}/{number}", more, JSON, first.max_bytes, needs=before))
+            pages.append(
+                Feed(f"{listed}/{number}", more, JSON, first.max_bytes, needs=before)
+            )
             before = pages[-1].name
         return pages
 
     def feeds(self) -> list[Feed]:
-        """List the index and the paged lists, then each bulk file the index is kept for."""
+        """List the index and paged lists, then each bulk file the index is kept for."""
         bulk: list[Feed] = []
         index = self.kept(INDEX)
         if index is not None:
             listed = entries(index)
             most = int(self.definition.option("bulk_max_bytes"))
             bulk = [
-                Feed(BULK + kind, address(listed.get(kind, {})), max_bytes=most, needs=INDEX)
+                Feed(
+                    BULK + kind,
+                    address(listed.get(kind, {})),
+                    max_bytes=most,
+                    needs=INDEX,
+                )
                 for kind in self.definition.option("bulk")
             ]
         pages = [page for listed in PAGED for page in self._pages(listed)]
@@ -93,17 +107,27 @@ class Scryfall(FeedSource):
             return super().check(feed)
         kept = self.known.made(feed.name)
         if kept and kept[-1] == made:
-            return Check(False, f"the index says it was last made {times.stamp(made)}, which is kept")
-        return Check(True, f"the index says it was made {times.stamp(made)}", Stamp(made, BASIS))
+            return Check(
+                False,
+                f"the index says it was last made {times.stamp(made)}, which is kept",
+            )
+        return Check(
+            True, f"the index says it was made {times.stamp(made)}", Stamp(made, BASIS)
+        )
 
     def fetch(self, feed: Feed) -> Fetched:
-        """Ask for a feed; a bulk file the index does not list is not asked for, and says so."""
+        """Ask for a feed.
+
+        A bulk file the index does not list is not asked for, and says so.
+        """
         if feed.name.startswith(BULK) and not feed.url:
-            return self.not_asked(feed, f"the bulk index lists no {feed.name.removeprefix(BULK)}")
+            return self.not_asked(
+                feed, f"the bulk index lists no {feed.name.removeprefix(BULK)}"
+            )
         return super().fetch(feed)
 
     def read(self, feed: Feed, exchange: Exchange) -> Reading:
-        """Read the index or a page of a list as JSON, and a bulk file for wholeness only."""
+        """Read the index or a list page as JSON, and a bulk file for wholeness only."""
         if not feed.name.startswith(BULK):
             return self.read_json(feed, exchange, rows="data")
         body = exchange.body or b""
@@ -113,4 +137,6 @@ class Scryfall(FeedSource):
             problem = bodies.json_problem(body)
         made = updated(self._entry(feed))
         stamp = None if made is None else Stamp(made, BASIS)
-        return Reading(stamp, missing=f"the file is not whole: {problem}" if problem else "")
+        return Reading(
+            stamp, missing=f"the file is not whole: {problem}" if problem else ""
+        )

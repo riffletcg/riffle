@@ -1,14 +1,14 @@
-"""How the machine stands: what is late, what failed, and what is paused, read from files alone.
+"""How the machine stands: what is late, failed, or paused, read from files alone.
 
 The status reads the job log, the attempt logs, the collectors' state, the backups' and
 drills' own records, and the build manifests. It asks no scheduler and runs no other
 part of Riffle, so it still answers when one of them is what is broken.
 
-A feed is late by its own record: the time since its last publish against the longest gap
-of its last month, times the margin it has earned. A job is late by the table: more than
-its timer's interval and its time limit since it last started, or, for a job that follows
-others, a request that has waited longer than its time limit. A job whose mark is still
-there with no run behind it was killed mid-run, and is named as that.
+A feed is late by its own record: the time since its last publish against the longest
+gap of its last month, times the margin it has earned. A job is late by the table: more
+than its timer's interval and its time limit since it last started, or, for a job that
+follows others, a request that has waited longer than its time limit. A job whose mark
+is still there with no run behind it was killed mid-run, and is named as that.
 """
 
 import os
@@ -33,7 +33,14 @@ from riffle.sources import lateness
 DAY = timedelta(days=1)
 LONG = DAY
 """A wait a source asked for that is longer than this is worth a person's look."""
-LATE, FAILED, KILLED, NEVER, RUNNING, FINE = "late", "failed", "killed", "never ran", "running", "ok"
+LATE, FAILED, KILLED, NEVER, RUNNING, FINE = (
+    "late",
+    "failed",
+    "killed",
+    "never ran",
+    "running",
+    "ok",
+)
 
 
 @dataclass(frozen=True)
@@ -93,7 +100,7 @@ class Status:
 
 
 def _alive(pid: object) -> bool:
-    """Say whether a process of that id is there; one of another account counts as there."""
+    """Say whether a process of that id exists; one of another account counts."""
     if not isinstance(pid, int):
         return False
     try:
@@ -113,19 +120,35 @@ def _timer(layout: Layout, job: Job, last: Run | None, now: datetime) -> Timer:
             return Timer(job.name, RUNNING, last, f"running since {times.stamp(began)}")
         killed = Run(job.name, began, None, log.KILLED)
         return Timer(
-            job.name, KILLED, killed, f"killed mid-run: started {times.stamp(began)}, and left no line"
+            job.name,
+            KILLED,
+            killed,
+            f"killed mid-run: started {times.stamp(began)}, and left no line",
         )
     asked = running.requests(layout, job.name)
-    waiting = [path.stat().st_mtime for path in asked.iterdir()] if asked.is_dir() else []
+    waiting = (
+        [path.stat().st_mtime for path in asked.iterdir()] if asked.is_dir() else []
+    )
     if waiting and now.timestamp() - min(waiting) > job.timeout.total_seconds():
-        return Timer(job.name, LATE, last, "a run asked for has waited longer than its time limit")
+        return Timer(
+            job.name,
+            LATE,
+            last,
+            "a run asked for has waited longer than its time limit",
+        )
     if last is None:
         return Timer(job.name, NEVER if job.period else FINE, last)
     if job.period and now - last.started > job.period + job.timeout:
         return Timer(job.name, LATE, last, f"last started {times.stamp(last.started)}")
     if last.failed:
-        how = "passed its time limit" if last.outcome == log.TIMEOUT else f"ended {last.outcome}"
-        return Timer(job.name, FAILED, last, f"{how}: {last.last}" if last.last else how)
+        how = (
+            "passed its time limit"
+            if last.outcome == log.TIMEOUT
+            else f"ended {last.outcome}"
+        )
+        return Timer(
+            job.name, FAILED, last, f"{how}: {last.last}" if last.last else how
+        )
     return Timer(job.name, FINE, last)
 
 
@@ -163,18 +186,30 @@ def _feeds(found: Sequence[kept.Feed], now: datetime) -> list[Feed]:
 def _waits(layout: Layout, now: datetime) -> list[Wait]:
     found = []
     state = layout.root / "state"
-    for source in sorted(path.name for path in state.iterdir()) if state.is_dir() else []:
+    for source in (
+        sorted(path.name for path in state.iterdir()) if state.is_dir() else []
+    ):
         feeds, whole = second.paused(layout, source, now)
         if whole:
             found.append(Wait(source, "", whole, whole - now > LONG))
-        found += [Wait(source, feed, until, until - now > LONG) for feed, until in sorted(feeds.items())]
+        found += [
+            Wait(source, feed, until, until - now > LONG)
+            for feed, until in sorted(feeds.items())
+        ]
     return found
 
 
-def _counts(found: Sequence[kept.Feed], layout: Layout, now: datetime) -> dict[str, int]:
+def _counts(
+    found: Sequence[kept.Feed], layout: Layout, now: datetime
+) -> dict[str, int]:
     at = [capture.at for feed in found for capture in feed.captures]
     today = now.replace(hour=0, minute=0, second=0, microsecond=0)
-    held = [path for store in places.stores(layout) for path in store.warc.rglob("*") if path.is_file()]
+    held = [
+        path
+        for store in places.stores(layout)
+        for path in store.warc.rglob("*")
+        if path.is_file()
+    ]
     size = sum(path.stat().st_size for path in held)
     return {
         "today": sum(when >= today for when in at),
@@ -186,32 +221,49 @@ def _counts(found: Sequence[kept.Feed], layout: Layout, now: datetime) -> dict[s
 
 
 def _build(layout: Layout) -> dict[str, Any] | None:
-    """Return what the newest kept build's manifest says of itself; None when there is none to read."""
+    """Return what the newest kept build's manifest says of itself.
+
+    Return None when there is none to read.
+    """
     if not layout.builds.is_dir():
         return None
     try:
-        # Reading a manifest brings in the whole of the build's tools, so only when asked.
+        # Reading a manifest brings in the whole of the build's tools, so only when
+        # asked.
         import riffle.build as build
 
         kept = build.builds(root=layout.root)
         held = build.manifest(kept[-1], root=layout.root) if kept else None
     except (RiffleError, ImportError, OSError):
         return None
-    return held and {"build": held.get("build_id"), "made": held.get("created"), "code": held.get("code")}
+    return held and {
+        "build": held.get("build_id"),
+        "made": held.get("created"),
+        "code": held.get("code"),
+    }
 
 
 def _backlog(table: Table) -> timedelta:
-    """Return how long a capture may wait for its copies: the longest any backup's own timer leaves."""
+    """Return how long a capture may wait for its copies.
+
+    That is the longest any backup's own timer leaves.
+    """
     spans = [
         job.period
         for job in table.jobs.values()
-        if job.command[:3] == ("riffle", "jobs", "backup") and "--read" not in job.command and job.period
+        if job.command[:3] == ("riffle", "jobs", "backup")
+        and "--read" not in job.command
+        and job.period
     ]
     return max(spans, default=DAY)
 
 
 def status(
-    table: Table, settings: Settings, *, root: Path | None = None, now: datetime | None = None
+    table: Table,
+    settings: Settings,
+    *,
+    root: Path | None = None,
+    now: datetime | None = None,
 ) -> Status:
     """Read how the machine stands.
 
@@ -238,31 +290,61 @@ def status(
     if layout.root.exists():
         usage = shutil.disk_usage(layout.root)
         said.disk = {"total": usage.total, "free": usage.free}
+    said.problems += _waiting(said) + _behind(said, _backlog(table))
+    return said
+
+
+def _waiting(said: Status) -> list[str]:
+    """Return feeds late, failing, or long paused, and the jobs that are not well."""
+    problems = []
     for feed in said.feeds:
         if feed.late:
-            since = "" if feed.last is None else f": its last publish was made {times.stamp(feed.last)}"
-            said.problems.append(f"{feed.source} {feed.feed} is late{since}")
+            since = (
+                ""
+                if feed.last is None
+                else f": its last publish was made {times.stamp(feed.last)}"
+            )
+            problems.append(f"{feed.source} {feed.feed} is late{since}")
         if feed.failing:
-            said.problems.append(f"{feed.source} {feed.feed} is failing: its last attempt was {feed.outcome}")
+            problems.append(
+                f"{feed.source} {feed.feed} is failing: its last attempt was "
+                f"{feed.outcome}"
+            )
     for wait in said.waits:
         if wait.long:
             who = f"{wait.source} {wait.feed}".strip()
-            said.problems.append(f"{who} waits until {times.stamp(wait.until)}, more than a day away")
-    for timer in said.jobs:
-        if timer.state in (LATE, FAILED, KILLED, NEVER):
-            said.problems.append(f"the job {timer.job}: {timer.why or timer.state}")
+            problems.append(
+                f"{who} waits until {times.stamp(wait.until)}, more than a day away"
+            )
+    unwell = (LATE, FAILED, KILLED, NEVER)
+    return problems + [
+        f"the job {timer.job}: {timer.why or timer.state}"
+        for timer in said.jobs
+        if timer.state in unwell
+    ]
+
+
+def _behind(said: Status, backlog: timedelta) -> list[str]:
+    """Return the copies that are behind or failed their drill.
+
+    Also return what the second capture has stuck.
+    """
+    problems = []
     for copy in said.copies:
-        if copy.oldest is not None and now - copy.oldest > _backlog(table):
+        if copy.oldest is not None and said.at - copy.oldest > backlog:
             oldest = times.stamp(copy.oldest)
-            said.problems.append(
-                f"the copy {copy.copy} lacks {copy.waiting:,} captures, the oldest from {oldest}"
+            problems.append(
+                f"the copy {copy.copy} lacks {copy.waiting:,} captures, the oldest "
+                f"from {oldest}"
             )
         if copy.drilled.get("wrong"):
-            said.problems.append(f"the last restore drill of {copy.copy} did not read back")
+            problems.append(f"the last restore drill of {copy.copy} did not read back")
     if said.second:
         stuck = said.second.get("stuck", [])
-        said.problems += [f"second capture: {what} has waited more than two days" for what in stuck]
-    return said
+        problems += [
+            f"second capture: {what} has waited more than two days" for what in stuck
+        ]
+    return problems
 
 
 def _ago(at: datetime | None, now: datetime) -> str:
@@ -271,7 +353,11 @@ def _ago(at: datetime | None, now: datetime) -> str:
     minutes = int((now - at).total_seconds() // 60)
     if minutes < 120:
         return f"{minutes} min ago"
-    return f"{minutes // 60} h ago" if minutes < 2 * 24 * 60 else f"{minutes // (24 * 60)} days ago"
+    return (
+        f"{minutes // 60} h ago"
+        if minutes < 2 * 24 * 60
+        else f"{minutes // (24 * 60)} days ago"
+    )
 
 
 def lines(said: Status) -> list[str]:
@@ -281,12 +367,16 @@ def lines(said: Status) -> list[str]:
     failing = [feed for feed in said.feeds if feed.failing]
     counted = f"{len(late)} late, {len(failing)} failing, {len(said.waits)} paused"
     out = [f"feeds: {len(said.feeds)} judged, {counted}"]
-    for wait in said.waits:
-        out.append(f"  paused: {wait.source} {wait.feed}".rstrip() + f" until {times.stamp(wait.until)}")
+    out += [
+        f"  paused: {wait.source} {wait.feed}".rstrip()
+        + f" until {times.stamp(wait.until)}"
+        for wait in said.waits
+    ]
     counts = said.captures
     out.append(
-        f"captures: {counts.get('today', 0):,} today, {counts.get('yesterday', 0):,} yesterday,"
-        f" {counts.get('thirty_days', 0):,} in 30 days, {counts.get('bytes', 0):,} bytes of records"
+        f"captures: {counts.get('today', 0):,} today, {counts.get('yesterday', 0):,} "
+        f"yesterday, {counts.get('thirty_days', 0):,} in 30 days, "
+        f"{counts.get('bytes', 0):,} bytes of records"
     )
     out.append("jobs:")
     for timer in said.jobs:
@@ -296,16 +386,18 @@ def lines(said: Status) -> list[str]:
     for copy in said.copies:
         drilled = copy.drilled.get("at")
         out.append(
-            f"copy {copy.copy}: taken {_ago(copy.at, now)}, lacks {copy.waiting:,} captures,"
-            f" drilled {'never' if drilled is None else _ago(times.parse(drilled), now)}"
+            f"copy {copy.copy}: taken {_ago(copy.at, now)}, lacks {copy.waiting:,} "
+            "captures, drilled "
+            f"{'never' if drilled is None else _ago(times.parse(drilled), now)}"
         )
     if not said.copies:
         out.append("copies: none are named in the settings")
     if said.second:
         held = said.second
         out.append(
-            f"second capture: read {_ago(times.parse(held['at']), now)}; {held['imported']} imported,"
-            f" {len(held['differ'])} differ, {len(held['lost'])} lost, {len(held['waiting'])} waiting"
+            f"second capture: read {_ago(times.parse(held['at']), now)}; "
+            f"{held['imported']} imported, {len(held['differ'])} differ, "
+            f"{len(held['lost'])} lost, {len(held['waiting'])} waiting"
         )
     if said.build:
         out.append(f"build: {said.build.get('build')}, made {said.build.get('made')}")

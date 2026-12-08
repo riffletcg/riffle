@@ -82,6 +82,114 @@
    "children": [],
    "metadata": [
     {
+     "key": "description",
+     "value": "The publisher's id for the card, as printed and as collection.csv writes it, which its editions share; empty for a game that prints none."
+    },
+    {
+     "key": "origin",
+     "value": "catalog"
+    }
+   ],
+   "name": "card_id",
+   "nullable": true,
+   "type": {
+    "name": "utf8"
+   }
+  },
+  {
+   "children": [],
+   "metadata": [
+    {
+     "key": "description",
+     "value": "The edition, as collection.csv writes it: alpha, unlimited, first, or none for a set printed in one edition; empty for a game that prints none."
+    },
+    {
+     "key": "origin",
+     "value": "catalog"
+    }
+   ],
+   "name": "edition",
+   "nullable": true,
+   "type": {
+    "name": "utf8"
+   }
+  },
+  {
+   "children": [],
+   "metadata": [
+    {
+     "key": "description",
+     "value": "The art variations joined by +, such as extended_art, as collection.csv writes them; empty for the normal art and for a game that prints none."
+    },
+    {
+     "key": "origin",
+     "value": "catalog"
+    }
+   ],
+   "name": "art_variation",
+   "nullable": true,
+   "type": {
+    "name": "utf8"
+   }
+  },
+  {
+   "children": [],
+   "metadata": [
+    {
+     "key": "description",
+     "value": "Magic's frame, as Scryfall gives it, such as 1997, 2015, or future; empty for a game that prints none."
+    },
+    {
+     "key": "origin",
+     "value": "catalog"
+    }
+   ],
+   "name": "frame",
+   "nullable": true,
+   "type": {
+    "name": "utf8"
+   }
+  },
+  {
+   "children": [],
+   "metadata": [
+    {
+     "key": "description",
+     "value": "Magic's border colour, as Scryfall gives it: black, white, borderless, silver, yellow, or gold; empty for a game that prints none."
+    },
+    {
+     "key": "origin",
+     "value": "catalog"
+    }
+   ],
+   "name": "border",
+   "nullable": true,
+   "type": {
+    "name": "utf8"
+   }
+  },
+  {
+   "children": [],
+   "metadata": [
+    {
+     "key": "description",
+     "value": "Whether Scryfall marks the Magic printing a promo; empty for a game that prints none."
+    },
+    {
+     "key": "origin",
+     "value": "catalog"
+    }
+   ],
+   "name": "promo",
+   "nullable": true,
+   "type": {
+    "name": "bool"
+   }
+  },
+  {
+   "children": [],
+   "metadata": [
+    {
      "key": "origin",
      "value": "riffle"
     }
@@ -263,7 +371,7 @@
   },
   {
    "key": "description",
-   "value": "Each printing with every printing-level field the search language asks about, and the newest day's lowest price."
+   "value": "Each printing with every printing-level field the search language asks about, what collection.csv names it by, a Magic printing's frame, border, and promo, and the newest day's lowest price."
   },
   {
    "key": "key",

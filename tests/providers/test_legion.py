@@ -29,7 +29,12 @@ def test_a_units_file_that_is_not_a_whole_list_is_partial():
 def test_the_feeds_are_units_upgrades_points_and_kits_at_a_host_that_never_answers():
     source = build("legion", Site())
 
-    assert [listed.name for listed in source.feeds()] == ["units", "upgrades", "points", "kits"]
+    assert [listed.name for listed in source.feeds()] == [
+        "units",
+        "upgrades",
+        "points",
+        "kits",
+    ]
     assert defined("legion").hosts == ("legion.invalid",)
 
 

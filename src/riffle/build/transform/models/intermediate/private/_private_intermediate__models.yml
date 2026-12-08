@@ -15,5 +15,9 @@ models:
     description: Every English printing of the served catalog a list line may pin, by its set and number.
   - name: int_private__lines
     description: The lines of every version of the owner's list files, as the core's list reader resolves them.
+  - name: int_private__refused
+    description: Each problem the core's ledger rule finds with a transaction of the owner's books.
+    # A test of this table guards the private dataset, whose ledger it reads.
+    config: {meta: {guards: private}}
   - name: int_private__versions
     description: Every version of each of the owner's list files, numbered from the first.

@@ -3,9 +3,11 @@ version = 1
 title = "Riffle behaviours"
 summary = "Each card's rules as the engine's behaviour language writes them, with the tests that check each one and how far it has climbed from parsed to tested."
 creators = [{ "family-names" = "Keltz", "given-names" = "Brandon M." }]
+# Riffle licenses only its own contribution; every column taken from a source names it as its origin.
 licence = "CC-BY-4.0"
 cadence = "with each release of the engine's behaviours, paired with the catalog release they were built from"
-contact = "the issue tracker at https://github.com/riffletcg/riffle/issues"
+# Requests about the data, a player's withdrawal among them, go to the legal address, not a public tracker.
+contact = "legal@riffle.gg"
 keywords = ["trading card games", "rules engine", "card behaviours", "open data", "Magic: The Gathering"]
 caveats = [
     "A behaviour covers the subset of the game's rules the engine plays; a card outside it has no behaviour.",

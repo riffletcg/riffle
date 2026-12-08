@@ -39,7 +39,8 @@ select
     cast(null as varchar) as lent_to,
     cast(null as timestamp) as lent_at,
     case when products.product_id is null
-        then concat_ws(' ', lots.name, upper(lots.set_code), lots.collector_number) end as note,
+            then concat_ws(' ', lots.name, upper(lots.set_code), lots.collector_number)
+    end as note,
     'import' as source,
     seen.created_at,
     seen.emptied_at

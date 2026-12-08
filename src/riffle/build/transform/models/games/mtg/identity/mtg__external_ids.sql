@@ -30,4 +30,6 @@ select * from by_scryfall
 union all by name
 -- An id both sources carry is dated by Scryfall's captures, the source the rows come from.
 select * from by_mtgjson
-where (source, external_id) not in (select (source, external_id) from by_scryfall)
+where
+    (by_mtgjson.source, by_mtgjson.external_id)
+    not in (select (by_scryfall.source, by_scryfall.external_id) from by_scryfall)

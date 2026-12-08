@@ -1,4 +1,4 @@
-"""A build's captures: chosen by identity, with the ones curation sets aside left out."""
+"""A build's captures: chosen by identity, leaving out those curation sets aside."""
 
 import re
 import shutil
@@ -25,14 +25,18 @@ def set_aside(folder, capture, sha256=None) -> None:
     (folder / "exclusions" / "example.toml").write_text(
         "version = 1\n[[exclusions]]\n"
         f'feed = "{capture.feed}"\nstamp = "{times.stamp(capture.stamp)}"\n'
-        f'sha256 = "{sha256 or capture.sha256}"\nreason = "Half the list was missing."\ndate = 2026-12-02\n',
+        f'sha256 = "{sha256 or capture.sha256}"\nreason = "Half the list was '
+        'missing."\ndate = 2026-12-02\n',
         encoding="utf-8",
     )
 
 
 @pytest.fixture
 def stored(tmp_path):
-    """A store with three captures of one feed, a day apart, and their identities oldest first."""
+    """A store with three captures of one feed, a day apart.
+
+    Their identities come oldest first.
+    """
     for n, at in enumerate((NOW - DAY, NOW, NOW + DAY)):
         priced(tmp_path, at, bolt=n)
     return tmp_path, reading.captures("example", root=tmp_path)
@@ -43,13 +47,17 @@ def test_a_build_reads_every_capture_of_the_feeds_its_models_cover(stored):
 
     found = inputs.chosen([PRICES, OTHER], root=root)
 
-    assert [capture.identity for capture in found] == sorted(capture.identity for capture in kept)
+    assert [capture.identity for capture in found] == sorted(
+        capture.identity for capture in kept
+    )
     assert len(found) == 3
 
 
 def test_the_order_of_the_captures_depends_on_nothing_but_their_identity(stored):
     root, kept = stored
-    by_stamp = {capture.stamp: capture for capture in inputs.chosen([PRICES], root=root)}
+    by_stamp = {
+        capture.stamp: capture for capture in inputs.chosen([PRICES], root=root)
+    }
 
     assert list(by_stamp) == sorted(by_stamp)
     assert inputs.written(kept[0]) == {
@@ -60,7 +68,9 @@ def test_the_order_of_the_captures_depends_on_nothing_but_their_identity(stored)
     }
 
 
-def test_a_capture_curation_sets_aside_is_left_out_and_stays_in_the_store(stored, tmp_path):
+def test_a_capture_curation_sets_aside_is_left_out_and_stays_in_the_store(
+    stored, tmp_path
+):
     root, kept = stored
     set_aside(tmp_path / "curated", kept[1])
 

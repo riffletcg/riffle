@@ -1,4 +1,7 @@
-"""Merge: the fewest bases that leave every list within r swaps of one, and the guarantees that follow."""
+"""Merge: the fewest bases that leave every list within r swaps of one.
+
+The guarantees that follow are checked too.
+"""
 
 import itertools
 import random
@@ -18,8 +21,8 @@ def line(*at: int) -> list[list[int]]:
 
 
 def test_points_on_a_line_take_the_fewest_bases_and_then_the_shortest_swap_lists():
-    # Within 2 swaps, the one pair of bases that reaches every point is 2 and 8: 0 needs 0 or 2,
-    # 10 needs 8, 9, or 10, and then 6 needs 8.
+    # Within 2 swaps, the one pair of bases that reaches every point is 2 and 8: 0 needs
+    # 0 or 2, 10 needs 8, 9, or 10, and then 6 needs 8.
     bases = merge.merge(line(0, 2, 4, 6, 8, 9, 10), 2)
     assert bases == [1, 1, 1, 4, 4, 4, 4]
     assert merge.fewest(line(0, 2, 4, 6, 8, 9, 10), 2) == 2
@@ -48,7 +51,10 @@ def test_the_merge_is_the_fewest_bases_on_random_lists_and_keeps_its_guarantees(
         assert len(set(bases)) == fewest == merge.fewest(swaps, r)
         assert sum(swaps[x][b] for x, b in enumerate(bases)) == shortest
         for deck in merge.decks(swaps, bases):
-            assert max(swaps[x][deck.base] for x in deck.members) <= r and deck.widest <= 2 * r
+            assert (
+                max(swaps[x][deck.base] for x in deck.members) <= r
+                and deck.widest <= 2 * r
+            )
 
 
 def test_a_broken_guarantee_is_an_error_and_never_a_merge():
@@ -56,7 +62,9 @@ def test_a_broken_guarantee_is_an_error_and_never_a_merge():
         merge.check(line(0, 5), [0, 0], 2)
 
 
-def test_lists_merge_under_their_commander_or_across_commanders_of_one_colour_at_the_stated_cost(tmp_path):
+def test_lists_merge_by_commander_or_across_commanders_of_one_colour_at_the_stated_cost(
+    tmp_path,
+):
     folder = tmp_path / "lists"
     note(folder, "a", GISELA + "4 Lightning Bolt\n1 Sol Ring\n1 Fire // Ice")
     note(folder, "b", GISELA + "4 Lightning Bolt\n1 Sol Ring\n1 Krenko's Command")
@@ -71,8 +79,12 @@ def test_lists_merge_under_their_commander_or_across_commanders_of_one_colour_at
         "1 Fire // Ice",
         "1 Krenko's Command",
     }
-    colours = perform("merge", folder, tmp_path / "two", {"r": "1", "group": "colours", "k": "1"})
-    assert [(row["group"], row["lists"]) for row in table(colours, "decks")] == [("w", "3")]
+    colours = perform(
+        "merge", folder, tmp_path / "two", {"r": "1", "group": "colours", "k": "1"}
+    )
+    assert [(row["group"], row["lists"]) for row in table(colours, "decks")] == [
+        ("w", "3")
+    ]
     learned = perform("merge", folder, tmp_path / "three")
     (population,) = table(learned, "populations")
     assert population["r"] and population["chance line"] and table(learned, "curve")

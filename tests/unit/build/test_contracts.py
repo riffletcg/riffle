@@ -1,4 +1,4 @@
-"""A table's schema for readers that do not use dbt: the Arrow schema, its JSON form, and drift."""
+"""A table's schema for non-dbt readers: the Arrow schema, its JSON form, and drift."""
 
 import json
 from dataclasses import replace
@@ -53,7 +53,9 @@ def test_each_type_a_released_table_may_have_has_one_arrow_type(kind, expected):
 
 
 def test_a_lists_member_has_the_name_a_parquet_file_gives_it():
-    assert pa.schema([pa.field("tags", contracts.arrow("varchar[]"))]).equals(SCHEMA, check_metadata=True)
+    assert pa.schema([pa.field("tags", contracts.arrow("varchar[]"))]).equals(
+        SCHEMA, check_metadata=True
+    )
 
 
 @pytest.mark.parametrize("kind", ["json", "struct(a integer)", "uuid", ""])
@@ -68,7 +70,14 @@ def test_the_schema_says_which_columns_are_required_and_whose_each_value_is():
     schema = contracts.schema(MODEL)
 
     assert schema.names == ["name", "day", "amount", "tags", "vector", "seen"]
-    assert [field.nullable for field in schema] == [False, False, True, True, True, False]
+    assert [field.nullable for field in schema] == [
+        False,
+        False,
+        True,
+        True,
+        True,
+        False,
+    ]
     assert schema.field("name").metadata == {
         b"origin": b"example",
         b"description": b"The name, as the list gives it.",
@@ -101,14 +110,32 @@ def test_the_json_form_is_the_one_arrow_exchanges_schemas_in():
         ],
     }
     assert by_name["day"]["type"] == {"name": "date", "unit": "DAY"}
-    assert by_name["amount"]["type"] == {"name": "decimal", "precision": 12, "scale": 2, "bitWidth": 128}
-    assert by_name["seen"]["type"] == {"name": "timestamp", "unit": "MICROSECOND", "timezone": "UTC"}
+    assert by_name["amount"]["type"] == {
+        "name": "decimal",
+        "precision": 12,
+        "scale": 2,
+        "bitWidth": 128,
+    }
+    assert by_name["seen"]["type"] == {
+        "name": "timestamp",
+        "unit": "MICROSECOND",
+        "timezone": "UTC",
+    }
     assert by_name["tags"]["type"] == {"name": "list"}
     assert by_name["tags"]["children"] == [
-        {"name": "item", "nullable": True, "type": {"name": "utf8"}, "children": [], "metadata": []}
+        {
+            "name": "item",
+            "nullable": True,
+            "type": {"name": "utf8"},
+            "children": [],
+            "metadata": [],
+        }
     ]
     assert by_name["vector"]["type"] == {"name": "fixedsizelist", "listSize": 3}
-    assert by_name["vector"]["children"][0]["type"] == {"name": "floatingpoint", "precision": "SINGLE"}
+    assert by_name["vector"]["children"][0]["type"] == {
+        "name": "floatingpoint",
+        "precision": "SINGLE",
+    }
     assert {"key": "schema_version", "value": "3"} in said["metadata"]
 
 
@@ -125,7 +152,9 @@ def test_the_json_form_of_a_plain_type(kind, said):
 
 
 def test_an_arrow_type_no_table_may_have_has_no_json_form():
-    with pytest.raises(contracts.Unknown, match="has no place in a table's schema file"):
+    with pytest.raises(
+        contracts.Unknown, match="has no place in a table's schema file"
+    ):
         contracts.document(pa.schema([("value", pa.binary())]))
 
 
@@ -136,9 +165,15 @@ def test_the_files_are_written_one_a_table_and_a_gone_tables_file_is_removed(tmp
 
     written = contracts.write([MODEL], tmp_path)
 
-    assert written == [tmp_path / "tables" / "market.prices.json"] == [contracts.path(MODEL, tmp_path)]
+    assert (
+        written
+        == [tmp_path / "tables" / "market.prices.json"]
+        == [contracts.path(MODEL, tmp_path)]
+    )
     assert not stale.exists()
-    assert json.loads(written[0].read_text(encoding="utf-8")) == contracts.document(contracts.schema(MODEL))
+    assert json.loads(written[0].read_text(encoding="utf-8")) == contracts.document(
+        contracts.schema(MODEL)
+    )
     assert contracts.drift([MODEL], tmp_path) == []
 
 

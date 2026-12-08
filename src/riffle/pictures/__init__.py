@@ -1,19 +1,23 @@
 """The private picture cache: a picture of each piece of art, kept on this machine only.
 
-    wanted(printings)            which pictures to keep: one for each piece of art
-    fetch(wanted, sources)       ask each source for the pictures not yet kept, at its pace
-    path(illustration_id, game)  where a picture is kept
-    leaked(folder)               any picture a folder about to be released holds
+    wanted(printings)
+        which pictures to keep: one for each piece of art
+    fetch(wanted, sources)
+        ask each source for the pictures not yet kept, at its pace
+    path(illustration_id, game)
+        where a picture is kept
+    leaked(folder)
+        any picture a folder about to be released holds
 
-The cache is for two uses: building the recognition index, and showing a person the picture
-beside a row while curating. It lives under the data directory's ``pictures`` folder, one
-folder a game, so a game's pictures can be deleted together. It is not the capture store, is
-not backed up, and is never released: a picture can always be fetched again, and a release
-or a table contract that holds one is refused by ``refuse``.
+The cache is for two uses: building the recognition index, and showing a person the
+picture beside a row while curating. It lives under the data directory's ``pictures``
+folder, one folder a game, so a game's pictures can be deleted together. It is not the
+capture store, is not backed up, and is never released: a picture can always be fetched
+again, and a release or a table contract that holds one is refused by ``refuse``.
 
-A run keeps each picture as it comes and stops asking a source that asks it to wait, saying
-until when, so the next run starts where this one stopped. A picture already kept is never
-asked for again.
+A run keeps each picture as it comes and stops asking a source that asks it to wait,
+saying until when, so the next run starts where this one stopped. A picture already kept
+is never asked for again.
 """
 
 import time
@@ -78,11 +82,13 @@ def wanted(printings: Iterable[Mapping[str, Any]]) -> list[Wanted]:
             key = (row["game_id"], art)
             if key not in chosen or rank < chosen[key][0]:
                 chosen[key] = (rank, url)
-    return [Wanted(game, art, url) for (game, art), (_rank, url) in sorted(chosen.items())]
+    return [
+        Wanted(game, art, url) for (game, art), (_rank, url) in sorted(chosen.items())
+    ]
 
 
 def path(illustration_id: str, game: str, *, root: Path | None = None) -> Path:
-    """Return where the picture of a piece of art is kept, whether or not it is there yet."""
+    """Return where a piece of art's picture is kept, whether or not it is there yet."""
     return files.layout(root).pictures / game / illustration_id[:2] / illustration_id
 
 
@@ -104,21 +110,26 @@ def fetch(
     sleep: Callable[[float], None] = time.sleep,
     client: Callable[[Served], Client] | None = None,
 ) -> Fetched:
-    """Keep every wanted picture the cache does not hold, asking each source at its pace.
+    """Keep every wanted picture the cache lacks, asking each source at its pace.
 
     Args:
         wanted: The pictures to keep.
-        sources: What each source says of the pictures it serves. A picture is asked of the
-            source whose picture hosts name the host it is served from.
+        sources: What each source says of the pictures it serves. A picture is asked of
+            the source whose picture hosts name the host it is served from.
         root: The data directory; the one in use when not given.
         clock: The clock.
         sleep: Waits so many seconds; the clock given must move by as much.
-        client: Makes the client a source is asked through; one for its hosts when not given.
+        client: Makes the client a source is asked through; one for its hosts when not
+            given.
     """
     folder = files.layout(root).pictures
     state: dict[str, str] = files.read_json(folder / STATE, {})
     done = Fetched()
-    owed = [each for each in wanted if not path(each.illustration_id, each.game, root=root).exists()]
+    owed = [
+        each
+        for each in wanted
+        if not path(each.illustration_id, each.game, root=root).exists()
+    ]
     done.already = len(wanted) - len(owed)
     for served in sources:
         mine = [each for each in owed if _host(each.url) in served.hosts]
@@ -142,7 +153,7 @@ def _run(
     wait: Callable[[float], None],
     client: Callable[[Served], Client] | None,
 ) -> None:
-    """Ask one source for its owed pictures until they are kept or it must not be asked."""
+    """Ask a source for its owed pictures until all are kept or it must not be asked."""
     if served.held:
         done.stopped[served.source] = f"held: {served.held}"
         return
@@ -165,14 +176,20 @@ def _run(
             pace.sent(clock(), served.limits)
             answer = source.fetch(each.url)
             if answer.outcome is Outcome.PICTURE:
-                files.atomic_write(path(each.illustration_id, each.game, root=root), answer.body)
+                files.atomic_write(
+                    path(each.illustration_id, each.game, root=root), answer.body
+                )
                 done.kept.append(each)
             elif answer.outcome is Outcome.MISSING:
                 done.missing.append(each)
             elif answer.outcome is Outcome.THROTTLED:
-                until = pace.throttled(clock(), served.limits, answer.detail, answer.not_before)
+                until = pace.throttled(
+                    clock(), served.limits, answer.detail, answer.not_before
+                )
                 state[served.source] = times.stamp(until)
-                done.stopped[served.source] = f"asked to wait until {times.stamp(until)}"
+                done.stopped[served.source] = (
+                    f"asked to wait until {times.stamp(until)}"
+                )
                 return
             else:
                 done.failed[each.url] = answer.detail
@@ -182,7 +199,7 @@ def _run(
 
 
 def leaked(folder: Path, *, root: Path | None = None) -> list[Path]:
-    """Return every file under a folder that is a picture, or that lies in the picture cache."""
+    """Return files under a folder that are pictures or lie in the picture cache."""
     cache = files.layout(root).pictures.resolve()
     found = []
     for each in sorted(folder.rglob("*")):
@@ -204,4 +221,6 @@ def refuse(folder: Path, *, root: Path | None = None) -> None:
     found = leaked(folder, root=root)
     if found:
         named = ", ".join(str(each.relative_to(folder)) for each in found[:5])
-        raise Leaked(f"{folder} holds {len(found)} pictures, which are never released: {named}")
+        raise Leaked(
+            f"{folder} holds {len(found)} pictures, which are never released: {named}"
+        )

@@ -32,11 +32,20 @@ def mirror(layout: Layout) -> Path:
 
 
 def _rules(held: Path) -> str:
-    """Return rclone's filter for a copy: the bucket's captures and misses not yet dealt with."""
+    """Return rclone's filter for a copy.
+
+    It passes the bucket's captures and misses not yet dealt with.
+    """
     dealt = held / second.RECONCILED
-    keys = sorted(path.relative_to(dealt).as_posix() for path in dealt.rglob("*") if path.is_file())
+    keys = sorted(
+        path.relative_to(dealt).as_posix()
+        for path in dealt.rglob("*")
+        if path.is_file()
+    )
     lines = [f"- /{re.sub(r'([*?{}\[\]\\])', r'\\\1', key)}" for key in keys]
-    return "\n".join([*lines, f"+ /{second.CAPTURES}/**", f"+ /{second.MISSES}/**", "- **", ""])
+    return "\n".join(
+        [*lines, f"+ /{second.CAPTURES}/**", f"+ /{second.MISSES}/**", "- **", ""]
+    )
 
 
 def _runs(layout: Layout) -> Path:
@@ -67,7 +76,8 @@ def reconcile(
         definitions: Every source, by name.
         settings: This machine's settings, which name the bucket's remote.
         root: The data directory; the one in use when not given.
-        folder: A folder that already holds the bucket's objects. With one, no remote is read.
+        folder: A folder that already holds the bucket's objects. With one, no remote is
+            read.
         now: The time; the clock's when not given.
         runner: Runs rclone.
 
@@ -82,8 +92,9 @@ def reconcile(
     if folder is None:
         if not remote:
             raise BadSettings(
-                "the settings name no remote for the second capture's bucket: set second_capture_remote"
-                " under [jobs], or name a folder that holds its objects"
+                "the settings name no remote for the second capture's bucket: set "
+                "second_capture_remote under [jobs], or name a folder that holds its "
+                "objects"
             )
         rules = layout.jobs / "reconcile.filter"
         files.atomic_write(rules, _rules(held))
@@ -91,7 +102,8 @@ def reconcile(
         tools.must(runner, [*heartbeat.rclone(settings), *words])
     done = captures.reconcile(definitions, held, root=root, now=now)
     if folder is None:
-        # What is dealt with is in the store. Its name is kept, which keeps it out of the next copy.
+        # What is dealt with is in the store. Its name is kept, which keeps it out of
+        # the next copy.
         for body in (held / second.RECONCILED).rglob(second.BODY):
             body.write_bytes(b"")
     said = {

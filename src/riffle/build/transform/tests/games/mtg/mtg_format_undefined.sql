@@ -4,6 +4,6 @@
 select said.format, count(*) as statuses
 from {{ ref('int_mtg__statuses') }} as said
 where said.format not in (
-    select formats.format from {{ source('curation', 'formats') }} as formats where formats.game_id = 'mtg'
-)
+        select formats.format from {{ source('curation', 'formats') }} as formats where formats.game_id = 'mtg'
+    )
 group by said.format

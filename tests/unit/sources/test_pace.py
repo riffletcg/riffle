@@ -16,7 +16,9 @@ LIMITS = Limits(
 
 
 def ask(limits=LIMITS, pace=None, budget=None, waits=None, now=NOW, **more):
-    return allow(limits, pace or Pace(), budget or Budget(), waits or {}, "feed", now, **more)
+    return allow(
+        limits, pace or Pace(), budget or Budget(), waits or {}, "feed", now, **more
+    )
 
 
 def test_a_source_that_was_never_asked_may_be_asked():
@@ -31,7 +33,9 @@ def test_retry_after_as_an_http_date_is_that_time():
     assert not_before("Wed, 02 Dec 2026 15:00:00 GMT", NOW) == NOW + timedelta(hours=3)
 
 
-@pytest.mark.parametrize("header", [None, "", "soon", "-5", "0", "Wed, 02 Dec 2026 09:00:00 GMT", "9" * 400])
+@pytest.mark.parametrize(
+    "header", [None, "", "soon", "-5", "0", "Wed, 02 Dec 2026 09:00:00 GMT", "9" * 400]
+)
 def test_a_retry_after_that_names_no_wait_gives_no_time(header):
     assert not_before(header, NOW) is None
 
@@ -60,8 +64,12 @@ def test_a_throttle_without_a_named_wait_pauses_longer_each_time_it_comes_again_
     assert first - NOW == timedelta(hours=3)
     assert second - first == timedelta(hours=6)
     assert third - second == timedelta(hours=12)
-    assert fourth - third == timedelta(hours=12), "the longest pause is the last one listed"
-    assert later - (fourth + timedelta(days=2)) == timedelta(hours=3), "a throttle long after starts over"
+    assert fourth - third == timedelta(hours=12), (
+        "the longest pause is the last one listed"
+    )
+    assert later - (fourth + timedelta(days=2)) == timedelta(hours=3), (
+        "a throttle long after starts over"
+    )
 
 
 def test_a_feeds_own_not_before_time_holds_that_feed_only():
@@ -71,7 +79,7 @@ def test_a_feeds_own_not_before_time_holds_that_feed_only():
     assert allow(LIMITS, Pace(), Budget(), waits, "another", NOW).ok
 
 
-def test_failures_back_off_twice_as_long_each_time_up_to_the_cap_and_an_answer_starts_over():
+def test_failures_back_off_doubling_up_to_the_cap_and_an_answer_starts_over():
     pace = Pace()
     waits = [pace.failed(NOW, LIMITS, "no answer") - NOW for _v in range(12)]
 
@@ -89,7 +97,9 @@ def test_the_window_holds_only_as_many_requests_as_the_limits_allow():
     full = ask(pace=pace, now=NOW + 5 * MINUTE)
 
     assert not full.ok
-    assert full.until == NOW + 15 * MINUTE, "room opens when the oldest request leaves the window"
+    assert full.until == NOW + 15 * MINUTE, (
+        "room opens when the oldest request leaves the window"
+    )
     assert ask(pace=pace, now=NOW + 15 * MINUTE).ok
 
 
@@ -116,7 +126,9 @@ def test_a_days_budget_is_counted_by_utc_day_and_every_request_counts():
 
 
 def test_what_is_left_of_a_budget_is_kept_for_the_kind_that_comes_first():
-    limits = Limits(requests=1000, window=MINUTE, daily=10, order=("prices", "products"))
+    limits = Limits(
+        requests=1000, window=MINUTE, daily=10, order=("prices", "products")
+    )
     budget = Budget()
     for _v in range(6):
         budget.count(NOW, "prices")

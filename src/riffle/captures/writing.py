@@ -1,24 +1,32 @@
-"""The one writer: every record, index line, and attempt line of a store goes through here.
+"""The one writer: every record, index line, and attempt line of a store passes here.
 
-A writer is opened for one source and holds that source's lock until it is closed, so two
-runs never write one source at once; a run that finds the lock held stops. Whoever writes
-(the collect loop, the reader of recorded exchanges, the migration, a person adding a
-file) says who they are, and that name is on every record and attempt line.
+A writer is opened for one source and holds that source's lock until it is closed, so
+two runs never write one source at once; a run that finds the lock held stops. Whoever
+writes (the collect loop, the reader of recorded exchanges, the migration, a person
+adding a file) says who they are, and that name is on every record and attempt line.
 
-A capture is written in this order: its records are appended to the month's open file and
-synced to disk, read back from the file, checked against the body's SHA-256, and only then
-given a line in the month's journal. A crash between the two leaves a record without a
-line, which the next writer to open the file finds and indexes; a crash inside the first
-leaves a broken end, which is moved beside the file and cut off. Nothing else in a record
-file ever changes: a file takes records until it is full, and then a new one is started.
+A capture is written in this order: its records are appended to the month's open file
+and synced to disk, read back from the file, checked against the body's SHA-256, and
+only then given a line in the month's journal. A crash between the two leaves a record
+without a line, which the next writer to open the file finds and indexes; a crash inside
+the first leaves a broken end, which is moved beside the file and cut off. Nothing else
+in a record file ever changes: a file takes records until it is full, and then a new one
+is started.
 
-A fetch whose body is the feed's last capture again is written as a revisit, which points
-at that capture and holds no second copy. The writer decides that from the index, whatever
-the caller believed. A writer opened to replay a record of the past writes each capture
-and attempt at most once, however often it is run.
+A fetch whose body is the feed's last capture again is written as a revisit, which
+points at that capture and holds no second copy. The writer decides that from the index,
+whatever the caller believed. A writer opened to replay a record of the past writes each
+capture and attempt at most once, however often it is run.
+
+An answer that keeps no capture (an error with its body, a throttle, a 304, an answer
+cut short) is written whole, with its request, to the exchange log: record files of
+their own beside the captures', which no index line names and the attempt line points
+at.
 """
 
+import itertools
 import os
+from collections.abc import Callable
 from contextlib import ExitStack
 from dataclasses import replace
 from datetime import datetime
@@ -46,6 +54,10 @@ OWNER = "owner"
 
 SIZE = 1 << 30
 """A record file takes records until it is this large."""
+LOG_SIZE = 64 << 20
+"""An exchange log file takes records until it is this large. A writer reads the last
+one through before it first appends to it, so it is kept far smaller than a record
+file."""
 SUFFIX = ".warc.gz"
 
 
@@ -57,7 +69,7 @@ class Written(NamedTuple):
 
 
 class Recorded(NamedTuple):
-    """What recording one exchange came to: its attempt, and its capture when it kept one."""
+    """What recording an exchange came to: its attempt, and its capture if any."""
 
     attempt: Attempt
     capture: Capture | None
@@ -76,10 +88,11 @@ def record_files(folder: Path) -> list[Path]:
 
 
 def mend(held: Store, known: Index, path: Path, now: datetime) -> list[str]:
-    """Put right the end of a record file that a crash left behind, and say what was done.
+    """Mend the end of a record file a crash left behind, and say what was done.
 
-    Whole records past the last indexed one get their index lines. Anything after the last
-    whole record is not a record: it is moved to a file beside this one and cut off.
+    Whole records past the last indexed one get their index lines. Anything after the
+    last whole record is not a record: it is moved to a file beside this one and cut
+    off.
     """
     name = path.relative_to(held.warc).as_posix()
     end, size = known.ends.get(name, 0), path.stat().st_size
@@ -96,25 +109,64 @@ def mend(held: Store, known: Index, path: Path, now: datetime) -> list[str]:
                 files.append_line(held.journal(known.source, month(capture.at)), line)
                 known.insert(capture)
                 notes.append(
-                    f"{name}: the record of {capture.feed} at byte {capture.offset:,} had no index line, "
-                    "and has one now"
+                    f"{name}: the record of {capture.feed} at byte {capture.offset:,} "
+                    "had no index line, and has one now"
                 )
     if broken is not None:
-        aside = path.with_name(f"{path.name}.torn-{times.compact(now)}")
-        with path.open("r+b") as f:
-            f.seek(broken)
-            files.atomic_write(aside, f.read())
-            f.truncate(broken)
-            os.fsync(f.fileno())
-        notes.append(
-            f"{name}: the {size - broken:,} bytes after byte {broken:,} are not a whole record; "
-            f"they were moved to {aside.name}"
-        )
+        notes.append(_cut(name, path, broken, now))
     return notes
 
 
+def mend_log(held: Store, path: Path, now: datetime) -> list[str]:
+    """Mend the end of an exchange log file a crash left torn, and say what was done."""
+    _whole, broken = records.members(path)
+    return (
+        []
+        if broken is None
+        else [_cut(path.relative_to(held.root).as_posix(), path, broken, now)]
+    )
+
+
+def _cut(name: str, path: Path, broken: int, now: datetime) -> str:
+    size = path.stat().st_size
+    moved = aside(path, broken, now)
+    return (
+        f"{name}: the {size - broken:,} bytes after byte {broken:,} are not a whole "
+        f"record; they were moved to {moved.name}"
+    )
+
+
+def _claimed(path: Path) -> bool:
+    """Create an empty file unless one is there; say whether this call created it."""
+    try:
+        os.close(os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL))
+    except FileExistsError:
+        return False
+    return True
+
+
+def aside(path: Path, start: int, now: datetime) -> Path:
+    """Move a file's tail from an offset to a new file beside it; return the new file.
+
+    The new file is named for the time, with a count after it when that name is taken,
+    and is claimed before it is written, so bytes set aside twice in one second are both
+    kept. They are on disk before the file is cut.
+    """
+    stem = f"{path.name}.torn-{times.compact(now)}"
+    names = (stem + (f"-{number}" if number else "") for number in itertools.count())
+    target = next(
+        path.with_name(name) for name in names if _claimed(path.with_name(name))
+    )
+    with path.open("r+b") as f:
+        f.seek(start)
+        files.atomic_write(target, f.read())
+        f.truncate(start)
+        os.fsync(f.fileno())
+    return target
+
+
 class Writer:
-    """Writes one source's captures and attempts into one store, under the source's lock."""
+    """Writes one source's captures and attempts to a store, under the source's lock."""
 
     def __init__(
         self,
@@ -133,7 +185,8 @@ class Writer:
             source: The source whose captures are written.
             into: The store's name.
             capturer: Who is writing.
-            replay: Write each capture and attempt at most once, however often it is handed over.
+            replay: Write each capture and attempt at most once, however often it is
+                handed over.
             size: How large a record file grows before a new one is started.
         """
         self.layout = layout
@@ -163,7 +216,10 @@ class Writer:
             if not version.exists():
                 files.atomic_write(version, LAYOUT_VERSION + "\n")
             elif version.read_text(encoding="utf-8").strip() != LAYOUT_VERSION:
-                raise Unreadable(version, f"is not layout {LAYOUT_VERSION}, the one this Riffle writes")
+                raise Unreadable(
+                    version,
+                    f"is not layout {LAYOUT_VERSION}, the one this Riffle writes",
+                )
             self.index = Index.load(self.store, self.source)
         except BaseException:
             self._held.close()
@@ -171,14 +227,20 @@ class Writer:
         return self
 
     def __exit__(
-        self, kind: type[BaseException] | None, error: BaseException | None, trace: TracebackType | None
+        self,
+        kind: type[BaseException] | None,
+        error: BaseException | None,
+        trace: TracebackType | None,
     ) -> None:
         """Write the sorted index of each month that is over, and let the lock go."""
         try:
             if error is None:
                 now = month(times.now())
                 for at in self.store.indexed(self.source):
-                    if at < now and (at in self._touched or not self.store.sorted(self.source, at).exists()):
+                    if at < now and (
+                        at in self._touched
+                        or not self.store.sorted(self.source, at).exists()
+                    ):
                         index.write_sorted(self.store, self.source, at)
         finally:
             self._held.close()
@@ -186,42 +248,90 @@ class Writer:
     def _mend(self, path: Path) -> None:
         if path not in self._mended:
             self._mended.add(path)
-            self.notes += mend(self.store, self.index, path, times.now())
+            now = times.now()
+            if path.is_relative_to(self.store.warc):
+                self.notes += mend(self.store, self.index, path, now)
+            else:
+                self.notes += mend_log(self.store, path, now)
 
     def repair(self) -> list[str]:
-        """Put right what a crash can leave behind in any of the source's files, and say what was done.
+        """Mend what a crash can leave in the source's files, and say what was done.
 
-        Every record file is mended, and a sorted index that is not its journal sorted is
-        written again. What cannot be put right without losing something is left as it is.
+        Every record file is mended, and a sorted index that is not its journal sorted
+        is written again. What cannot be put right without losing something is left as
+        it is.
         """
         before = len(self.notes)
-        for at in self.store.recorded(self.source):
-            for path in record_files(self.store.warcs(self.source, at)):
+        folders = [
+            self.store.warcs(self.source, at) for at in self.store.recorded(self.source)
+        ]
+        folders += [
+            self.store.exchanges(self.source, at)
+            for at in self.store.exchanged(self.source)
+        ]
+        for folder in folders:
+            for path in record_files(folder):
                 self._mend(path)
         for at in self.store.indexed(self.source):
             path = self.store.sorted(self.source, at)
             if path.exists() and index.write_sorted(self.store, self.source, at):
                 name = path.relative_to(self.store.root).as_posix()
-                self.notes.append(f"{name} was not its journal in sorted order, and is now")
+                self.notes.append(
+                    f"{name} was not its journal in sorted order, and is now"
+                )
         return self.notes[before:]
 
-    def _file(self, at: datetime) -> Path:
-        """Return the record file a capture made at a time is appended to."""
-        folder = self.store.warcs(self.source, month(at))
+    def _next(self, folder: Path, at: datetime, takes: Callable[[Path], bool]) -> Path:
+        """Return the file of a folder that a record made at a time is appended to.
+
+        It is the folder's last file, mended first, while that file takes more; else a
+        new one.
+        """
         started = record_files(folder)
         if started:
             last = started[-1]
             self._mend(last)
-            name = last.relative_to(self.store.warc).as_posix()
-            size = last.stat().st_size
-            if self.index.ends.get(name, 0) <= size < self.size:
+            if takes(last):
                 return last
         number = serial(started[-1]) + 1 if started else 0
         return folder / f"{self.source}-{times.compact(at)}-{number}{SUFFIX}"
 
+    def _file(self, at: datetime) -> Path:
+        """Return the record file a capture made at a time is appended to."""
+
+        def takes(last: Path) -> bool:
+            end = self.index.ends.get(last.relative_to(self.store.warc).as_posix(), 0)
+            return end <= last.stat().st_size < self.size
+
+        return self._next(self.store.warcs(self.source, month(at)), at, takes)
+
+    @staticmethod
+    def _append(path: Path, draft: Draft, sha256: str) -> tuple[int, str]:
+        """Append a draft's records to a file and sync it.
+
+        The return is where they start and the record's id.
+        """
+        path.parent.mkdir(parents=True, exist_ok=True)
+        with path.open("ab") as f:
+            start = f.tell()
+            record = records.append(f, draft, sha256)
+            f.flush()
+            os.fsync(f.fileno())
+        return start, record
+
+    def _answer(self, draft: Draft) -> str:
+        """Append an answer no capture is made of to the exchange log.
+
+        The record's id is returned.
+        """
+        folder = self.store.exchanges(self.source, month(draft.at))
+        path = self._next(folder, draft.at, lambda last: last.stat().st_size < LOG_SIZE)
+        return self._append(path, draft, hashing.sha256(draft.body))[1]
+
     def _keep(self, draft: Draft) -> Written:
         sha256 = hashing.sha256(draft.body)
-        # Finding the file mends it first, so a record a crash left unindexed is known by now.
+        # Finding the file mends it first, so a record a crash left unindexed is known
+        # by now.
         path = self._file(draft.at)
         if self.replay:
             again = self.index.same(draft.feed, draft.at, sha256)
@@ -238,18 +348,20 @@ class Writer:
                     refers_to_url=first.url,
                     refers_to_date=times.stamp(first.at),
                 )
-        path.parent.mkdir(parents=True, exist_ok=True)
-        with path.open("ab") as f:
-            start = f.tell()
-            records.append(f, draft, sha256)
-            f.flush()
-            os.fsync(f.fileno())
+        start, _record = self._append(path, draft, sha256)
         lines = index.lines(self.store, path, start)
         if len(lines) != 1:
-            raise Unreadable(path, f"holds {len(lines)} captures past byte {start:,}, where one was written")
+            raise Unreadable(
+                path,
+                f"holds {len(lines)} captures past byte {start:,}, where one was "
+                "written",
+            )
         capture = index.parse(lines[0], self.store.name, path)
         if hashing.sha256(self._bytes(capture, path)) != sha256:
-            raise Unreadable(path, f"does not read back at byte {capture.offset:,} as the bytes written")
+            raise Unreadable(
+                path,
+                f"does not read back at byte {capture.offset:,} as the bytes written",
+            )
         files.append_line(self.store.journal(self.source, month(capture.at)), lines[0])
         self._touched.add(month(capture.at))
         self.index.insert(capture)
@@ -270,7 +382,7 @@ class Writer:
         due: datetime | None = None,
         detail: str = "",
     ) -> Recorded:
-        """Record one exchange: its capture when it kept anything, and its attempt line always.
+        """Record an exchange: its capture or else answer, and its attempt line always.
 
         Args:
             feed: The feed that was asked.
@@ -278,31 +390,33 @@ class Writer:
             started: When the asking started; a capture is dated by it.
             finished: When the answer had come.
             due: When the feed was due, where a cadence said.
-            detail: What to say on the attempt line in place of the exchange's own detail.
+            detail: What to say on the attempt line in place of the exchange's own
+                detail.
 
         Returns:
             The attempt as written, and the capture when the outcome was one that keeps.
         """
         body = fetched.body
         outcome = fetched.outcome
+        draft = Draft(
+            kind=records.RESPONSE,
+            source=self.source,
+            feed=feed,
+            stamp=fetched.stamp,
+            at=started,
+            url=fetched.request.url,
+            body=body or b"",
+            capturer=self.capturer,
+            request=fetched.request,
+            status_line=fetched.status_line,
+            headers=fetched.headers,
+        )
         capture = None
         if outcome in KEEPS:
-            capture = self._keep(
-                Draft(
-                    kind=records.RESPONSE,
-                    source=self.source,
-                    feed=feed,
-                    stamp=fetched.stamp,
-                    at=started,
-                    url=fetched.request.url,
-                    body=body or b"",
-                    capturer=self.capturer,
-                    request=fetched.request,
-                    status_line=fetched.status_line,
-                    headers=fetched.headers,
-                )
-            ).capture
-            outcome = Outcome.UNCHANGED if capture.kind == records.REVISIT else Outcome.LIST
+            capture = self._keep(draft).capture
+            outcome = (
+                Outcome.UNCHANGED if capture.kind == records.REVISIT else Outcome.LIST
+            )
         attempt = Attempt(
             source=self.source,
             feed=feed,
@@ -319,6 +433,14 @@ class Writer:
             url=fetched.request.url,
             detail=detail or fetched.detail,
         )
+        if (
+            capture is None
+            and fetched.status_line is not None
+            and not self._seen(attempt)
+        ):
+            attempt = replace(
+                attempt, exchange=self._answer(replace(draft, note=outcome.value))
+            )
         return Recorded(attempt, capture, self.attempt(attempt))
 
     def resource(
@@ -331,10 +453,19 @@ class Writer:
         mime: str = "application/octet-stream",
         note: str = "",
     ) -> Written:
-        """Keep bytes as they were given or served, where no exchange was kept with them."""
+        """Keep bytes as given or served, where no exchange was kept with them."""
         return self._keep(
             Draft(
-                records.RESOURCE, self.source, feed, stamp, at, url, body, self.capturer, mime=mime, note=note
+                records.RESOURCE,
+                self.source,
+                feed,
+                stamp,
+                at,
+                url,
+                body,
+                self.capturer,
+                mime=mime,
+                note=note,
             )
         )
 
@@ -349,23 +480,46 @@ class Writer:
         mime: str = "application/octet-stream",
         refers_to: str = "",
     ) -> Written:
-        """Keep bytes that are not as received and are the only copy left, saying what was done to what."""
-        draft = Draft(records.CONVERSION, self.source, feed, stamp, at, url, body, self.capturer, mime=mime)
+        """Keep bytes not as received that are the only copy left.
+
+        The capture says what was done to what.
+        """
+        draft = Draft(
+            records.CONVERSION,
+            self.source,
+            feed,
+            stamp,
+            at,
+            url,
+            body,
+            self.capturer,
+            mime=mime,
+        )
         return self._keep(replace(draft, conversion=what, refers_to=refers_to))
 
+    def _seen(self, attempt: Attempt) -> bool:
+        """Say whether a replay finds the attempt on record; never without a replay."""
+        if not self.replay:
+            return False
+        at = month(attempt.started)
+        if at not in self._attempted:
+            lines = files.read_lines(self.store.attempts(self.source, at))
+            self._attempted[at] = {_key(seen) for seen in map(log.parse, lines)}
+        return _key(attempt) in self._attempted[at]
+
     def attempt(self, attempt: Attempt) -> bool:
-        """Append an attempt line; say whether it was written, which a replay does once only."""
+        """Append an attempt line, and say whether it was written.
+
+        A replay writes it once only.
+        """
+        if self._seen(attempt):
+            return False
         if self.replay:
-            at = month(attempt.started)
-            if at not in self._attempted:
-                path = self.store.attempts(self.source, at)
-                lines = path.read_text(encoding="utf-8").splitlines() if path.exists() else []
-                self._attempted[at] = {
-                    (seen.feed, seen.started, seen.outcome) for seen in map(log.parse, lines)
-                }
-            key = (attempt.feed, attempt.started, attempt.outcome)
-            if key in self._attempted[at]:
-                return False
-            self._attempted[at].add(key)
+            self._attempted[month(attempt.started)].add(_key(attempt))
         log.append(self.store, attempt)
         return True
+
+
+def _key(attempt: Attempt) -> tuple[str, datetime, str]:
+    """Return what tells attempts apart when a record of the past is read in again."""
+    return attempt.feed, attempt.started, attempt.outcome

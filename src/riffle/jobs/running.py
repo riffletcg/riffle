@@ -1,15 +1,15 @@
-"""The one run path: every job on a timer is run through here, and so is one run by hand.
+"""The one run path: every timer job runs through here, and so does one run by hand.
 
 A run takes the job's lock, runs the job's command with its time limit, appends one line
-to the job log, lets the lock go, and exits with the command's exit code. A run that finds
-the lock held does nothing but record ``locked``: another run is doing the work. A command
-that passes its time limit is stopped, with everything it started, and recorded as
-``timeout``. A run that is itself told to stop records ``killed`` on its way out.
+to the job log, lets the lock go, and exits with the command's exit code. A run that
+finds the lock held does nothing but record ``locked``: another run is doing the work. A
+command that passes its time limit is stopped, with everything it started, and recorded
+as ``timeout``. A run that is itself told to stop records ``killed`` on its way out.
 
-A run that ends well asks for each job that follows it, by leaving a request in that job's
-own folder; the scheduler starts a job whose folder holds a request, and the job takes the
-requests in as it starts. Requests left while a job is running are therefore followed by
-exactly one more run of it, however many they are.
+A run that ends well asks for each job that follows it, by leaving a request in that
+job's own folder; the scheduler starts a job whose folder holds a request, and the job
+takes the requests in as it starts. Requests left while a job is running are therefore
+followed by exactly one more run of it, however many they are.
 
 The command's output is passed through as it comes, for the scheduler's own journal.
 """
@@ -39,7 +39,7 @@ from riffle.jobs.table import Table
 
 PROGRAM = "riffle"
 TIMED_OUT = 124
-"""The exit code of a run whose command passed its time limit, as ``timeout`` gives it."""
+"""The exit code of a run whose command ran past its limit, as ``timeout`` gives it."""
 STOPPED = 143
 MISSING = 127
 PATIENCE = 10.0
@@ -53,7 +53,7 @@ class _Stop(BaseException):
 
 
 def program() -> str:
-    """Return this installation's own executable, as a scheduler must be given it: in full."""
+    """Return this installation's executable in full, as a scheduler must get it."""
     running = Path(sys.argv[0])
     if running.name == PROGRAM and running.exists():
         return str(running.resolve())
@@ -61,12 +61,15 @@ def program() -> str:
 
 
 def words(command: Sequence[str]) -> list[str]:
-    """Return a job's command as it is run: a first word ``riffle`` is this installation's own."""
+    """Return a job's command as it is run.
+
+    A first word ``riffle`` is this installation's own.
+    """
     return [program() if command[0] == PROGRAM else command[0], *command[1:]]
 
 
 def _end(process: subprocess.Popen[str]) -> None:
-    """Stop a command and everything it started: asked first, and made to when it does not."""
+    """Stop a command and all it started: asked first, and made to when it does not."""
     for sign in (signal.SIGTERM, signal.SIGKILL):
         with suppress(ProcessLookupError):
             os.killpg(process.pid, sign)
@@ -75,11 +78,14 @@ def _end(process: subprocess.Popen[str]) -> None:
             return
 
 
-def execute(command: Sequence[str], timeout: float, out: IO[str]) -> tuple[int | None, str]:
+def execute(
+    command: Sequence[str], timeout: float, out: IO[str]
+) -> tuple[int | None, str]:
     """Run a command, passing its output through, for at most so many seconds.
 
     Returns:
-        The exit code, or None when the time limit stopped it, and the last line it printed.
+        The exit code, or None when the time limit stopped it, and the last line it
+        printed.
     """
     try:
         process = subprocess.Popen(
@@ -95,7 +101,7 @@ def execute(command: Sequence[str], timeout: float, out: IO[str]) -> tuple[int |
     last = [""]
 
     def copy() -> None:
-        assert process.stdout is not None
+        assert process.stdout is not None  # noqa: S101
         for line in process.stdout:
             out.write(line)
             out.flush()
@@ -118,7 +124,7 @@ def execute(command: Sequence[str], timeout: float, out: IO[str]) -> tuple[int |
 
 @contextmanager
 def _stoppable() -> Iterator[None]:
-    """Turn a request to stop into an exception, so a run that is stopped still writes its line."""
+    """Turn a stop request into an exception, so a stopped run still writes its line."""
 
     def stop(number: int, frame: object) -> None:
         raise _Stop
@@ -139,7 +145,7 @@ def requests(layout: Layout, job: str) -> Path:
 
 
 def _taken(layout: Layout, job: str) -> None:
-    """Take in every request waiting for a job: the run that is starting answers them all."""
+    """Take in every request waiting for a job: the starting run answers them all."""
     folder = requests(layout, job)
     if folder.is_dir():
         for request in folder.iterdir():
@@ -182,7 +188,10 @@ def run(
     checks = Monitor(settings or Settings(), send)
     started = clock()
     try:
-        with locks.lock(layout.jobs / "locks" / name), telemetry.span("jobs", "run", job=name) as span:
+        with (
+            locks.lock(layout.jobs / "locks" / name),
+            telemetry.span("jobs", "run", job=name) as span,
+        ):
             before = log.going(layout, name)
             if before is not None:
                 # The run that left this mark was killed before it could write its line.
@@ -192,11 +201,17 @@ def run(
             checks.ping(name, monitoring.START)
             try:
                 with _stoppable():
-                    code, last = execute(words(job.command), job.timeout.total_seconds(), out or sys.stdout)
+                    code, last = execute(
+                        words(job.command),
+                        job.timeout.total_seconds(),
+                        out or sys.stdout,
+                    )
             except _Stop:
                 code, last, outcome = STOPPED, "", log.KILLED
             else:
-                outcome = log.TIMEOUT if code is None else log.OK if code == 0 else log.FAILED
+                outcome = (
+                    log.TIMEOUT if code is None else log.OK if code == 0 else log.FAILED
+                )
                 code = TIMED_OUT if code is None else code
             finished = clock()
             ended = Run(name, started, finished, outcome, code, last)
@@ -205,7 +220,9 @@ def run(
             span.set_attribute("outcome", outcome)
             span.set_attribute("code", code)
             if ended.failed:
-                checks.ping(name, monitoring.FAIL, monitoring.notice(ended, job.runbook))
+                checks.ping(
+                    name, monitoring.FAIL, monitoring.notice(ended, job.runbook)
+                )
             else:
                 monitoring.failing(layout, name).unlink(missing_ok=True)
                 for follower in table.followers(name):

@@ -1,21 +1,21 @@
-"""The scheduler's units, written from the table of jobs: systemd's on Linux, launchd's on macOS.
+"""The scheduler's units from the job table: systemd's on Linux, launchd's on macOS.
 
-Every unit runs its job through ``riffle jobs run <name>``, so the scheduler only decides
-when; the lock, the time limit, the log line, and the pings are the run path's.
+Every unit runs its job through ``riffle jobs run <name>``, so the scheduler only
+decides when; the lock, the time limit, the log line, and the pings are the run path's.
 
-For systemd a job is a service, a timer when it runs on the clock, and a path unit when it
-runs after other jobs: the path unit starts the service whenever the job's folder of
+For systemd a job is a service, a timer when it runs on the clock, and a path unit when
+it runs after other jobs: the path unit starts the service whenever the job's folder of
 requests holds one, and looks again when a run ends, so requests left during a run are
-followed by one more. A service is given a time limit a little past the job's own, so the
-run path's limit acts first and writes the log line. A failed run is started again as often
-as the row allows, and only when those are used up does the unit fail and the notice go
-out. Where the units are the system's, a job with an account runs as it, in the group
-``riffle``, and is handed the secrets its row names and no others.
+followed by one more. A service is given a time limit a little past the job's own, so
+the run path's limit acts first and writes the log line. A failed run is started again
+as often as the row allows, and only when those are used up does the unit fail and the
+notice go out. Where the units are the system's, a job with an account runs as it, in
+the group ``riffle``, and is handed the secrets its row names and no others.
 
-launchd has one file a job, in the user's own domain. It knows no accounts, no secrets, and
-no retries, so a row's are left out there; a failed run tells of itself. Its calendar is the
-machine's local time, so a time of day is converted when the units are written and is an
-hour out after the clocks change, until they are written again.
+launchd has one file a job, in the user's own domain. It knows no accounts, no secrets,
+and no retries, so a row's are left out there; a failed run tells of itself. Its
+calendar is the machine's local time, so a time of day is converted when the units are
+written and is an hour out after the clocks change, until they are written again.
 
 ``install`` writes what the table asks for and removes units of jobs no longer in it;
 with ``check`` it changes nothing and says what differs.
@@ -40,7 +40,7 @@ LABEL = "gg.riffletcg.job."
 NOTIFY = f"{UNIT}notify@.service"
 GROUP = "riffle"
 GRACE = timedelta(seconds=30)
-"""How long past a job's own limit its unit waits, so the run path's limit acts first."""
+"""How long past a job's limit its unit waits, so the run path's limit acts first."""
 SECRETS = Path("/etc/riffle/credentials")
 
 MISSING, DIFFERENT, EXTRA = "missing", "different", "extra"
@@ -56,7 +56,7 @@ class Target:
     program: str
     data: Path
     system: bool = False
-    """Whether the units are the system's, which has accounts and secrets, or one user's."""
+    """Whether the units are the system's, with accounts and secrets, or one user's."""
     secrets: Path = SECRETS
     zone: Callable[[datetime], datetime] = datetime.astimezone
     """Turns a UTC time into the machine's local time."""
@@ -70,11 +70,17 @@ class Change:
     what: str
 
     def __str__(self) -> str:
+        """Write the change as the unit and what is wrong with it or was done to it."""
         return f"{self.unit}: {self.what}"
 
 
-def target(root: Path | None = None, folder: Path | None = None, kind: str | None = None) -> Target:
-    """Describe this machine: its scheduler, where its units go, and this installation's program."""
+def target(
+    root: Path | None = None, folder: Path | None = None, kind: str | None = None
+) -> Target:
+    """Describe this machine: its scheduler, where its units go, and its program.
+
+    The program is this installation's.
+    """
     kind = kind or (LAUNCHD if sys.platform == "darwin" else SYSTEMD)
     system = kind == SYSTEMD and os.geteuid() == 0
     if folder is None:
@@ -84,14 +90,25 @@ def target(root: Path | None = None, folder: Path | None = None, kind: str | Non
             folder = Path("/etc/systemd/system")
         else:
             home = os.environ.get("XDG_CONFIG_HOME")
-            folder = (Path(home) if home else Path.home() / ".config") / "systemd" / "user"
-    return Target(kind, folder, running.program(), files.layout(root).root.resolve(), system)
+            folder = (
+                (Path(home) if home else Path.home() / ".config") / "systemd" / "user"
+            )
+    return Target(
+        kind, folder, running.program(), files.layout(root).root.resolve(), system
+    )
 
 
 def _word(word: str) -> str:
-    """Write one word of a systemd command line, which reads ``%`` and ``$`` and splits at spaces."""
+    """Write one word of a systemd command line.
+
+    A systemd command line reads ``%`` and ``$`` and splits at spaces.
+    """
     word = word.replace("\\", "\\\\").replace("%", "%%").replace("$", "$$")
-    return '"' + word.replace('"', '\\"') + '"' if any(c.isspace() or c in "\"'" for c in word) else word
+    return (
+        '"' + word.replace('"', '\\"') + '"'
+        if any(c.isspace() or c in "\"'" for c in word)
+        else word
+    )
 
 
 def _seconds(span: timedelta) -> str:
@@ -108,16 +125,23 @@ def _secret(entry: str, secrets: Path) -> str:
 
 
 def _told(to: Target) -> list[str]:
-    """Return what a unit tells its job: where the data is and, for the system's, where the settings are."""
+    """Return what a unit tells its job: where the data is.
+
+    A system unit also says where the settings are.
+    """
     told = [f"RIFFLE_DATA={to.data}"]
     if to.system:
-        # A system account has no home to keep settings in, so they are the file beside the secrets.
+        # A system account has no home to keep settings in, so they are the file beside
+        # the secrets.
         told.append(f"XDG_CONFIG_HOME={to.secrets.parent.parent}")
     return [f"Environment={_word(one)}" for one in told]
 
 
 def _service(job: Job, to: Target) -> str:
-    unit = [f"Description=Riffle's job {job.name}", f"OnFailure={NOTIFY.replace('@', '@' + job.name)}"]
+    unit = [
+        f"Description=Riffle's job {job.name}",
+        f"OnFailure={NOTIFY.replace('@', '@' + job.name)}",
+    ]
     service = [
         "Type=oneshot",
         f"ExecStart={_word(to.program)} jobs run {job.name}",
@@ -125,14 +149,20 @@ def _service(job: Job, to: Target) -> str:
         f"TimeoutStartSec={_seconds(job.timeout + GRACE)}",
     ]
     if job.retries:
-        # Every start within the span counts against the burst, so the span covers them all.
+        # Every start within the span counts against the burst, so the span covers them
+        # all.
         span = (job.timeout + GRACE + job.retry) * (job.retries + 1)
-        unit += [f"StartLimitIntervalSec={_seconds(span)}", f"StartLimitBurst={job.retries + 1}"]
+        unit += [
+            f"StartLimitIntervalSec={_seconds(span)}",
+            f"StartLimitBurst={job.retries + 1}",
+        ]
         service += ["Restart=on-failure", f"RestartSec={_seconds(job.retry)}"]
     if to.system:
         if job.account:
             service += [f"User={job.account}", f"Group={GROUP}", "UMask=0002"]
-        service += [f"LoadCredential={_secret(entry, to.secrets)}" for entry in job.credentials]
+        service += [
+            f"LoadCredential={_secret(entry, to.secrets)}" for entry in job.credentials
+        ]
     return "\n".join(["[Unit]", *unit, "", "[Service]", *service, ""])
 
 
@@ -143,7 +173,11 @@ def _notify(to: Target) -> str:
         *_told(to),
     ]
     if to.system:
-        service += [f"Group={GROUP}", "UMask=0002", f"LoadCredential={_secret('notify', to.secrets)}"]
+        service += [
+            f"Group={GROUP}",
+            "UMask=0002",
+            f"LoadCredential={_secret('notify', to.secrets)}",
+        ]
     said = "Description=Riffle tells that its job %i failed"
     return "\n".join(["[Unit]", said, "", "[Service]", *service, ""])
 
@@ -156,7 +190,9 @@ def _timer(job: Job) -> str:
     if job.at:
         rules += [f"OnCalendar={_calendar(at)}" for at in job.at] + ["Persistent=true"]
     head = ["[Unit]", f"Description=When Riffle's job {job.name} runs", "", "[Timer]"]
-    return "\n".join([*head, *rules, "AccuracySec=1s", "", "[Install]", "WantedBy=timers.target", ""])
+    return "\n".join(
+        [*head, *rules, "AccuracySec=1s", "", "[Install]", "WantedBy=timers.target", ""]
+    )
 
 
 def _path(job: Job, to: Target) -> str:
@@ -169,10 +205,12 @@ def _path(job: Job, to: Target) -> str:
 
 
 def _local(at: At, to: Target, on: datetime) -> dict[str, int]:
-    """Return a UTC time of day, or of a day of the week, as launchd's calendar in local time."""
+    """Return a UTC time, daily or on a weekday, as launchd's calendar in local time."""
     day = DAYS.index(at.day) if at.day else on.weekday()
     coming = on + timedelta(days=(day - on.weekday()) % 7)
-    there = to.zone(coming.replace(hour=at.hour, minute=at.minute, second=0, microsecond=0))
+    there = to.zone(
+        coming.replace(hour=at.hour, minute=at.minute, second=0, microsecond=0)
+    )
     when = {"Hour": there.hour, "Minute": there.minute}
     if at.day:
         # launchd counts Sunday as 0.
@@ -205,7 +243,8 @@ def render(table: Table, to: Target, on: datetime | None = None) -> dict[str, st
     Args:
         table: The table of jobs.
         to: The machine.
-        on: The day whose local time launchd's calendar is written for; today when not given.
+        on: The day whose local time launchd's calendar is written for; today when not
+            given.
     """
     on = (on or times.now()).astimezone(UTC)
     units: dict[str, str] = {}
@@ -229,7 +268,7 @@ def _ours(to: Target) -> list[str]:
 
 
 def drift(table: Table, to: Target) -> list[Change]:
-    """Say how the units on a machine differ from what the table asks for; nothing is changed."""
+    """Say how a machine's units differ from the table's, changing nothing."""
     wanted = render(table, to)
     found = []
     for name, text in wanted.items():
@@ -250,12 +289,14 @@ def _domain() -> str:
 
 
 def _starts(name: str) -> bool:
-    """Say whether a unit file is one the scheduler is told to start: a timer or a path unit."""
+    """Say whether a unit file is one the scheduler starts: a timer or a path unit."""
     return name.endswith((".timer", ".path"))
 
 
-def install(table: Table, to: Target, *, check: bool = False, runner: Runner = tools.run) -> list[Change]:
-    """Write the table's units on a machine, start them, and remove the units of jobs it has dropped.
+def install(
+    table: Table, to: Target, *, check: bool = False, runner: Runner = tools.run
+) -> list[Change]:
+    """Write a table's units on a machine, start them, and remove dropped jobs' units.
 
     Args:
         table: The table of jobs.
@@ -292,7 +333,10 @@ def install(table: Table, to: Target, *, check: bool = False, runner: Runner = t
                 label = Path(change.unit).stem
                 # A job that is not loaded cannot be unloaded, which is no error.
                 runner(["launchctl", "bootout", f"{_domain()}/{label}"], None, None)
-                tools.must(runner, ["launchctl", "bootstrap", _domain(), str(to.folder / change.unit)])
+                tools.must(
+                    runner,
+                    ["launchctl", "bootstrap", _domain(), str(to.folder / change.unit)],
+                )
     else:
         tools.must(runner, [*_manager(to), "daemon-reload"])
         started = [name for name in wanted if _starts(name)]

@@ -169,6 +169,24 @@
    "metadata": [
     {
      "key": "description",
+     "value": "The source the document was captured from, whose row in the rights register says whether its text may be released."
+    },
+    {
+     "key": "origin",
+     "value": "riffle"
+    }
+   ],
+   "name": "source",
+   "nullable": false,
+   "type": {
+    "name": "utf8"
+   }
+  },
+  {
+   "children": [],
+   "metadata": [
+    {
+     "key": "description",
      "value": "The stamp of the capture where the row last changed."
     },
     {

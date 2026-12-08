@@ -1,4 +1,4 @@
-"""The one run path: the lock, the time limit, the log line, the pings, and the jobs that follow."""
+"""The one run path: lock, time limit, log line, pings, and the jobs that follow."""
 
 import io
 import json
@@ -20,7 +20,7 @@ CHECK = "https://monitor.example/ping/abc"
 
 
 def ends(code, last="done"):
-    """Return a stand-in for running the command that ends with a code and a last line."""
+    """Return a stand-in for running the command, ending with a code and a last line."""
     return lambda command, timeout, out: (code, last)
 
 
@@ -29,10 +29,18 @@ def runs(tmp_path):
 
 
 def run(tmp_path, name="collect-one", **more):
-    return running.run(name, table=table(tmp_path), root=tmp_path, clock=more.pop("clock", Clock()), **more)
+    return running.run(
+        name,
+        table=table(tmp_path),
+        root=tmp_path,
+        clock=more.pop("clock", Clock()),
+        **more,
+    )
 
 
-def test_a_run_that_ends_well_writes_one_line_and_exits_with_the_commands_code(tmp_path):
+def test_a_run_that_ends_well_writes_one_line_and_exits_with_the_commands_code(
+    tmp_path,
+):
     seen = []
 
     def execute(command, timeout, out):
@@ -69,15 +77,21 @@ def test_a_run_that_finds_the_lock_held_records_locked_and_runs_nothing(tmp_path
     assert (line.outcome, line.failed, ran) == (log.LOCKED, False, [])
 
 
-def test_a_run_that_ends_well_asks_for_each_job_that_follows_and_a_failed_one_asks_for_none(tmp_path):
+def test_a_run_that_ends_well_asks_for_each_following_job_and_a_failed_one_for_none(
+    tmp_path,
+):
     layout = files.layout(tmp_path)
     run(tmp_path, execute=ends(1))
     assert not running.requests(layout, "backup").exists()
     run(tmp_path, execute=ends(0))
-    assert [path.name for path in running.requests(layout, "backup").iterdir()] == ["collect-one"]
+    assert [path.name for path in running.requests(layout, "backup").iterdir()] == [
+        "collect-one"
+    ]
 
 
-def test_a_job_takes_in_every_request_as_it_starts_so_later_ones_get_one_more_run(tmp_path):
+def test_a_job_takes_in_every_request_as_it_starts_so_later_ones_get_one_more_run(
+    tmp_path,
+):
     layout = files.layout(tmp_path)
     asked = running.requests(layout, "backup")
 
@@ -90,12 +104,17 @@ def test_a_job_takes_in_every_request_as_it_starts_so_later_ones_get_one_more_ru
 
     files.atomic_write(asked / "collect-one", "earlier\n")
     run(tmp_path, "backup", execute=backing_up)
-    assert sorted(path.name for path in asked.iterdir()) == ["collect-one", "collect-two"]
+    assert sorted(path.name for path in asked.iterdir()) == [
+        "collect-one",
+        "collect-two",
+    ]
     run(tmp_path, "backup", execute=ends(0))
     assert list(asked.iterdir()) == []
 
 
-def test_each_run_pings_its_check_at_the_start_and_at_the_end_and_never_fails_for_a_ping(tmp_path):
+def test_each_run_pings_its_check_at_the_start_and_the_end_and_never_fails_for_a_ping(
+    tmp_path,
+):
     posted = []
     settings = Settings(monitor={"collect-one": CHECK})
 
@@ -104,7 +123,9 @@ def test_each_run_pings_its_check_at_the_start_and_at_the_end_and_never_fails_fo
         raise OSError(f"{address} did not answer")
 
     assert run(tmp_path, execute=ends(0, "all kept"), settings=settings, send=send) == 0
-    assert run(tmp_path, execute=ends(1, "one failed"), settings=settings, send=send) == 1
+    assert (
+        run(tmp_path, execute=ends(1, "one failed"), settings=settings, send=send) == 1
+    )
     assert [address for address, _text in posted] == [
         f"{CHECK}/start",
         CHECK,
@@ -125,7 +146,11 @@ def test_a_run_killed_outright_leaves_a_mark_and_the_next_run_writes_its_line(tm
     layout = files.layout(tmp_path)
     log.started(layout, "collect-one", NOW - 10 * MINUTE)
     killed = monitor.last_run(layout, "collect-one")
-    assert (killed.outcome, killed.started, killed.finished) == (log.KILLED, NOW - 10 * MINUTE, None)
+    assert (killed.outcome, killed.started, killed.finished) == (
+        log.KILLED,
+        NOW - 10 * MINUTE,
+        None,
+    )
     run(tmp_path, execute=ends(0))
     first, second = runs(tmp_path)
     assert (first.outcome, first.started, first.finished, first.failed) == (
@@ -137,15 +162,22 @@ def test_a_run_killed_outright_leaves_a_mark_and_the_next_run_writes_its_line(tm
     assert second.outcome == log.OK
 
 
-def test_the_real_command_is_run_with_its_output_passed_on_and_its_last_line_kept(tmp_path):
+def test_the_real_command_is_run_with_its_output_passed_on_and_its_last_line_kept(
+    tmp_path,
+):
     out = io.StringIO()
-    code, last = running.execute([sys.executable, "-c", "print('one'); print('two'); print()"], 30, out)
+    code, last = running.execute(
+        [sys.executable, "-c", "print('one'); print('two'); print()"], 30, out
+    )
     assert (code, last, out.getvalue()) == (0, "two", "one\ntwo\n\n")
 
 
 def test_a_real_command_past_its_limit_is_stopped_with_everything_it_started(tmp_path):
     started = time.monotonic()
-    script = "import subprocess, sys; print('began', flush=True); subprocess.run(['sleep', '60'])"
+    script = (
+        "import subprocess, sys; print('began', flush=True); "
+        "subprocess.run(['sleep', '60'])"
+    )
     code, last = running.execute([sys.executable, "-c", script], 1, io.StringIO())
     assert (code, last) == (None, "began")
     assert time.monotonic() - started < 20
@@ -156,7 +188,9 @@ def test_a_command_that_cannot_be_started_fails_with_the_reason(tmp_path):
     assert code == running.MISSING and "could not be started" in last
 
 
-def test_the_word_riffle_is_this_installations_own_program_and_other_words_are_left(tmp_path):
+def test_the_word_riffle_is_this_installations_own_program_and_other_words_are_left(
+    tmp_path,
+):
     assert running.words(["riffle", "jobs", "status"])[1:] == ["jobs", "status"]
     assert running.words(["riffle", "jobs", "status"])[0].endswith("riffle")
     assert running.words(["true"]) == ["true"]
@@ -166,7 +200,9 @@ SCRIPT = """
 import sys
 from pathlib import Path
 from riffle.jobs import running, table
-sys.exit(running.run("slow", table=table.read(Path(sys.argv[1])), root=Path(sys.argv[2])))
+sys.exit(
+    running.run("slow", table=table.read(Path(sys.argv[1])), root=Path(sys.argv[2]))
+)
 """
 
 SLOW = """
@@ -180,7 +216,8 @@ timeout_seconds = 600
 
 
 @pytest.mark.parametrize(
-    ("sign", "outcome", "left"), [(signal.SIGTERM, log.KILLED, False), (signal.SIGKILL, None, True)]
+    ("sign", "outcome", "left"),
+    [(signal.SIGTERM, log.KILLED, False), (signal.SIGKILL, None, True)],
 )
 def test_a_run_told_to_stop_writes_its_line_and_one_killed_outright_leaves_its_mark(
     tmp_path, sign, outcome, left
@@ -190,7 +227,8 @@ def test_a_run_told_to_stop_writes_its_line_and_one_killed_outright_leaves_its_m
     data = tmp_path / "data"
     layout = files.layout(data)
     process = subprocess.Popen(
-        [sys.executable, "-c", textwrap.dedent(SCRIPT), str(path), str(data)], stdout=subprocess.PIPE
+        [sys.executable, "-c", textwrap.dedent(SCRIPT), str(path), str(data)],
+        stdout=subprocess.PIPE,
     )
     assert process.stdout.readline() == b"began\n"
     os.kill(process.pid, sign)

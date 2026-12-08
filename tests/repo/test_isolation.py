@@ -1,5 +1,7 @@
-"""Every test runs under its own HOME and XDG folders, with a vault named in its config, and the
-database tests still reach Postgres: libpq is pointed at the real ~/.pgpass."""
+"""Every test runs under its own HOME and XDG folders, with a vault named in its config.
+
+The database tests still reach Postgres: libpq is pointed at the real ~/.pgpass.
+"""
 
 import os
 import pwd
@@ -42,14 +44,19 @@ def test_home_and_the_xdg_folders_are_the_test_s_own(tmp_path_factory):
     assert Path.home() != real_home()
     assert Path.home().is_relative_to(base)
     assert Path(os.environ["HOME"]) == Path.home()
-    assert config.config_path().is_relative_to(base) and config.data_dir().is_relative_to(base)
-    assert config.load().downloads.is_relative_to(base)  # ~/Downloads is the scratch home's
+    assert config.config_path().is_relative_to(
+        base
+    ) and config.data_dir().is_relative_to(base)
+    # ~/Downloads is the scratch home's
+    assert config.load().downloads.is_relative_to(base)
 
 
 def test_the_config_names_a_vault_under_the_test_s_folder(tmp_path_factory):
     assert tomllib.loads(config.config_path().read_text(encoding="utf-8"))["vault"]
     cfg = config.load()
-    assert cfg.vault is not None and cfg.vault.is_relative_to(tmp_path_factory.getbasetemp())
+    assert cfg.vault is not None and cfg.vault.is_relative_to(
+        tmp_path_factory.getbasetemp()
+    )
 
 
 def test_libpq_s_password_file_is_never_under_the_test_s_home():
@@ -58,13 +65,19 @@ def test_libpq_s_password_file_is_never_under_the_test_s_home():
     assert not Path(pgpass).is_relative_to(Path.home())
 
 
-def test_the_fixture_points_libpq_at_the_real_pgpass_only_when_unset(pytester, monkeypatch):
+def test_the_fixture_points_libpq_at_the_real_pgpass_only_when_unset(
+    pytester, monkeypatch
+):
     pytester.makeconftest((ROOT / "tests" / "conftest.py").read_text(encoding="utf-8"))
     pytester.makepyfile(test_real=REAL_PGPASS, test_own=OWN_PGPASS)
     monkeypatch.delenv("PGPASSFILE", raising=False)
-    pytester.runpytest_inprocess("-p", "no:cacheprovider", "-q", "test_real.py").assert_outcomes(passed=1)
+    pytester.runpytest_inprocess(
+        "-p", "no:cacheprovider", "-q", "test_real.py"
+    ).assert_outcomes(passed=1)
     monkeypatch.setenv("PGPASSFILE", "/somewhere/else/.pgpass")
-    pytester.runpytest_inprocess("-p", "no:cacheprovider", "-q", "test_own.py").assert_outcomes(passed=1)
+    pytester.runpytest_inprocess(
+        "-p", "no:cacheprovider", "-q", "test_own.py"
+    ).assert_outcomes(passed=1)
 
 
 @pytest.mark.postgres

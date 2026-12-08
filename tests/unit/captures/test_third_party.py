@@ -38,8 +38,15 @@ def test_the_store_holds_every_kind_of_record_in_all_three_stores(store):
 
     assert len(record_files(store)) == 5
     assert {entry[0] for entry in kept} == set(places.STORES)
-    assert {entry[1] for entry in kept} == {"response", "revisit", "resource", "conversion"}
-    assert kept == identities(FIXTURE), "the writer still makes the captures the kept store holds"
+    assert {entry[1] for entry in kept} == {
+        "response",
+        "revisit",
+        "resource",
+        "conversion",
+    }
+    assert kept == identities(FIXTURE), (
+        "the writer still makes the captures the kept store holds"
+    )
 
 
 def test_riffles_own_reader_and_check_pass_it(store):
@@ -49,7 +56,12 @@ def test_riffles_own_reader_and_check_pass_it(store):
     report = captures.fsck(root=store)
 
     assert report.findings == []
-    assert (report.files, report.records, report.captures, report.attempts) == (5, 10, 6, 6)
+    assert (report.files, report.records, report.captures, report.attempts) == (
+        5,
+        10,
+        6,
+        6,
+    )
 
 
 def test_warcios_checker_passes_every_record_file(store, capsys):
@@ -72,10 +84,12 @@ def test_fastwarc_reads_every_record_and_verifies_both_digests(store):
         with path.open("rb") as f:
             for record in ArchiveIterator(f, parse_http=True):
                 kinds.append(record.record_type)
-                # A revisit holds no payload, and a record that is no HTTP message has no
-                # payload apart from its block, which was verified above.
+                # A revisit holds no payload, and a record that is no HTTP message has
+                # no payload apart from its block, which was verified above.
                 if record.is_http and record.record_type != WarcRecordType.revisit:
-                    assert record.verify_payload_digest(), f"{path.name}: {record.record_id}"
+                    assert record.verify_payload_digest(), (
+                        f"{path.name}: {record.record_id}"
+                    )
 
     assert kinds.count(WarcRecordType.request) == 4
     assert kinds.count(WarcRecordType.response) == 3

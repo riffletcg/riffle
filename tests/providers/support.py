@@ -1,9 +1,13 @@
-"""What the source tests share: a made-up site, a made-up store, and the outcomes every source has.
+"""What the source tests share: a made-up site and a made-up store.
 
-Nothing here reaches a network. A site is a table of answers by address, and every answer
-comes as a stream, the way one from a real server does.
+They also share the outcomes every source has.
+
+Nothing here reaches a network. A site is a table of answers by address, and every
+answer comes as a stream, the way one from a real server does.
 """
 
+import io
+import zipfile
 from collections.abc import Callable, Mapping
 from datetime import UTC, datetime, timedelta
 from typing import Any
@@ -14,19 +18,33 @@ from riffle import curation
 from riffle.common import hashing
 from riffle.sources import Outcome, definition, provider
 from riffle.sources.http import Client
-from riffle.sources.state import State
+from riffle.sources.state import State, Validator
 
 NOW = datetime(2026, 12, 2, 12, tzinfo=UTC)
 Page = bytes | tuple | Exception | Callable[[httpx.Request], httpx.Response]
 
 
+def zipped(files: dict[str, bytes]) -> bytes:
+    """Build a zip archive that holds the files given, by name."""
+    held = io.BytesIO()
+    with zipfile.ZipFile(held, "w", zipfile.ZIP_DEFLATED) as archive:
+        for name, content in files.items():
+            archive.writestr(name, content)
+    return held.getvalue()
+
+
 def served(status: int = 200, body: bytes = b"", headers: Any = ()) -> httpx.Response:
-    """Build an answer whose body is a stream of the bytes as a server would send them."""
-    return httpx.Response(status, headers=list(dict(headers).items()), stream=httpx.ByteStream(body))
+    """Build an answer whose body streams the bytes as a server would send them."""
+    return httpx.Response(
+        status, headers=list(dict(headers).items()), stream=httpx.ByteStream(body)
+    )
 
 
 class Site:
-    """Answers by address, and every request that asked for one. An unknown address is a 404."""
+    """Answers by address, and every request that asked for one.
+
+    An unknown address is a 404.
+    """
 
     def __init__(self, pages: Mapping[str, Page] | None = None) -> None:
         self.pages = dict(pages or {})
@@ -55,7 +73,11 @@ class Store:
         self.asks: dict[str, datetime] = {}
 
     def keep(
-        self, feed: str, body: bytes = b"", made: datetime = NOW, asked: datetime | None = None
+        self,
+        feed: str,
+        body: bytes = b"",
+        made: datetime = NOW,
+        asked: datetime | None = None,
     ) -> "Store":
         self.bodies[feed] = body
         self.stamps.setdefault(feed, []).append(made)
@@ -77,10 +99,18 @@ def defined(name: str) -> definition.Definition:
     return definition.read(curation.sources()[name])
 
 
-def build(name: str, site: Site, store: Store | None = None, state: State | None = None, now: datetime = NOW):
+def build(
+    name: str,
+    site: Site,
+    store: Store | None = None,
+    state: State | None = None,
+    now: datetime = NOW,
+):
     """Build a source's provider over a made-up site."""
     described = defined(name)
-    client = Client(described.hosts, transport=httpx.MockTransport(site), clock=lambda: now)
+    client = Client(
+        described.hosts, transport=httpx.MockTransport(site), clock=lambda: now
+    )
     return provider(described, client, state or State(), store or Store(), lambda: now)
 
 
@@ -89,11 +119,43 @@ def feed(source, name: str):
     return next(feed for feed in source.feeds() if feed.name == name)
 
 
-SHARED = ("unchanged", "not modified", "throttled", "no answer", "server error", "redirect", "cut short")
+def fetch(
+    name: str,
+    feed_name: str,
+    page: Page,
+    url: str | None = None,
+    store: Store | None = None,
+    now: datetime = NOW,
+    site: Site | None = None,
+):
+    """Ask a source's feed once, over a site that serves the page.
+
+    The page is at the feed's address, or the one given.
+    """
+    site = site if site is not None else Site()
+    source = build(name, site, store, now=now)
+    target = feed(source, feed_name)
+    site.pages[url or target.url] = page
+    return source.fetch(target)
+
+
+SHARED = (
+    "unchanged",
+    "not modified",
+    "throttled",
+    "no answer",
+    "server error",
+    "redirect",
+    "cut short",
+)
 
 
 def shared(
-    case: str, name: str, pick: Callable[[Any], Any], whole: bytes, store: Store | None = None
+    case: str,
+    name: str,
+    pick: Callable[[Any], Any],
+    whole: bytes,
+    store: Store | None = None,
 ) -> None:
     """Check one of the outcomes every source shares, for one thing a source fetches.
 
@@ -113,7 +175,8 @@ def shared(
         state.digests[key] = hashing.sha256(whole)
         expected = Outcome.UNCHANGED
     elif case == "not modified":
-        state.etags[key] = '"kept"'
+        state.digests[key] = hashing.sha256(whole)
+        state.etags[key] = Validator('"kept"', state.digests[key])
         site.pages[target.url] = lambda request: served(
             304 if request.headers.get("If-None-Match") == '"kept"' else 200
         )
@@ -131,13 +194,19 @@ def shared(
         site.pages[target.url] = (302, b"", {"Location": "https://elsewhere.example/"})
         expected = Outcome.PARTIAL
     else:
-        site.pages[target.url] = (200, whole[: len(whole) // 2], {"Content-Length": str(len(whole))})
+        site.pages[target.url] = (
+            200,
+            whole[: len(whole) // 2],
+            {"Content-Length": str(len(whole))},
+        )
         expected = Outcome.PARTIAL
 
     fetched = source.fetch(target)
 
     assert fetched.outcome is expected, fetched.detail
-    assert site.urls == [target.url], "one call is one request, to the address asked for and no other"
+    assert site.urls == [target.url], (
+        "one call is one request, to the address asked for and no other"
+    )
     assert fetched.request.url == target.url
     if case == "throttled":
         assert fetched.not_before == NOW + timedelta(seconds=120)

@@ -15,7 +15,7 @@ with decked as (
         list_contains(games.opening, card.item_id) as opening,
         games.capture_stamp
     from {{ ref('stg_consented__games__v1') }} as games,
-        unnest(games.deck) as card(item_id)
+        unnest(games.deck) as card (item_id)
 ),
 
 contributed as (
@@ -69,5 +69,5 @@ select
     cells.game_id,
     cells.updated_at
 from cells
-inner join contributed using (game_id, format, period, item_id)
+inner join contributed using (game_id, format, period, item_id)  -- noqa: ST07
 where cells.games > 0

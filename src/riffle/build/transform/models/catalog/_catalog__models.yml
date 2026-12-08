@@ -55,6 +55,7 @@ models:
       - {name: url, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}}
       - {name: capture_sha256, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}}
       - {name: text_released, data_type: boolean, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "Whether the text may be part of a release."}
+      - {name: source, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "The source the document was captured from, whose row in the rights register says whether its text may be released."}
       - {name: updated_at, data_type: timestamp, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "The stamp of the capture where the row last changed."}
 
   - name: document_sections
@@ -70,6 +71,22 @@ models:
       - {name: heading, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}}
       - {name: text, data_type: varchar, config: {meta: {origin: riffle}}, description: "Held only where the document's text may be released."}
       - {name: spoken_text, data_type: varchar, config: {meta: {origin: riffle}}, description: "The text as a screen reader should say it."}
+      - {name: position, data_type: integer, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "Where the section comes in the document, from 1.", data_tests: ["not_negative"]}
+      - {name: updated_at, data_type: timestamp, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "The stamp of the capture where the row last changed."}
+
+  - name: glossary_terms
+    description: "The terms a document's glossary defines, each with the section that defines it."
+    config: {meta: {key: [document_id, term], schema_version: 1}}
+    data_tests:
+      - key_is_unique
+      - keeps_rows
+    columns:
+      - {name: document_id, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, data_tests: [{"resolves": {"arguments": {"to": "ref('documents')", "field": "document_id"}}}]}
+      - {name: term, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}}
+      - {name: game_id, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "The game the row belongs to."}
+      - {name: section, data_type: varchar, config: {meta: {origin: riffle}}, description: "The section of the document that defines the term: the rule its definition first cites, or else the section headed by the term; empty where neither is found."}
+      - {name: keyword, data_type: boolean, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "Whether the term is one of the game's keywords: whether the section that defines it is in the part of the rules that defines keywords."}
+      - {name: text, data_type: varchar, config: {meta: {origin: riffle}}, description: "What the term means, as the glossary says it. Held only where the document's text may be released."}
       - {name: updated_at, data_type: timestamp, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "The stamp of the capture where the row last changed."}
 
   - name: sets
@@ -89,6 +106,7 @@ models:
       - {name: released_at, data_type: date, config: {meta: {origin: scryfall}}}
       - {name: parent_set_id, data_type: varchar, config: {meta: {origin: riffle}}, description: "The set this one is part of.", data_tests: [{"resolves": {"arguments": {"to": "ref('sets')", "field": "set_id"}}}]}
       - {name: symbol, data_type: varchar, config: {meta: {origin: riffle}}}
+      - {name: card_count, data_type: integer, config: {meta: {origin: riffle, computed: true}}, description: "How many cards the set has: the distinct collector numbers among the printings the catalog holds now; empty where it holds none.", data_tests: ["not_negative"]}
       - {name: extra, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: scryfall}}, description: "What the source gives that no column holds yet, as JSON text. It never holds a price."}
       - {name: first_seen, data_type: timestamp, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "The stamp of the first capture that held the row."}
       - {name: last_seen, data_type: timestamp, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "The stamp of the last capture that held the row."}

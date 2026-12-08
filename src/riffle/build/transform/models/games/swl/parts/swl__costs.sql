@@ -11,8 +11,9 @@ priced as (
     select
         points.*,
         case points.kind
-            when 'unit' then 'swl_unit:' || seed_name(points.unit_title) || ':'
-                || coalesce(seed_name(points.unit_subtitle), 'none')
+            when 'unit'
+                then 'swl_unit:' || seed_name(points.unit_title) || ':'
+                    || coalesce(seed_name(points.unit_subtitle), 'none')
             else 'swl_card:upgrade:' || seed_name(points.upgrade_name)
         end as seed
     from {{ ref('stg_legion__points__v1') }} as points
@@ -24,7 +25,7 @@ observed as (
         priced.capture_at,
         riffle_id(priced.seed) as item_id,
         riffle_id(priced.seed) as context_id,
-        riffle_id('swl_edition:' || cast(priced.document as varchar)) as edition_id,
+        {{ edition_id('swl', 'priced.document') }} as edition_id,
         'points' as cost_type,
         coalesce(units.miniatures, 0) as models_min,
         units.miniatures as models_max,

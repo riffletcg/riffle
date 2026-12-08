@@ -1,4 +1,4 @@
-"""A source's collector state: what it is, how it is written, and how an outcome changes it.
+"""A source's collector state, how it is written, and how an outcome changes it.
 
 The state belongs to no provider. A collect loop reads it from the source's state
 directory, hands it to the provider, calls ``record`` after each exchange, and writes it
@@ -11,7 +11,7 @@ lose quietly.
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, field
 from datetime import date, datetime
-from typing import Any
+from typing import Any, NamedTuple
 
 from riffle.common import hashing, times
 from riffle.common.errors import Unreadable
@@ -31,6 +31,13 @@ FILES = (
     "owed.json",
     "sweep.json",
 )
+
+
+class Validator(NamedTuple):
+    """An ETag, and the SHA-256 of the kept body it was served with."""
+
+    etag: str
+    sha256: str
 
 
 @dataclass
@@ -54,10 +61,12 @@ class State:
 
     not_before: dict[str, datetime] = field(default_factory=dict)
     """Per feed, when the source asked not to be asked before."""
-    etags: dict[str, str] = field(default_factory=dict)
-    """Per feed, the ETag its last capture was served with."""
+    etags: dict[str, Validator] = field(default_factory=dict)
+    """Per feed, the ETag its last kept body was served with and that body's SHA-256."""
     digests: dict[str, str] = field(default_factory=dict)
-    """Per feed, the SHA-256 of its last capture's body. Read from the store, not a file."""
+    """Per feed, the SHA-256 of its last capture's body.
+
+    It is read from the store, not a file."""
     empties: dict[str, Empties] = field(default_factory=dict)
     pace: Pace = field(default_factory=Pace)
     budget: Budget = field(default_factory=Budget)
@@ -67,8 +76,22 @@ class State:
     """What only the source's own provider keeps, such as a queue source's place in its
     index pages. Its shape is the provider's, and it must be plain JSON."""
 
+    def etag(self, feed: str) -> str | None:
+        """Return the ETag to ask a feed with, or None to ask it unconditionally.
+
+        An ETag is sent only while the body it came with is the feed's last capture, so
+        a 304 always stands for bytes the store holds and has compared, whoever wrote
+        since.
+        """
+        held = self.etags.get(feed)
+        return (
+            held.etag
+            if held is not None and held.sha256 == self.digests.get(feed)
+            else None
+        )
+
     def count(self, sent: Iterable[Sent], limits: Limits, kind: str = "") -> None:
-        """Count the requests that went out against the source's pace and its day's budget."""
+        """Count the requests sent against the source's pace and its day's budget."""
         for request in sent:
             self.pace.sent(request.at, limits)
             self.budget.count(request.at, kind or "other")
@@ -109,12 +132,12 @@ class State:
                 self.empties[feed] = Empties(what, now, now)
         elif outcome in KEEPS:
             self.empties.pop(feed, None)
-            self.digests[feed] = hashing.sha256(fetched.body or b"")
+            digest = self.digests[feed] = hashing.sha256(fetched.body or b"")
             etag = fetched.header("ETag")
             if etag is None:
                 self.etags.pop(feed, None)
             else:
-                self.etags[feed] = etag
+                self.etags[feed] = Validator(etag, digest)
 
 
 def owed_table(owed: Owed) -> dict[str, Any]:
@@ -149,10 +172,17 @@ def dump(state: State) -> dict[str, dict[str, Any]]:
     """Return each state file's content, by file name, ready to write as JSON."""
     pace = state.pace
     files: dict[str, dict[str, Any]] = {
-        "not_before.json": {feed: times.stamp(at) for feed, at in state.not_before.items()},
-        "etags.json": dict(state.etags),
+        "not_before.json": {
+            feed: times.stamp(at) for feed, at in state.not_before.items()
+        },
+        "etags.json": {feed: tag._asdict() for feed, tag in state.etags.items()},
         "empties.json": {
-            feed: {"what": e.what, "first": times.stamp(e.first), "last": times.stamp(e.last), "runs": e.runs}
+            feed: {
+                "what": e.what,
+                "first": times.stamp(e.first),
+                "last": times.stamp(e.last),
+                "runs": e.runs,
+            }
             for feed, e in state.empties.items()
         },
         "pace.json": {
@@ -164,7 +194,9 @@ def dump(state: State) -> dict[str, dict[str, Any]]:
             "failures": pace.failures,
             "level": pace.level,
         },
-        "budget.json": {day.isoformat(): dict(kinds) for day, kinds in state.budget.days.items()},
+        "budget.json": {
+            day.isoformat(): dict(kinds) for day, kinds in state.budget.days.items()
+        },
         "owed.json": {key: owed_table(o) for key, o in state.owed.items()},
         "sweep.json": dict(state.sweep),
     }
@@ -179,12 +211,17 @@ def _data(files: Mapping[str, Any], name: str) -> dict[str, Any]:
     if not isinstance(held, dict) or not isinstance(held.get("data"), dict):
         raise Unreadable(name, "is not a state file: it has no data table")
     if held.get("version") != VERSION:
-        raise Unreadable(name, f"is version {held.get('version')!r}, and this Riffle reads version {VERSION}")
-    return held["data"]
+        raise Unreadable(
+            name,
+            f"is version {held.get('version')!r}, and this Riffle reads version "
+            f"{VERSION}",
+        )
+    data: dict[str, Any] = held["data"]
+    return data
 
 
 def load(files: Mapping[str, Any], digests: Mapping[str, str] | None = None) -> State:
-    """Build the state from its files' contents, by file name, and the store's last digests.
+    """Build the state from its files' contents, by name, and the store's last digests.
 
     Raises:
         Unreadable: A file is there and is not this version's state. Nothing is reset.
@@ -192,11 +229,25 @@ def load(files: Mapping[str, Any], digests: Mapping[str, str] | None = None) -> 
     try:
         pace = _data(files, "pace.json")
         return State(
-            not_before={feed: times.parse(at) for feed, at in _data(files, "not_before.json").items()},
-            etags={feed: str(tag) for feed, tag in _data(files, "etags.json").items()},
+            not_before={
+                feed: times.parse(at)
+                for feed, at in _data(files, "not_before.json").items()
+            },
+            # An ETag kept before its body's SHA-256 was kept beside it is never sent:
+            # its feed is asked for whole once, and the answer gives it both.
+            etags={
+                feed: Validator(str(tag["etag"]), str(tag["sha256"]))
+                for feed, tag in _data(files, "etags.json").items()
+                if not isinstance(tag, str)
+            },
             digests=dict(digests or {}),
             empties={
-                feed: Empties(e["what"], times.parse(e["first"]), times.parse(e["last"]), int(e["runs"]))
+                feed: Empties(
+                    e["what"],
+                    times.parse(e["first"]),
+                    times.parse(e["last"]),
+                    int(e["runs"]),
+                )
                 for feed, e in _data(files, "empties.json").items()
             },
             pace=Pace(
@@ -210,7 +261,9 @@ def load(files: Mapping[str, Any], digests: Mapping[str, str] | None = None) -> 
             ),
             budget=Budget(
                 {
-                    date.fromisoformat(day): {str(kind): int(n) for kind, n in kinds.items()}
+                    date.fromisoformat(day): {
+                        str(kind): int(n) for kind, n in kinds.items()
+                    }
                     for day, kinds in _data(files, "budget.json").items()
                 }
             ),
@@ -218,4 +271,6 @@ def load(files: Mapping[str, Any], digests: Mapping[str, str] | None = None) -> 
             sweep=_data(files, "sweep.json"),
         )
     except (KeyError, TypeError, ValueError, AttributeError) as e:
-        raise Unreadable("the source's state", f"a state file does not hold what it should ({e!r})") from e
+        raise Unreadable(
+            "the source's state", f"a state file does not hold what it should ({e!r})"
+        ) from e

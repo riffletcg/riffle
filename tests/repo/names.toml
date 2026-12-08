@@ -1,0 +1,97 @@
+# The platform's packages, from the design's package table (page 06), and what each may import:
+# the Riffle packages, and the libraries from outside the standard library. A package that is
+# added gets a row here. scripts/import-contracts.py writes import-linter's contracts from this
+# file into pyproject.toml, and scripts/import-graph.py draws the imports the code really has.
+
+[packages."riffle.common"]
+imports = []
+libraries = ["opentelemetry"]
+
+[packages."riffle.sources"]
+imports = ["riffle.common"]
+libraries = ["httpx", "pypdf"]
+
+[packages."riffle.curation"]
+imports = ["riffle.common"]
+libraries = []
+
+[packages."riffle.captures"]
+imports = ["riffle.common", "riffle.sources"]
+libraries = ["warcio", "cdxj_indexer"]
+
+[packages."riffle.pictures"]
+imports = ["riffle.common", "riffle.sources"]
+libraries = []
+
+[packages."riffle.build"]
+imports = ["riffle.common", "riffle.sources", "riffle.captures", "riffle.curation", "riffle.pictures"]
+libraries = ["duckdb", "pyarrow", "dbt", "riffle_core", "PIL"]
+
+[packages."riffle.jobs"]
+imports = ["riffle.common", "riffle.sources", "riffle.captures", "riffle.build"]
+libraries = ["opentelemetry"]
+
+[packages."riffle.releases"]
+imports = ["riffle.common", "riffle.curation", "riffle.build", "riffle.pictures"]
+libraries = ["httpx", "pyarrow"]
+
+# Lists, the collection, and notes read the build and every package it reads through.
+[packages."riffle.lists"]
+imports = ["riffle.common", "riffle.sources", "riffle.captures", "riffle.curation", "riffle.pictures", "riffle.build"]
+libraries = ["riffle_core"]
+
+[packages."riffle.collection"]
+imports = ["riffle.common", "riffle.sources", "riffle.captures", "riffle.curation", "riffle.pictures", "riffle.build"]
+libraries = ["riffle_core"]
+
+[packages."riffle.notes"]
+imports = [
+    "riffle.common", "riffle.sources", "riffle.captures", "riffle.curation", "riffle.pictures", "riffle.build",
+    "riffle.lists", "riffle.collection",
+]
+libraries = []
+
+[packages."riffle.pipeline"]
+imports = [
+    "riffle.common", "riffle.sources", "riffle.captures", "riffle.curation", "riffle.pictures", "riffle.build",
+    "riffle.jobs",
+]
+libraries = ["dagster"]
+
+# The analysis package still holds the earlier system's analyses, so only its new modules have
+# rows. A new analysis never reads the curation, a source, or the capture store.
+[modules."riffle.analysis.run_record"]
+imports = ["riffle.common"]
+libraries = []
+
+[modules."riffle.analysis.statistics"]
+imports = ["riffle.common", "riffle.curation"]
+libraries = ["riffle_core"]
+
+[analyses]
+imports = ["riffle.common", "riffle.build", "riffle.lists", "riffle.collection", "riffle.analysis"]
+modules = [
+    "charts", "report", "running", "mana", "mulligan", "similarity_summary", "distance", "core_flex", "shape",
+    "pricing_summary", "ownership_summary", "metagame_summary", "colours", "gap_replay", "mana_base", "measures",
+    "legality_summary", "merge",
+]
+# The analyses that also use a library.
+libraries = { mana_base = ["riffle_core"], measures = ["riffle_core"], legality_summary = ["riffle_core"], merge = ["highspy"] }
+
+# Rules on single modules, checked through every import they lead to.
+[[forbidden]]
+name = "a release is read and verified without loading what stages one"
+source = ["riffle.releases.reading"]
+forbidden = ["riffle.build", "riffle.curation", "riffle.releases.staging", "pyarrow", "duckdb", "dbt", "dagster"]
+
+[unchecked]
+# The command line may import everything.
+everything = ["riffle.cli"]
+# Packages the design names whose other modules are the earlier system's.
+partly = ["riffle.analysis"]
+# The earlier system's packages and modules, which the old-off step deletes.
+earlier = [
+    "riffle.config", "riffle.db", "riffle.exchanges", "riffle.export", "riffle.files", "riffle.ingest",
+    "riffle.locks", "riffle.models", "riffle.net", "riffle.ops", "riffle.progress", "riffle.runs", "riffle.store",
+    "riffle.sync", "riffle.times", "riffle.trickle", "riffle.vault", "riffle.watch",
+]

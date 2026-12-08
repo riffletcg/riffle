@@ -32,7 +32,7 @@ select
             list_filter(
                 standings,
                 lambda standing: lower(standing.loginid) = lower(list.loginid)
-                    or lower(standing.login_name) = lower(list.player)
+                or lower(standing.login_name) = lower(list.player)
             ),
             lambda standing: standing.rank
         )

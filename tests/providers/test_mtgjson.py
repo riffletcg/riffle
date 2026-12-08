@@ -24,13 +24,14 @@ def checked() -> Store:
 
 
 def fetch(page, name="Meta.json.xz", url=URL, store=None):
-    source = build("mtgjson", Site({url: page}), store or checked())
-    return source.fetch(feed(source, name))
+    return support.fetch("mtgjson", name, page, url, store or checked())
 
 
 @pytest.mark.parametrize("case", support.SHARED)
 def test_a_file_comes_to_each_outcome_every_source_shares(case):
-    support.shared(case, "mtgjson", lambda source: feed(source, "Meta.json.xz"), WHOLE, checked())
+    support.shared(
+        case, "mtgjson", lambda source: feed(source, "Meta.json.xz"), WHOLE, checked()
+    )
 
 
 def test_a_file_that_matches_its_published_checksum_is_a_list():
@@ -44,16 +45,21 @@ def test_a_file_the_source_does_not_serve_is_empty():
     assert fetch((404, b"Not Found")).outcome is Outcome.EMPTY
 
 
-def test_a_file_whose_bytes_are_not_the_published_ones_is_partial_since_the_build_may_be_replacing_it():
+def test_a_file_unlike_the_published_bytes_is_partial_as_the_build_may_replace_it():
     other = lzma.compress(b'{"meta": {"date": "2026-12-03"}}')
 
     fetched = fetch(other)
 
     assert fetched.outcome is Outcome.PARTIAL
-    assert fetched.detail == "its SHA-256 is not the published one: the build may be replacing it"
+    assert (
+        fetched.detail
+        == "its SHA-256 is not the published one: the build may be replacing it"
+    )
 
 
-@pytest.mark.parametrize(("body", "why"), [(WHOLE[:-8], "cut off"), (b"<html>busy</html>", "it is not xz")])
+@pytest.mark.parametrize(
+    ("body", "why"), [(WHOLE[:-8], "cut off"), (b"<html>busy</html>", "it is not xz")]
+)
 def test_a_file_that_is_not_whole_xz_is_partial(body, why):
     fetched = fetch(body, store=Store())
 
@@ -68,11 +74,14 @@ def test_a_file_with_no_published_checksum_is_kept_and_says_it_was_not_checked()
     assert fetched.detail == "kept without a published SHA-256 to check it by"
 
 
-def test_a_checksum_file_is_a_list_when_it_states_a_checksum_and_partial_when_it_does_not():
+def test_a_checksum_file_is_a_list_if_it_states_a_checksum_and_partial_if_not():
     url = f"{URL}.sha256"
 
     assert fetch(SUM, "Meta.json.xz.sha256", url).outcome is Outcome.LIST
-    assert fetch(b"<html>busy</html>", "Meta.json.xz.sha256", url).detail == "it states no SHA-256"
+    assert (
+        fetch(b"<html>busy</html>", "Meta.json.xz.sha256", url).detail
+        == "it states no SHA-256"
+    )
     assert published(SUM) == hashing.sha256(WHOLE)
     assert published(b"") is None
 
@@ -98,8 +107,16 @@ def test_a_file_whose_published_checksum_is_the_kept_one_is_not_asked_for():
 
 
 def test_the_long_price_history_is_refilled_only_now_and_then():
-    lately = build("mtgjson", Site(), Store().keep("AllPrices.json.xz", made=NOW - timedelta(days=10)))
-    long_ago = build("mtgjson", Site(), Store().keep("AllPrices.json.xz", made=NOW - timedelta(days=31)))
+    lately = build(
+        "mtgjson",
+        Site(),
+        Store().keep("AllPrices.json.xz", made=NOW - timedelta(days=10)),
+    )
+    long_ago = build(
+        "mtgjson",
+        Site(),
+        Store().keep("AllPrices.json.xz", made=NOW - timedelta(days=31)),
+    )
 
     assert not lately.check(feed(lately, "AllPrices.json.xz")).new
     assert long_ago.check(feed(long_ago, "AllPrices.json.xz")).new
@@ -130,12 +147,20 @@ def test_of_a_manifests_files_only_those_with_no_rule_are_picked_one_form_each()
 
 
 MANIFEST = json.dumps(
-    {"files": {"Meta.json.xz": {}, "NewThing.json.xz": {"size_bytes": 60}, "10E.json": {}}}
+    {
+        "files": {
+            "Meta.json.xz": {},
+            "NewThing.json.xz": {"size_bytes": 60},
+            "10E.json": {},
+        }
+    }
 ).encode()
 
 
 def test_a_new_manifest_is_kept_and_says_what_has_no_rule_and_what_it_no_longer_lists():
-    fetched = fetch(MANIFEST, "BuildManifest.json", f"{BASE}/BuildManifest.json", Store())
+    fetched = fetch(
+        MANIFEST, "BuildManifest.json", f"{BASE}/BuildManifest.json", Store()
+    )
 
     assert fetched.outcome is Outcome.LIST
     assert "1 files have no rule yet: NewThing.json.xz" in fetched.detail

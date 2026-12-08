@@ -5,7 +5,10 @@ with variants as (
     select
         capture_stamp,
         product_id,
+        -- sqlfluff's DuckDB dialect cannot read a lambda of two parameters.
+        -- noqa: disable=PRS,LT01
         unnest(list_transform(variants, lambda held, number: {'number': number, 'held': held})) as variant
+        -- noqa: enable=PRS,LT01
     from {{ ref('int_mtg__boosters') }}
 ),
 

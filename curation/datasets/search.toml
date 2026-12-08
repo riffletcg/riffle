@@ -6,7 +6,8 @@ creators = [{ "family-names" = "Keltz", "given-names" = "Brandon M." }]
 # Riffle licenses only its own contribution; every column taken from a source names it as its origin.
 licence = "CC-BY-4.0"
 cadence = "after every nightly build that passes its gates, and quarterly as a deposit"
-contact = "the issue tracker at https://github.com/riffletcg/riffle/issues"
+# Requests about the data, a player's withdrawal among them, go to the legal address, not a public tracker.
+contact = "legal@riffle.gg"
 keywords = ["trading card games", "search", "open data", "Magic: The Gathering"]
 caveats = [
     "Prices come only from sources whose terms allow publishing.",

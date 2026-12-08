@@ -1,4 +1,7 @@
-"""The second capture, from this machine's side: how a feed stands, and its bucket brought in."""
+"""The second capture, from this machine's side.
+
+It covers how a feed stands, and its bucket brought in.
+"""
 
 import gzip
 import json
@@ -38,10 +41,22 @@ def history(root: Path, until=NOW - 2 * DAY, days: int = 4) -> None:
         keep(root, KINGDOM, until - back * DAY, listing(f"1.{back}"))
 
 
-def put(folder: Path, body: bytes, source="cardkingdom", feed="pricelist", slot=SLOT, **more) -> Path:
-    """Write one try's exchange into a bucket's folder as the second capture does, and return its folder."""
+def put(
+    folder: Path, body: bytes, source="cardkingdom", feed="pricelist", slot=SLOT, **more
+) -> Path:
+    """Write one try's exchange into a bucket's folder as the second capture does.
+
+    The try's folder is returned.
+    """
     at = more.get("started", slot + timedelta(minutes=3))
-    to = folder / "captures" / source / quote(feed, safe="") / f"{slot:{KEY}}" / f"{at:{KEY}}"
+    to = (
+        folder
+        / "captures"
+        / source
+        / quote(feed, safe="")
+        / f"{slot:{KEY}}"
+        / f"{at:{KEY}}"
+    )
     to.mkdir(parents=True)
     (to / "body").write_bytes(body)
     held = {
@@ -66,8 +81,14 @@ def put(folder: Path, body: bytes, source="cardkingdom", feed="pricelist", slot=
     return to
 
 
-def miss(folder: Path, slot=SLOT, status=None, error="the connection was reset", tries=(30, 60)) -> Path:
-    """Write a slot's failed tries, so many minutes into it, and return the slot's folder."""
+def miss(
+    folder: Path,
+    slot=SLOT,
+    status=None,
+    error="the connection was reset",
+    tries=(30, 60),
+) -> Path:
+    """Write a slot's failed tries, so many minutes in, and return the slot's folder."""
     to = folder / "misses" / "cardkingdom" / "pricelist" / f"{slot:{KEY}}"
     for minutes in tries:
         at = slot + timedelta(minutes=minutes)
@@ -88,7 +109,9 @@ def miss(folder: Path, slot=SLOT, status=None, error="the connection was reset",
 
 
 def reconcile(tmp_path, now=NOW):
-    return second.reconcile(SOURCES, tmp_path / "bucket", root=tmp_path / "data", now=now)
+    return second.reconcile(
+        SOURCES, tmp_path / "bucket", root=tmp_path / "data", now=now
+    )
 
 
 def kept(tmp_path, capturer=second.WORKER):
@@ -96,7 +119,9 @@ def kept(tmp_path, capturer=second.WORKER):
     return [capture for capture in found if capture.capturer == capturer]
 
 
-def test_a_covered_feed_stands_by_its_last_check_and_half_the_shortest_life_of_its_publishes(tmp_path):
+def test_a_covered_feed_stands_by_its_last_check_and_half_its_publishes_shortest_life(
+    tmp_path,
+):
     history(tmp_path, until=NOW - HOUR)
     [stands] = second.standing(
         SOURCES["cardkingdom"],
@@ -106,7 +131,11 @@ def test_a_covered_feed_stands_by_its_last_check_and_half_the_shortest_life_of_i
         every=5 * second.OLD / 576,
         beat=HOUR / 4,
     )
-    assert (stands.source, stands.feed, stands.url) == ("cardkingdom", "pricelist", KINGDOM.url)
+    assert (stands.source, stands.feed, stands.url) == (
+        "cardkingdom",
+        "pricelist",
+        KINGDOM.url,
+    )
     assert (stands.checked, stands.every) == (NOW - HOUR, HALF)
     assert stands.due_by == NOW - HOUR + HALF
     assert stands.entry() == {
@@ -123,17 +152,20 @@ def test_a_covered_feed_stands_by_its_last_check_and_half_the_shortest_life_of_i
     }
 
 
-def test_a_feed_is_left_out_until_it_is_covered_and_has_two_publishes_on_record(tmp_path):
-    stands = dict(root=tmp_path, now=NOW, every=5 * HOUR / 60, beat=HOUR / 4)
+def test_a_feed_is_left_out_until_it_is_covered_and_has_two_publishes_on_record(
+    tmp_path,
+):
+    stands = {"root": tmp_path, "now": NOW, "every": 5 * HOUR / 60, "beat": HOUR / 4}
     assert second.standing(SOURCES["cardkingdom"], [Cover("*")], **stands) == []
     history(tmp_path, days=1)
     assert second.standing(SOURCES["cardkingdom"], [Cover("*")], **stands) == []
     history(tmp_path, until=NOW - HOUR, days=2)
     assert second.standing(SOURCES["cardkingdom"], [], **stands) == []
     assert second.standing(SOURCES["cardkingdom"], [Cover("sealed")], **stands) == []
-    assert [one.feed for one in second.standing(SOURCES["cardkingdom"], [Cover("*")], **stands)] == [
-        "pricelist"
-    ]
+    assert [
+        one.feed
+        for one in second.standing(SOURCES["cardkingdom"], [Cover("*")], **stands)
+    ] == ["pricelist"]
 
 
 def test_a_wait_the_source_asked_for_is_passed_on_while_it_is_still_to_come(tmp_path):
@@ -142,10 +174,16 @@ def test_a_wait_the_source_asked_for_is_passed_on_while_it_is_still_to_come(tmp_
     waits = {"pricelist": times.stamp(NOW + HOUR), "sealed": times.stamp(NOW - HOUR)}
     files.write_json(state / "not_before.json", {"version": 1, "data": waits})
     files.write_json(
-        state / "pace.json", {"version": 1, "data": {"paused_until": times.stamp(NOW + 2 * HOUR)}}
+        state / "pace.json",
+        {"version": 1, "data": {"paused_until": times.stamp(NOW + 2 * HOUR)}},
     )
     [stands] = second.standing(
-        SOURCES["cardkingdom"], [Cover("pricelist")], root=tmp_path, now=NOW, every=HOUR / 12, beat=HOUR / 4
+        SOURCES["cardkingdom"],
+        [Cover("pricelist")],
+        root=tmp_path,
+        now=NOW,
+        every=HOUR / 12,
+        beat=HOUR / 4,
     )
     assert stands.not_before == NOW + 2 * HOUR
     assert second.paused(files.layout(tmp_path), "cardkingdom", NOW) == (
@@ -182,11 +220,21 @@ def test_a_feed_whose_address_another_feed_names_is_told_with_how_to_find_it(tmp
     assert rules == (
         Cover(
             "bulk/default_cards",
-            Via("bulk-data", "data", {"type": "default_cards"}, ("jsonl_download_uri", "download_uri")),
+            Via(
+                "bulk-data",
+                "data",
+                {"type": "default_cards"},
+                ("jsonl_download_uri", "download_uri"),
+            ),
         ),
     )
     [stands] = second.standing(
-        SOURCES["scryfall"], rules, root=tmp_path, now=NOW, every=HOUR / 12, beat=HOUR / 4
+        SOURCES["scryfall"],
+        rules,
+        root=tmp_path,
+        now=NOW,
+        every=HOUR / 12,
+        beat=HOUR / 4,
     )
     assert stands.feed == "bulk/default_cards"
     assert stands.via == {
@@ -207,13 +255,22 @@ def test_a_rule_that_is_not_one_is_refused():
     assert second.covers(None) == ()
 
 
-def test_a_slot_only_the_second_capture_has_is_imported_as_the_workers_capture(tmp_path):
+def test_a_slot_only_the_second_capture_has_is_imported_as_the_workers_capture(
+    tmp_path,
+):
     history(tmp_path / "data")
     body = listing("9.99")
     put(tmp_path / "bucket", body)
     done = reconcile(tmp_path)
     assert done.imported == ["cardkingdom pricelist from 2026-12-02T00:00:00Z"]
-    assert (done.read, done.same, done.differ, done.lost, done.waiting, done.notices) == (
+    assert (
+        done.read,
+        done.same,
+        done.differ,
+        done.lost,
+        done.waiting,
+        done.notices,
+    ) == (
         1,
         [],
         [],
@@ -225,13 +282,20 @@ def test_a_slot_only_the_second_capture_has_is_imported_as_the_workers_capture(t
     assert captures.read(capture, root=tmp_path / "data") == body
     assert capture.at == SLOT + timedelta(minutes=3)
     [attempt] = [
-        a for a in captures.attempts("cardkingdom", root=tmp_path / "data") if a.capturer == "worker"
+        a
+        for a in captures.attempts("cardkingdom", root=tmp_path / "data")
+        if a.capturer == "worker"
     ]
-    assert attempt.detail == "kept by the second capture for the slot from 2026-12-02T00:00:00Z"
+    assert (
+        attempt.detail
+        == "kept by the second capture for the slot from 2026-12-02T00:00:00Z"
+    )
     assert captures.fsck(root=tmp_path / "data").ok
 
 
-def test_what_is_dealt_with_is_set_aside_in_the_folder_and_a_second_reading_does_nothing(tmp_path):
+def test_what_is_dealt_with_is_set_aside_in_the_folder_and_a_second_read_does_nothing(
+    tmp_path,
+):
     history(tmp_path / "data")
     put(tmp_path / "bucket", listing("9.99"))
     saved = tmp_path / "saved"
@@ -242,13 +306,20 @@ def test_what_is_dealt_with_is_set_aside_in_the_folder_and_a_second_reading_does
     assert not (tmp_path / "bucket" / done.moved[0]).exists()
     again = reconcile(tmp_path)
     assert (again.read, again.imported, again.moved) == (0, [], [])
-    # The same objects handed over again, as when the note of them is lost, write nothing.
+    # The same objects handed over again, as when the note of them is lost, write
+    # nothing.
     shutil.rmtree(tmp_path / "bucket")
     shutil.copytree(saved, tmp_path / "bucket")
     reconcile(tmp_path)
     assert len(kept(tmp_path)) == 1
     assert (
-        len([a for a in captures.attempts("cardkingdom", root=tmp_path / "data") if a.capturer == "worker"])
+        len(
+            [
+                a
+                for a in captures.attempts("cardkingdom", root=tmp_path / "data")
+                if a.capturer == "worker"
+            ]
+        )
         == 1
     )
 
@@ -263,11 +334,15 @@ def test_a_body_still_in_its_encoding_is_kept_as_it_was_served(tmp_path):
     assert (loaded.body, dict(loaded.headers)) == (packed, {"Content-Encoding": "gzip"})
 
 
-def test_a_slot_both_have_with_the_same_content_writes_nothing_whatever_the_encoding(tmp_path):
+def test_a_slot_both_have_with_the_same_content_writes_nothing_whatever_the_encoding(
+    tmp_path,
+):
     history(tmp_path / "data")
     body = listing("9.99")
     keep(tmp_path / "data", KINGDOM, SLOT + HOUR, body)
-    put(tmp_path / "bucket", gzip.compress(body), headers=[["Content-Encoding", "gzip"]])
+    put(
+        tmp_path / "bucket", gzip.compress(body), headers=[["Content-Encoding", "gzip"]]
+    )
     done = reconcile(tmp_path)
     assert (done.same, done.imported, done.differ) == (
         ["cardkingdom pricelist from 2026-12-02T00:00:00Z"],
@@ -278,15 +353,17 @@ def test_a_slot_both_have_with_the_same_content_writes_nothing_whatever_the_enco
     assert done.moved
 
 
-def test_a_slot_both_have_with_different_content_keeps_both_and_tells_a_person(tmp_path):
+def test_a_slot_both_have_with_different_content_keeps_both_and_tells_a_person(
+    tmp_path,
+):
     history(tmp_path / "data")
     keep(tmp_path / "data", KINGDOM, SLOT + HOUR, listing("5.00"))
     put(tmp_path / "bucket", listing("9.99"))
     done = reconcile(tmp_path)
     assert done.differ == ["cardkingdom pricelist from 2026-12-02T00:00:00Z"]
     assert done.notices == [
-        "this machine and the second capture differ on cardkingdom pricelist from 2026-12-02T00:00:00Z;"
-        " both are kept"
+        "this machine and the second capture differ on cardkingdom pricelist from "
+        "2026-12-02T00:00:00Z; both are kept"
     ]
     assert len(kept(tmp_path)) == 1
     assert len(kept(tmp_path, "collector")) == 5
@@ -298,22 +375,32 @@ def test_a_slot_neither_has_is_lost_with_an_attempt_line_that_says_so_once(tmp_p
     done = reconcile(tmp_path)
     assert done.lost == ["cardkingdom pricelist from 2026-12-02T00:00:00Z"]
     assert done.notices == [
-        "cardkingdom pricelist from 2026-12-02T00:00:00Z was missed by this machine and by the second capture"
+        "cardkingdom pricelist from 2026-12-02T00:00:00Z was missed by this machine "
+        "and by the second capture"
     ]
-    [line] = [a for a in captures.attempts("cardkingdom", root=tmp_path / "data") if a.capturer == "worker"]
+    [line] = [
+        a
+        for a in captures.attempts("cardkingdom", root=tmp_path / "data")
+        if a.capturer == "worker"
+    ]
     assert (line.outcome, line.failed, line.started) == ("transport", True, SLOT + HOUR)
     assert line.detail.endswith("whose last try: the connection was reset")
     assert done.moved == ["misses/cardkingdom/pricelist/20261202T000000Z"]
     assert reconcile(tmp_path).read == 0
 
 
-def test_a_miss_this_machine_made_good_is_reef_only_and_one_whose_slot_is_not_over_waits(tmp_path):
+def test_a_miss_this_machine_made_good_is_reef_only_and_one_whose_slot_is_open_waits(
+    tmp_path,
+):
     history(tmp_path / "data")
     keep(tmp_path / "data", KINGDOM, SLOT + 2 * HOUR, listing("5.00"))
     miss(tmp_path / "bucket")
     miss(tmp_path / "bucket", slot=NOW - HOUR, status=429, error="")
     done = reconcile(tmp_path)
-    assert (done.reef_only, done.lost) == (["cardkingdom pricelist from 2026-12-02T00:00:00Z"], [])
+    assert (done.reef_only, done.lost) == (
+        ["cardkingdom pricelist from 2026-12-02T00:00:00Z"],
+        [],
+    )
     assert done.waiting == [
         "cardkingdom pricelist from 2026-12-02T11:00:00Z: the slot is not over,"
         " and the second capture may yet get it"
@@ -321,7 +408,9 @@ def test_a_miss_this_machine_made_good_is_reef_only_and_one_whose_slot_is_not_ov
     later = reconcile(tmp_path, now=NOW + DAY)
     assert later.lost == ["cardkingdom pricelist from 2026-12-02T11:00:00Z"]
     assert [
-        a.outcome for a in captures.attempts("cardkingdom", root=tmp_path / "data") if a.capturer == "worker"
+        a.outcome
+        for a in captures.attempts("cardkingdom", root=tmp_path / "data")
+        if a.capturer == "worker"
     ] == ["throttled"]
 
 
@@ -337,10 +426,16 @@ def test_a_miss_the_second_capture_made_good_itself_is_only_moved(tmp_path):
     )
 
 
-def test_a_body_that_came_without_the_encoding_its_headers_name_is_kept_with_them_set_aside(tmp_path):
+def test_a_body_without_the_encoding_its_headers_name_is_kept_with_them_set_aside(
+    tmp_path,
+):
     history(tmp_path / "data")
     body = listing("9.99")
-    put(tmp_path / "bucket", body, headers=[["Content-Encoding", "gzip"], ["Content-Length", "20"]])
+    put(
+        tmp_path / "bucket",
+        body,
+        headers=[["Content-Encoding", "gzip"], ["Content-Length", "20"]],
+    )
     assert reconcile(tmp_path).imported
     [capture] = kept(tmp_path)
     loaded = captures.load(capture, root=tmp_path / "data")
@@ -348,12 +443,16 @@ def test_a_body_that_came_without_the_encoding_its_headers_name_is_kept_with_the
     assert ("X-Archive-Orig-Content-Encoding", "gzip") in loaded.headers
     assert "Content-Encoding" not in dict(loaded.headers)
     [attempt] = [
-        a for a in captures.attempts("cardkingdom", root=tmp_path / "data") if a.capturer == "worker"
+        a
+        for a in captures.attempts("cardkingdom", root=tmp_path / "data")
+        if a.capturer == "worker"
     ]
     assert "the body is as decoded, not as served" in attempt.detail
 
 
-def test_an_answer_the_sources_reader_finds_not_whole_is_not_kept_and_the_slot_is_lost(tmp_path):
+def test_an_answer_the_sources_reader_finds_not_whole_is_not_kept_and_the_slot_is_lost(
+    tmp_path,
+):
     history(tmp_path / "data")
     put(tmp_path / "bucket", listing("9.99")[:-10])
     done = reconcile(tmp_path)
@@ -363,19 +462,24 @@ def test_an_answer_the_sources_reader_finds_not_whole_is_not_kept_and_the_slot_i
         [],
     )
     [attempt] = [
-        a for a in captures.attempts("cardkingdom", root=tmp_path / "data") if a.capturer == "worker"
+        a
+        for a in captures.attempts("cardkingdom", root=tmp_path / "data")
+        if a.capturer == "worker"
     ]
     assert attempt.outcome == "partial"
 
 
-def test_what_cannot_be_dealt_with_stays_and_is_named_and_is_told_after_two_days(tmp_path):
+def test_what_cannot_be_dealt_with_stays_and_is_named_and_is_told_after_two_days(
+    tmp_path,
+):
     history(tmp_path / "data")
     put(tmp_path / "bucket", listing("9.99"), bytes=5)
     put(tmp_path / "bucket", b"x", source="nowhere")
     miss(tmp_path / "bucket", slot=NOW - HOUR)
     done = reconcile(tmp_path)
     assert done.waiting == [
-        "cardkingdom pricelist from 2026-12-02T00:00:00Z: its body is not the 5 bytes the exchange names",
+        "cardkingdom pricelist from 2026-12-02T00:00:00Z: its body is not the 5 bytes "
+        "the exchange names",
         "cardkingdom pricelist from 2026-12-02T11:00:00Z: the slot is not over,"
         " and the second capture may yet get it",
         "nowhere: there is no source of that name",
@@ -386,7 +490,9 @@ def test_what_cannot_be_dealt_with_stays_and_is_named_and_is_told_after_two_days
     assert f"{TRY} has waited in the bucket more than two days" in late.notices
 
 
-def test_a_try_cut_short_before_its_exchange_was_written_is_set_aside_once_it_is_old(tmp_path):
+def test_a_try_cut_short_before_its_exchange_was_written_is_set_aside_once_it_is_old(
+    tmp_path,
+):
     history(tmp_path / "data")
     cut = Path("captures/cardkingdom/pricelist/20261202T000000Z/20261202T000100Z")
     (tmp_path / "bucket" / cut).mkdir(parents=True)
@@ -402,9 +508,13 @@ def test_a_try_cut_short_before_its_exchange_was_written_is_set_aside_once_it_is
     assert (late.moved, late.stuck, late.notices) == ([cut.as_posix()], [], [])
 
 
-def test_an_index_and_the_file_it_names_are_brought_in_in_the_order_they_were_asked(tmp_path):
+def test_an_index_and_the_file_it_names_are_brought_in_in_the_order_they_were_asked(
+    tmp_path,
+):
     index = test_scryfall.index()
-    put(tmp_path / "bucket", index, "scryfall", "bulk-data", url=test_scryfall.INDEX_URL)
+    put(
+        tmp_path / "bucket", index, "scryfall", "bulk-data", url=test_scryfall.INDEX_URL
+    )
     put(
         tmp_path / "bucket",
         test_scryfall.WHOLE,

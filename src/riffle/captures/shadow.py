@@ -38,43 +38,56 @@ class Recorded(Protocol):
     """One exchange as a recorder kept it; nothing here is written to."""
 
     @property
-    def at(self) -> datetime: ...
+    def at(self) -> datetime:
+        """Return when the request was sent."""
 
     @property
-    def method(self) -> str: ...
+    def method(self) -> str:
+        """Return the request's method."""
 
     @property
-    def asked(self) -> str: ...
+    def asked(self) -> str:
+        """Return the address the request asked for."""
 
     @property
-    def sent(self) -> Sequence[tuple[str, str]]: ...
+    def sent(self) -> Sequence[tuple[str, str]]:
+        """Return the request's headers, in the order sent."""
 
     @property
-    def url(self) -> str: ...
+    def url(self) -> str:
+        """Return the address the answer came from."""
 
     @property
-    def status(self) -> int: ...
+    def status(self) -> int:
+        """Return the answer's status code."""
 
     @property
-    def reason(self) -> str: ...
+    def reason(self) -> str:
+        """Return the answer's reason phrase."""
 
     @property
-    def version(self) -> str | None: ...
+    def version(self) -> str | None:
+        """Return the answer's HTTP version, where the recorder kept it."""
 
     @property
-    def headers(self) -> Sequence[tuple[str, str]]: ...
+    def headers(self) -> Sequence[tuple[str, str]]:
+        """Return the answer's headers, in the order received."""
 
     @property
-    def body(self) -> Path: ...
+    def body(self) -> Path:
+        """Return the file that holds the answer's body as it came."""
 
     @property
-    def size(self) -> int: ...
+    def size(self) -> int:
+        """Return the body's size in bytes, as the recorder wrote it down."""
 
     @property
-    def sha256(self) -> str: ...
+    def sha256(self) -> str:
+        """Return the body's SHA-256, as the recorder wrote it down."""
 
     @property
-    def whole(self) -> bool: ...
+    def whole(self) -> bool:
+        """Return whether the recorder kept the whole body."""
 
 
 class _Reads(Protocol):
@@ -96,16 +109,19 @@ class Ingested:
     unnamed: list[str] = field(default_factory=list)
     """Addresses that are no feed of the source, each kept under a feed made from it."""
     refused: list[str] = field(default_factory=list)
-    """Bodies that are not what the recorder says it wrote; nothing of theirs is kept."""
+    """Bodies other than what the recorder says it wrote; nothing of theirs is kept."""
 
 
 def _exchange(recorded: Recorded, body: bytes) -> Exchange:
     return Exchange(
         Request(recorded.method, recorded.asked, tuple(recorded.sent)),
-        f"{recorded.version or 'HTTP/1.1'} {recorded.status} {recorded.reason}".rstrip(),
+        f"{recorded.version or 'HTTP/1.1'} {recorded.status} "
+        f"{recorded.reason}".rstrip(),
         tuple(recorded.headers),
         body,
-        cut="" if recorded.whole else "the recorded body stops short of the whole answer",
+        cut=""
+        if recorded.whole
+        else "the recorded body stops short of the whole answer",
     )
 
 
@@ -113,7 +129,10 @@ def _exchange(recorded: Recorded, body: bytes) -> Exchange:
 def asking_nothing(
     definition: Definition, view: View, clock: Callable[[], datetime]
 ) -> Iterator[Provider | QueueProvider]:
-    """Build a source's provider over a client that refuses every request, to read and never ask."""
+    """Build a source's provider over a client that refuses every request.
+
+    The provider reads and never asks.
+    """
     client = Client(definition.hosts, permit=lambda url: ASKS_NOTHING)
     try:
         yield sources.provider(definition, client, State(), view, clock)
@@ -125,25 +144,33 @@ def asking_nothing(
 def replaying(
     definition: Definition, capturer: str, root: Path | None = None
 ) -> Iterator[tuple[Writer, _Reads, list[datetime]]]:
-    """Open a source's store to keep exchanges someone else had with it, each at most once.
+    """Open a source's store to keep exchanges another had with it, each at most once.
 
     Yields:
         The writer, the source's provider, and the times the provider's clock reads: it
-        tells the last one, so the caller adds each exchange's own time before settling it.
+        tells the last one, so the caller adds each exchange's own time before settling
+        it.
     """
     now: list[datetime] = []
-    with Writer(files.layout(root), definition.name, definition.store, capturer, replay=True) as writer:
+    with Writer(
+        files.layout(root), definition.name, definition.store, capturer, replay=True
+    ) as writer:
         view = View(writer.store, writer.index, writer.layout.root)
         with asking_nothing(definition, view, lambda: now[-1]) as provider:
             yield writer, cast(_Reads, provider), now
 
 
 def unread(exchange: Exchange, feed: Feed, at: datetime) -> Fetched:
-    """Settle an exchange for a feed its source does not list, which no reader knows how to read."""
+    """Settle an exchange for a feed its source does not list.
+
+    No reader knows how to read it.
+    """
     return outcomes.settle(exchange, feed, at, lambda answered: outcomes.Reading())
 
 
-def ingest(definition: Definition, recorded: Iterable[Recorded], *, root: Path | None = None) -> Ingested:
+def ingest(
+    definition: Definition, recorded: Iterable[Recorded], *, root: Path | None = None
+) -> Ingested:
     """Read one source's recorded exchanges into its store, each at most once.
 
     Args:
@@ -161,7 +188,9 @@ def ingest(definition: Definition, recorded: Iterable[Recorded], *, root: Path |
             name = f"{one.body.parent.name}/{one.body.stem}"
             body = one.body.read_bytes()
             if (len(body), hashing.sha256(body)) != (one.size, one.sha256):
-                done.refused.append(f"{name}: the body is not the {one.size:,} bytes the recorder wrote")
+                done.refused.append(
+                    f"{name}: the body is not the {one.size:,} bytes the recorder wrote"
+                )
             else:
                 now.append(one.at)
                 exchange = _exchange(one, body)
@@ -172,12 +201,16 @@ def ingest(definition: Definition, recorded: Iterable[Recorded], *, root: Path |
                     fetched = unread(exchange, feed, one.at)
                 else:
                     fetched = provider.served(feed, exchange)
-                said = [f"read in from the earlier collector's recorded exchange {name}"]
+                said = [
+                    f"read in from the earlier collector's recorded exchange {name}"
+                ]
                 if one.url != one.asked:
                     said.append(f"answered from {one.url}")
                 if fetched.detail:
                     said.append(fetched.detail)
-                written = writer.exchange(feed.name, fetched, one.at, one.at, detail="; ".join(said))
+                written = writer.exchange(
+                    feed.name, fetched, one.at, one.at, detail="; ".join(said)
+                )
                 if written.fresh:
                     done.attempts += 1
                     done.kept += written.capture is not None

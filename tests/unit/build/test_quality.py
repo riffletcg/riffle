@@ -19,7 +19,10 @@ CHECKS = {
 
 
 def judged(**statuses: str):
-    results = [Result(name, status, 2 if status == "fail" else 0, "") for name, status in statuses.items()]
+    results = [
+        Result(name, status, 2 if status == "fail" else 0, "")
+        for name, status in statuses.items()
+    ]
     return quality.judge(("catalog", "market"), CHECKS, results, GATES)
 
 
@@ -36,7 +39,9 @@ def test_a_failed_gate_at_hold_holds_the_datasets_its_test_guards_and_no_other()
 
     assert found["catalog"].held and not found["market"].held
     assert found["catalog"].findings == (
-        build.Finding("key_is_unique_items", "duplicate_keys", "uniqueness", "hold", 2, ""),
+        build.Finding(
+            "key_is_unique_items", "duplicate_keys", "uniqueness", "hold", 2, ""
+        ),
     )
 
 
@@ -58,19 +63,32 @@ def test_a_test_that_guards_only_datasets_not_being_built_is_not_counted():
 
 def test_a_test_that_could_not_run_fails_the_build():
     with pytest.raises(build.Failed) as failed:
-        quality.judge(("catalog",), CHECKS, [Result("unique", "error", 0, "no such column")], GATES)
+        quality.judge(
+            ("catalog",),
+            CHECKS,
+            [Result("unique", "error", 0, "no such column")],
+            GATES,
+        )
 
-    assert str(failed.value) == "the test key_is_unique_items could not run (error): no such column"
+    assert (
+        str(failed.value)
+        == "the test key_is_unique_items could not run (error): no such column"
+    )
 
 
-@pytest.mark.parametrize(("gate", "named"), [("price_moved", "price_moved"), ("", "none")])
+@pytest.mark.parametrize(
+    ("gate", "named"), [("price_moved", "price_moved"), ("", "none")]
+)
 def test_a_test_of_no_gate_curation_has_fails_the_build(gate, named):
     checks = {"odd": Check("odd", "odd_test", gate, ("catalog",))}
 
     with pytest.raises(build.Failed) as failed:
         quality.judge(("catalog",), checks, [Result("odd", "pass", 0, "")], GATES)
 
-    assert str(failed.value) == f"the test odd_test belongs to the gate {named}, which curation has not"
+    assert (
+        str(failed.value)
+        == f"the test odd_test belongs to the gate {named}, which curation has not"
+    )
 
 
 def test_a_test_that_guards_no_dataset_fails_the_build_so_no_finding_is_dropped():
@@ -80,5 +98,6 @@ def test_a_test_that_guards_no_dataset_fails_the_build_so_no_finding_is_dropped(
         quality.judge(("catalog",), checks, [Result("loose", "pass", 0, "")], GATES)
 
     assert str(failed.value) == (
-        "the test present_stg_prices_name guards no dataset, so nothing would be held on it"
+        "the test present_stg_prices_name guards no dataset, so nothing would be held "
+        "on it"
     )

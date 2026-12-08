@@ -1,4 +1,7 @@
-"""Making a build again under another engine: the requirements it is made from, and what is compared."""
+"""Making a build again under another engine.
+
+It covers the requirements it is made from, and what is compared.
+"""
 
 import json
 import subprocess
@@ -24,20 +27,30 @@ ENGINE = {"python": "3.14.6", "duckdb": "2.0.1", "pyarrow": "26.0.1"}
 
 
 @pytest.mark.parametrize(
-    ("typed", "read"), [("duckdb==2.0.0", ("duckdb", "2.0.0")), (" PyArrow==26.0.0 ", ("pyarrow", "26.0.0"))]
+    ("typed", "read"),
+    [
+        ("duckdb==2.0.0", ("duckdb", "2.0.0")),
+        (" PyArrow==26.0.0 ", ("pyarrow", "26.0.0")),
+    ],
 )
 def test_a_step_is_typed_as_a_library_at_one_version(typed, read):
     assert stepping.requirement(typed) == read
 
 
-@pytest.mark.parametrize("typed", ["duckdb", "duckdb>=2", "duckdb==2.0.0 ; python_version < '4'", "==2", ""])
+@pytest.mark.parametrize(
+    "typed", ["duckdb", "duckdb>=2", "duckdb==2.0.0 ; python_version < '4'", "==2", ""]
+)
 def test_anything_else_is_refused(typed):
-    with pytest.raises(build.Failed, match="is not a library at one version, such as duckdb==2.0.0"):
+    with pytest.raises(
+        build.Failed, match=r"is not a library at one version, such as duckdb==2\.0\.0"
+    ):
         stepping.requirement(typed)
 
 
-def test_the_stepped_requirements_are_the_locked_ones_with_the_named_libraries_changed():
-    found = stepping.pinned(LOCKED, {"duckdb": "2.0.0", "pyarrow": "26.0.0", "backports-zstd": "1.6.0"})
+def test_the_stepped_requirements_are_the_locked_ones_with_named_libraries_changed():
+    found = stepping.pinned(
+        LOCKED, {"duckdb": "2.0.0", "pyarrow": "26.0.0", "backports-zstd": "1.6.0"}
+    )
 
     assert found.splitlines() == [
         "click==8.5.1",
@@ -52,11 +65,17 @@ def test_a_library_the_build_does_not_require_cannot_be_stepped():
     with pytest.raises(build.Failed) as refused:
         stepping.pinned(LOCKED, {"numpy": "3.0", "duckdb": "2.0.0"})
 
-    assert str(refused.value) == "the build does not require numpy, so there is nothing to step"
+    assert (
+        str(refused.value)
+        == "the build does not require numpy, so there is nothing to step"
+    )
 
 
 class Commands:
-    """Stands in for uv and the second environment: records each command and answers as told."""
+    """Stands in for uv and the second environment.
+
+    It records each command and answers as told.
+    """
 
     def __init__(self, verified: dict, code: int = 0) -> None:
         self.ran: list[list[str]] = []
@@ -72,9 +91,15 @@ class Commands:
             (files.Path(words[-1]) / "bin").mkdir(parents=True)
         if str(words[0]).endswith("riffle"):
             root = files.Path(words[-1])
-            self.linked = {path.name: str(path.resolve()) for path in root.iterdir() if path.is_symlink()}
+            self.linked = {
+                path.name: str(path.resolve())
+                for path in root.iterdir()
+                if path.is_symlink()
+            }
             self.manifest = manifests.read(root / "builds" / BUILD / manifests.NAME)
-            return subprocess.CompletedProcess(words, self.code, json.dumps(self.verified), "")
+            return subprocess.CompletedProcess(
+                words, self.code, json.dumps(self.verified), ""
+            )
         return subprocess.CompletedProcess(words, 0, "", "")
 
 
@@ -90,11 +115,13 @@ def kept(tmp_path):
     return root
 
 
-def test_a_step_makes_the_environment_from_the_stepped_requirements_and_verifies_the_build_in_it(
+def test_a_step_verifies_the_build_in_an_environment_of_the_stepped_requirements(
     kept, tmp_path, monkeypatch
 ):
     again = ENGINE | {"pyarrow": "26.0.0"}
-    commands = Commands({"build": BUILD, "engine": again, "bytes": ["catalog.items"], "content": []})
+    commands = Commands(
+        {"build": BUILD, "engine": again, "bytes": ["catalog.items"], "content": []}
+    )
     monkeypatch.setattr(subprocess, "run", commands)
     venv = tmp_path / "venv"
 
@@ -111,7 +138,13 @@ def test_a_step_makes_the_environment_from_the_stepped_requirements_and_verifies
     ]
     assert commands.ran[2][-2:] == ["-r", str(venv.resolve() / "requirements.txt")]
     assert commands.ran[3][-3:] == ["--no-deps", "-e", str(stepping.CHECKOUT)]
-    assert commands.ran[4][:5] == [str(venv.resolve() / "bin" / "riffle"), "build", "verify", BUILD, "--json"]
+    assert commands.ran[4][:5] == [
+        str(venv.resolve() / "bin" / "riffle"),
+        "build",
+        "verify",
+        BUILD,
+        "--json",
+    ]
 
 
 def test_the_second_environment_reads_the_store_through_links_and_parses_it_itself(
@@ -127,8 +160,15 @@ def test_the_second_environment_reads_the_store_through_links_and_parses_it_itse
     assert commands.manifest["build_id"] == BUILD
 
 
-def test_rows_that_differ_under_the_other_engine_are_not_ok(kept, tmp_path, monkeypatch):
-    said = {"build": BUILD, "engine": ENGINE, "bytes": ["catalog.items"], "content": ["catalog.items"]}
+def test_rows_that_differ_under_the_other_engine_are_not_ok(
+    kept, tmp_path, monkeypatch
+):
+    said = {
+        "build": BUILD,
+        "engine": ENGINE,
+        "bytes": ["catalog.items"],
+        "content": ["catalog.items"],
+    }
     monkeypatch.setattr(subprocess, "run", Commands(said, code=stepping.FOUND))
 
     found = stepping.step(BUILD, {"duckdb": "2.0.0"}, tmp_path / "venv", root=kept)
@@ -137,7 +177,9 @@ def test_rows_that_differ_under_the_other_engine_are_not_ok(kept, tmp_path, monk
     assert found.content == ("catalog.items",)
 
 
-def test_a_command_that_fails_says_what_it_was_doing_and_what_it_said(kept, tmp_path, monkeypatch):
+def test_a_command_that_fails_says_what_it_was_doing_and_what_it_said(
+    kept, tmp_path, monkeypatch
+):
     def refuse(words, **_more):
         if list(words[:2]) == ["uv", "export"]:
             return subprocess.CompletedProcess(words, 0, LOCKED, "")
@@ -148,7 +190,10 @@ def test_a_command_that_fails_says_what_it_was_doing_and_what_it_said(kept, tmp_
     with pytest.raises(build.Failed) as failed:
         stepping.step(BUILD, {"duckdb": "9.9.9"}, tmp_path / "venv", root=kept)
 
-    assert str(failed.value) == "could not make the second environment: no version of duckdb fits"
+    assert (
+        str(failed.value)
+        == "could not make the second environment: no version of duckdb fits"
+    )
 
 
 def test_a_machine_without_uv_says_so(kept, tmp_path, monkeypatch):
@@ -163,9 +208,13 @@ def test_a_machine_without_uv_says_so(kept, tmp_path, monkeypatch):
 
 def test_the_second_environment_is_never_made_inside_the_checkout(kept):
     with pytest.raises(build.Failed, match="is inside the checkout"):
-        stepping.step(BUILD, {"duckdb": "2.0.0"}, stepping.CHECKOUT / "scratch-venv", root=kept)
+        stepping.step(
+            BUILD, {"duckdb": "2.0.0"}, stepping.CHECKOUT / "scratch-venv", root=kept
+        )
 
 
 def test_a_build_that_is_not_kept_cannot_be_stepped(kept, tmp_path):
     with pytest.raises(Unreadable):
-        stepping.step("20200101T000000Z-none", {"duckdb": "2.0.0"}, tmp_path / "venv", root=kept)
+        stepping.step(
+            "20200101T000000Z-none", {"duckdb": "2.0.0"}, tmp_path / "venv", root=kept
+        )

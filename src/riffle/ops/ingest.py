@@ -46,7 +46,9 @@ def collecting(source: str, tracker: Tracker, label: str) -> Iterator[bool]:
     cfg = config.load()
     if source in cfg.skip:
         where = config.tilde(config.config_path())
-        tracker.step(label).ok(f"skipped, nothing asked: {source} is on the skip list in {where}")
+        tracker.step(label).ok(
+            f"skipped, nothing asked: {source} is on the skip list in {where}"
+        )
         yield False
         return
     with exchanges.recording(cfg.exchanges, source) as lost:
@@ -54,12 +56,14 @@ def collecting(source: str, tracker: Tracker, label: str) -> Iterator[bool]:
             yield True
         finally:
             if lost:
-                tracker.step(f"{source} exchanges").fail(f"{len(lost)} not kept: {lost[0]}")
+                tracker.step(f"{source} exchanges").fail(
+                    f"{len(lost)} not kept: {lost[0]}"
+                )
 
 
 @contextmanager
 def job(source: str, tracker: Tracker, label: str) -> Iterator[bool]:
-    """Collect one source as a job of its own: warn of the settings, then as collecting."""
+    """Collect one source as its own job: warn of the settings, then as collecting."""
     settings(config.load(), tracker)
     with collecting(source, tracker, label) as asked:
         yield asked
@@ -75,7 +79,9 @@ def refresh(tracker: Tracker, force: bool = False) -> None:
     scryfall_catalog.update(tracker=tracker, force=force)
 
 
-def snapshot_prices(tracker: Tracker, online: bool, delay: float = 0.1) -> tcgcsv.Snapshot | None:
+def snapshot_prices(
+    tracker: Tracker, online: bool, delay: float = 0.1
+) -> tcgcsv.Snapshot | None:
     """Snapshot retained Scryfall prices and, when online, collect every price source.
 
     Each source records its own failure so later sources and note generation can
@@ -91,26 +97,9 @@ def snapshot_prices(tracker: Tracker, online: bool, delay: float = 0.1) -> tcgcs
         The TCGCSV snapshot for the caller to present, or None if the watch has
         no snapshot, fails, or is skipped offline. Other sources report via tracker.
     """
-    from riffle.ingest.remote import cardmarket, goatbots, mtgjson, pricelists, scryfall, tcgcsv
+    from riffle.ingest.remote import cardmarket, goatbots, mtgjson, pricelists, tcgcsv
 
-    step = tracker.step("Scryfall prices")
-    try:
-        path, written = scryfall.snapshot_prices()
-    except FileNotFoundError:
-        step.fail("no bulk file yet — run: riffle ingest scryfall")
-    except (ValueError, KeyError) as e:
-        step.fail(str(e))
-    except Exception as e:
-        step.fail(failure(e))
-    else:
-        day = path.name.split(".")[0]
-        if written:
-            step.ok(f"kept {day}")
-        elif online:
-            step.ok(f"already have {day}")
-        else:
-            # Offline resyncs should not repeat "already have".
-            step.drop()
+    _scryfall_prices(tracker, online)
     if not online:
         return None
     # Each source in turn; whatever one raises fails only its own steps (see failure).
@@ -129,14 +118,50 @@ def snapshot_prices(tracker: Tracker, online: bool, delay: float = 0.1) -> tcgcs
         ),
     ]
     for label, source, snapshot in sources:
-        with contained(tracker, label, failure) as scope, collecting(source, scope, label) as asked:
+        with (
+            contained(tracker, label, failure) as scope,
+            collecting(source, scope, label) as asked,
+        ):
             if asked:
                 snapshot(tracker=scope)
     label = "tcgcsv prices"
-    with contained(tracker, label, failure) as scope, collecting(tcgcsv.STORE, scope, label) as asked:
+    with (
+        contained(tracker, label, failure) as scope,
+        collecting(tcgcsv.STORE, scope, label) as asked,
+    ):
         if asked:
             return tcgcsv.watch(delay=delay, tracker=scope, always=True).snap
     return None
+
+
+def _scryfall_prices(tracker: Tracker, online: bool) -> None:
+    """Snapshot retained Scryfall prices from the bulk file as a step of their own.
+
+    Any error fails this step only, so the price sources after it are still asked.
+    Offline, a day already kept drops the step.
+    """
+    from riffle.ingest.remote import scryfall
+
+    step = tracker.step("Scryfall prices")
+    try:
+        path, written = scryfall.snapshot_prices()
+    except FileNotFoundError:
+        step.fail("no bulk file yet — run: riffle ingest scryfall")
+    except (ValueError, KeyError) as e:
+        step.fail(str(e))
+    # Any other error fails this step only, so the price sources after it are still
+    # asked.
+    except Exception as e:  # noqa: BLE001
+        step.fail(failure(e))
+    else:
+        day = path.name.split(".")[0]
+        if written:
+            step.ok(f"kept {day}")
+        elif online:
+            step.ok(f"already have {day}")
+        else:
+            # Offline resyncs should not repeat "already have".
+            step.drop()
 
 
 def copy_manabox(src: Path, dest: Path, made_ns: int) -> None:
@@ -203,19 +228,23 @@ def since(
     warnings = []
     if change.removed * 2 > previous_copies:
         warnings.append(
-            f"the export of {times.shown(now.at)} drops {change.removed:,} of {previous_copies:,} copies: "
-            "check it's the whole collection (riffle ingest manabox --diff)"
+            f"the export of {times.shown(now.at)} drops {change.removed:,} of "
+            f"{previous_copies:,} copies: check it's the whole collection (riffle "
+            "ingest manabox --diff)"
         )
     return f"; since the export of {previous_time}: {change}", warnings, change
 
 
 def not_kept(e: OSError) -> str:
+    """Return why a collection step fails when the export can't be kept."""
     return f"can't keep the export: {e}; the collection was not replaced"
 
 
 def not_written(e: OSError, now: manabox.Kept) -> str:
+    """Return why a collection step fails when the collection can't be written."""
     return (
-        f"can't write the collection: {e}; it's as it was, and the export is kept as manabox/{now.path.name}"
+        f"can't write the collection: {e}; it's as it was, "
+        f"and the export is kept as manabox/{now.path.name}"
     )
 
 
@@ -229,7 +258,9 @@ def pick_up(tracker: Tracker, cfg: config.Config) -> None:
     preserving its modification time for the next pickup comparison.
     """
     collection_path = cfg.collection_csv
-    collection_mtime = collection_path.stat().st_mtime if collection_path.exists() else None
+    collection_mtime = (
+        collection_path.stat().st_mtime if collection_path.exists() else None
+    )
     exports: list[Path] = []
     candidate = None
     for path in manabox.exports(cfg.downloads):
@@ -241,11 +272,14 @@ def pick_up(tracker: Tracker, cfg: config.Config) -> None:
             exports.append(path)
         elif not exports and newer:
             tracker.step("collection").warn(
-                f"not picked up: {path.name} in Downloads isn't a ManaBox export ({reason})"
+                f"not picked up: {path.name} in Downloads isn't a ManaBox export "
+                f"({reason})"
             )
     try:
         previous, previous_kept = keep_collection(cfg)
-        retained = {path: manabox.keep(path, cfg.manabox_exports) for path in reversed(exports)}
+        retained = {
+            path: manabox.keep(path, cfg.manabox_exports) for path in reversed(exports)
+        }
     except OSError as e:
         tracker.step("collection").fail(not_kept(e))
         return
@@ -263,7 +297,8 @@ def pick_up(tracker: Tracker, cfg: config.Config) -> None:
             f" to {times.shown(newly_kept[-1].at)}" if len(newly_kept) > 1 else ""
         )
         tracker.step("collection").ok(
-            f"kept {len(newly_kept)} export{'s' * (len(newly_kept) != 1)} in manabox/, {span}"
+            f"kept {len(newly_kept)} export{'s' * (len(newly_kept) != 1)} in manabox/, "
+            f"{span}"
         )
     if candidate is None or selected is None:
         return
@@ -273,7 +308,11 @@ def pick_up(tracker: Tracker, cfg: config.Config) -> None:
     except OSError as e:
         tracker.step("collection").fail(not_written(e, selected))
         return
-    reason = "newer than the collection" if collection_mtime is not None else "no collection yet"
+    reason = (
+        "newer than the collection"
+        if collection_mtime is not None
+        else "no collection yet"
+    )
     retention_status = "kept as" if retained[candidate][1] else "already kept as"
     tracker.step("collection").ok(
         f"picked up {candidate.name} from Downloads ({reason}), "

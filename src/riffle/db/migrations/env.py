@@ -9,7 +9,9 @@ if context.is_offline_mode():
 
 connection = context.config.attributes.get("connection")
 if connection is None:
-    raise RuntimeError("run migrations through riffle.db.migrate, e.g. `riffle db upgrade`")
+    raise RuntimeError(
+        "run migrations through riffle.db.migrate, e.g. `riffle db upgrade`"
+    )
 
 context.configure(connection=connection, target_metadata=Base.metadata)
 with context.begin_transaction():

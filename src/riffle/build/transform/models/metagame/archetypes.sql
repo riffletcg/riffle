@@ -28,7 +28,7 @@ select
             from {{ source('curation', 'archetypes') }} as rules
             where rules.game_id = 'mtg'
                 and rules.format = lists.format
-                and list_has_all(lists.cards, list_transform(rules.cards, lambda card: lower(card)))
+                and list_has_all(lists.cards, list_transform(rules.cards, lambda card: lower(card)))  -- noqa: RF02
         ),
         'unknown'
     ) as archetype,

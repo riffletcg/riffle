@@ -1,4 +1,4 @@
-"""The build manifest's parts: the code, the engine, the place, and the curation a build read."""
+"""The build manifest's parts: code, engine, place, and the curation a build read."""
 
 import platform
 import subprocess
@@ -12,8 +12,17 @@ from riffle.common.errors import Unreadable
 
 
 def git(folder, *words: str) -> None:
-    identity = ["-c", "user.name=Test", "-c", "user.email=test@example.org", "-c", "commit.gpgsign=false"]
-    subprocess.run(["git", "-C", str(folder), *identity, *words], check=True, capture_output=True)
+    identity = [
+        "-c",
+        "user.name=Test",
+        "-c",
+        "user.email=test@example.org",
+        "-c",
+        "commit.gpgsign=false",
+    ]
+    subprocess.run(
+        ["git", "-C", str(folder), *identity, *words], check=True, capture_output=True
+    )
 
 
 @pytest.fixture
@@ -22,7 +31,9 @@ def checkout(tmp_path):
     folder = tmp_path / "checkout"
     (folder / "curation" / "games").mkdir(parents=True)
     (folder / "curation" / "quality.toml").write_text("version = 1\n", encoding="utf-8")
-    (folder / "curation" / "games" / "mtg.toml").write_text('code = "mtg"\n', encoding="utf-8")
+    (folder / "curation" / "games" / "mtg.toml").write_text(
+        'code = "mtg"\n', encoding="utf-8"
+    )
     git(folder, "init", "--quiet")
     git(folder, "add", ".")
     git(folder, "commit", "--quiet", "-m", "first")
@@ -59,7 +70,10 @@ def test_a_build_from_no_checkout_names_no_lockfile(tmp_path, monkeypatch):
 
 def test_the_code_is_the_full_commit_and_the_tag_at_it(checkout, tmp_path):
     full = subprocess.run(
-        ["git", "-C", str(checkout), "rev-parse", "HEAD"], capture_output=True, text=True, check=True
+        ["git", "-C", str(checkout), "rev-parse", "HEAD"],
+        capture_output=True,
+        text=True,
+        check=True,
     ).stdout.strip()
     assert manifests.code(checkout) | {"version": ""} == {
         "repository": None,
@@ -84,20 +98,33 @@ def test_the_commit_is_the_checkouts_and_empty_outside_one(checkout, tmp_path):
 @pytest.mark.parametrize(
     ("address", "written"),
     [
-        ("https://github.com/riffletcg/riffle.git", "https://github.com/riffletcg/riffle.git"),
-        ("https://someone:a-key@github.com/riffletcg/riffle.git", "https://github.com/riffletcg/riffle.git"),
-        ("git@github.com:riffletcg/riffle.git", "ssh://github.com/riffletcg/riffle.git"),
+        (
+            "https://github.com/riffletcg/riffle.git",
+            "https://github.com/riffletcg/riffle.git",
+        ),
+        (
+            "https://someone:a-key@github.com/riffletcg/riffle.git",
+            "https://github.com/riffletcg/riffle.git",
+        ),
+        (
+            "git@github.com:riffletcg/riffle.git",
+            "ssh://github.com/riffletcg/riffle.git",
+        ),
         ("ssh://git@git.example:2222/riffle.git", "ssh://git.example:2222/riffle.git"),
         ("/srv/git/riffle.git", "/srv/git/riffle.git"),
     ],
 )
-def test_the_repository_is_written_without_any_name_or_key_in_its_address(checkout, address, written):
+def test_the_repository_is_written_without_any_name_or_key_in_its_address(
+    checkout, address, written
+):
     git(checkout, "remote", "add", "origin", address)
 
     assert manifests.curated(checkout / "curation")["repository"] == written
 
 
-def test_curation_is_named_by_its_checkouts_commit_and_the_digest_of_its_files(checkout):
+def test_curation_is_named_by_its_checkouts_commit_and_the_digest_of_its_files(
+    checkout,
+):
     found = manifests.curated(checkout / "curation")
 
     assert found["repository"] is None
@@ -114,7 +141,9 @@ def test_any_change_to_a_curation_file_changes_the_digest(checkout, change):
     if change == "edit":
         quality.write_text("version = 2\n", encoding="utf-8")
     elif change == "add":
-        (checkout / "curation" / "games" / "fab.toml").write_text('code = "fab"\n', encoding="utf-8")
+        (checkout / "curation" / "games" / "fab.toml").write_text(
+            'code = "fab"\n', encoding="utf-8"
+        )
     else:
         quality.rename(quality.with_name("gates.toml"))
 

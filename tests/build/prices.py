@@ -1,10 +1,11 @@
-"""Made-up price lists of Magic's printings on the two days, in the shape each source serves.
+"""Made-up prices of Magic's printings on the two days, in the shape each source serves.
 
 Every source prices the Test Set's Lightning Bolt, which each knows by its own id. The
-lists hold what makes prices hard to keep: a product TCGplayer renames between the days, a
-price of zero, a source that gives one day and not the other, two sources that disagree
-about one price, a vendor that lists one printing twice, a day that is the day before on the
-vendor's own clock, a year's archive of past days, and in each list an id no product has.
+lists hold what makes prices hard to keep: a product TCGplayer renames between the days,
+a price of zero, a source that gives one day and not the other, two sources that
+disagree about one price, a vendor that lists one printing twice, a day that is the day
+before on the vendor's own clock, a year's archive of past days, and in each list an id
+no product has.
 """
 
 import io
@@ -21,7 +22,10 @@ MTGO, MTGO_FOIL, MTGO_UNKNOWN = 41001, 41002, 49999
 
 
 def tcgcsv_prices(day: datetime) -> bytes:
-    """Write TCGplayer's prices of a group: a foil price of zero on the second day, and an unknown product."""
+    """Write TCGplayer's prices of a group.
+
+    They have a foil price of zero on the second day, and an unknown product.
+    """
     first = day == FIRST
     rows = [
         {
@@ -30,7 +34,11 @@ def tcgcsv_prices(day: datetime) -> bytes:
             "marketPrice": 1.25 if first else 1.3,
             "lowPrice": 1.0,
         },
-        {"productId": 500001, "subTypeName": "Foil", "marketPrice": 4.0 if first else 0},
+        {
+            "productId": 500001,
+            "subTypeName": "Foil",
+            "marketPrice": 4.0 if first else 0,
+        },
         {"productId": 500002, "subTypeName": "Normal", "marketPrice": 0.1},
     ]
     return listed(rows, "results", success=True, errors=[])
@@ -39,7 +47,14 @@ def tcgcsv_prices(day: datetime) -> bytes:
 def tcgcsv_products() -> bytes:
     """Write the first day's products of the group, before TCGplayer renamed one."""
     return listed(
-        [{"productId": 500001, "name": "Lightning Bolt (Test Set)", "categoryId": 1, "groupId": 100}],
+        [
+            {
+                "productId": 500001,
+                "name": "Lightning Bolt (Test Set)",
+                "categoryId": 1,
+                "groupId": 100,
+            }
+        ],
         "results",
         success=True,
         errors=[],
@@ -50,7 +65,13 @@ def cardmarket_guide() -> bytes:
     """Write Cardmarket's price guide of the second day; it gave none the first."""
     return listed(
         [
-            {"idProduct": 600001, "idCategory": 1, "avg": 1.0, "trend": 1.1, "trend-foil": 3.5},
+            {
+                "idProduct": 600001,
+                "idCategory": 1,
+                "avg": 1.0,
+                "trend": 1.1,
+                "trend-foil": 3.5,
+            },
             {"idProduct": 600002, "idCategory": 1, "trend": 0.05, "trend-foil": None},
         ],
         "priceGuides",
@@ -60,7 +81,10 @@ def cardmarket_guide() -> bytes:
 
 
 def cardkingdom(day: datetime) -> bytes:
-    """Write Card Kingdom's price list: one printing listed twice, grades, a buy price, and unknown rows."""
+    """Write Card Kingdom's price list.
+
+    It has one printing listed twice, grades, a buy price, and unknown rows.
+    """
     first = day == FIRST
     rows = [
         {
@@ -72,7 +96,12 @@ def cardkingdom(day: datetime) -> bytes:
             "qty_retail": 12,
             "price_buy": "0.60" if first else "0.65",
             "qty_buying": 20,
-            "condition_values": {"nm_price": "1.49", "nm_qty": 8, "ex_price": "1.19", "ex_qty": 4},
+            "condition_values": {
+                "nm_price": "1.49",
+                "nm_qty": 8,
+                "ex_price": "1.19",
+                "ex_qty": 4,
+            },
         },
         {
             "id": 2,
@@ -100,7 +129,13 @@ def cardkingdom(day: datetime) -> bytes:
             "price_buy": "1500.00",
             "qty_buying": 2,
         },
-        {"id": 5, "sku": "XXX-001", "scryfall_id": UNKNOWN, "is_foil": "false", "price_retail": "0.25"},
+        {
+            "id": 5,
+            "sku": "XXX-001",
+            "scryfall_id": UNKNOWN,
+            "is_foil": "false",
+            "price_retail": "0.25",
+        },
         {"id": 6, "sku": "XXX-002", "is_foil": "false", "price_retail": "0.25"},
     ]
     return listed(rows, "data", meta={"created_at": f"{day:%Y-%m-%d} 19:00:00"})
@@ -129,14 +164,20 @@ def _zipped(files: dict[str, bytes]) -> bytes:
     with zipfile.ZipFile(held, "w", zipfile.ZIP_DEFLATED) as archive:
         for name, body in files.items():
             archive.writestr(
-                zipfile.ZipInfo(name, date_time=(2026, 12, 1, 0, 0, 0)), body, zipfile.ZIP_DEFLATED
+                zipfile.ZipInfo(name, date_time=(2026, 12, 1, 0, 0, 0)),
+                body,
+                zipfile.ZIP_DEFLATED,
             )
     return held.getvalue()
 
 
 def goatbots_day(day: datetime) -> bytes:
     """Write GoatBots' zip of one day's prices, in tickets, by Magic Online id."""
-    prices = {str(MTGO): 0.05 if day == FIRST else 0.06, str(MTGO_FOIL): 0.2, str(MTGO_UNKNOWN): 1.5}
+    prices = {
+        str(MTGO): 0.05 if day == FIRST else 0.06,
+        str(MTGO_FOIL): 0.2,
+        str(MTGO_UNKNOWN): 1.5,
+    }
     return _zipped({f"price-history-{day:%Y-%m-%d}.txt": json.dumps(prices).encode()})
 
 
@@ -144,23 +185,38 @@ def goatbots_year() -> bytes:
     """Write GoatBots' archive of the year so far: two days of November."""
     return _zipped(
         {
-            f"price-history-2026-11-{day:02d}.txt": json.dumps({str(MTGO): price}).encode()
+            f"price-history-2026-11-{day:02d}.txt": json.dumps(
+                {str(MTGO): price}
+            ).encode()
             for day, price in ((29, 0.04), (30, 0.05))
         }
     )
 
 
 def goatbots_cards() -> bytes:
-    """Write GoatBots' card definitions: the Bolt and its foil, each under its own id."""
+    """Write GoatBots' card definitions: the Bolt and its foil, under their own ids."""
     cards = {
-        str(MTGO): {"name": "Lightning Bolt", "cardset": "TST", "rarity": "Common", "foil": 0},
-        str(MTGO_FOIL): {"name": "Lightning Bolt", "cardset": "TST", "rarity": "Common", "foil": 1},
+        str(MTGO): {
+            "name": "Lightning Bolt",
+            "cardset": "TST",
+            "rarity": "Common",
+            "foil": 0,
+        },
+        str(MTGO_FOIL): {
+            "name": "Lightning Bolt",
+            "cardset": "TST",
+            "rarity": "Common",
+            "foil": 1,
+        },
     }
     return _zipped({"card-definitions.txt": json.dumps(cards).encode()})
 
 
 def mtgjson_today() -> bytes:
-    """Write MTGJSON's prices of the second day, packed: vendors it carries, and one Riffle does not keep."""
+    """Write MTGJSON's prices of the second day, packed.
+
+    They hold the vendors it carries, and one Riffle does not keep.
+    """
     day = f"{SECOND:%Y-%m-%d}"
     bolt = {
         "paper": {
@@ -173,18 +229,30 @@ def mtgjson_today() -> bytes:
         },
         "mtgo": {"cardhoarder": {"retail": {"normal": {day: 0.05}}, "currency": "USD"}},
     }
-    whole = {"meta": {"date": day, "version": "5.2.2+20261202"}, "data": {uid("mtgjson/bolt/tst"): bolt}}
+    whole = {
+        "meta": {"date": day, "version": "5.2.2+20261202"},
+        "data": {uid("mtgjson/bolt/tst"): bolt},
+    }
     return lzma.compress(json.dumps(whole).encode(), preset=6)
 
 
 def captures() -> list[tuple[str, str, str, bytes, datetime]]:
-    """Return every price capture of the two days: its source, feed, address, body, and its source's stamp."""
+    """Return every price capture of the two days.
+
+    Each gives its source, feed, address, body, and its source's stamp.
+    """
     group = "https://tcgcsv.com/tcgplayer/1/100"
     goatbots = "https://www.goatbots.com/download/prices"
     held = []
     for day in (FIRST, SECOND):
         held += [
-            ("tcgcsv", "1/100/prices", f"{group}/prices", tcgcsv_prices(day), day.replace(hour=8)),
+            (
+                "tcgcsv",
+                "1/100/prices",
+                f"{group}/prices",
+                tcgcsv_prices(day),
+                day.replace(hour=8),
+            ),
             (
                 "cardkingdom",
                 "pricelist",
@@ -202,8 +270,15 @@ def captures() -> list[tuple[str, str, str, bytes, datetime]]:
             ),
         ]
     early = SECOND.replace(hour=2, minute=45)
-    return held + [
-        ("tcgcsv", "1/100/products", f"{group}/products", tcgcsv_products(), FIRST.replace(hour=8)),
+    return [
+        *held,
+        (
+            "tcgcsv",
+            "1/100/products",
+            f"{group}/products",
+            tcgcsv_products(),
+            FIRST.replace(hour=8),
+        ),
         (
             "cardmarket",
             "price-guide/1",

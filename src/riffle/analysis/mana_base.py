@@ -1,20 +1,22 @@
-"""How often each list's lands cast its spells on curve, and the best split of the same lands.
+"""How often a list's lands cast its spells on curve, and the best split of those lands.
 
-A list's lands fall into classes by the mana each makes. A spell is cast on curve when, by the
-turn its mana value names, the cards seen hold as many lands as its mana value and those lands
-can pay its coloured pips. The chance of that given enough lands is the core's exact
-multivariate hypergeometric (``riffle_core.castable``), over the cards seen by that turn
-(``riffle_core.cards_seen``), with no mulligan. A list is scored by the copies-weighted mean of
-that chance over its spells, and by the least of it.
+A list's lands fall into classes by the mana each makes. A spell is cast on curve when,
+by the turn its mana value names, the cards seen hold as many lands as its mana value
+and those lands can pay its coloured pips. The chance of that given enough lands is the
+core's exact multivariate hypergeometric (``riffle_core.castable``), over the cards seen
+by that turn (``riffle_core.cards_seen``), with no mulligan. A list is scored by the
+copies-weighted mean of that chance over its spells, and by the least of it.
 
-The best split keeps the list's land count and its land classes and moves lands between the
-classes that make a colour, up to how many copies of each land a list may hold. A land that
-makes no colour keeps its count. Every split is tried when there are few; otherwise a local
-search moves one land at a time from the list's own split and from the split heaviest in
-lands making several colours. The gain is the best split's mean less the list's own.
+The best split keeps the list's land count and its land classes and moves lands between
+the classes that make a colour, up to how many copies of each land a list may hold. A
+land that makes no colour keeps its count. Every split is tried when there are few;
+otherwise a local search moves one land at a time from the list's own split and from the
+split heaviest in lands making several colours. The gain is the best split's mean less
+the list's own.
 
-Karsten's 2022 tables of coloured sources are the comparison: for each list whose size has a
-column in them, how many sources the list's own split and the best split fall short by.
+Karsten's 2022 tables of coloured sources are the comparison: for each list whose size
+has a column in them, how many sources the list's own split and the best split fall
+short by.
 """
 
 import itertools
@@ -30,15 +32,16 @@ from riffle.analysis import charts, mana
 from riffle.analysis.mana import Requirement
 from riffle.analysis.report import SHOWN, Decision, Report, Source, Table
 from riffle.analysis.running import Analysis, Context, Parameter
+from riffle.common.colours import WUBRG
 from riffle.lists import Kept
 
 ENUMERATE_UP_TO = 4000
 """The most splits tried one by one; a list with more is searched."""
 SINGLETON_CAP, PLAYSET_CAP = 1, 4
-"""The most copies of a land that is not basic, in a list that holds every card once and in another."""
-# Karsten's 2022 tables: the coloured sources a spell of this mana value needs for this many
-# pips of one colour, in a 60-card deck with 20, 25, and 30 lands, an 80-card deck, a 99-card
-# deck, and a 40-card deck.
+"""The most copies of a land that is not basic, in a singleton list and in another."""
+# Karsten's 2022 tables: the coloured sources a spell of this mana value needs for this
+# many pips of one colour, in a 60-card deck with 20, 25, and 30 lands, an 80-card deck,
+# a 99-card deck, and a 40-card deck.
 KARSTEN = {
     (1, 1): {"60/20": 12, "60/25": 14, "60/30": 15, "80": 19, "99": 19, "40": 9},
     (2, 1): {"60/20": 11, "60/25": 13, "60/30": 14, "80": 18, "99": 19, "40": 9},
@@ -61,16 +64,17 @@ KARSTEN = {
     (5, 4): {"60/20": 18, "60/25": 22, "60/30": 26, "80": 31, "99": 36, "40": 15},
 }
 CALIBRATED = (("60/25", 60, 25), ("99", 99, 41), ("40", 40, 17))
-"""The columns the calibration reproduces, with the deck size and land count each is for."""
+"""The columns the calibration reproduces, each with its deck size and land count."""
 KARSTEN_SOURCE = Source(
-    "Frank Karsten, How Many Sources Do You Need to Consistently Cast Your Spells? A 2022 Update",
+    "Frank Karsten, How Many Sources Do You Need to Consistently Cast Your Spells? A "
+    "2022 Update",
     "TCGplayer Infinite, 2022, updated 13 February 2025",
 )
 
 
 @dataclass(frozen=True)
 class Spell:
-    """A spell of a list: its copies, its cost as written, and what the core reads of it."""
+    """A list's spell: its copies, its written cost, and what the core reads of it."""
 
     name: str
     copies: int
@@ -80,19 +84,19 @@ class Spell:
 
 @dataclass(frozen=True)
 class LandClass:
-    """The lands of a list that make the same mana, and how far a split may move their count."""
+    """A list's lands making the same mana, and how far a split may move their count."""
 
     makes: frozenset[str]
     count: int
     floor: int
     cap: int | None
-    """The most lands of the class a split holds; None for a class with a basic land in it."""
+    """The most lands of the class a split holds; None for a class with a basic land."""
     names: tuple[str, ...]
 
 
 @dataclass(frozen=True)
 class Deck:
-    """A list as the method reads it: its size, its land classes, its spells, and what it left out."""
+    """A list for the method: its size, land classes, spells, and what it left out."""
 
     name: str
     game: str
@@ -116,7 +120,10 @@ class Deck:
 
 @dataclass(frozen=True)
 class Chance:
-    """The chance a spell is cast on curve given enough lands, exact and as a float, and of enough lands."""
+    """The chance a spell is cast on curve given enough lands, and of enough lands.
+
+    The first is kept exact and as a float.
+    """
 
     value: float
     exact: str
@@ -125,7 +132,10 @@ class Chance:
 
 @dataclass(frozen=True)
 class Searched:
-    """A list's best split, its mean, and whether it was found by trying every split or by search."""
+    """A list's best split, its mean, and how it was found.
+
+    It was found by trying every split or by search.
+    """
 
     counts: tuple[int, ...]
     mean: float
@@ -142,9 +152,13 @@ class Settings:
 
 
 def read(kept: Kept) -> Deck:
-    """Read a list's main deck into its land classes and its spells, and what it left out."""
+    """Read a list's main deck into land classes and spells, and what it left out."""
     entries = mana.entries(kept)
-    singleton = all(each.copies == 1 for each in entries if each.card is None or not mana.is_basic(each.card))
+    singleton = all(
+        each.copies == 1
+        for each in entries
+        if each.card is None or not mana.is_basic(each.card)
+    )
     classes: dict[frozenset[str], list[mana.Entry]] = defaultdict(list)
     spells, left_out = [], []
     for each in entries:
@@ -156,7 +170,13 @@ def read(kept: Kept) -> Deck:
             cost = mana.front(each.card.fields.get("mana_cost"))
             need = mana.requirement(cost)
             if need is None:
-                left_out.append((each.name, each.copies, "its cost has a pip the core's cost cannot hold"))
+                left_out.append(
+                    (
+                        each.name,
+                        each.copies,
+                        "its cost has a pip the core's cost cannot hold",
+                    )
+                )
             elif need.value == 0:
                 left_out.append((each.name, each.copies, "it costs nothing on curve"))
             else:
@@ -172,25 +192,32 @@ def read(kept: Kept) -> Deck:
     )
 
 
-def _land_class(made: frozenset[str], held: list[mana.Entry], singleton: bool) -> LandClass:
+def _land_class(
+    made: frozenset[str], held: list[mana.Entry], singleton: bool
+) -> LandClass:
     count = sum(each.copies for each in held)
     names = tuple(each.name for each in held)
-    if not made & set(mana.WUBRG):
+    if not made & set(WUBRG):
         return LandClass(made, count, count, count, names)
     if any(each.card is not None and mana.is_basic(each.card) for each in held):
         return LandClass(made, count, 0, None, names)
     most = SINGLETON_CAP if singleton else PLAYSET_CAP
-    return LandClass(made, count, 0, sum(max(most, each.copies) for each in held), names)
+    return LandClass(
+        made, count, 0, sum(max(most, each.copies) for each in held), names
+    )
 
 
 @cache
 def _castable(
-    cards: int, sources: tuple[tuple[tuple[str, ...], int], ...], need: Requirement, seen: int
+    cards: int,
+    sources: tuple[tuple[tuple[str, ...], int], ...],
+    need: Requirement,
+    seen: int,
 ) -> Chance:
     found = riffle_core.castable(
         cards,
         [riffle_core.Source(list(made), count) for made, count in sources],
-        riffle_core.Cost(dict(need.kinds), need.generic),
+        riffle_core.Cost(dict(need.kinds), need.generic, []),
         min(seen, cards),
     )
     if found.castable is None:
@@ -199,30 +226,50 @@ def _castable(
     given = found.given_enough
     if given is None:
         return Chance(0.0, "0", 0.0 if enough is None else enough.value)
-    return Chance(given.value, f"{given.numerator}/{given.denominator}", enough.value if enough else 0.0)
+    return Chance(
+        given.value,
+        f"{given.numerator}/{given.denominator}",
+        enough.value if enough else 0.0,
+    )
 
 
-def chance(deck: Deck, counts: Sequence[int], spell: Spell, settings: Settings) -> Chance:
-    """Return the chance a spell is cast on curve given enough lands, under a split of the list's lands."""
+def chance(
+    deck: Deck, counts: Sequence[int], spell: Spell, settings: Settings
+) -> Chance:
+    """Return the chance a spell is cast on curve given enough lands, under a split."""
     sources: Counter[tuple[str, ...]] = Counter()
     for each, count in zip(deck.classes, counts, strict=True):
         if count:
-            sources[tuple(kind for kind, _n in spell.need.kinds if mana.colours(kind) & each.makes)] += count
+            sources[
+                tuple(
+                    kind
+                    for kind, _n in spell.need.kinds
+                    if mana.colours(kind) & each.makes
+                )
+            ] += count
     turn = spell.need.value + settings.turn_offset
-    seen = riffle_core.cards_seen(mana.HAND, turn, settings.on_the_play)
+    seen = riffle_core.cards_seen(mana.HAND, turn, settings.on_the_play).cards
     return _castable(deck.cards, tuple(sorted(sources.items())), spell.need, seen)
 
 
 def score(deck: Deck, counts: Sequence[int], settings: Settings) -> tuple[float, float]:
-    """Return the copies-weighted mean chance over a list's spells under a split, and the least."""
-    found = [(spell.copies, chance(deck, counts, spell, settings).value) for spell in deck.spells]
+    """Return the mean chance over a list's spells under a split, and the least.
+
+    The mean is weighted by copies.
+    """
+    found = [
+        (spell.copies, chance(deck, counts, spell, settings).value)
+        for spell in deck.spells
+    ]
     if not found:
         return 0.0, 0.0
     copies = sum(weight for weight, _p in found)
     return sum(weight * p for weight, p in found) / copies, min(p for _w, p in found)
 
 
-def splits(total: int, caps: Sequence[int | None], floors: Sequence[int]) -> Iterator[tuple[int, ...]]:
+def splits(
+    total: int, caps: Sequence[int | None], floors: Sequence[int]
+) -> Iterator[tuple[int, ...]]:
     """Yield every split of so many lands among classes with these caps and floors."""
     if not caps:
         if total == 0:
@@ -235,21 +282,27 @@ def splits(total: int, caps: Sequence[int | None], floors: Sequence[int]) -> Ite
 
 
 def count_splits(total: int, caps: Sequence[int | None], floors: Sequence[int]) -> int:
-    """Count the splits of so many lands among classes with these caps and floors, without listing them."""
+    """Count the splits of so many lands among classes with these caps and floors.
+
+    The splits are counted without listing them.
+    """
     ways = [1] + [0] * total
     for cap, floor in zip(caps, floors, strict=True):
         top = total if cap is None else min(cap, total)
         ways = [
-            sum(ways[have - count] for count in range(floor, min(top, have) + 1)) for have in range(total + 1)
+            sum(ways[have - count] for count in range(floor, min(top, have) + 1))
+            for have in range(total + 1)
         ]
     return ways[total]
 
 
 def _corner(deck: Deck) -> tuple[int, ...]:
-    """Return the split that fills the classes making the most colours first, floors kept."""
+    """Return the split filling first the classes making most colours, floors kept."""
     counts = [each.floor for each in deck.classes]
     left = deck.lands - sum(counts)
-    order = sorted(range(len(counts)), key=lambda at: -len(deck.classes[at].makes & set(mana.WUBRG)))
+    order = sorted(
+        range(len(counts)), key=lambda at: -len(deck.classes[at].makes & set(WUBRG))
+    )
     for at in order:
         cap = deck.classes[at].cap
         take = left if cap is None else min(left, cap - counts[at])
@@ -259,11 +312,11 @@ def _corner(deck: Deck) -> tuple[int, ...]:
 
 
 def best_split(deck: Deck, settings: Settings) -> Searched:
-    """Return the split of a list's lands with the highest mean chance, never worse than its own.
+    """Return the split with the highest mean chance, never worse than the list's own.
 
-    Every split is tried when there are at most ``settings.enumerate_up_to``; otherwise a
-    local search moves one land at a time from the list's own split and from the corner
-    heaviest in lands making several colours, and keeps the better end.
+    Every split is tried when there are at most ``settings.enumerate_up_to``; otherwise
+    a local search moves one land at a time from the list's own split and from the
+    corner heaviest in lands making several colours, and keeps the better end.
     """
     caps = [each.cap for each in deck.classes]
     floors = [each.floor for each in deck.classes]
@@ -296,7 +349,7 @@ def best_split(deck: Deck, settings: Settings) -> Searched:
 
 
 def karsten_column(cards: int, lands: int) -> str | None:
-    """Return the column of Karsten's tables a list of this size reads, or None for a size they lack."""
+    """Return the column of Karsten's tables for a list size; None for one they lack."""
     if cards == 60:
         return "60/20" if lands <= 22 else "60/30" if lands >= 28 else "60/25"
     return {40: "40", 80: "80", 99: "99", 100: "99"}.get(cards)
@@ -310,19 +363,27 @@ def threshold(value: int, pips: int, column: str) -> int:
     for cheaper in range(value, 0, -1):
         if (cheaper, pips) in KARSTEN:
             return KARSTEN[(cheaper, pips)][column]
-    return max(row[column] for (_v, held), row in KARSTEN.items() if held <= pips) + 2 * max(0, pips - 4)
+    return max(
+        row[column] for (_v, held), row in KARSTEN.items() if held <= pips
+    ) + 2 * max(0, pips - 4)
 
 
 def shortfall(deck: Deck, counts: Sequence[int], column: str) -> int:
-    """Return how far a split falls short of Karsten's tables, in copies times sources, over every spell.
+    """Return how far a split falls short of Karsten's tables, over every spell.
 
-    Each kind of pip needs the sources the table gives for its count and the spell's mana
-    value, one more for a spell of several colours, and the pips together need the sources
-    making any of their colours that the table gives for all of them.
+    The shortfall is counted in copies times sources.
+
+    Each kind of pip needs the sources the table gives for its count and the spell's
+    mana value, one more for a spell of several colours, and the pips together need the
+    sources making any of their colours that the table gives for all of them.
     """
 
     def sources(made: frozenset[str]) -> int:
-        return sum(count for each, count in zip(deck.classes, counts, strict=True) if each.makes & made)
+        return sum(
+            count
+            for each, count in zip(deck.classes, counts, strict=True)
+            if each.makes & made
+        )
 
     missing = 0
     for spell in deck.spells:
@@ -340,19 +401,25 @@ def shortfall(deck: Deck, counts: Sequence[int], column: str) -> int:
     return missing
 
 
-def calibration(settings: Settings) -> list[tuple[str, int, int, int, int | None, str, int | None]]:
-    """Return, for each row of Karsten's tables, the fewest sources reaching his (89 + mana value) % exactly.
+def calibration(
+    settings: Settings,
+) -> list[tuple[str, int, int, int, int | None, str, int | None]]:
+    """Return, for each row of Karsten's tables, the fewest sources reaching his target.
 
-    Each row is a cost of one colour in a deck of so many lands, the rest making nothing; the
-    chance is the core's, given enough lands, with no mulligan.
+    His target is (89 + mana value) %, and the chance is computed exactly.
+
+    Each row is a cost of one colour in a deck of so many lands, the rest making
+    nothing; the chance is the core's, given enough lands, with no mulligan.
 
     Returns:
-        A row a cost and column: the column, the mana value, the pips, Karsten's number, the
-        fewest sources that reach the target exactly, that chance as a fraction, and the
-        fewest less Karsten's number.
+        A row a cost and column: the column, the mana value, the pips, Karsten's number,
+        the fewest sources that reach the target exactly, that chance as a fraction, and
+        the fewest less Karsten's number.
     """
     rows = []
-    for (value, pips), held in sorted(KARSTEN.items(), key=lambda pair: (pair[0][1], pair[0][0])):
+    for (value, pips), held in sorted(
+        KARSTEN.items(), key=lambda pair: (pair[0][1], pair[0][0])
+    ):
         need = Requirement(value - pips, (("W", pips),))
         spell = Spell(mana.written(need), 1, mana.written(need), need)
         for column, cards, lands in CALIBRATED:
@@ -360,7 +427,12 @@ def calibration(settings: Settings) -> list[tuple[str, int, int, int, int | None
                 (count, found.exact)
                 for count in range(lands + 1)
                 if (
-                    found := chance(_two(cards, count, lands, spell), (count, lands - count), spell, settings)
+                    found := chance(
+                        _two(cards, count, lands, spell),
+                        (count, lands - count),
+                        spell,
+                        settings,
+                    )
                 ).value
                 >= (89 + value) / 100
             )
@@ -380,15 +452,18 @@ def calibration(settings: Settings) -> list[tuple[str, int, int, int, int | None
 
 
 def _two(cards: int, count: int, lands: int, spell: Spell) -> Deck:
-    """Return a deck of one spell whose lands make white or nothing, as Karsten's tables assume."""
+    """Return a one-spell deck whose lands make white or nothing, as Karsten assumes."""
     white = LandClass(frozenset("W"), count, 0, None, ("W",))
-    rest = LandClass(frozenset(), lands - count, lands - count, lands - count, ("none",))
+    rest = LandClass(
+        frozenset(), lands - count, lands - count, lands - count, ("none",)
+    )
     return Deck("calibration", "", None, cards, (white, rest), (spell,), ())
 
 
 def _split(deck: Deck, counts: Sequence[int]) -> str:
     return ", ".join(
-        f"{mana.label(each.makes)} {count}" for each, count in zip(deck.classes, counts, strict=True)
+        f"{mana.label(each.makes)} {count}"
+        for each, count in zip(deck.classes, counts, strict=True)
     )
 
 
@@ -454,11 +529,13 @@ def analyse(decks: Sequence[Deck], settings: Settings) -> Report:
     tables = [
         Table(
             "lists",
-            "A row a list: its cards in the main deck, its lands, its land classes, its spells and the "
-            "cards left out (copies); the copies-weighted mean and the least chance over its spells of "
-            "casting each on curve given enough lands, under its own split and the best; the gain; "
-            "each split as land class and count; whether the best was found by trying every split or "
-            "by search; and the Karsten column and shortfall (copies times sources) of each split.",
+            "A row a list: its cards in the main deck, its lands, its land classes, "
+            "its spells and the cards left out (copies); the copies-weighted mean and "
+            "the least chance over its spells of casting each on curve given enough "
+            "lands, under its own split and the best; the gain; each split as land "
+            "class and count; whether the best was found by trying every split or by "
+            "search; and the Karsten column and shortfall (copies times sources) of "
+            "each split.",
             (
                 "list",
                 "format",
@@ -482,10 +559,10 @@ def analyse(decks: Sequence[Deck], settings: Settings) -> Report:
         ),
         Table(
             "spells",
-            "A row a spell of a list: its copies, its cost, its mana value and the turn it is cast on, "
-            "the chance of enough lands by that turn, the chance it is cast given enough lands under "
-            "the list's own split (as a float and as the core's exact fraction), and under the best "
-            "split.",
+            "A row a spell of a list: its copies, its cost, its mana value and the "
+            "turn it is cast on, the chance of enough lands by that turn, the chance "
+            "it is cast given enough lands under the list's own split (as a float and "
+            "as the core's exact fraction), and under the best split.",
             (
                 "list",
                 "spell",
@@ -502,18 +579,27 @@ def analyse(decks: Sequence[Deck], settings: Settings) -> Report:
         ),
         Table(
             "by_mana_value",
-            "A row a mana value: the copies of spells of it over every list, and their copies-weighted "
-            "mean chance of being cast on curve given enough lands, under each list's own split and "
-            "its best.",
+            "A row a mana value: the copies of spells of it over every list, and their "
+            "copies-weighted mean chance of being cast on curve given enough lands, "
+            "under each list's own split and its best.",
             ("mana_value", "copies", "chance_now", "chance_best"),
             curve,
         ),
         Table(
             "calibration",
-            "A row a cost of one colour in Karsten's tables and a column of them: his sources, the fewest "
-            "sources whose exact chance given enough lands, on the play with no mulligan, reaches "
-            "(89 + mana value) %, that chance as a fraction, and the difference.",
-            ("column", "mana_value", "pips", "karsten", "exact", "exact_chance", "difference"),
+            "A row a cost of one colour in Karsten's tables and a column of them: his "
+            "sources, the fewest sources whose exact chance given enough lands, on the "
+            "play with no mulligan, reaches (89 + mana value) %, that chance as a "
+            "fraction, and the difference.",
+            (
+                "column",
+                "mana_value",
+                "pips",
+                "karsten",
+                "exact",
+                "exact_chance",
+                "difference",
+            ),
             calibrated,
         ),
     ]
@@ -524,19 +610,23 @@ def analyse(decks: Sequence[Deck], settings: Settings) -> Report:
             charts.Chart(
                 "gain",
                 "Gain from the best split, by list",
-                f"Horizontal bars, one a list, of how much the best split of the same lands raises the "
-                f"copies-weighted mean chance of casting the list's spells on curve; the largest is "
-                f"{plotted[0][1]:.4f}, for {plotted[0][0]}.",
-                "Each bar's length is the gain, the best split's mean less the list's own; a bar at zero "
-                "means the list's own split is already the best. The value is written at the bar's end.",
-                "Bars compare one number across lists, which a reader reads along a common scale.",
-                "A gain is in chance, not in games won; it counts spells only, so lands that do more "
-                "than make mana, and spells left out, are not weighed. The chart shows the "
-                f"{len(plotted)} lists with the largest gain; the table holds every list.",
+                "Horizontal bars, one a list, of how much the best split of the same "
+                "lands raises the copies-weighted mean chance of casting the list's "
+                f"spells on curve; the largest is {plotted[0][1]:.4f}, for "
+                f"{plotted[0][0]}.",
+                "Each bar's length is the gain, the best split's mean less the list's "
+                "own; a bar at zero means the list's own split is already the best. "
+                "The value is written at the bar's end.",
+                "Bars compare one number across lists, which a reader reads along a "
+                "common scale.",
+                "A gain is in chance, not in games won; it counts spells only, so "
+                "lands that do more than make mana, and spells left out, are not "
+                f"weighed. The chart shows the {len(plotted)} lists with the largest "
+                "gain; the table holds every list.",
                 charts.bars(
                     "Gain from the best split, by list",
-                    "Bars of each list's gain in mean chance of casting on curve from the best split "
-                    "of its lands.",
+                    "Bars of each list's gain in mean chance of casting on curve from "
+                    "the best split of its lands.",
                     "gain in mean chance",
                     [charts.Bar(name, gain) for name, gain in plotted],
                 ),
@@ -548,21 +638,28 @@ def analyse(decks: Sequence[Deck], settings: Settings) -> Report:
             charts.Chart(
                 "chance_by_mana_value",
                 "Chance of casting on curve, by mana value",
-                "Two lines over mana value: the copies-weighted mean chance of casting a spell on curve "
-                "given enough lands, under each list's own split and under its best split.",
-                "Read across for a mana value; the gap between the lines is what the best splits add "
-                "at that mana value. Each line is labelled at its right end.",
+                "Two lines over mana value: the copies-weighted mean chance of casting "
+                "a spell on curve given enough lands, under each list's own split and "
+                "under its best split.",
+                "Read across for a mana value; the gap between the lines is what the "
+                "best splits add at that mana value. Each line is labelled at its "
+                "right end.",
                 "A line shows how the chance moves with mana value, which is ordered.",
-                "The mean pools every list's spells, so a mana value with few copies rests on few "
-                "lists; the copies are in the table.",
+                "The mean pools every list's spells, so a mana value with few copies "
+                "rests on few lists; the copies are in the table.",
                 charts.line(
                     "Chance of casting on curve, by mana value",
-                    "Lines of the mean chance of casting on curve by mana value, own split and best split.",
+                    "Lines of the mean chance of casting on curve by mana value, own "
+                    "split and best split.",
                     "mana value",
                     "chance given enough lands",
                     [
-                        charts.Series("own split", [(float(row[0]), row[2]) for row in curve]),
-                        charts.Series("best split", [(float(row[0]), row[3]) for row in curve]),
+                        charts.Series(
+                            "own split", [(float(row[0]), row[2]) for row in curve]
+                        ),
+                        charts.Series(
+                            "best split", [(float(row[0]), row[3]) for row in curve]
+                        ),
                     ],
                 ),
                 "by_mana_value",
@@ -570,16 +667,18 @@ def analyse(decks: Sequence[Deck], settings: Settings) -> Report:
         )
     play = "on the play" if settings.on_the_play else "on the draw"
     summary = [
-        f"Lists read: {len(decks)}, of which {len(gains)} have a spell to cast; "
-        f"spells scored: {len(spells)}. "
-        f"Each spell is cast on the turn of its mana value plus {settings.turn_offset}, {play}, "
-        "with no mulligan.",
-        "Every chance is exact: the core's multivariate hypergeometric, as a fraction in lowest "
-        "terms, shown to six places. Nothing is sampled.",
+        f"Lists read: {len(decks)}, of which {len(gains)} have a spell to cast; spells "
+        f"scored: {len(spells)}. Each spell is cast on the turn of its mana value plus "
+        f"{settings.turn_offset}, {play}, with no mulligan.",
+        "Every chance is exact: the core's multivariate hypergeometric, as a fraction "
+        "in lowest terms, shown to six places. Nothing is sampled.",
     ]
     if gains:
         mean_gain = sum(gain for _name, gain in gains) / len(gains)
-        summary.append(f"The mean gain from the best split, over the lists with a spell, is {mean_gain:.4f}.")
+        summary.append(
+            "The mean gain from the best split, over the lists with a spell, is "
+            f"{mean_gain:.4f}."
+        )
     return Report(
         "Mana bases",
         summary,
@@ -588,7 +687,10 @@ def analyse(decks: Sequence[Deck], settings: Settings) -> Report:
         _decisions(settings),
         [
             KARSTEN_SOURCE,
-            Source("Riffle's exact cast-on-curve chance", "riffle_core.castable and riffle_core.cards_seen"),
+            Source(
+                "Riffle's exact cast-on-curve chance",
+                "riffle_core.castable and riffle_core.cards_seen",
+            ),
         ],
     )
 
@@ -597,14 +699,17 @@ def _decisions(settings: Settings) -> list[Decision]:
     return [
         Decision(
             "The chance scored",
-            "cast on curve given enough lands, on the play unless the parameter says the draw, no mulligan",
+            "cast on curve given enough lands, on the play unless the parameter says "
+            "the draw, no mulligan",
             "Karsten's tables are stated the same way, so the two compare",
-            "A question about missing land drops, which the spells table's enough_lands column answers",
+            "A question about missing land drops, which the spells table's "
+            "enough_lands column answers",
         ),
         Decision(
             "Turn a spell is cast on",
             f"its mana value plus {settings.turn_offset}",
-            "on curve means the turn of its mana value; the offset is the turn_offset parameter",
+            "on curve means the turn of its mana value; the offset is the turn_offset "
+            "parameter",
             "Asking for a spell one turn late",
         ),
         Decision(
@@ -615,51 +720,55 @@ def _decisions(settings: Settings) -> list[Decision]:
         ),
         Decision(
             "Hybrid, Phyrexian, X, and {C} pips",
-            "a hybrid pip is a kind any land of either colour pays; Phyrexian is generic; X is nothing; "
-            "{C} needs a land making C",
-            "the core's cost names kinds and generic mana, and pairs pips with lands by Hall's condition, "
-            "so hybrid stays exact",
+            "a hybrid pip is a kind any land of either colour pays; Phyrexian is "
+            "generic; X is nothing; {C} needs a land making C",
+            "the core's cost names kinds and generic mana, and pairs pips with lands "
+            "by Hall's condition, so hybrid stays exact",
             "A Phyrexian pip a deck would rather pay with mana than life",
         ),
         Decision(
             "Spells left out",
-            "a cost with {2/W}-style or snow pips, more than six kinds, or no mana value; a line that "
-            "matched no card",
-            "the core's cost cannot hold them, or there is nothing to cast on curve; each list counts "
-            "them in left_out",
+            "a cost with {2/W}-style or snow pips, more than six kinds, or no mana "
+            "value; a line that matched no card",
+            "the core's cost cannot hold them, or there is nothing to cast on curve; "
+            "each list counts them in left_out",
             "A cost the core learns to hold",
         ),
         Decision(
             "Land classes",
             "lands grouped by the mana the catalog says each makes (produced_mana)",
             "the mana a land makes is what pays a pip",
-            "A land that fetches another, which the catalog says makes nothing, and keeps its count",
+            "A land that fetches another, which the catalog says makes nothing, and "
+            "keeps its count",
         ),
         Decision(
             "Lands that make no colour",
             "keep their count in every split",
-            "they cannot pay a coloured pip, so moving them only changes the land count",
+            "they cannot pay a coloured pip, so moving them only changes the land "
+            "count",
             "A list whose colourless lands are a choice to weigh",
         ),
         Decision(
             "Copies of a land",
-            f"basic lands without limit; others at most {PLAYSET_CAP}, or {SINGLETON_CAP} in a list that "
-            "holds every card but basics once, or the list's own count if more",
+            f"basic lands without limit; others at most {PLAYSET_CAP}, or "
+            f"{SINGLETON_CAP} in a list that holds every card but basics once, or the "
+            "list's own count if more",
             "the deck-building rules of constructed and singleton formats",
             "A format with another limit",
         ),
         Decision(
             "Split search",
-            f"every split when there are at most {settings.enumerate_up_to}, else a local search from the "
-            "list's own split and from the split heaviest in lands making several colours",
-            "a few thousand splits take seconds a list; the tests check the search against trying "
-            "every split",
+            f"every split when there are at most {settings.enumerate_up_to}, else a "
+            "local search from the list's own split and from the split heaviest in "
+            "lands making several colours",
+            "a few thousand splits take seconds a list; the tests check the search "
+            "against trying every split",
             "The enumerate_up_to parameter",
         ),
         Decision(
             "Karsten's comparison",
-            "his column by deck size (40, 60 by land count, 80, 99 or 100), one more source for a spell "
-            "of several colours",
+            "his column by deck size (40, 60 by land count, 80, 99 or 100), one more "
+            "source for a spell of several colours",
             "Karsten's 2022 tables",
             "A deck size his tables have no column for, which gets no comparison",
         ),
@@ -674,21 +783,35 @@ def run(context: Context) -> Report:
         int(context.parameters["enumerate_up_to"]),
     )
     paid = mana.games()
-    return analyse([read(kept) for kept in context.lists() if kept.game in paid], settings)
+    return analyse(
+        [read(kept) for kept in context.lists() if kept.game in paid], settings
+    )
 
 
 ANALYSIS = Analysis(
     "mana-base",
-    "How often each list's lands cast its spells on curve, exactly, and the best split of the same lands.",
+    "How often each list's lands cast its spells on curve, exactly, and the best split "
+    "of the same lands.",
     ("search", "catalog", "private"),
     run,
     (
         Parameter(
-            "on_the_play", bool, True, "Cast on the play; false for the draw, which sees one card more."
+            "on_the_play",
+            bool,
+            True,
+            "Cast on the play; false for the draw, which sees one card more.",
         ),
-        Parameter("turn_offset", int, 0, "Turns after its mana value a spell is cast on; 0 is on curve."),
         Parameter(
-            "enumerate_up_to", int, ENUMERATE_UP_TO, "The most splits tried one by one before searching."
+            "turn_offset",
+            int,
+            0,
+            "Turns after its mana value a spell is cast on; 0 is on curve.",
+        ),
+        Parameter(
+            "enumerate_up_to",
+            int,
+            ENUMERATE_UP_TO,
+            "The most splits tried one by one before searching.",
         ),
     ),
 )

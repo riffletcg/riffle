@@ -7,16 +7,24 @@ from riffle.progress import Step, Tracker
 
 
 def cant_reach(url: str, e: Exception) -> str:
+    """Say that Postgres at url can't be reached, and why."""
     from riffle import db
 
     return f"can't reach Postgres at {db.display(url)}: {db.reason(e)}"
 
 
 def in_step[T](
-    step: Step, url: str, undone: str, act: Callable[[], T], warn_elsewhere: bool = False
+    step: Step,
+    url: str,
+    undone: str,
+    act: Callable[[], T],
+    warn_elsewhere: bool = False,
 ) -> T | None:
-    """act()'s result, or None once its error has ended the step, saying what wasn't done and
-    why; a database this machine doesn't run in Docker only warns when warn_elsewhere."""
+    """Return act()'s result, or None once its error has ended the step.
+
+    The step says what wasn't done (undone) and why. A database this machine doesn't run
+    in Docker only warns when warn_elsewhere.
+    """
     from sqlalchemy.exc import OperationalError
 
     from riffle import db
@@ -34,19 +42,28 @@ def in_step[T](
 
 
 def backup(tracker: Tracker, url: str, warn_elsewhere: bool = False) -> None:
-    """The database dumped beside the data (riffle.db.backup), as the step `database backup`. In
-    the sync, a database this machine doesn't run in Docker only warns: it's backed up where it
-    runs."""
+    """Dump the database beside the data (riffle.db.backup): the step `database backup`.
+
+    In the sync, a database this machine doesn't run in Docker only warns: it's backed
+    up where it runs.
+    """
     from riffle.db import backup
     from riffle.watch import watching
 
     step = tracker.step("database backup")
     dump = in_step(
-        step, url, "not backed up", lambda: backup.backup(url, backup.folder(), times.now()), warn_elsewhere
+        step,
+        url,
+        "not backed up",
+        lambda: backup.backup(url, backup.folder(), times.now()),
+        warn_elsewhere,
     )
     if dump is None:
         return
-    said = f"{config.tilde(dump.path)}, {watching.size(dump.size)}, read back whole; {dump.kept} kept"
+    said = (
+        f"{config.tilde(dump.path)}, {watching.size(dump.size)}, read back whole; "
+        f"{dump.kept} kept"
+    )
     # The new dump is kept even when removing an older dump fails.
     if dump.not_removed:
         step.warn(f"{said}; older dumps not removed: {dump.not_removed}")

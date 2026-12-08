@@ -31,6 +31,7 @@ from riffle.sources.definition import BadDefinition, Definition
 from riffle.sources.fabcube import Fabcube
 from riffle.sources.goatbots import Goatbots
 from riffle.sources.http import Client
+from riffle.sources.legendstory import LegendStory
 from riffle.sources.legion import Legion
 from riffle.sources.manapool import ManaPool
 from riffle.sources.mtgjson import Mtgjson
@@ -38,8 +39,12 @@ from riffle.sources.mtgo import Mtgo
 from riffle.sources.scryfall import Scryfall
 from riffle.sources.state import State
 from riffle.sources.tcgcsv import Tcgcsv
+from riffle.sources.wizards import Wizards
 
-Build = Callable[[Definition, Client, State, Known | None, Callable[[], datetime]], Provider | QueueProvider]
+Build = Callable[
+    [Definition, Client, State, Known | None, Callable[[], datetime]],
+    Provider | QueueProvider,
+]
 
 PROVIDERS: dict[str, Build] = {
     "cardkingdom": CardKingdom,
@@ -47,12 +52,14 @@ PROVIDERS: dict[str, Build] = {
     "consented": Consented,
     "fabcube": Fabcube,
     "goatbots": Goatbots,
+    "legendstory": LegendStory,
     "legion": Legion,
     "manapool": ManaPool,
     "mtgjson": Mtgjson,
     "mtgo": Mtgo,
     "scryfall": Scryfall,
     "tcgcsv": Tcgcsv,
+    "wizards": Wizards,
 }
 
 
@@ -71,7 +78,9 @@ def provider(
     try:
         build = PROVIDERS[definition.name]
     except KeyError:
-        raise BadDefinition(f"no provider is written for a source named {definition.name!r}") from None
+        raise BadDefinition(
+            f"no provider is written for a source named {definition.name!r}"
+        ) from None
     return build(definition, client, state, known, clock)
 
 

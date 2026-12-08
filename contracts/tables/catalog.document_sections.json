@@ -101,6 +101,26 @@
    "metadata": [
     {
      "key": "description",
+     "value": "Where the section comes in the document, from 1."
+    },
+    {
+     "key": "origin",
+     "value": "riffle"
+    }
+   ],
+   "name": "position",
+   "nullable": false,
+   "type": {
+    "bitWidth": 32,
+    "isSigned": true,
+    "name": "int"
+   }
+  },
+  {
+   "children": [],
+   "metadata": [
+    {
+     "key": "description",
      "value": "The stamp of the capture where the row last changed."
     },
     {

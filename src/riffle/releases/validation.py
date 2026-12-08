@@ -1,11 +1,11 @@
 """Check a JSON document against a release contract, with the standard library alone.
 
-A release is read and verified where only the standard library is installed, so this module
-holds the part of JSON Schema (draft 2020-12) the release contracts use: types, required and
-known properties, enumerations and constants, patterns, bounds, lists, local references, and
-the ``allOf``, ``if``, ``then``, ``else``, and ``not`` keywords. A contract that uses any
-other keyword is refused, so a keyword can never be skipped unnoticed. Formats are
-annotations only, as validators treat them by default.
+A release is read and verified where only the standard library is installed, so this
+module holds the part of JSON Schema (draft 2020-12) the release contracts use: types,
+required and known properties, enumerations and constants, patterns, bounds, lists,
+local references, and the ``allOf``, ``if``, ``then``, ``else``, and ``not`` keywords. A
+contract that uses any other keyword is refused, so a keyword can never be skipped
+unnoticed. Formats are annotations only, as validators treat them by default.
 """
 
 import json
@@ -54,6 +54,10 @@ class Invalid(RiffleError):
     """A document does not meet its contract."""
 
     def __init__(self, name: str, problems: list[str]) -> None:
+        """Name the contract a document breaks, with every place it does.
+
+        The message shows the first five.
+        """
         shown = "; ".join(problems[:5]) + ("; and more" if len(problems) > 5 else "")
         super().__init__(f"{name} does not meet its contract: {shown}")
         self.problems = problems
@@ -65,8 +69,11 @@ def contract(name: str) -> Mapping[str, Any]:
     schema = json.loads((CONTRACTS / name).read_text(encoding="utf-8"))
     unknown = sorted(_keywords(schema) - _KNOWN)
     if unknown:
-        raise RiffleError(f"{name} uses keywords this checker does not know: {', '.join(unknown)}")
-    return schema
+        raise RiffleError(
+            f"{name} uses keywords this checker does not know: {', '.join(unknown)}"
+        )
+    held: Mapping[str, Any] = schema
+    return held
 
 
 def _keywords(schema: Any) -> set[str]:
@@ -78,7 +85,11 @@ def _keywords(schema: Any) -> set[str]:
     found = set(schema)
     for key, value in schema.items():
         if key in ("properties", "$defs"):
-            found |= set().union(*(_keywords(each) for each in value.values())) if value else set()
+            found |= (
+                set().union(*(_keywords(each) for each in value.values()))
+                if value
+                else set()
+            )
         elif key not in ("enum", "const", "required"):
             found |= _keywords(value)
     return found
@@ -111,11 +122,14 @@ def _is(value: Any, kind: str) -> bool:
 
 def _resolve(root: Mapping[str, Any], ref: str) -> Mapping[str, Any]:
     if not ref.startswith("#/"):
-        raise RiffleError(f"only references inside the contract are followed, not {ref}")
+        raise RiffleError(
+            f"only references inside the contract are followed, not {ref}"
+        )
     held: Any = root
     for part in ref[2:].split("/"):
         held = held[part]
-    return held
+    found: Mapping[str, Any] = held
+    return found
 
 
 def _check(value: Any, schema: Any, root: Mapping[str, Any], at: str) -> Iterator[str]:
@@ -131,11 +145,28 @@ def _check(value: Any, schema: Any, root: Mapping[str, Any], at: str) -> Iterato
         if not any(_is(value, kind) for kind in kinds):
             yield f"{at} is not of type {' or '.join(kinds)}"
             return
+    yield from _value(value, schema, at)
+    if isinstance(value, list):
+        yield from _list(value, schema, root, at)
+    if isinstance(value, dict):
+        yield from _object(value, schema, root, at)
+    yield from _combined(value, schema, root, at)
+
+
+def _value(value: Any, schema: Mapping[str, Any], at: str) -> Iterator[str]:
+    """Check a value against the keywords that judge it alone.
+
+    They are enums, constants, patterns, and bounds.
+    """
     if "enum" in schema and value not in schema["enum"]:
         yield f"{at} is not one of {schema['enum']}"
     if "const" in schema and value != schema["const"]:
         yield f"{at} is not {schema['const']!r}"
-    if isinstance(value, str) and "pattern" in schema and not re.search(schema["pattern"], value):
+    if (
+        isinstance(value, str)
+        and "pattern" in schema
+        and not re.search(schema["pattern"], value)
+    ):
         yield f"{at} does not match {schema['pattern']}"
     if _is(value, "number"):
         if "minimum" in schema and value < schema["minimum"]:
@@ -144,14 +175,25 @@ def _check(value: Any, schema: Any, root: Mapping[str, Any], at: str) -> Iterato
             yield f"{at} is above {schema['maximum']}"
         if "exclusiveMinimum" in schema and value <= schema["exclusiveMinimum"]:
             yield f"{at} is not above {schema['exclusiveMinimum']}"
-    if isinstance(value, list):
-        if len(value) < schema.get("minItems", 0):
-            yield f"{at} has fewer than {schema['minItems']} items"
-        if "items" in schema:
-            for number, item in enumerate(value):
-                yield from _check(item, schema["items"], root, f"{at}[{number}]")
-    if isinstance(value, dict):
-        yield from _object(value, schema, root, at)
+
+
+def _list(
+    value: list[Any], schema: Mapping[str, Any], root: Mapping[str, Any], at: str
+) -> Iterator[str]:
+    if len(value) < schema.get("minItems", 0):
+        yield f"{at} has fewer than {schema['minItems']} items"
+    if "items" in schema:
+        for number, item in enumerate(value):
+            yield from _check(item, schema["items"], root, f"{at}[{number}]")
+
+
+def _combined(
+    value: Any, schema: Mapping[str, Any], root: Mapping[str, Any], at: str
+) -> Iterator[str]:
+    """Check a value against the keywords that combine schemas.
+
+    They are allOf, if, then, else, and not.
+    """
     for each in schema.get("allOf", ()):
         yield from _check(value, each, root, at)
     if "if" in schema:
@@ -159,7 +201,9 @@ def _check(value: Any, schema: Any, root: Mapping[str, Any], at: str) -> Iterato
         branch = schema.get("then" if matched else "else")
         if branch is not None:
             yield from _check(value, branch, root, at)
-    if "not" in schema and not any(True for _v in _check(value, schema["not"], root, at)):
+    if "not" in schema and not any(
+        True for _v in _check(value, schema["not"], root, at)
+    ):
         yield f"{at} matches what is not allowed"
 
 

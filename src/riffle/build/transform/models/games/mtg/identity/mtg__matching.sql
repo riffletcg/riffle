@@ -36,6 +36,6 @@ left join {{ ref('mtg__external_ids') }} as matched
     on matched.source = newest.source and matched.external_id = newest.external_id
 left join ambiguous
     on ambiguous.source = newest.source and ambiguous.external_id = newest.external_id
-    and matched.external_id is null
+        and matched.external_id is null
 where newest.external_id is not null
 group by newest.source

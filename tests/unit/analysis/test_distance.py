@@ -1,4 +1,4 @@
-"""Distance: every pair's swaps and rarity-weighted distance, and each format's chance line."""
+"""Distance: pair swaps and rarity-weighted distances, and each format's chance line."""
 
 import pytest
 
@@ -17,7 +17,10 @@ def test_every_pair_has_both_numbers_and_the_format_its_chance_line(tmp_path):
         note(tmp_path / "lists", name, body, format="vintage")
     done = perform("distance", tmp_path / "lists", tmp_path / "out", {"draws": "50"})
     pairs = {(row["list"], row["other"]): row for row in table(done, "pairs")}
-    assert pairs["bolts", "bolts-again"]["swaps"] == "1" and pairs["bolts", "captains"]["swaps"] == "7"
+    assert (
+        pairs["bolts", "bolts-again"]["swaps"] == "1"
+        and pairs["bolts", "captains"]["swaps"] == "7"
+    )
     assert (
         0
         < float(pairs["bolts", "bolts-again"]["rarity distance"])
@@ -26,7 +29,10 @@ def test_every_pair_has_both_numbers_and_the_format_its_chance_line(tmp_path):
     )
     (line,) = table(done, "populations")
     assert (
-        line["format"] == "vintage" and line["lists"] == "3" and line["draws"] == "50" and line["chance line"]
+        line["format"] == "vintage"
+        and line["lists"] == "3"
+        and line["draws"] == "50"
+        and line["chance line"]
     )
     assert (done.folder / "charts" / "chance.svg").is_file()
 
@@ -36,8 +42,8 @@ def test_the_same_seed_gives_the_same_tables_and_a_bad_quantile_is_refused(tmp_p
         note(tmp_path / "lists", name, body, format="vintage")
     first = perform("distance", tmp_path / "lists", tmp_path / "one", {"draws": "30"})
     again = perform("distance", tmp_path / "lists", tmp_path / "two", {"draws": "30"})
-    assert table(first, "pairs") == table(again, "pairs") and table(first, "populations") == table(
-        again, "populations"
-    )
+    assert table(first, "pairs") == table(again, "pairs") and table(
+        first, "populations"
+    ) == table(again, "populations")
     with pytest.raises(running.Refused):
         perform("distance", tmp_path / "lists", tmp_path / "three", {"quantile": "1.5"})

@@ -1,8 +1,11 @@
-"""Lists as a build keeps them: the owner's, in the private dataset, and the public, in the metagame.
+"""Lists as a build keeps them: the owner's and the public ones.
 
-The build has already read and resolved each list through the core, so a list here is its
-lines, each with the item it matched and that item's card from the release. The owner's
-lists are read at their newest version; a public list carries its event's format.
+The owner's are in the private dataset, and the public ones in the metagame.
+
+The build has already read and resolved each list through the core, so a list here is
+its lines, each with the item it matched and that item's card from the release. The
+owner's lists are read at their newest version; a public list carries its event's
+format.
 """
 
 from collections import defaultdict
@@ -34,7 +37,8 @@ class Kept:
 
     Attributes:
         list_id: The list.
-        name: Its name: the owner's title or file, or the event and finish of a public list.
+        name: Its name: the owner's title or file, or the event and finish of a public
+            list.
         game: Its game.
         format: Its format, where the build knows it.
         lines: Its lines, in order.
@@ -49,7 +53,10 @@ class Kept:
     event_id: str | None = None
 
     def resolved(self) -> riffle_core.ResolvedList:
-        """Return the list as the core reads one, each line with the card and printing the build matched."""
+        """Return the list as the core reads one.
+
+        Each line has the card and printing the build matched.
+        """
         stamp = riffle_core.parse_list(self.game, "").stamp
         entries = [
             riffle_core.ResolvedEntry(
@@ -78,14 +85,13 @@ class Kept:
         return riffle_core.ResolvedList(stamp, self.game, entries, [])
 
 
-def _rows(build_id: str, dataset: str, table: str, root: Path | None) -> list[dict[str, Any]]:
-    return build.read(build_id, dataset, table, root=root).to_pylist()
-
-
 def _lines(
     entries: Iterable[Mapping[str, Any]], game: str, build_id: str, root: Path | None
 ) -> dict[str, tuple[Line, ...]]:
-    """Return each list's lines, in order, with the cards of the release they were resolved against."""
+    """Return each list's lines, in order, with their cards.
+
+    The cards are those of the release the lines were resolved against.
+    """
     held = release(game, build_id, root=root)
     found: dict[str, list[tuple[int, Line]]] = defaultdict(list)
     for row in entries:
@@ -106,24 +112,38 @@ def _lines(
 
 
 def owned(build_id: str = build.CURRENT, *, root: Path | None = None) -> list[Kept]:
-    """Return the owner's lists in a build's private dataset, each at its newest version, by name.
+    """Return the owner's lists in a build's private dataset, by name.
+
+    Each is at its newest version.
 
     Args:
-        build_id: The build; the one the private dataset is read from now when not given.
+        build_id: The build; the one the private dataset is read from now when not
+            given.
         root: The data directory; the one in use when not given.
     """
-    lists = _rows(build_id, build.PRIVATE, "lists", root)
+    lists = build.rows(build_id, build.PRIVATE, "lists", root=root)
     newest = {row["list_id"]: row["current_version"] for row in lists}
     entries = [
         row | {"section": row["section_id"]}
-        for row in _rows(build_id, build.PRIVATE, "list_entries", root)
+        for row in build.rows(build_id, build.PRIVATE, "list_entries", root=root)
         if newest.get(row["list_id"]) == row["version"]
     ]
     found = []
     for game in sorted({row["game_id"] for row in lists}):
-        lines = _lines(entries, game, build.CURRENT if build_id == build.CURRENT else build_id, root)
+        lines = _lines(
+            entries,
+            game,
+            build.CURRENT if build_id == build.CURRENT else build_id,
+            root,
+        )
         found += [
-            Kept(row["list_id"], row["name"], game, row["format"], lines.get(row["list_id"], ()))
+            Kept(
+                row["list_id"],
+                row["name"],
+                game,
+                row["format"],
+                lines.get(row["list_id"], ()),
+            )
             for row in lists
             if row["game_id"] == game
         ]
@@ -131,18 +151,29 @@ def owned(build_id: str = build.CURRENT, *, root: Path | None = None) -> list[Ke
 
 
 def published(build_id: str = build.CURRENT, *, root: Path | None = None) -> list[Kept]:
-    """Return the public lists in a build's metagame dataset, each with its event's format.
+    """Return the public lists in a build's metagame dataset.
+
+    Each comes with its event's format.
 
     Args:
-        build_id: The build; the one the metagame dataset is read from now when not given.
+        build_id: The build; the one the metagame dataset is read from now when not
+            given.
         root: The data directory; the one in use when not given.
     """
-    events = {row["event_id"]: row for row in _rows(build_id, METAGAME, "events", root)}
-    lists = _rows(build_id, METAGAME, "lists", root)
-    entries = _rows(build_id, METAGAME, "entries", root)
+    events = {
+        row["event_id"]: row
+        for row in build.rows(build_id, METAGAME, "events", root=root)
+    }
+    lists = build.rows(build_id, METAGAME, "lists", root=root)
+    entries = build.rows(build_id, METAGAME, "entries", root=root)
     found = []
     for game in sorted({row["game_id"] for row in lists}):
-        lines = _lines(entries, game, build.CURRENT if build_id == build.CURRENT else build_id, root)
+        lines = _lines(
+            entries,
+            game,
+            build.CURRENT if build_id == build.CURRENT else build_id,
+            root,
+        )
         for row in lists:
             if row["game_id"] == game:
                 event = events.get(row["event_id"], {})
@@ -161,9 +192,18 @@ def published(build_id: str = build.CURRENT, *, root: Path | None = None) -> lis
 
 
 def from_listed(listed: Listed, held: Release) -> Kept:
-    """Return a list file as a kept list, read and resolved against a release, named by its path."""
+    """Return a list file as a kept list, read and resolved against a release.
+
+    The list is named by its path.
+    """
     resolved = resolve(parse(listed.text, listed.game), held)
-    return Kept(str(listed.path), listed.name, listed.game, listed.format, tuple(lines(resolved, held)))
+    return Kept(
+        str(listed.path),
+        listed.name,
+        listed.game,
+        listed.format,
+        tuple(lines(resolved, held)),
+    )
 
 
 def chosen(
@@ -173,11 +213,13 @@ def chosen(
     root: Path | None = None,
     names: Iterable[str] = (),
 ) -> list[Kept]:
-    """Return the lists asked for: the owner's, the public ones, or the list files at a path.
+    """Return the lists asked for.
+
+    They are the owner's, the public ones, or the list files at a path.
 
     Args:
-        source: ``owned``, ``published``, or a folder or file of list files, each matched
-            against its game's release in the build.
+        source: ``owned``, ``published``, or a folder or file of list files, each
+            matched against its game's release in the build.
         build_id: The build read.
         root: The data directory; the one in use when not given.
         names: The lists wanted, by name; every list of the source when none is given.
@@ -192,9 +234,13 @@ def chosen(
     else:
         path = Path(source).expanduser()
         read = folder(path).lists if path.is_dir() else [from_file(path)]
-        found = [from_listed(each, release(each.game, build_id, root=root)) for each in read]
+        found = [
+            from_listed(each, release(each.game, build_id, root=root)) for each in read
+        ]
     wanted = set(names)
     missing = wanted - {each.name for each in found}
     if missing:
-        raise NotChosen(f"no list named {', '.join(sorted(missing))} among the {source} lists")
+        raise NotChosen(
+            f"no list named {', '.join(sorted(missing))} among the {source} lists"
+        )
     return [each for each in found if not wanted or each.name in wanted]

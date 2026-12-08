@@ -17,7 +17,7 @@ in_force as (
 ),
 
 listed as (
-    select in_force.capture_stamp, sets.* exclude (capture_stamp, capture_at)
+    select in_force.capture_stamp, sets.* exclude (capture_stamp, capture_at)  -- noqa: RF02
     from in_force
     inner join {{ ref('stg_scryfall__sets__v1') }} as sets on sets.capture_stamp = in_force.listed_at
 ),

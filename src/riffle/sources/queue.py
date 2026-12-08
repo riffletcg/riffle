@@ -39,7 +39,10 @@ class Owed:
     """Rounds over so far: how long the next wait is."""
 
     def warm(self) -> bool:
-        """Say whether a round is under way: the last try failed and the next run asks again."""
+        """Say whether a round is under way.
+
+        A round is under way when the last try failed and the next run asks again.
+        """
         return self.again > 0
 
     def ready(self, now: datetime) -> bool:
@@ -51,14 +54,16 @@ class Owed:
         return self.warm() and self.last_try is not None and now - self.last_try < READY
 
     def retry_at(self) -> datetime | None:
-        """Return when it is due again; None when it was never asked, and so is due now."""
+        """Return when it is due again; None if never asked, and so due now."""
         if self.last_try is None:
             return None
         if self.warm():
             return self.last_try
         if (self.last_try.date() - self.day).days > FRESH_DAYS:
             return self.last_try + RETRY_OLD
-        return self.last_try + min(RETRY_FIRST * 2 ** min(max(self.rounds, 1) - 1, 10), RETRY_FRESH)
+        return self.last_try + min(
+            RETRY_FIRST * (1 << min(max(self.rounds, 1) - 1, 10)), RETRY_FRESH
+        )
 
     def due(self, now: datetime) -> bool:
         """Say whether it is due a try."""
@@ -76,7 +81,7 @@ class Owed:
 
 
 def in_turn(keys: list[str], oldest_first: bool) -> list[str]:
-    """Take keys given newest first from each end in turn, starting from the end named."""
+    """Take keys given newest first from each end in turn, starting at the end named."""
     out, low, high, old = [], 0, len(keys) - 1, oldest_first
     while low <= high:
         if old:
@@ -99,15 +104,17 @@ def order(
 
     First those whose page is ready, newest first; then those never asked, newest first,
     or newest and oldest in turn when ``oldest_first`` is not None; then retries whose
-    round is over, newest first, so one that keeps failing cannot hold up the rest. Items
-    of one day are ordered by ``rank``.
+    round is over, newest first, so one that keeps failing cannot hold up the rest.
+    Items of one day are ordered by ``rank``.
     """
     ready: list[str] = []
     never: list[str] = []
     cold: list[str] = []
     for key, item in owed.items():
         if item.due(now):
-            (never if item.last_try is None else ready if item.ready(now) else cold).append(key)
+            (
+                never if item.last_try is None else ready if item.ready(now) else cold
+            ).append(key)
 
     def newest(keys: list[str]) -> list[str]:
         return sorted(keys, key=lambda key: (owed[key].day, rank(key)), reverse=True)

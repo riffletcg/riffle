@@ -16,6 +16,8 @@ from riffle.store import Catalog
 
 @dataclass
 class Line:
+    """One card of a deck, its copies, and one copy's price on paper and on MTGO."""
+
     name: str
     needed: int
     to_buy: int
@@ -25,26 +27,36 @@ class Line:
 
 @dataclass
 class DeckPrice:
+    """What a deck costs, a line a card."""
+
     lines: list[Line]
 
     @property
     def usd_total(self) -> float:
+        """Return what the whole deck costs on paper."""
         return round(sum((line.usd or 0) * line.needed for line in self.lines), 2)
 
     @property
     def usd_to_buy(self) -> float:
+        """Return what the copies still to buy cost on paper."""
         return round(sum((line.usd or 0) * line.to_buy for line in self.lines), 2)
 
     @property
     def tix_total(self) -> float:
+        """Return what the whole deck costs on MTGO.
+
+        MTGO shares nothing with a paper collection.
+        """
         return round(sum((line.tix or 0) * line.needed for line in self.lines), 2)
 
     @property
     def missing_on_mtgo(self) -> list[str]:
+        """Return the cards with no MTGO price."""
         return [line.name for line in self.lines if line.tix is None]
 
 
 def price(rows: list[Row], catalog: Catalog) -> DeckPrice:
+    """Price a deck's rows by each card's cheapest printing."""
     prices = catalog.prices([row.card_id for row in rows])
     lines = []
     for row in rows:
@@ -54,12 +66,12 @@ def price(rows: list[Row], catalog: Catalog) -> DeckPrice:
 
 
 def scryfall_ids(printings: Mapping[str, list[PricedPrinting]]) -> set[str]:
-    """Every printing a kept day must be read for, to price these cards."""
+    """Return every printing a kept day must be read for, to price these cards."""
     return {p.scryfall_id for found in printings.values() for p in found}
 
 
 def _amount(value: object) -> float | None:
-    """A price as Scryfall writes it, "1.23"; None for none, or one that isn't a number."""
+    """Read a price as Scryfall writes it ("1.23"); None for none or a non-number."""
     if value is None:
         return None
     try:
@@ -69,15 +81,31 @@ def _amount(value: object) -> float | None:
     return float(amount) if amount.is_finite() else None
 
 
-def on_day(printings: Mapping[str, list[PricedPrinting]], day: Mapping[str, Mapping]) -> dict[str, Prices]:
-    """Each card's price on a kept day (scryfall.day_prices), by Catalog.prices' rule: paper, the
-    cheapest printing that can be played, or for a card with none its cheapest paper printing;
-    a card whose playable printings have no price has none; MTGO, the cheapest tix of any."""
+def on_day(
+    printings: Mapping[str, list[PricedPrinting]],
+    day: Mapping[str, Mapping[str, object]],
+) -> dict[str, Prices]:
+    """Return each card's price on a kept day, by ``Catalog.prices``' rule.
+
+    The prices are read from ``scryfall.day_prices``.
+
+    Paper is the cheapest printing that can be played, or, for a card with none, its
+    cheapest paper printing; a card whose playable printings have no price has none.
+    MTGO is the cheapest tix of any printing.
+    """
     out = {}
     for card_id, found in printings.items():
         playable = [p for p in found if p.playable]
         paper = playable or [p for p in found if not p.digital]
-        usd = [a for p in paper if (a := _amount(day.get(p.scryfall_id, {}).get("usd"))) is not None]
-        tix = [a for p in found if (a := _amount(day.get(p.scryfall_id, {}).get("tix"))) is not None]
+        usd = [
+            a
+            for p in paper
+            if (a := _amount(day.get(p.scryfall_id, {}).get("usd"))) is not None
+        ]
+        tix = [
+            a
+            for p in found
+            if (a := _amount(day.get(p.scryfall_id, {}).get("tix"))) is not None
+        ]
         out[card_id] = Prices(usd=min(usd, default=None), tix=min(tix, default=None))
     return out

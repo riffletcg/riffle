@@ -9,7 +9,7 @@ with printed as (
         'printing' as product_type,
         printing.set_id,
         printing.name,
-        list_filter(game.markets, lambda market: list_contains(printing.games, market)) as markets,
+        list_filter(game.markets, lambda market: list_contains(printing.games, market)) as markets,  -- noqa: RF02
         printing.released_at,
         {{ mtg_id('scryfall', 'merged.survivor_id') }} as merged_into
     from {{ ref('int_mtg__printings') }} as printing

@@ -1,0 +1,17 @@
+# How the players dataset is described in each release. It is released to the private channel
+# alone, for the service, and never to a public channel or a deposit.
+version = 1
+title = "Riffle players"
+summary = "Each player a published event names, by the keyed pseudonym the metagame dataset carries and the handle the source published, with whether its source allows the handle to be shown."
+creators = [{ "family-names" = "Keltz", "given-names" = "Brandon M." }]
+# Riffle licenses only its own contribution; every column taken from a source names it as its origin.
+licence = "CC-BY-4.0"
+cadence = "after every private build"
+# Requests about the data, a player's withdrawal among them, go to the legal address, not a public tracker.
+contact = "legal@riffle.gg"
+keywords = ["trading card games", "metagame", "players"]
+caveats = [
+    "Held in the private channel alone: no public release or deposit names a player's handle.",
+    "A handle is shown only where its source's show_handle is true and its player has not hidden it.",
+    "Rows from a source kept internal are left out.",
+]

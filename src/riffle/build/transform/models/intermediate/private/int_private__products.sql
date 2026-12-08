@@ -6,7 +6,11 @@ with lots as (
 ),
 
 by_number as (
-    select lower(sets.code) as set_code, printings.collector_number, printings.lang, min(printings.product_id) as product_id
+    select
+        lower(sets.code) as set_code,
+        printings.collector_number,
+        printings.lang,
+        min(printings.product_id) as product_id
     from {{ source('served_catalog', 'printings') }} as printings
     inner join {{ source('served_catalog', 'products') }} as products on products.product_id = printings.product_id
     inner join {{ source('served_catalog', 'sets') }} as sets on sets.set_id = products.set_id
@@ -19,5 +23,5 @@ left join {{ source('served_catalog', 'external_ids') }} as ids
     on ids.source = 'scryfall' and ids.external_id = lots.scryfall_id and ids.entity = 'product'
 left join by_number
     on by_number.set_code = lots.set_code
-    and by_number.collector_number = lots.collector_number
-    and by_number.lang = lots.lang
+        and by_number.collector_number = lots.collector_number
+        and by_number.lang = lots.lang

@@ -1,7 +1,7 @@
-"""What the stores hold, as the jobs read it: each feed's publishes and its last attempts.
+"""What the stores hold, as jobs read it: each feed's publishes and its last attempts.
 
-Nothing here writes, and nothing takes a lock: a job that reports on the collectors never
-waits on one.
+Nothing here writes, and nothing takes a lock: a job that reports on the collectors
+never waits on one.
 """
 
 from collections.abc import Iterator
@@ -11,7 +11,7 @@ from datetime import datetime
 from riffle.captures import log, places, records
 from riffle.captures.index import Capture, Index
 from riffle.captures.log import Attempt
-from riffle.common.errors import Unreadable
+from riffle.common import files
 from riffle.common.files import Layout
 
 FETCHED = "fetched"
@@ -55,23 +55,24 @@ def _months(held: places.Store, source: str, back: int) -> Iterator[Attempt]:
     """Read a source's attempts of its newest months on record, oldest first."""
     for month in held.attempted(source)[-back:]:
         path = held.attempts(source, month)
-        try:
-            lines = path.read_text(encoding="utf-8").splitlines()
-        except (OSError, UnicodeDecodeError) as e:
-            raise Unreadable(path, f"cannot be read ({e})") from e
-        for line in lines:
+        for line in files.read_lines(path):
             yield log.parse(line, path)
 
 
 def feeds(layout: Layout) -> list[Feed]:
-    """Return every feed the stores hold anything for, with its captures and its last attempts."""
+    """Return every feed the stores hold anything for.
+
+    Each comes with its captures and its last attempts.
+    """
     found: dict[tuple[str, str], Feed] = {}
     for held in places.stores(layout):
         for source in held.sources():
             for name, kept in Index.load(held, source).feeds.items():
                 found.setdefault((source, name), Feed(source, name)).captures += kept
             for attempt in _months(held, source, back=2):
-                feed = found.setdefault((source, attempt.feed), Feed(source, attempt.feed))
+                feed = found.setdefault(
+                    (source, attempt.feed), Feed(source, attempt.feed)
+                )
                 feed.attempts = [*feed.attempts[-RECENT + 1 :], attempt]
     return [found[key] for key in sorted(found)]
 

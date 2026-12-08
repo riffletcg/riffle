@@ -3,7 +3,8 @@
 The lists carry no validator, so a request cannot be made conditional. Instead the first
 few kilobytes are asked for and the connection closed: they hold the time the list was
 made, and the whole list is fetched only when that time is not the kept one. The time
-names no zone; the definition says which zone it is read in, and the stamp's basis says so.
+names no zone; the definition says which zone it is read in, and the stamp's basis says
+so.
 """
 
 from datetime import UTC, datetime, timedelta
@@ -17,7 +18,7 @@ from riffle.sources.pricelist import PriceList
 
 
 def local(text: object, zone: str) -> Stamp | None:
-    """Read a time that names no zone as a time in the zone given, saying so in its basis."""
+    """Read a zone-less time as a time in the zone given, saying so in its basis."""
     try:
         at = datetime.fromisoformat(str(text))
     except ValueError:
@@ -52,12 +53,29 @@ class CardKingdom(PriceList):
         """
         if self.is_terms(feed):
             return super().check(feed)
-        exchange = self.client.ask(feed.url, accept=feed.accept, max_bytes=feed.max_bytes, head=bodies.HEAD)
+        exchange = self.client.ask(
+            feed.url, accept=feed.accept, max_bytes=feed.max_bytes, head=bodies.HEAD
+        )
         if exchange.status != 200:
-            peek = settle(exchange, feed, self.clock(), lambda answered: Reading(), None, self.throttles)
-            return Check(False, f"its start could not be read: {peek.detail or peek.outcome}", fetched=peek)
+            peek = settle(
+                exchange,
+                feed,
+                self.clock(),
+                lambda answered: Reading(),
+                None,
+                self.throttles,
+            )
+            return Check(
+                False,
+                f"its start could not be read: {peek.detail or peek.outcome}",
+                fetched=peek,
+            )
         try:
-            start = decoded(exchange, bodies.HEAD, partial=True).lstrip().removeprefix(self.wrapper[0])
+            start = (
+                decoded(exchange, bodies.HEAD, partial=True)
+                .lstrip()
+                .removeprefix(self.wrapper[0])
+            )
         except Undecodable:
             start = b""
         stamp = self.made(start)
@@ -65,7 +83,11 @@ class CardKingdom(PriceList):
             return Check(True, "its start does not say when it was made")
         slack = timedelta(seconds=self.definition.option("stamp_slack_seconds"))
         if stamp.at - self.clock() > slack:
-            return Check(True, "it says it was made in the future, so the whole list is read", stamp)
+            return Check(
+                True,
+                "it says it was made in the future, so the whole list is read",
+                stamp,
+            )
         kept = self.known.made(feed.name)
         if kept and kept[-1] == stamp.at:
             return Check(False, "the list made then is kept", stamp)

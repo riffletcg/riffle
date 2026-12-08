@@ -79,7 +79,8 @@ seeded as (
 
 select
     case when edition is not null and art_known
-        then printed_id || ':' || edition || ':' || art_variation end as product_seed,
+            then printed_id || ':' || edition || ':' || art_variation
+    end as product_seed,
     case when art_known then printed_id || ':' || art_variation end as illustration_seed,
     riffle_id('fab_printing:' || product_seed) as product_id,
     riffle_id('fab_illustration:' || illustration_seed) as illustration_id,

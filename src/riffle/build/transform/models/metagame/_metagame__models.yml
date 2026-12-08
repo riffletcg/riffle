@@ -71,7 +71,7 @@ models:
       - {name: round, data_type: smallint, config: {meta: {origin: riffle}}}
       - {name: list_a, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}}
       - {name: list_b, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}}
-      - {name: result, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}}
+      - {name: result, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "Which list won the match, a or b, or draw.", data_tests: [{"in_domain": {"arguments": {"values": ["a", "b", "draw"]}}}]}
       - {name: game_id, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "The game the row belongs to."}
       - {name: updated_at, data_type: timestamp, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "The stamp of the capture where the row last changed."}
 
@@ -82,7 +82,8 @@ models:
       - key_is_unique
       - {"keeps_rows": {"arguments": {"gate": "metagame_rows_lost"}}}
     columns:
-      - {name: match_id, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}}
+      - {name: match_id, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, data_tests: [{"resolves": {"arguments": {"to": "ref('matches')", "field": "match_id"}}}]}
+      - {name: event_id, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "The event the match was played in.", data_tests: [{"resolves": {"arguments": {"to": "ref('events')", "field": "event_id"}}}]}
       - {name: game_no, data_type: smallint, constraints: [{type: not_null}], config: {meta: {origin: riffle}}}
       - {name: on_play, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, data_tests: [{"in_domain": {"arguments": {"values": ["a", "b", "unknown"]}}}]}
       - {name: winner, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, data_tests: [{"in_domain": {"arguments": {"values": ["a", "b", "draw", "unknown"]}}}]}
@@ -131,3 +132,115 @@ models:
       - {name: top_share, data_type: double, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "The largest share of the cell's games one contributor made."}
       - {name: game_id, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "The game the row belongs to."}
       - {name: updated_at, data_type: timestamp, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "The stamp of the newest capture the cell reads."}
+
+  # What the website's metagame, archetype, and deck pages read, so a page reads one table or one
+  # file and not a file an event or a list. The archetype tables are counted over the spans of
+  # days in the project's `metagame_spans`, each back from the day the build was made, so every
+  # span ends on the same day. Each of their rows is one source's and names it, so a release
+  # gates them a row at a time, as it gates the events; a list's cards follow the list.
+  - name: archetype_counts
+    description: "Each archetype's lists, players, and best finish in a format over a span of days."
+    config: {meta: {key: [game_id, source, format, days, archetype], schema_version: 1, sourced_by: source}}
+    data_tests:
+      - key_is_unique
+      - {"keeps_rows": {"arguments": {"gate": "metagame_count_rows_lost", "span": "rolling"}}}
+      - {"keeps_rows": {"arguments": {"gate": "metagame_alltime_rows_lost", "span": "all_time"}}}
+    columns:
+      - {name: game_id, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "The game the row belongs to."}
+      - {name: source, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "The source of the events the row counts; a release leaves out the rows of a source it may not publish."}
+      - {name: format, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: mtgo}}}
+      - {name: days, data_type: smallint, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "The span: the days back from the day the build was made, in UTC, that day included; 0 for every event.", data_tests: [not_negative]}
+      - {name: since, data_type: date, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "The first day of the span."}
+      - {name: until, data_type: date, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "The last day of the span: the day the build was made, in UTC, the same for every row."}
+      - {name: archetype, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}}
+      - {name: lists, data_type: integer, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "The lists of the archetype in the span.", data_tests: [not_negative]}
+      - {name: players, data_type: integer, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "The distinct players of those lists, by pseudonym; none where the build had no key.", data_tests: [not_negative]}
+      - {name: best_list_id, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "The list that finished best: the best place, then the most wins, then the newest event.", data_tests: [{"resolves": {"arguments": {"to": "ref('lists')", "field": "list_id"}}}]}
+      - {name: best_rank, data_type: integer, config: {meta: {origin: mtgo}}, description: "That list's place; empty where its event gave none.", data_tests: [not_negative]}
+      - {name: best_wins, data_type: smallint, config: {meta: {origin: mtgo}}, description: "That list's match wins.", data_tests: [not_negative]}
+      - {name: updated_at, data_type: timestamp, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "The stamp of the newest capture the row reads."}
+
+  - name: archetype_matchups
+    description: "How each archetype's matches went against each archetype in a format over a span of days, counted from its own side."
+    config: {meta: {key: [game_id, source, format, days, archetype, opponent], schema_version: 0, sourced_by: source}}
+    data_tests:
+      - key_is_unique
+      - {"keeps_rows": {"arguments": {"gate": "metagame_count_rows_lost", "span": "rolling"}}}
+      - {"keeps_rows": {"arguments": {"gate": "metagame_alltime_rows_lost", "span": "all_time"}}}
+    columns:
+      - {name: game_id, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "The game the row belongs to."}
+      - {name: source, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "The source of the events the row counts; a release leaves out the rows of a source it may not publish."}
+      - {name: format, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: mtgo}}}
+      - {name: days, data_type: smallint, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "The span: the days back from the day the build was made, in UTC, that day included; 0 for every event.", data_tests: [not_negative]}
+      - {name: since, data_type: date, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "The first day of the span."}
+      - {name: until, data_type: date, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "The last day of the span: the day the build was made, in UTC, the same for every row."}
+      - {name: archetype, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}}
+      - {name: opponent, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "The archetype played against; the archetype itself for its mirror matches."}
+      - {name: wins, data_type: integer, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "The matches the archetype won; in its mirror, every decided match.", data_tests: [not_negative]}
+      - {name: losses, data_type: integer, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "The matches the archetype lost; none in its mirror.", data_tests: [not_negative]}
+      - {name: draws, data_type: integer, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, data_tests: [not_negative]}
+      - {name: updated_at, data_type: timestamp, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "The stamp of the newest capture the row reads."}
+
+  - name: archetype_cards
+    description: "How many of an archetype's lists play each card in each section, and how many copies, in a format over a span of days."
+    config: {meta: {key: [game_id, source, format, days, archetype, section, name], schema_version: 1, sourced_by: source}}
+    data_tests:
+      - key_is_unique
+      - {"keeps_rows": {"arguments": {"gate": "metagame_count_rows_lost", "span": "rolling"}}}
+      - {"keeps_rows": {"arguments": {"gate": "metagame_alltime_rows_lost", "span": "all_time"}}}
+    columns:
+      - {name: game_id, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "The game the row belongs to."}
+      - {name: source, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "The source of the lists the row counts; a release leaves out the rows of a source it may not publish."}
+      - {name: format, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: mtgo}}}
+      - {name: days, data_type: smallint, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "The span: the days back from the day the build was made, in UTC, that day included; 0 for every event.", data_tests: [not_negative]}
+      - {name: since, data_type: date, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "The first day of the span."}
+      - {name: until, data_type: date, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "The last day of the span: the day the build was made, in UTC, the same for every row."}
+      - {name: archetype, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}}
+      - {name: section, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, data_tests: [{"in_domain": {"arguments": {"values": ["main", "sideboard", "command", "companion"]}}}]}
+      - {name: name, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: "mtgo,scryfall"}}, description: "The card by the catalog's name where the lists' name resolved to an item, and by the lists' name where it did not."}
+      - {name: item_id, data_type: varchar, config: {meta: {origin: riffle}}, data_tests: [{"resolves": {"arguments": {"to": "ref('items')", "field": "item_id"}}}]}
+      - {name: lists, data_type: integer, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "The archetype's lists that play the card in the section.", data_tests: [not_negative]}
+      - {name: copies, data_type: integer, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "The copies those lists play in all.", data_tests: [not_negative]}
+      - {name: mean_copies, data_type: double, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "The copies a list that plays the card plays, on average.", data_tests: [not_negative]}
+      - {name: updated_at, data_type: timestamp, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "The stamp of the newest capture the row reads."}
+
+  - name: archetype_card_copies
+    description: "How many of an archetype's lists play each card in each section with each number of copies, in a format over a span of days."
+    config: {meta: {key: [game_id, source, format, days, archetype, section, name, copies], schema_version: 1, sourced_by: source}}
+    data_tests:
+      - key_is_unique
+      - {"keeps_rows": {"arguments": {"gate": "metagame_count_rows_lost", "span": "rolling"}}}
+      - {"keeps_rows": {"arguments": {"gate": "metagame_alltime_rows_lost", "span": "all_time"}}}
+    columns:
+      - {name: game_id, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "The game the row belongs to."}
+      - {name: source, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "The source of the lists the row counts; a release leaves out the rows of a source it may not publish."}
+      - {name: format, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: mtgo}}}
+      - {name: days, data_type: smallint, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "The span: the days back from the day the build was made, in UTC, that day included; 0 for every event.", data_tests: [not_negative]}
+      - {name: since, data_type: date, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "The first day of the span."}
+      - {name: until, data_type: date, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "The last day of the span: the day the build was made, in UTC, the same for every row."}
+      - {name: archetype, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}}
+      - {name: section, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, data_tests: [{"in_domain": {"arguments": {"values": ["main", "sideboard", "command", "companion"]}}}]}
+      - {name: name, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: "mtgo,scryfall"}}, description: "The card by the catalog's name where the lists' name resolved to an item, and by the lists' name where it did not."}
+      - {name: item_id, data_type: varchar, config: {meta: {origin: riffle}}, data_tests: [{"resolves": {"arguments": {"to": "ref('items')", "field": "item_id"}}}]}
+      - {name: copies, data_type: integer, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "The copies each of these lists plays in the section, its lines naming the card added up.", data_tests: [not_negative]}
+      - {name: lists, data_type: integer, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "The archetype's lists that play that many copies.", data_tests: [not_negative]}
+      - {name: updated_at, data_type: timestamp, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "The stamp of the newest capture the row reads."}
+
+  - name: list_cards
+    description: "The lines of each deck list with what the catalog says of each card that a deck's page shows."
+    config: {meta: {key: [list_id, section, line], schema_version: 1}}
+    data_tests:
+      - key_is_unique
+      - {"keeps_rows": {"arguments": {"gate": "metagame_rows_lost"}}}
+    columns:
+      - {name: list_id, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, data_tests: [{"resolves": {"arguments": {"to": "ref('lists')", "field": "list_id"}}}]}
+      - {name: section, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, data_tests: [{"in_domain": {"arguments": {"values": ["main", "sideboard", "command", "companion"]}}}]}
+      - {name: line, data_type: smallint, constraints: [{type: not_null}], config: {meta: {origin: riffle}}}
+      - {name: name, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: mtgo}}, description: "The card as the source names it."}
+      - {name: qty, data_type: integer, constraints: [{type: not_null}], config: {meta: {origin: mtgo}}, data_tests: [not_negative]}
+      - {name: item_id, data_type: varchar, config: {meta: {origin: riffle}}, description: "The card, where the core's list reader resolved its name to one.", data_tests: [{"resolves": {"arguments": {"to": "ref('items')", "field": "item_id"}}}]}
+      - {name: type_line, data_type: varchar, config: {meta: {origin: scryfall}}, description: "The type line of the card's front face."}
+      - {name: cost, data_type: varchar, config: {meta: {origin: scryfall}}, description: "The card's cost as its game writes it."}
+      - {name: cost_value, data_type: double, config: {meta: {origin: scryfall}}, description: "The card's cost as a number, which a deck's curve counts: Magic's mana value, or another game's cost where it is a number.", data_tests: [not_negative]}
+      - {name: game_id, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "The game the row belongs to."}
+      - {name: updated_at, data_type: timestamp, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "The stamp of the newest capture the row reads, of the list or of its card."}

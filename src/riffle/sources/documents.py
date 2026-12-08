@@ -1,9 +1,9 @@
-"""A source whose feeds are whole JSON documents at fixed addresses, each a list of rows.
+"""A source whose feeds are whole JSON documents at fixed addresses, each listing rows.
 
 A data set kept in a repository is served this way: one file per kind of row, replaced
 whenever its keeper changes it, with no time in it of when it was made. Each request is
-conditional, so an unchanged file costs no body, and the answer's headers and the time it
-was fetched stamp it.
+conditional, so an unchanged file costs no body, and the answer's headers and the time
+it was fetched stamp it.
 """
 
 import json
@@ -19,14 +19,18 @@ class Documents(FeedSource):
     """A source whose feeds are lists of rows, each a whole JSON document."""
 
     def read(self, feed: Feed, exchange: Exchange) -> Reading:
-        """Read a document: whole when it opens and closes as a list, empty when it holds none."""
+        """Read a document: whole when it opens and closes as a list.
+
+        The reading is empty when the document holds no rows.
+        """
         body = self.unpacked(feed, exchange).strip()
         missing = bodies.json_problem(body)
         if missing:
             return Reading(missing=missing)
         if not body.startswith(b"["):
             return Reading(missing="it is not a list of rows")
-        # A file that holds rows is far larger than one that holds none, so only a small one is read.
+        # A file that holds rows is far larger than one that holds none, so only a small
+        # one is read.
         if len(body) <= bodies.SMALL:
             try:
                 held = json.loads(body)

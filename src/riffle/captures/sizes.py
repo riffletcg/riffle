@@ -43,23 +43,31 @@ class Size:
 
     @property
     def days(self) -> float:
-        """Return the span measured, in days; a day at least, so one run does not read as a rate."""
+        """Return the span measured, in days, and a day at least.
+
+        One run then does not read as a rate.
+        """
         return max(1.0, (self.until - self.since) / DAY)
 
     def a_day(self, count: int) -> float:
+        """Return a count over the span measured as a rate a day."""
         return count / self.days
 
     def a_year(self, count: int) -> float:
+        """Return a count over the span measured as a rate a year."""
         return self.a_day(count) * YEAR
 
 
 def sizes(
-    since: datetime | None = None, until: datetime | None = None, *, root: Path | None = None
+    since: datetime | None = None,
+    until: datetime | None = None,
+    *,
+    root: Path | None = None,
 ) -> list[Size]:
     """Measure every source the stores hold, by name.
 
-    Every kept body is read once to find what it decodes to, so on a large store this takes
-    as long as reading the store does.
+    Every kept body is read once to find what it decodes to, so on a large store this
+    takes as long as reading the store does.
 
     Args:
         since: Leave out what was asked before this time.
@@ -80,7 +88,9 @@ def sizes(
                     unpacked[capture.sha256] = len(reading.unpacked(capture, loaded))
             kept.setdefault(source, []).extend(mine)
             asked.setdefault(source, []).extend(
-                a for a in log.read(held, source) if reading._within(a.started, since, until)
+                a
+                for a in log.read(held, source)
+                if reading._within(a.started, since, until)
             )
     found = []
     for source in sorted(kept):
@@ -96,7 +106,9 @@ def sizes(
                     answers=len(answers),
                     kept=sum(capture.length for capture in kept[source]),
                     served=sum(a.bytes or 0 for a in answers),
-                    decoded=sum(unpacked.get(a.sha256 or "", a.bytes or 0) for a in answers),
+                    decoded=sum(
+                        unpacked.get(a.sha256 or "", a.bytes or 0) for a in answers
+                    ),
                 )
             )
     return found

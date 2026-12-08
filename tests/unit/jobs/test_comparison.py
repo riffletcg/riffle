@@ -1,4 +1,7 @@
-"""The shadow's daily comparison: each feed's publications beside the earlier system's, by their bytes."""
+"""The shadow's daily comparison: each feed's publications beside the earlier system's.
+
+They are compared by their bytes.
+"""
 
 from datetime import date, datetime, timedelta
 
@@ -25,7 +28,9 @@ def ours(root, feed: str, at: datetime, body: bytes) -> None:
         writer.exchange(feed, fetched(URL, body, at), at, at)
 
 
-def theirs(root, feed: str, at: datetime, body: bytes = b"", outcome: str = "list") -> None:
+def theirs(
+    root, feed: str, at: datetime, body: bytes = b"", outcome: str = "list"
+) -> None:
     """Write a line of the earlier system's log as the migration brings it in."""
     sha256 = hashing.sha256(body) if body else None
     with Writer(files.layout(root), SOURCE, places.PUBLIC, MIGRATION) as writer:
@@ -58,12 +63,18 @@ def test_every_feed_the_shadow_holds_gets_evidence_and_it_reads_back(tmp_path):
     assert pricelist.clean == (NOW - 2 * HOUR, NOW - HOUR)
     assert pricelist.differences == ()
     assert pricelist.seen == {"list"}
-    assert pricelist.logged == {"list", "transport"}, "only the last year of the earlier log counts"
+    assert pricelist.logged == {"list", "transport"}, (
+        "only the last year of the earlier log counts"
+    )
     assert not pricelist.replayed
-    assert held["cardkingdom/sealed"].clean == (), "nothing of the earlier system's to judge it against"
+    assert held["cardkingdom/sealed"].clean == (), (
+        "nothing of the earlier system's to judge it against"
+    )
 
 
-def test_a_publication_is_judged_only_while_the_other_side_s_record_of_the_feed_runs(tmp_path):
+def test_a_publication_is_judged_only_while_the_other_side_s_record_of_the_feed_runs(
+    tmp_path,
+):
     theirs(tmp_path, "pricelist", NOW - 2 * HOUR, b"before")
     ours(tmp_path, "pricelist", NOW - HOUR, b"after their log ends")
     theirs(tmp_path, "pricelist", NOW - 3 * HOUR, b"kept before ours began")
@@ -73,7 +84,9 @@ def test_a_publication_is_judged_only_while_the_other_side_s_record_of_the_feed_
     assert (held.clean, held.differences) == ((), ())
 
 
-def test_a_difference_outside_the_expected_file_restarts_the_count_and_one_inside_it_does_not(tmp_path):
+def test_a_difference_outside_the_expected_file_restarts_the_count_one_inside_does_not(
+    tmp_path,
+):
     ours(tmp_path, "pricelist", NOW - 2 * HOUR, b"served")
     theirs(tmp_path, "pricelist", NOW - 2 * HOUR, b"decoded")
     theirs(tmp_path, "pricelist", NOW, b"")
@@ -100,22 +113,34 @@ def test_a_difference_outside_the_expected_file_restarts_the_count_and_one_insid
     explained = comparison.compare(TODAY, tmp_path)
 
     assert explained.evidence["cardkingdom/pricelist"].differences == ()
-    assert {each.reason for each in explained.differences} == {"the earlier system kept the body decoded"}
+    assert {each.reason for each in explained.differences} == {
+        "the earlier system kept the body decoded"
+    }
 
 
 def test_an_expected_difference_without_a_reason_or_a_date_is_refused(tmp_path):
-    expect(tmp_path, '[[expected]]\nfeed = "cardkingdom/*"\nside = "platform only"\ndate = 2026-12-01')
+    expect(
+        tmp_path,
+        '[[expected]]\nfeed = "cardkingdom/*"\nside = "platform only"\ndate = '
+        "2026-12-01",
+    )
 
     with pytest.raises(Unreadable, match="a reason"):
         comparison.compare(TODAY, tmp_path)
 
 
-def test_comparing_the_same_day_twice_writes_the_same_bytes_and_keeps_what_the_replay_wrote(tmp_path):
+def test_comparing_a_day_twice_writes_the_same_bytes_and_keeps_what_the_replay_wrote(
+    tmp_path,
+):
     ours(tmp_path, "pricelist", NOW - DAY, b"kept")
     theirs(tmp_path, "pricelist", NOW - DAY, b"kept")
     comparison.compare(date(2026, 12, 1), tmp_path)
     path = files.layout(tmp_path).cutover / cutover.EVIDENCE
-    path.write_text(path.read_text(encoding="utf-8").replace('"replayed": false', '"replayed": true'))
+    path.write_text(
+        path.read_text(encoding="utf-8").replace(
+            '"replayed": false', '"replayed": true'
+        )
+    )
 
     comparison.compare(TODAY, tmp_path)
     first = path.read_bytes()

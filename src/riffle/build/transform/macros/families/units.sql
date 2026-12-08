@@ -1,7 +1,7 @@
 {#
     What every game of units shares. Its costs, options, and profiles belong to a dated
-    edition of its rules, which a publisher's points document names; a game's models call
-    these so that editions and costs are made one way.
+    edition of its rules, which a publisher's points document names (`rules_editions`, in
+    rules.sql); a game's models call these so that costs are made one way.
 #}
 
 {#
@@ -17,27 +17,6 @@ inner join {{ relation }} as held
     on held.capture_stamp = (
         select max(kept.capture_stamp) from {{ relation }} as kept where kept.capture_stamp <= days.capture_stamp
     )
-{% endmacro %}
-
-{#
-    The editions of a game's rules, one for each dated document of `documents`, which has
-    `capture_at`, `document` (the day it holds from), and `title`. An edition holds until
-    the next one does, and was learned when the first capture that held it was made.
-#}
-{% macro rules_editions(documents, game, scheme, kind='points_update') %}
-select
-    riffle_id('{{ scheme }}:' || cast(document as varchar)) as edition_id,
-    '{{ game }}' as game_id,
-    '{{ kind }}' as kind,
-    any_value(title) as name,
-    document as valid_from,
-    lead(document) over (order by document) as valid_to,
-    'announced' as valid_from_basis,
-    cast(null as varchar) as document_id,
-    min(capture_at) as recorded_at,
-    min(capture_at) as updated_at
-from {{ documents }}
-group by document
 {% endmacro %}
 
 {#

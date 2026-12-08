@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://data.riffletcg.gg/schemas/release-index/1.0.0.json",
+  "$id": "https://data.riffle.gg/schemas/release-index/1.0.0.json",
   "title": "Riffle release index",
   "description": "index.json at a release bucket's root: every version of every dataset the bucket holds, its channel, DOI, withdrawal, and successor, and the newest version per channel. It is signed, written only after a version's files are in place, and never lists a deposit without its DOI. serial rises by one at every signing, so a reader refuses an index older than one it has seen; expires is the time after which a reader takes the index as stale.",
   "type": "object",

@@ -1,15 +1,23 @@
-"""What the jobs' tests share: a clock a test moves, a small table, and tools that answer as told."""
+"""Helpers the jobs' tests share.
+
+A clock a test moves, a small table, tools that answer as told, a feed's captures, and
+the job log read back.
+"""
 
 from collections.abc import Callable, Mapping, Sequence
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
+from riffle.common import files
+from riffle.jobs import log
 from riffle.jobs import table as tables
 from riffle.jobs.table import Table
 from riffle.jobs.tools import Done
+from tests.unit.captures.support import TARGETS, keep
 
 NOW = datetime(2026, 12, 2, 12, 0, tzinfo=UTC)
 MINUTE = timedelta(minutes=1)
+DAY = timedelta(days=1)
 
 TABLE = """
 version = 1
@@ -63,14 +71,18 @@ def table(tmp_path: Path, text: str = TABLE) -> Table:
 
 
 class Tools:
-    """Tools that record every call and answer by the first rule that matches its words."""
+    """Tools that record each call and answer by the first rule matching its words."""
 
-    def __init__(self, *rules: tuple[Sequence[str], Callable[..., Done] | Done]) -> None:
+    def __init__(
+        self, *rules: tuple[Sequence[str], Callable[..., Done] | Done]
+    ) -> None:
         self.rules = list(rules)
         self.calls: list[list[str]] = []
         self.envs: list[Mapping[str, str] | None] = []
 
-    def __call__(self, command: Sequence[str], cwd: Path | None = None, env=None) -> Done:
+    def __call__(
+        self, command: Sequence[str], cwd: Path | None = None, env=None
+    ) -> Done:
         self.calls.append(list(command))
         self.envs.append(env)
         for words, answer in self.rules:
@@ -81,3 +93,19 @@ class Tools:
     def ran(self, *words: str) -> list[list[str]]:
         """Return the calls that hold every one of these words."""
         return [call for call in self.calls if all(word in call for word in words)]
+
+
+def daily(root: Path, days: int = 16, until: datetime = NOW - MINUTE) -> None:
+    """Keep a feed that publishes once a day, the last at the time given."""
+    for back in reversed(range(days)):
+        keep(
+            root,
+            TARGETS["cardkingdom"],
+            until - back * DAY,
+            f'{{"meta": {{}}, "data": [{back}]}}'.encode(),
+        )
+
+
+def logged(root: Path) -> list[tuple[str, str, str]]:
+    """Return each run in the job log as its job, its outcome, and its last line."""
+    return [(run.job, run.outcome, run.last) for run in log.read(files.layout(root))]

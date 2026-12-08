@@ -1,5 +1,8 @@
-"""Shared by the scheduler's tests: the platform they run as, stand-ins for what mustn't be asked,
-every schedule command, a job's log as the sync writes it, and a price list as a store keeps it."""
+"""Fixtures shared by the scheduler's tests.
+
+The platform they run as, stand-ins for what mustn't be asked, every schedule command, a
+job's log as the sync writes it, and a price list as a store keeps it.
+"""
 
 import gzip
 import json
@@ -15,8 +18,8 @@ from riffle.ingest.remote import pricelists
 from riffle.ops import schedule
 
 POSTGRES = (
-    "can't reach Postgres at postgresql+psycopg://tcg@localhost:5432/tcg: connection refused"
-    " — start it with: riffle db up"
+    "can't reach Postgres at postgresql+psycopg://tcg@localhost:5432/tcg: connection "
+    "refused — start it with: riffle db up"
 )
 
 every_schedule_command = pytest.mark.parametrize(
@@ -36,11 +39,13 @@ every_schedule_command = pytest.mark.parametrize(
 
 
 def on(monkeypatch, platform: str, systemctl: str | None) -> None:
-    """The tests' machine as `platform`, with systemctl on PATH at `systemctl` or not at all."""
+    """The tests' machine as `platform`, systemctl at `systemctl` or not on PATH."""
     monkeypatch.setattr(sys, "platform", platform)
     which = shutil.which
     monkeypatch.setattr(
-        shutil, "which", lambda cmd, *a, **k: systemctl if cmd == "systemctl" else which(cmd, *a, **k)
+        shutil,
+        "which",
+        lambda cmd, *a, **k: systemctl if cmd == "systemctl" else which(cmd, *a, **k),
     )
 
 
@@ -63,16 +68,23 @@ def job_log(job: schedule.Job, text: str) -> Path:
 
 
 def sync_run(
-    k: int, code: int | None = 1, first: datetime = datetime(2026, 10, 13, 13, 2, 3, tzinfo=UTC)
+    k: int,
+    code: int | None = 1,
+    first: datetime = datetime(2026, 10, 13, 13, 2, 3, tzinfo=UTC),
 ) -> str:
-    """Run k of the sync's twice-daily runs from `first`, as its log has it: the header, the
-    Postgres error unless it exited 0, and the closing line unless code is None."""
+    """Return run k of the sync's twice-daily runs from `first`, as its log has it.
+
+    The header, the Postgres error unless it exited 0, and the closing line unless code
+    is None.
+    """
     started = first + timedelta(days=k // 2, hours=9 * (k % 2))
     lines = [f"{started:%Y-%m-%d %H:%M:%S} UTC  riffle sync"]
     if code != 0:
         lines.append(POSTGRES)
     if code is not None:
-        lines.append(f"{started + timedelta(seconds=1):%H:%M:%S}  exited {code} after 1.2s")
+        lines.append(
+            f"{started + timedelta(seconds=1):%H:%M:%S}  exited {code} after 1.2s"
+        )
     return "".join(f"{line}\n" for line in lines)
 
 
@@ -81,9 +93,11 @@ FETCHED = datetime(2026, 9, 27, 20, 51, 50, tzinfo=UTC)
 
 
 def gz(path: Path, body: bytes, fetched: datetime | None = FETCHED) -> None:
-    """Keeps body gzipped at path, the time it was fetched in the gzip's header, or none there."""
+    """Keeps body gzipped at path, with its fetch time, if any, in the gzip header."""
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_bytes(gzip.compress(body, mtime=int(fetched.timestamp()) if fetched else 0))
+    path.write_bytes(
+        gzip.compress(body, mtime=int(fetched.timestamp()) if fetched else 0)
+    )
 
 
 def ck(made: str | None = "2026-09-27 13:08:38") -> bytes:
@@ -93,9 +107,14 @@ def ck(made: str | None = "2026-09-27 13:08:38") -> bytes:
 
 
 def kept_singles(*days: str) -> None:
-    """Card Kingdom's singles kept whole under each day: made at 13:08 Pacific, fetched 43 minutes on."""
+    """Card Kingdom's singles kept whole under each day.
+
+    Each was made at 13:08 Pacific and fetched 43 minutes on.
+    """
     for day in days:
-        fetched = datetime.fromisoformat(f"{day}T13:51:50").replace(tzinfo=pricelists.PACIFIC)
+        fetched = datetime.fromisoformat(f"{day}T13:51:50").replace(
+            tzinfo=pricelists.PACIFIC
+        )
         gz(
             config.data_dir() / "cardkingdom" / "daily" / day / "singles.json.gz",
             ck(f"{day} 13:08:38"),

@@ -1,4 +1,7 @@
-"""A build's schemas against the last release's: each change named, and each that breaks a reader marked."""
+"""A build's schemas against the last release's.
+
+Each change is named, and each that breaks a reader is marked.
+"""
 
 import copy
 import json
@@ -9,7 +12,9 @@ from riffle import build
 from riffle.build import contracts
 from riffle.releases import versions
 
-RELEASED = {f"{model.dataset}.{model.table}": model for model in build.declared().released()}
+RELEASED = {
+    f"{model.dataset}.{model.table}": model for model in build.declared().released()
+}
 
 
 def released(name: str) -> dict:
@@ -25,7 +30,13 @@ def changed(name: str, change) -> tuple[str, list[str]]:
 
 
 def column(nullable: bool) -> dict:
-    return {"name": "note", "nullable": nullable, "type": {"name": "utf8"}, "children": [], "metadata": []}
+    return {
+        "name": "note",
+        "nullable": nullable,
+        "type": {"name": "utf8"},
+        "children": [],
+        "metadata": [],
+    }
 
 
 def key(columns: list[str]):
@@ -50,7 +61,9 @@ def test_an_optional_column_added_is_allowed_within_a_version():
 
 
 def test_a_required_column_added_needs_a_major_bump():
-    found = changed("market.prices", lambda after: after["fields"].append(column(False)))
+    found = changed(
+        "market.prices", lambda after: after["fields"].append(column(False))
+    )
 
     assert found == (versions.BREAKING, ["column note added, always with a value"])
 
@@ -62,7 +75,10 @@ def test_a_column_removed_or_renamed_needs_a_major_bump():
     kind, said = changed("metagame.events", renamed)
 
     assert kind == versions.BREAKING
-    assert said == ["column updated_at removed", "column changed_at added, always with a value"]
+    assert said == [
+        "column updated_at removed",
+        "column changed_at added, always with a value",
+    ]
 
 
 def test_a_column_whose_type_changes_needs_a_major_bump():
@@ -70,7 +86,10 @@ def test_a_column_whose_type_changes_needs_a_major_bump():
         price = next(field for field in after["fields"] if field["name"] == "price")
         price["type"] = {"name": "floatingpoint", "precision": "DOUBLE"}
 
-    assert changed("market.prices", retyped) == (versions.BREAKING, ["column price changed type"])
+    assert changed("market.prices", retyped) == (
+        versions.BREAKING,
+        ["column price changed type"],
+    )
 
 
 def test_a_key_that_changes_needs_a_major_bump():

@@ -1,6 +1,6 @@
-# Living Legend, a Flesh and Blood format for the heroes retired from Classic Constructed:
-# its definition, as the list evaluator reads it. A deck is built as for Classic
-# Constructed, with its own banned and restricted lists.
+# Living Legend, a Flesh and Blood format that takes every adult hero, Living Legend or not,
+# and no young hero: its definition, as the list evaluator reads it. A deck is built as for
+# Classic Constructed, with its own banned and restricted lists.
 schema = 1
 game = "fab"
 format = "ll"

@@ -1,13 +1,15 @@
-"""Write a built table as Parquet so that the same rows give the same bytes, and digest it twice.
+"""Write a built table as Parquet so that the same rows give the same bytes.
 
-A table is read from the build's database in the order of its key, cast to the Arrow schema
-its contract gives, and written with every setting of the writer pinned here. The settings
-go in the manifest, so a file can be made again as it was.
+Each table is digested twice.
 
-Each table has two digests. ``sha256`` is of the file, and is equal only where the engine
-that wrote it is the same. ``content_sha256`` is of the rows: each row in key order as
-canonical JSON, a line each, with a date, a time, and a decimal written as text. It is
-equal wherever the rows are, whatever wrote the file.
+A table is read from the build's database in the order of its key, cast to the Arrow
+schema its contract gives, and written with every setting of the writer pinned here. The
+settings go in the manifest, so a file can be made again as it was.
+
+Each table has two digests. ``sha256`` is of the file, and is equal only where the
+engine that wrote it is the same. ``content_sha256`` is of the rows: each row in key
+order as canonical JSON, a line each, with a date, a time, and a decimal written as
+text. It is equal wherever the rows are, whatever wrote the file.
 """
 
 import hashlib
@@ -68,7 +70,9 @@ def write(database: duckdb.DuckDBPyConnection, model: Model, folder: Path) -> Ta
     schema = contracts.schema(model)
     columns = ", ".join(f'"{column.name}"' for column in model.columns)
     order = ", ".join(f'"{name}"' for name in model.key)
-    rows = database.sql(f'select {columns} from "{model.name}" order by {order}').to_arrow_table()
+    rows = database.sql(
+        f'select {columns} from "{model.name}" order by {order}'
+    ).to_arrow_table()
     rows = rows.cast(schema).combine_chunks()
     path = Path(model.dataset) / f"{model.table}.parquet"
     (folder / path).parent.mkdir(parents=True, exist_ok=True)

@@ -1,17 +1,17 @@
 """Read a build's legality table, and compare it with another system's answers.
 
 The table has one row for each item, format, and market. A status is asked for by the
-item's name and the format as a person writes it: the format is put in lower case with its
-spaces, hyphens, and underscores taken out, and another name for a format is looked up in
-curation. An item or a format the table does not hold is ``unknown``.
+item's name and the format as a person writes it: the format is put in lower case with
+its spaces, hyphens, and underscores taken out, and another name for a format is looked
+up in curation. An item or a format the table does not hold is ``unknown``.
 
-``compare`` sets the table beside the answers of the system it replaces, card by card and
-format by format. A card one side lacks altogether and a format one side lacks for a card it
-holds are counted apart, since an ``unknown`` alone cannot tell them from each other.
+``compare`` sets the table beside the answers of the system it replaces, card by card
+and format by format. A card one side lacks altogether and a format one side lacks for a
+card it holds are counted apart, since an ``unknown`` alone cannot tell them from each
+other.
 """
 
 import re
-import tomllib
 from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path
@@ -20,18 +20,21 @@ import duckdb
 
 import riffle.curation as curation
 from riffle.build.driver import CURRENT, where
+from riffle.common import files
 from riffle.common.errors import Unreadable
 
 UNKNOWN = "unknown"
 DATASET = "catalog"
 GAME = "mtg"
 _SEPARATORS = re.compile(r"[\s_-]+")
-# Two items can share a name, a card and a token of it; the one a list is built from is meant.
+# Two items can share a name, a card and a token of it; the one a list is built from is
+# meant.
 _STATUS = """
     select legalities.status
     from read_parquet(?) as legalities
     inner join read_parquet(?) as items on items.item_id = legalities.item_id
-    where legalities.game_id = ? and lower(items.name) = lower(?) and legalities.format = ?
+    where legalities.game_id = ? and lower(items.name) = lower(?)
+        and legalities.format = ?
         and legalities.retired_at is null
     order by items.collectible desc, items.item_id
     limit 1
@@ -48,14 +51,21 @@ Legality = Mapping[str, Mapping[str, str]]
 
 
 def squeezed(fmt: str) -> str:
-    """Return a format as the tables key it: lower case, with no spaces, hyphens, or underscores."""
+    """Return a format's table key: lowered, with no spaces, hyphens, or underscores."""
     return _SEPARATORS.sub("", fmt.strip().lower())
 
 
 def _format(fmt: str, game: str, curated: Path | None) -> str:
-    """Return the format a person means by a name: the name squeezed, or the format it is another name for."""
+    """Return the format a person means by a name.
+
+    That is the name squeezed, or the format it is another name for.
+    """
     key = squeezed(fmt)
-    known = (code for code, each in curation.formats(game, curated).items() if key in each.aliases)
+    known = (
+        code
+        for code, each in curation.formats(game, curated).items()
+        if key in each.aliases
+    )
     return next(known, key)
 
 
@@ -68,12 +78,13 @@ def status(
     root: Path | None = None,
     curated: Path | None = None,
 ) -> str:
-    """Return an item's status in a format: legal, not_legal, banned, restricted, or unknown.
+    """Return an item's format status: legal, not_legal, banned, restricted, or unknown.
 
     Args:
         name: The item's name, in any case.
         fmt: The format's key, or another name curation knows it by.
-        build_id: The build to read; the one the catalog is read from now when not given.
+        build_id: The build to read; the one the catalog is read from now when not
+            given.
         game: The game.
         root: The data directory; the one in use when not given.
         curated: The curation folder; the checkout's own when not given.
@@ -87,15 +98,24 @@ def status(
 
 
 def statuses(
-    build_id: str = CURRENT, *, game: str = GAME, root: Path | None = None, curated: Path | None = None
+    build_id: str = CURRENT,
+    *,
+    game: str = GAME,
+    root: Path | None = None,
+    curated: Path | None = None,
 ) -> dict[str, dict[str, str]]:
-    """Return each item's status in each format, by the item's id at the game's creating source."""
+    """Return each item's status in each format.
+
+    Items are keyed by their id at the game's creating source.
+    """
     legalities = str(where(build_id, DATASET, "legalities", root=root))
     known = str(where(build_id, DATASET, "external_ids", root=root))
     scheme = curation.games(curated)[game].seeds["card"]
     found: dict[str, dict[str, str]] = {}
     with duckdb.connect() as held:
-        for card, fmt, said in held.execute(_STATUSES, [legalities, known, game, scheme]).fetchall():
+        for card, fmt, said in held.execute(
+            _STATUSES, [legalities, known, game, scheme]
+        ).fetchall():
             found.setdefault(card, {})[fmt] = said
     return found
 
@@ -115,7 +135,7 @@ class Comparison:
     extra_formats: tuple[tuple[str, str], ...]
     """A card the other system holds, with a format only the table has a status for."""
     changed: tuple[tuple[str, str, str, str], ...]
-    """A card and a format with the other system's status and then the table's, where they differ."""
+    """A card and format whose statuses differ: the other system's, then the table's."""
 
     @property
     def ok(self) -> bool:
@@ -129,9 +149,16 @@ class Comparison:
         )
 
 
-def _lacking(has: Legality, other: Legality) -> tuple[tuple[str, ...], tuple[tuple[str, str], ...]]:
-    """Return the cards only one side has a status for, and the formats it alone has for shared cards."""
-    cards = tuple(sorted(card for card, said in has.items() if said and not other.get(card)))
+def _lacking(
+    has: Legality, other: Legality
+) -> tuple[tuple[str, ...], tuple[tuple[str, str], ...]]:
+    """Return the cards only one side has a status for.
+
+    For cards both sides have, also return the formats only one side has.
+    """
+    cards = tuple(
+        sorted(card for card, said in has.items() if said and not other.get(card))
+    )
     formats = tuple(
         sorted(
             (card, fmt)
@@ -145,16 +172,21 @@ def _lacking(has: Legality, other: Legality) -> tuple[tuple[str, ...], tuple[tup
 
 
 def compare(built: Legality, today: Legality) -> Comparison:
-    """Compare a built legality table with the other system's answers for every card and format.
+    """Compare a built legality table with the other system's for every card and format.
 
     Args:
         built: The table's statuses, by card and format.
-        today: The other system's statuses for the same cards under the same ids, leaving out
-            every card and format it does not know.
+        today: The other system's statuses for the same cards under the same ids,
+            leaving out every card and format it does not know.
     """
     missing_cards, missing_formats = _lacking(today, built)
     extra_cards, extra_formats = _lacking(built, today)
-    shared = [(card, fmt) for card, said in built.items() for fmt in said if fmt in today.get(card, {})]
+    shared = [
+        (card, fmt)
+        for card, said in built.items()
+        for fmt in said
+        if fmt in today.get(card, {})
+    ]
     changed = tuple(
         sorted(
             (card, fmt, today[card][fmt], built[card][fmt])
@@ -162,12 +194,14 @@ def compare(built: Legality, today: Legality) -> Comparison:
             if today[card][fmt] != built[card][fmt]
         )
     )
-    return Comparison(len(shared), missing_cards, missing_formats, extra_cards, extra_formats, changed)
+    return Comparison(
+        len(shared), missing_cards, missing_formats, extra_cards, extra_formats, changed
+    )
 
 
 @dataclass(frozen=True)
 class Answer:
-    """One line of an answer key: the status a card has in a format, as a person read it."""
+    """One line of an answer key: a card's status in a format, as a person read it."""
 
     card: str
     format: str
@@ -175,13 +209,19 @@ class Answer:
 
 
 def answers(path: Path) -> list[Answer]:
-    """Read an answer key: a TOML file of ``[[answers]]``, each with a card, a format, and a status.
+    """Read an answer key: TOML ``[[answers]]``, each with a card, format, and status.
 
     Raises:
         Unreadable: The file is not such a key.
     """
     try:
-        listed = tomllib.loads(path.read_text(encoding="utf-8"))["answers"]
-        return [Answer(str(each["card"]), str(each["format"]), str(each["status"])) for each in listed]
-    except (OSError, ValueError, KeyError, TypeError) as e:
-        raise Unreadable(path, f"it is not an answer key: {e!r}") from e
+        held = files.read_toml(path)
+        if held is None:
+            raise Unreadable(path, "there is no such file")
+        return [
+            Answer(str(each["card"]), str(each["format"]), str(each["status"]))
+            for each in held["answers"]
+        ]
+    except (Unreadable, KeyError, TypeError) as e:
+        why = e.why if isinstance(e, Unreadable) else repr(e)
+        raise Unreadable(path, f"it is not an answer key: {why}") from e

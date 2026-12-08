@@ -2,9 +2,9 @@
 
 A source's limits are data a person maintains: how many requests in any window, the gap
 between two requests, how long to pause when the source asks for a pause without naming
-one, how long to back off after a failure, and a budget of requests a UTC day. This module
-holds the state those limits act on (``Pace`` and ``Budget``) and the one question a
-collect loop asks before every request: ``allow``.
+one, how long to back off after a failure, and a budget of requests a UTC day. This
+module holds the state those limits act on (``Pace`` and ``Budget``) and the one
+question a collect loop asks before every request: ``allow``.
 
 A pause is never slept through. It becomes a not-before time that is kept on disk, so a
 run that starts five minutes later, or after a restart, still honours it.
@@ -29,11 +29,11 @@ class Limits:
     gap: timedelta = timedelta(0)
     """The least time between two requests."""
     pauses: tuple[timedelta, ...] = (timedelta(hours=1),)
-    """How long to pause when throttled without a named wait; one step longer each time it
-    happens again within ``recent``."""
+    """How long to pause when throttled without a named wait; one step longer each time
+    it happens again within ``recent``."""
     recent: timedelta = DAY
     backoff: timedelta = timedelta(minutes=5)
-    """How long to wait after a failure, doubling with each one in a row, up to the cap."""
+    """How long to wait after a failure, doubling with each in a row, up to the cap."""
     backoff_cap: timedelta = DAY
     daily: int | None = None
     """The most requests in a UTC day, when the source has a budget."""
@@ -45,7 +45,7 @@ class Limits:
 
 @dataclass
 class Pace:
-    """What a source's limits act on: the requests lately sent and any pause in force."""
+    """What a source's limits act on: requests lately sent and any pause in force."""
 
     recent: list[datetime] = field(default_factory=list)
     paused_until: datetime | None = None
@@ -64,18 +64,26 @@ class Pace:
         return sum(1 for t in self.recent if now - t < limits.window)
 
     def room(self, now: datetime, limits: Limits) -> int:
-        """Return how many items a queue source's run may ask: its level, cut to the window."""
+        """Return how many items a queue run may ask: its level, cut to the window."""
         return max(0, min(self.level, limits.requests - self.in_window(now, limits)))
 
-    def throttled(self, now: datetime, limits: Limits, why: str, until: datetime | None) -> datetime:
+    def throttled(
+        self, now: datetime, limits: Limits, why: str, until: datetime | None
+    ) -> datetime:
         """Pause as long as the source asked, else by the next of the limits' pauses.
 
         Returns:
             When the pause ends.
         """
-        again = self.last_throttle is not None and now - self.last_throttle <= limits.recent
-        self.pause_step = min(self.pause_step + 1, len(limits.pauses) - 1) if again else 0
-        self.paused_until = until if until is not None else now + limits.pauses[self.pause_step]
+        again = (
+            self.last_throttle is not None and now - self.last_throttle <= limits.recent
+        )
+        self.pause_step = (
+            min(self.pause_step + 1, len(limits.pauses) - 1) if again else 0
+        )
+        self.paused_until = (
+            until if until is not None else now + limits.pauses[self.pause_step]
+        )
         self.last_throttle, self.why = now, why
         self.level = max(1, self.level - 1)
         return self.paused_until
@@ -92,7 +100,7 @@ class Pace:
         self.failures = 0
 
     def run_ended(self, all_whole: bool, limits: Limits) -> None:
-        """A queue source's run whose every answer was whole may ask one more item next time."""
+        """A queue run whose every answer was whole may ask one more item next time."""
         if all_whole and self.level < max(1, limits.levels):
             self.level += 1
 
@@ -162,15 +170,33 @@ def allow(
         tomorrow = datetime.combine(today + DAY, time(), UTC)
         spent = budget.spent(today)
         if spent >= limits.daily:
-            return Verdict(False, tomorrow, f"the day's budget of {limits.daily:,} requests is spent")
+            return Verdict(
+                False,
+                tomorrow,
+                f"the day's budget of {limits.daily:,} requests is spent",
+            )
         first = not limits.order or kind == limits.order[0]
         if not first and spent + ahead >= limits.daily:
-            return Verdict(False, tomorrow, "what is left of the day's budget is kept for what comes first")
+            return Verdict(
+                False,
+                tomorrow,
+                "what is left of the day's budget is kept for what comes first",
+            )
     if pace.in_window(now, limits) >= limits.requests:
         oldest = min(t for t in pace.recent if now - t < limits.window)
-        return Verdict(False, oldest + limits.window, "the window holds as many requests as allowed", True)
+        return Verdict(
+            False,
+            oldest + limits.window,
+            "the window holds as many requests as allowed",
+            True,
+        )
     if pace.recent and now - max(pace.recent) < limits.gap:
-        return Verdict(False, max(pace.recent) + limits.gap, "too soon after the last request", True)
+        return Verdict(
+            False,
+            max(pace.recent) + limits.gap,
+            "too soon after the last request",
+            True,
+        )
     return Verdict(True)
 
 

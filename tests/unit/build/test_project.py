@@ -1,4 +1,7 @@
-"""What a dbt project declares, read through dbt: its feeds, its models, and what each test guards."""
+"""What a dbt project declares, read through dbt.
+
+That is its feeds, its models, and what each test guards.
+"""
 
 import pytest
 
@@ -11,14 +14,24 @@ def declared(small):
     return driver.declared()
 
 
-def test_a_feed_is_a_source_that_says_which_captures_it_reads_newest_shape_first(declared):
+def test_a_feed_is_a_source_that_says_which_captures_it_reads_newest_shape_first(
+    declared,
+):
     first, second = declared.feeds
 
     assert (first.source, first.table, first.version) == ("example", "prices__v2", 2)
-    assert (second.table, second.version, second.rows) == ("prices__v1", 1, "$.prices[*]")
+    assert (second.table, second.version, second.rows) == (
+        "prices__v1",
+        1,
+        "$.prices[*]",
+    )
     assert first.covers("example", "prices")
-    assert not first.covers("example", "prices/2") and not first.covers("other", "prices")
-    assert [(column.name, column.type, column.required) for column in first.columns] == [
+    assert not first.covers("example", "prices/2") and not first.covers(
+        "other", "prices"
+    )
+    assert [
+        (column.name, column.type, column.required) for column in first.columns
+    ] == [
         ("name", "varchar", True),
         ("cents", "bigint", True),
     ]
@@ -27,18 +40,38 @@ def test_a_feed_is_a_source_that_says_which_captures_it_reads_newest_shape_first
 def test_a_released_table_has_a_dataset_a_key_a_version_and_its_columns(declared):
     names, prices = declared.released()
 
-    assert (names.name, names.dataset, names.key, names.schema_version) == ("names", "catalog", ("name",), 1)
-    assert (prices.name, prices.dataset, prices.schema_version) == ("prices", "market", 2)
+    assert (names.name, names.dataset, names.key, names.schema_version) == (
+        "names",
+        "catalog",
+        ("name",),
+        1,
+    )
+    assert (prices.name, prices.dataset, prices.schema_version) == (
+        "prices",
+        "market",
+        2,
+    )
     assert names.description == "Each name a capture has priced."
     name, first_seen = names.columns
     assert (name.type, name.required, name.origin) == ("varchar", True, "example")
     assert name.description == "The name, as the list gives it."
-    assert (first_seen.type, first_seen.required, first_seen.origin) == ("timestamp", True, "riffle")
+    assert (first_seen.type, first_seen.required, first_seen.origin) == (
+        "timestamp",
+        True,
+        "riffle",
+    )
     assert [column.required for column in prices.columns] == [True, False, True, True]
 
 
-def test_a_model_with_no_dataset_is_not_released_and_one_left_out_is_not_either(declared):
-    assert [model.name for model in declared.models] == ["matching", "names", "observed", "prices"]
+def test_a_model_with_no_dataset_is_not_released_and_one_left_out_is_not_either(
+    declared,
+):
+    assert [model.name for model in declared.models] == [
+        "matching",
+        "names",
+        "observed",
+        "prices",
+    ]
     assert [model.name for model in declared.released(["names"])] == ["prices"]
 
 
@@ -60,6 +93,7 @@ def test_the_packages_own_project_tags_every_game_model_and_gives_every_test_a_g
         "int_market",
         "int_metagame",
         "int_private",
+        "int_rules",
         "int_search",
     }
     assert all(check.gate for check in declared.checks.values())

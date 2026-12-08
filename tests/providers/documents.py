@@ -1,15 +1,10 @@
-"""What every source of whole JSON documents is tested for, beside the outcomes all sources share."""
+"""What every source of whole JSON documents is tested for.
+
+It adds to the outcomes all sources share.
+"""
 
 from riffle.sources import Outcome
-from tests.providers.support import Site, build, feed
-
-
-def fetch(name: str, feed_name: str, page):
-    """Ask a source's feed once, over a site that serves the page given at its address."""
-    source = build(name, Site())
-    target = feed(source, feed_name)
-    source = build(name, Site({target.url: page}))
-    return source.fetch(feed(source, feed_name))
+from tests.providers.support import fetch
 
 
 def is_a_list(name: str, feed_name: str, whole: bytes) -> None:
@@ -35,6 +30,7 @@ def partial(name: str, feed_name: str, whole: bytes) -> None:
         (whole[:-5], "it does not close as JSON: it is cut off"),
         (b'{"error": "rate limited"}', "it is not a list of rows"),
         (b"<html>Not Found</html>", "it does not open as JSON"),
+        (b'[{"name": "Island"},]', "it is not JSON"),
     ):
         fetched = fetch(name, feed_name, body)
 

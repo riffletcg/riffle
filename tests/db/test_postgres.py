@@ -25,7 +25,9 @@ def test_models_match_migrations(pg_engine):
 
 
 def test_games_are_seeded(pg):
-    rows = pg.execute(select(Game.game_id, Game.name, Game.tcgplayer_category).order_by(Game.game_id)).all()
+    rows = pg.execute(
+        select(Game.game_id, Game.name, Game.tcgplayer_category).order_by(Game.game_id)
+    ).all()
     assert [tuple(r) for r in rows] == [
         ("fab", "Flesh and Blood", 62),
         ("mtg", "Magic: The Gathering", 1),
@@ -48,8 +50,14 @@ def test_games_constraints(pg, row):
 
 
 def test_several_games_may_lack_a_category(pg):
-    pg.execute(insert(Game).values(game_id="xx", name="Another game", tcgplayer_category=None))
-    uncategorized = select(Game.game_id).where(Game.tcgplayer_category.is_(None)).order_by(Game.game_id)
+    pg.execute(
+        insert(Game).values(game_id="xx", name="Another game", tcgplayer_category=None)
+    )
+    uncategorized = (
+        select(Game.game_id)
+        .where(Game.tcgplayer_category.is_(None))
+        .order_by(Game.game_id)
+    )
     assert pg.execute(uncategorized).scalars().all() == ["op", "xx"]
 
 
@@ -60,7 +68,9 @@ def test_downgrade_to_empty_and_back(pg_engine):
     migrate.upgrade(pg_engine)
     assert migrate.current(pg_engine) == migrate.head()
     with pg_engine.connect() as conn:
-        codes = conn.execute(select(Game.game_id).order_by(Game.game_id)).scalars().all()
+        codes = (
+            conn.execute(select(Game.game_id).order_by(Game.game_id)).scalars().all()
+        )
     assert codes == ["fab", "mtg", "op"]
 
 
@@ -72,7 +82,9 @@ def set_code_constraints(conn):
     return {n for n in names if n in {"uq_sets_game_id_code", "ex_sets_game_id_code"}}
 
 
-def test_set_codes_are_held_by_the_exclusion_constraint_and_the_downgrade_restores_the_unique_one(pg_engine):
+def test_the_exclusion_constraint_holds_set_codes_and_the_downgrade_restores_unique(
+    pg_engine,
+):
     with pg_engine.connect() as conn:
         assert set_code_constraints(conn) == {"ex_sets_game_id_code"}
     migrate.downgrade(pg_engine, "0002")
@@ -89,5 +101,7 @@ def test_db_status_names_the_server_and_a_schema_at_head(pg_engine):
     result = invoke("db", "status")
     assert result.exit_code == 0, result.output
     lines = result.output.splitlines()
-    assert lines[0] == f"database   {db.display(url)}" and lines[1].startswith("server     PostgreSQL 18")
+    assert lines[0] == f"database   {db.display(url)}" and lines[1].startswith(
+        "server     PostgreSQL 18"
+    )
     assert lines[2] == f"schema     {migrate.head()} (head)"

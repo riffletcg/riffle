@@ -21,8 +21,8 @@ newest as (
     select *
     from matched
     qualify capture_stamp = max(capture_stamp) over (
-        partition by date, vendor, source, product_id, finish, lang, condition, currency, kind
-    )
+            partition by date, vendor, source, product_id, finish, lang, condition, currency, kind
+        )
 )
 
 select

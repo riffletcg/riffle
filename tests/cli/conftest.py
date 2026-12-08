@@ -1,24 +1,40 @@
-"""Shared by the command-line tests: a command's output a line at a time, and deck notes written
-into the vault."""
+"""Run riffle the way the command-line tests do, and write the deck notes they read."""
 
+import json
 from collections.abc import Callable, Iterable
 from pathlib import Path
+from typing import Any
 
 import pytest
+from typer.testing import Result
 
 from tests.conftest import invoke
 
 
-def lines(*args: str, code: int = 0) -> list[str]:
-    """The lines riffle prints for these arguments, once it has exited with `code`."""
-    result = invoke(*args)
+def riffle(*args: object, **kwargs: Any) -> Result:
+    """Run riffle with these arguments as text; the keywords are CliRunner.invoke's."""
+    return invoke(*map(str, args), **kwargs)
+
+
+def lines(*args: object, code: int = 0) -> list[str]:
+    """Return the lines riffle prints for these arguments, once it exits with `code`."""
+    result = riffle(*args)
     assert result.exit_code == code, result.output
     return result.output.splitlines()
 
 
+def document(*args: object, code: int = 0) -> Any:
+    """Return the one JSON document riffle prints for these arguments with --json."""
+    result = riffle(*args, "--json")
+    assert result.exit_code == code, result.output
+    return json.loads(result.output)
+
+
 def write_decks(mtg: Path, notes: Iterable[dict], text: Callable[[dict], str]) -> None:
-    """Writes each deck note, a dict naming its folder and slug, under mtg/; `text` gives a
-    note's words."""
+    """Write each deck note, a dict naming its folder and slug, under mtg/.
+
+    `text` gives its words.
+    """
     for note in notes:
         path = mtg / note["folder"] / f"{note['slug']}.md"
         path.parent.mkdir(parents=True, exist_ok=True)
@@ -27,5 +43,10 @@ def write_decks(mtg: Path, notes: Iterable[dict], text: Callable[[dict], str]) -
 
 @pytest.fixture(autouse=True)
 def own_telemetry(monkeypatch):
-    """Keep a command from setting the process's one tracer provider, which no later test could undo."""
-    monkeypatch.setattr("opentelemetry.trace.set_tracer_provider", lambda _provider: None)
+    """Keep a command from setting the process's one tracer provider.
+
+    No later test could undo it.
+    """
+    monkeypatch.setattr(
+        "opentelemetry.trace.set_tracer_provider", lambda _provider: None
+    )

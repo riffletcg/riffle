@@ -39,8 +39,8 @@ illustrated as (
 
 mtgjson as (
     select capture_stamp, 'mtgjson' as source, mtgjson_uuid as external_id, 'product' as entity, product_id as riffle_id
-    from {{ ref('int_mtg__mtgjson_cards') }}
-    where product_id in (select product_id from printings)
+    from {{ ref('int_mtg__mtgjson_cards') }} as cards
+    where cards.product_id in (select printings.product_id from printings)
     union all
     select capture_stamp, 'mtgjson_sealed', mtgjson_uuid, 'product', product_id from {{ ref('int_mtg__sealed') }}
     union all

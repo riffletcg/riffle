@@ -26,6 +26,7 @@ depends_on: str | None = None
 
 
 def upgrade() -> None:
+    """Replace the unique set code with one live set per code, checked at commit."""
     op.drop_constraint(op.f("uq_sets_game_id_code"), "sets", type_="unique")
     op.create_exclude_constraint(
         op.f("ex_sets_game_id_code"),
@@ -40,5 +41,11 @@ def upgrade() -> None:
 
 
 def downgrade() -> None:
+    """Put the unique set code back.
+
+    It fails while a retired set shares its code with another.
+    """
     op.drop_constraint(op.f("ex_sets_game_id_code"), "sets")
-    op.create_unique_constraint(op.f("uq_sets_game_id_code"), "sets", ["game_id", "code"])
+    op.create_unique_constraint(
+        op.f("uq_sets_game_id_code"), "sets", ["game_id", "code"]
+    )

@@ -1,10 +1,15 @@
 -- How many copies of each lot each export of the owner's collection held. A card is one
 -- printing in one finish, condition, and language, and a lot is a card in one binder; a lot
--- an export does not hold has none in it. Exports are numbered from the first, by when each
--- file changed.
+-- an export does not hold has none in it. Only the last export of each day, in UTC, is read,
+-- so a transaction's id stays the same however many exports land that day. Exports are
+-- numbered from the first, by when each file changed.
 with exports as (
     select capture_stamp, capture_sha256, row_number() over (order by capture_stamp) as export
-    from (select distinct capture_stamp, capture_sha256 from {{ ref('stg_manabox__collection__v1') }})
+    from (
+        select capture_stamp, capture_sha256
+        from (select distinct capture_stamp, capture_sha256 from {{ ref('stg_manabox__collection__v1') }})
+        qualify row_number() over (partition by cast(capture_stamp as date) order by capture_stamp desc) = 1
+    )
 ),
 
 copies as (
@@ -14,7 +19,8 @@ copies as (
             '|', coalesce(scryfall_id, concat_ws('/', set_code, collector_number, name)), finish,
             coalesce(condition, 'und'), coalesce(lang, 'und')
         ) as card
-    from {{ ref('stg_manabox__collection__v1') }}
+    from {{ ref('stg_manabox__collection__v1') }} as collection
+    where collection.capture_stamp in (select exports.capture_stamp from exports)
 ),
 
 held as (
@@ -50,8 +56,10 @@ select
     exports.capture_sha256,
     lots.*,
     coalesce(held.qty, 0) as qty,
-    coalesce(held.qty, 0) - coalesce(lag(coalesce(held.qty, 0)) over (partition by lots.lot order by exports.export), 0)
-        as change
+    coalesce(held.qty, 0) - coalesce(lag(coalesce(held.qty, 0)) over by_lot, 0) as change,
+    -- The first export that held copies of the lot, which makes its copies the oldest.
+    min(exports.export) filter (where held.qty > 0) over (partition by lots.lot) as first_held
 from exports
 cross join lots
 left join held on held.lot = lots.lot and held.capture_stamp = exports.capture_stamp
+window by_lot as (partition by lots.lot order by exports.export)

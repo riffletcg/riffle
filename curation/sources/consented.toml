@@ -6,7 +6,7 @@
 version = 1
 name = "consented"
 store = "captures-private"
-hosts = ["api.riffletcg.gg"]
+hosts = ["api.riffle.gg"]
 held = "the service does not serve the feed yet, and asking it needs a read-only token no collector holds"
 
 [pace]
@@ -16,6 +16,6 @@ gap_seconds = 5
 
 [[feeds]]
 name = "games"
-url = "https://api.riffletcg.gg/v1/consented/games"
+url = "https://api.riffle.gg/v1/consented/games"
 accept = "application/json"
 max_bytes = 268435456

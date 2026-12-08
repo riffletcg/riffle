@@ -31,14 +31,18 @@ def test_a_feed_with_few_publishes_is_asked_at_every_firing():
 def test_a_learned_feed_waits_for_its_far_check_between_publishes():
     made = daily(30)
     now = made[-1] + 2 * HOUR
-    checks = [(now - timedelta(minutes=10) - i * EVERY, False) for i in range(500)][::-1]
+    checks = [(now - timedelta(minutes=10) - i * EVERY, False) for i in range(500)][
+        ::-1
+    ]
 
     plan = cadence.next_due(made, checks, now, EVERY)
 
     assert not plan.learning
     assert plan.expected == made[-1] + DAY
     assert not plan.ask
-    assert plan.far == cadence.LONGEST, "a clean record and a daily feed need few checks"
+    assert plan.far == cadence.LONGEST, (
+        "a clean record and a daily feed need few checks"
+    )
     assert plan.next == checks[-1][0] + plan.far
     assert plan.due == plan.next, "a feed not yet due is next asked when it becomes due"
 
@@ -59,7 +63,10 @@ def test_the_far_interval_is_never_under_the_firing_interval_nor_over_an_hour():
     failing = [(now - i * EVERY, True) for i in range(50)]
 
     assert cadence.far(hourly, failing, now, EVERY) == EVERY
-    assert cadence.far(daily(40), [(START, False)] * 500, daily(40)[-1], EVERY) <= cadence.LONGEST
+    assert (
+        cadence.far(daily(40), [(START, False)] * 500, daily(40)[-1], EVERY)
+        <= cadence.LONGEST
+    )
 
 
 def test_a_feed_that_goes_online_after_it_is_made_gets_a_lead_below_zero():
@@ -105,4 +112,6 @@ def test_the_margin_grows_to_allow_the_alarms_a_feeds_own_record_would_have_rais
     made.append(made[-1] + 3 * DAY)
 
     assert lateness.margin(daily(30), made[-1]) == lateness.MARGIN
-    assert lateness.margin(made, made[-1]) == 1.5, "the second largest overrun: one alarm a year is allowed"
+    assert lateness.margin(made, made[-1]) == 1.5, (
+        "the second largest overrun: one alarm a year is allowed"
+    )

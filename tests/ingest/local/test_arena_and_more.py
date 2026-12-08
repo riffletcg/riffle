@@ -22,17 +22,22 @@ def test_arena_text_and_csv_exports(tmp_path):
 
 
 def test_wildcards_by_rarity(cat):
-    d = parse_text("1 Aesi, Tyrant of Gyre Strait\n1 Cyclonic Rift\n1 Sol Ring\n1 Fire // Ice\n")
+    d = parse_text(
+        "1 Aesi, Tyrant of Gyre Strait\n1 Cyclonic Rift\n1 Sol Ring\n1 Fire // Ice\n"
+    )
     resolve_deck(d, cat)
     wc = wildcards(diff(d, Counter({"o-sol": 1}), cat), cat)
     assert wc == {"mythic": 1, "rare": 1, "uncommon": 0, "common": 0, "not on Arena": 1}
 
 
 def test_arena_export_has_no_printings(cat):
-    d = parse_text("Commander\n1 Aesi, Tyrant of Gyre Strait\n\nDeck\n1 Sol Ring (M3C) 283\n")
+    d = parse_text(
+        "Commander\n1 Aesi, Tyrant of Gyre Strait\n\nDeck\n1 Sol Ring (M3C) 283\n"
+    )
     resolve_deck(d, cat)
     assert (
-        formats.arena(d, cat) == "Commander\n1 Aesi, Tyrant of Gyre Strait\n\nDeck\n1 Sol Ring (M3C) 283\n"
+        formats.arena(d, cat)
+        == "Commander\n1 Aesi, Tyrant of Gyre Strait\n\nDeck\n1 Sol Ring (M3C) 283\n"
         or "(M3C)" not in formats.moxfield(d, cat, {})
     )  # explicit pins in a list are kept as written
 

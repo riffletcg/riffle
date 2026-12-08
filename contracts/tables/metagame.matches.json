@@ -76,6 +76,10 @@
    "children": [],
    "metadata": [
     {
+     "key": "description",
+     "value": "Which list won the match, a or b, or draw."
+    },
+    {
      "key": "origin",
      "value": "riffle"
     }

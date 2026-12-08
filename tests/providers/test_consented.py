@@ -4,15 +4,16 @@ import pytest
 
 from riffle.sources import Outcome
 from tests.providers import support
-from tests.providers.support import Site, build, feed
+from tests.providers.support import feed
 
-URL = "https://api.riffletcg.gg/v1/consented/games"
-WHOLE = json.dumps({"rows": [{"row_id": "r1", "contributor": "c1", "won": True}]}).encode()
+URL = "https://api.riffle.gg/v1/consented/games"
+WHOLE = json.dumps(
+    {"rows": [{"row_id": "r1", "contributor": "c1", "won": True}]}
+).encode()
 
 
 def fetch(page):
-    source = build("consented", Site({URL: page}))
-    return source.fetch(feed(source, "games"))
+    return support.fetch("consented", "games", page)
 
 
 @pytest.mark.parametrize("case", support.SHARED)

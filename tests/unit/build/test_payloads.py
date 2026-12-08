@@ -1,4 +1,7 @@
-"""Payloads SQL cannot read, turned into the JSON a staging model reads; and players as keyed pseudonyms."""
+"""Payloads SQL cannot read, turned into the JSON a staging model reads.
+
+Also players as keyed pseudonyms.
+"""
 
 import dataclasses
 import json
@@ -16,7 +19,15 @@ AT = datetime(2026, 12, 2, tzinfo=UTC)
 def capture(source: str, feed: str) -> Capture:
     fields = {field.name: "" for field in dataclasses.fields(Capture)}
     return Capture(
-        **fields | {"source": source, "feed": feed, "stamp": AT, "at": AT, "status": 200, "offset": 0}
+        **fields
+        | {
+            "source": source,
+            "feed": feed,
+            "stamp": AT,
+            "at": AT,
+            "status": 200,
+            "offset": 0,
+        }
     )
 
 
@@ -30,7 +41,10 @@ def test_a_zip_that_is_not_one_is_refused_by_its_digest():
 
 
 def test_a_page_that_is_not_an_events_page_gives_no_rows():
-    assert json.loads(payloads.rows(capture("mtgo", "index/2026-12"), b"<html></html>")) == []
+    assert (
+        json.loads(payloads.rows(capture("mtgo", "index/2026-12"), b"<html></html>"))
+        == []
+    )
 
 
 def test_an_exported_spreadsheets_columns_are_named_in_lower_case_with_underscores():

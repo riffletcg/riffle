@@ -2,11 +2,13 @@
 -- in the main deck or the sideboard. A card the source lists twice in one section is one
 -- line, and lines are numbered through the list in the order the source gives them.
 with cards as (
-    select list_id, 'main' as section, 1 as part, unnest(main_deck) as card,
+    select
+        list_id, 'main' as section, 1 as part, unnest(main_deck) as card,
         generate_subscripts(main_deck, 1) as position
     from {{ ref('int_metagame__lists') }}
     union all
-    select list_id, 'sideboard' as section, 2 as part, unnest(sideboard_deck) as card,
+    select
+        list_id, 'sideboard' as section, 2 as part, unnest(sideboard_deck) as card,
         generate_subscripts(sideboard_deck, 1) as position
     from {{ ref('int_metagame__lists') }}
 ),

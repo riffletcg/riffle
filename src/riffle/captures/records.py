@@ -1,20 +1,20 @@
 """WARC records, written and read with warcio: the one module that knows the format.
 
 Each capture is one record in a gzip member of its own, so a file is read from any
-record's offset without reading what comes before it. A fetch is a ``request`` record and
-then a ``response`` record that holds the status line, the headers, and the body as
-received, before content decoding. A fetch whose body is the feed's last capture again is
-a ``revisit`` record, which holds the headers and points at that capture. A file a person
-handed over, or a body kept without its exchange, is a ``resource`` record. Bytes that are
-not as received and are the only copy left are a ``conversion`` record that says what was
-done to what.
+record's offset without reading what comes before it. A fetch is a ``request`` record
+and then a ``response`` record that holds the status line, the headers, and the body as
+received, before content decoding. A fetch whose body is the feed's last capture again
+is a ``revisit`` record, which holds the headers and points at that capture. A file a
+person handed over, or a body kept without its exchange, is a ``resource`` record. Bytes
+that are not as received and are the only copy left are a ``conversion`` record that
+says what was done to what.
 
-Every record names its source, feed, stamp, and capturer in fields of its own, and carries
-the SHA-256 of its payload and of its block as ``sha256:<hex>``, the form ``sha256sum``
-prints.
+Every record names its source, feed, stamp, and capturer in fields of its own, and
+carries the SHA-256 of its payload and of its block as ``sha256:<hex>``, the form
+``sha256sum`` prints.
 
-The payload lives inside its record. Whether a payload sits in the record or beside it is
-decided here and nowhere else: ``append`` puts it there and ``load`` brings it back.
+The payload lives inside its record. Whether a payload sits in the record or beside it
+is decided here and nowhere else: ``append`` puts it there and ``load`` brings it back.
 """
 
 import zlib
@@ -35,7 +35,13 @@ from riffle.common import times
 from riffle.common.errors import Unreadable
 from riffle.sources.contract import Headers, Request, Stamp
 
-RESPONSE, REVISIT, RESOURCE, CONVERSION, REQUEST = "response", "revisit", "resource", "conversion", "request"
+RESPONSE, REVISIT, RESOURCE, CONVERSION, REQUEST = (
+    "response",
+    "revisit",
+    "resource",
+    "conversion",
+    "request",
+)
 CAPTURES = (RESPONSE, REVISIT, RESOURCE, CONVERSION)
 """The record types that are captures; a request record belongs to the one after it."""
 SHA256 = "sha256:"
@@ -45,7 +51,7 @@ FAILURES = (OSError, ArchiveLoadFailed, zlib.error, EOFError)
 
 
 def why(error: BaseException) -> str:
-    """Say in a few words why a read failed, without repeating the bytes that failed it."""
+    """Say briefly why a read failed, without repeating the bytes that failed it."""
     if isinstance(error, OSError):
         return str(error)
     if isinstance(error, zlib.error):
@@ -53,14 +59,14 @@ def why(error: BaseException) -> str:
     return "it ends early" if isinstance(error, EOFError) else "it is not a record"
 
 
-class _Hex(Digester):
+class _Hex(Digester):  # type: ignore[misc]
     """A digest written as ``sha256sum`` writes it."""
 
     def __str__(self) -> str:
         return f"{self.type_}:{self.digester.hexdigest()}"
 
 
-class _Writer(WARCWriter):
+class _Writer(WARCWriter):  # type: ignore[misc]
     @staticmethod
     def _create_digester() -> Digester:
         return _Hex("sha256")
@@ -87,7 +93,7 @@ class Draft:
     conversion: str = ""
     """For a conversion, what was done to what."""
     note: str = ""
-    """Anything a reader should know about the bytes, such as why a file was set aside."""
+    """What a reader should know about the bytes, such as why a file was set aside."""
     refers_to: str = ""
     """The record this one points at: a revisit's original, or a conversion's source."""
     refers_to_url: str = ""
@@ -106,7 +112,7 @@ class Loaded:
     headers: Headers
     """That message's headers, in order."""
     body: bytes
-    """The message's body as it was sent, or the record's whole content when it holds no message."""
+    """The message body as sent, or the record's whole content if it has no message."""
 
 
 def _path(url: str) -> str:
@@ -135,8 +141,8 @@ def _fields(draft: Draft, sha256: str) -> dict[str, str]:
     return fields
 
 
-def append(out: IO[bytes], draft: Draft, sha256: str) -> None:
-    """Write a capture's records to the end of an open file.
+def append(out: IO[bytes], draft: Draft, sha256: str) -> str:
+    """Append a capture's records to an open file, and return the capture's record id.
 
     Args:
         out: The file, open for appending in binary.
@@ -177,9 +183,12 @@ def append(out: IO[bytes], draft: Draft, sha256: str) -> None:
         asked["WARC-Date"] = fields["WARC-Date"]
         asked["WARC-Concurrent-To"] = record.rec_headers.get_header("WARC-Record-ID")
         writer.write_record(
-            writer.create_warc_record(draft.request.url, REQUEST, http_headers=sent, warc_headers_dict=asked)
+            writer.create_warc_record(
+                draft.request.url, REQUEST, http_headers=sent, warc_headers_dict=asked
+            )
         )
     writer.write_record(record)
+    return str(record.rec_headers.get_header("WARC-Record-ID"))
 
 
 class _Upto:
@@ -229,7 +238,7 @@ def load(path: Path, offset: int) -> Loaded:
 
 @dataclass(frozen=True)
 class Seen:
-    """One record met while reading a file through: where it is and whether it is sound."""
+    """One record met while reading a file: where it is and whether it is sound."""
 
     offset: int
     length: int
@@ -242,8 +251,8 @@ def scan(path: Path, start: int = 0, end: int | None = None) -> Iterator[Seen]:
     """Read every record of a file from an offset, checking each against its digests.
 
     Raises:
-        zlib.error: The bytes are not whole gzip members, which warcio would otherwise read
-            as uncompressed records.
+        zlib.error: The bytes are not whole gzip members, which warcio would otherwise
+            read as uncompressed records.
     """
     if members(path, start, end)[1] is not None:
         raise zlib.error("not whole gzip members")
@@ -263,12 +272,15 @@ def scan(path: Path, start: int = 0, end: int | None = None) -> Iterator[Seen]:
             )
 
 
-def members(path: Path, start: int = 0, end: int | None = None) -> tuple[list[tuple[int, int]], int | None]:
-    """Find the whole gzip members of a file between two offsets, and where a broken one begins.
+def members(
+    path: Path, start: int = 0, end: int | None = None
+) -> tuple[list[tuple[int, int]], int | None]:
+    """Find a file's whole gzip members between offsets, and where a broken one begins.
 
     Returns:
-        Each whole member as (offset, length), and the offset of what follows the last of
-        them when that is not the end (the file's, by default): a record cut off as it was written.
+        Each whole member as (offset, length), and the offset of what follows the last
+        of them when that is not the end (the file's, by default): a record cut off as
+        it was written.
     """
     whole: list[tuple[int, int]] = []
     with path.open("rb") as f:

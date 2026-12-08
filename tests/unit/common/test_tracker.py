@@ -3,7 +3,7 @@ import re
 
 import pytest
 
-from riffle.common.tracker import Tracker, elapsed, silent
+from riffle.common.tracker import Tracker, elapsed
 
 
 class Terminal(io.StringIO):
@@ -12,13 +12,16 @@ class Terminal(io.StringIO):
 
 
 @pytest.mark.parametrize(
-    ("seconds", "said"), [(0.42, "0.4s"), (12.4, "12s"), (185, "3m 05s"), (7620, "2h 07m")]
+    ("seconds", "said"),
+    [(0.42, "0.4s"), (12.4, "12s"), (185, "3m 05s"), (7620, "2h 07m")],
 )
 def test_a_duration_is_said_briefly(seconds, said):
     assert elapsed(seconds) == said
 
 
-def test_off_a_terminal_each_ended_step_is_one_plain_line_with_the_utc_time(monkeypatch):
+def test_off_a_terminal_each_ended_step_is_one_plain_line_with_the_utc_time(
+    monkeypatch,
+):
     monkeypatch.delenv("CI", raising=False)
     out, err = io.StringIO(), io.StringIO()
     tracker = Tracker(out, err)
@@ -59,14 +62,14 @@ def test_under_ci_a_terminal_gets_plain_lines(monkeypatch):
 
 
 def test_a_step_ends_once():
-    step = silent().step("build")
+    step = Tracker(quiet=True).step("build")
     step.ok()
     with pytest.raises(RuntimeError, match="ended twice"):
         step.fail("again")
 
 
-def test_the_silent_tracker_prints_nothing_and_still_remembers_failures(capsys):
-    tracker = silent()
+def test_a_quiet_tracker_prints_nothing_and_still_remembers_failures(capsys):
+    tracker = Tracker(quiet=True)
     tracker.step("build").fail("no captures")
     assert capsys.readouterr() == ("", "")
     assert tracker.failed == ["build"]

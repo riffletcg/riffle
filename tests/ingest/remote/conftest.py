@@ -1,17 +1,60 @@
-"""Shared by the collectors' tests: a source served from a dict."""
+"""Shared by the collectors' tests: a source served from a dict, and watching a run."""
 
+import dataclasses
 from datetime import datetime
+from types import ModuleType
 
-from riffle import net
+import pytest
+
+from riffle import net, runs
+from riffle.watch import watching
+
+DAMAGE = "x.copy.json.zst was damaged: set aside"
+
+
+def logged(store: str) -> list[dict]:
+    """Return the store's watch log, oldest first."""
+    return watching.entries(store)
+
+
+def watched(
+    collector: ModuleType,
+    source: "Source",
+    tracker=None,
+    now: datetime | None = None,
+    always: bool = True,
+    **kw,
+) -> watching.Watch:
+    """Run a collector's watch once at now, asking source."""
+    if tracker is not None:
+        kw["tracker"] = tracker
+    return collector.watch(
+        fetch=source.fetch_new, clock=lambda: now, always=always, **kw
+    )
+
+
+@pytest.fixture
+def damaged(monkeypatch) -> str:
+    """Have every keep find a damaged copy, and return the note it gives (DAMAGE)."""
+    keep = runs.keep
+
+    def keep_and_repair(folder, at, data):
+        return dataclasses.replace(keep(folder, at, data), notes=(DAMAGE,))
+
+    monkeypatch.setattr(runs, "keep", keep_and_repair)
+    return DAMAGE
 
 
 class Source:
-    """A source as net.get, net.download and net.fetch_new: url -> body, None (404), or an
-    exception to raise, each body's ETag its hash. A new answer carries its ETag unless tag_new
-    is off; one hung up on carries it once tag_known is on. Records every url asked for, and for
-    fetch_new each (url, ETag sent) and the missing codes asked with."""
+    """A source as net.get, net.download and net.fetch_new.
 
-    def __init__(self, answers: dict[str, bytes | None | Exception]):
+    url -> body, None (404), or an exception to raise, each body's ETag its hash. A new
+    answer carries its ETag unless tag_new is off; one hung up on carries it once
+    tag_known is on. Records every url asked for, and for fetch_new each (url, ETag
+    sent) and the missing codes asked with.
+    """
+
+    def __init__(self, answers: dict[str, bytes | Exception | None]):
         self.answers = answers
         self.asked: list[str] = []
         self.sent: list[tuple[str, str | None]] = []
@@ -50,7 +93,9 @@ class Source:
         """The answer's Last-Modified: none, unless the source's own tests date it."""
         return None
 
-    def fetch_new(self, url, dest, known, etag=None, accept="*/*", progress=None, missing=(404,)):
+    def fetch_new(
+        self, url, dest, known, etag=None, accept="*/*", progress=None, missing=(404,)
+    ):
         self.sent.append((url, etag))
         self.missing.add(missing)
         body = self._answer(url)
@@ -65,7 +110,9 @@ class Source:
         dest.write_bytes(body)
         if progress:
             progress(len(body), None)
-        return net.Fetched("new", head, tag if self.tag_new else None, len(body), self.stamp(body))
+        return net.Fetched(
+            "new", head, tag if self.tag_new else None, len(body), self.stamp(body)
+        )
 
 
 class Auto:
@@ -76,16 +123,18 @@ AUTO = Auto()
 
 
 class Dated(Source):
-    """A source whose lists say nothing in their first bytes, so none is hung up on: each is
-    known by its Last-Modified, which `made` reads from the body (or `modified`). `accept` is
-    what a list must be asked with, where a source's tests say."""
+    """A source whose lists say nothing in their first bytes, so none is hung up on.
+
+    Each is known by its Last-Modified, which `made` reads from the body (or
+    `modified`). `accept` is what a list must be asked with, where a source's tests say.
+    """
 
     accept: str | None = None
 
     def __init__(
         self,
-        answers: dict[str, bytes | None | Exception],
-        modified: datetime | None | Auto = AUTO,
+        answers: dict[str, bytes | Exception | None],
+        modified: datetime | Auto | None = AUTO,
         tagged: bool = True,
     ):
         super().__init__(answers)

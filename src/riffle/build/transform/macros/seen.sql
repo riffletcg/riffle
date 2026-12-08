@@ -2,20 +2,21 @@
     Reduce a row's sightings to the row and when it was seen.
 
     `observed` has one row per key for each capture that held it, with `capture_stamp` and
-    every column of the table but the four this macro makes. The table is the model itself,
-    or for a game's model named <game>__<table> the shared table it gives rows to. `days` has the stamp of every
-    capture of the feed the rows come from. The row keeps the values of the last capture
-    that held it. `first_seen` and `last_seen` are the stamps of the first and last such
-    captures, `retired_at` the stamp of the first capture after them, which did not hold
-    the row, and `updated_at` the stamp of the capture where the row last changed: where
-    its values last differed from the capture before, or where it was retired.
+    every column of the table but the four this macro makes and those the table computes
+    (see `given`). The table is the model itself, or for a game's model named <game>__<table>
+    the shared table it gives rows to. `days` has the stamp of every capture of the feed the
+    rows come from. The row keeps the values of the last capture that held it. `first_seen`
+    and `last_seen` are the stamps of the first and last such captures, `retired_at` the
+    stamp of the first capture after them, which did not hold the row, and `updated_at` the
+    stamp of the capture where the row last changed: where its values last differed from the
+    capture before, or where it was retired.
 #}
 {% macro seen(observed, key, days) %}
 {%- set made = ['first_seen', 'last_seen', 'retired_at', 'updated_at'] -%}
 {%- set kept = [] -%}
 {%- if execute -%}
 {%- set table = graph.nodes['model.' ~ project_name ~ '.' ~ model.name.split('__')[-1]] -%}
-{%- for name in table.columns if name not in key and name not in made -%}
+{%- for name in given(table.columns) if name not in key and name not in made -%}
 {%- do kept.append(name) -%}
 {%- endfor -%}
 {%- endif -%}

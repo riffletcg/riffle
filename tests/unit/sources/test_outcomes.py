@@ -5,7 +5,7 @@ import pytest
 from riffle.common import hashing
 from riffle.sources.contract import Feed, Outcome, Request, Stamp
 from riffle.sources.http import Exchange
-from riffle.sources.outcomes import Reading, settle
+from riffle.sources.outcomes import Reading, by_status, settle
 
 NOW = datetime(2026, 12, 2, 12, tzinfo=UTC)
 FEED = Feed("feed", "https://example.test/feed")
@@ -21,7 +21,9 @@ def come_to(exchange, read=lambda exchange: Reading(), **more):
 
 
 def test_new_content_is_a_list_stamped_by_its_last_modified_header():
-    fetched = come_to(answer(200, headers=[("Last-Modified", "Wed, 02 Dec 2026 09:00:00 GMT")]))
+    fetched = come_to(
+        answer(200, headers=[("Last-Modified", "Wed, 02 Dec 2026 09:00:00 GMT")])
+    )
 
     assert fetched.outcome is Outcome.LIST
     assert fetched.stamp == Stamp(NOW - timedelta(hours=3), "last-modified")
@@ -39,7 +41,10 @@ def test_the_sources_own_stamp_wins_over_the_headers():
 
 
 def test_the_same_bytes_as_the_last_capture_are_unchanged():
-    assert come_to(answer(200), last_sha256=hashing.sha256(b"rows")).outcome is Outcome.UNCHANGED
+    assert (
+        come_to(answer(200), last_sha256=hashing.sha256(b"rows")).outcome
+        is Outcome.UNCHANGED
+    )
 
 
 def test_a_304_is_not_modified():
@@ -47,7 +52,9 @@ def test_a_304_is_not_modified():
 
 
 def test_a_valid_answer_with_nothing_in_it_is_empty_and_says_what_it_lacks():
-    fetched = come_to(answer(200), lambda exchange: Reading(empty="its data holds nothing"))
+    fetched = come_to(
+        answer(200), lambda exchange: Reading(empty="its data holds nothing")
+    )
 
     assert fetched.outcome is Outcome.EMPTY
     assert fetched.detail == "its data holds nothing"
@@ -59,7 +66,10 @@ def test_a_status_by_which_the_source_says_it_has_nothing_is_empty():
 
 @pytest.mark.parametrize(
     ("header", "until"),
-    [("600", NOW + timedelta(minutes=10)), ("Wed, 02 Dec 2026 13:00:00 GMT", NOW + timedelta(hours=1))],
+    [
+        ("600", NOW + timedelta(minutes=10)),
+        ("Wed, 02 Dec 2026 13:00:00 GMT", NOW + timedelta(hours=1)),
+    ],
 )
 def test_a_429_is_throttled_until_its_retry_after_in_either_form(header, until):
     fetched = come_to(answer(429, headers=[("Retry-After", header)]))
@@ -68,11 +78,16 @@ def test_a_429_is_throttled_until_its_retry_after_in_either_form(header, until):
     assert fetched.not_before == until
 
 
-def test_any_answer_with_a_retry_after_and_any_status_the_source_throttles_by_is_throttled():
-    assert come_to(answer(200, headers=[("Retry-After", "60")])).outcome is Outcome.THROTTLED
+def test_an_answer_with_retry_after_or_a_status_the_source_throttles_by_is_throttled():
+    assert (
+        come_to(answer(200, headers=[("Retry-After", "60")])).outcome
+        is Outcome.THROTTLED
+    )
     refused = come_to(answer(403), throttles=(403,))
     assert refused.outcome is Outcome.THROTTLED
-    assert refused.not_before is None, "with no wait named, the pace's own pauses decide"
+    assert refused.not_before is None, (
+        "with no wait named, the pace's own pauses decide"
+    )
 
 
 def test_no_response_and_a_server_error_are_transport():
@@ -114,14 +129,26 @@ def test_a_status_nobody_planned_for_is_partial_and_names_itself():
 
 
 def test_a_request_that_was_never_sent_is_partial_and_says_why():
-    fetched = come_to(Exchange(REQUEST, refused="elsewhere.test is not a host this source names"))
+    fetched = come_to(
+        Exchange(REQUEST, refused="elsewhere.test is not a host this source names")
+    )
 
     assert fetched.outcome is Outcome.PARTIAL
     assert fetched.detail.startswith("not asked: elsewhere.test")
 
 
 def test_a_kept_answer_can_carry_a_note_for_a_person():
-    fetched = come_to(answer(200), lambda exchange: Reading(note="two files have no rule yet"))
+    fetched = come_to(
+        answer(200), lambda exchange: Reading(note="two files have no rule yet")
+    )
 
     assert fetched.outcome is Outcome.LIST
     assert fetched.detail == "two files have no rule yet"
+
+
+def test_a_status_alone_decides_an_answer_and_a_success_is_left_to_the_reader():
+    throttled = by_status(answer(429, headers=[("Retry-After", "60")]), FEED, NOW)
+
+    assert throttled.outcome is Outcome.THROTTLED
+    assert throttled.not_before == NOW + timedelta(seconds=60)
+    assert by_status(answer(200), FEED, NOW) is None

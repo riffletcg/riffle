@@ -1,4 +1,7 @@
-"""The dbt project as it is declared: a staging model a feed and shape, and a contract and tests a table."""
+"""The dbt project as it is declared.
+
+Each staging model has a feed and shape, and each table a contract and tests.
+"""
 
 import json
 
@@ -13,13 +16,17 @@ STAGING = project.TRANSFORM / "models" / "staging"
 
 @pytest.fixture(scope="module")
 def declared():
-    """What dbt kept of the project with the golden build: every model, source, and test."""
-    kept = json.loads((golden()[1].path / "dbt" / "manifest.json").read_text(encoding="utf-8"))
+    """What dbt kept of the golden build's project: every model, source, and test."""
+    kept = json.loads(
+        (golden()[1].path / "dbt" / "manifest.json").read_text(encoding="utf-8")
+    )
     return kept["nodes"], kept["sources"]
 
 
 def models(nodes: dict) -> dict:
-    return {key: node for key, node in nodes.items() if node["resource_type"] == "model"}
+    return {
+        key: node for key, node in nodes.items() if node["resource_type"] == "model"
+    }
 
 
 def gates(nodes: dict) -> dict[str, set[str]]:
@@ -41,7 +48,11 @@ def test_there_is_one_staging_model_for_each_feed_and_version_of_its_shape(decla
         for key, source in sources.items()
         if "feed" in source["meta"]
     }
-    staging = {node["name"]: node for node in models(nodes).values() if node["name"].startswith("stg_")}
+    staging = {
+        node["name"]: node
+        for node in models(nodes).values()
+        if node["name"].startswith("stg_")
+    }
 
     assert sorted(staging) == sorted(feeds)
     for name, node in staging.items():
@@ -49,10 +60,14 @@ def test_there_is_one_staging_model_for_each_feed_and_version_of_its_shape(decla
         assert node["config"]["materialized"] == "view", name
 
 
-def test_a_staging_model_is_filed_under_its_source_and_named_for_its_feed_and_version(declared):
-    nodes, sources = declared
+def test_a_staging_model_is_filed_under_its_source_and_named_for_its_feed_and_version(
+    declared,
+):
+    _nodes, sources = declared
 
-    found = sorted(str(path.relative_to(STAGING)) for path in STAGING.rglob("stg_*.sql"))
+    found = sorted(
+        str(path.relative_to(STAGING)) for path in STAGING.rglob("stg_*.sql")
+    )
 
     assert found == [
         "cardkingdom/stg_cardkingdom__pricelist__v1.sql",
@@ -63,6 +78,7 @@ def test_a_staging_model_is_filed_under_its_source_and_named_for_its_feed_and_ve
         "fabcube/stg_fabcube__sets__v1.sql",
         "goatbots/stg_goatbots__cards__v1.sql",
         "goatbots/stg_goatbots__prices__v1.sql",
+        "legendstory/stg_legendstory__documents__v1.sql",
         "legion/stg_legion__kits__v1.sql",
         "legion/stg_legion__points__v1.sql",
         "legion/stg_legion__units__v1.sql",
@@ -79,19 +95,28 @@ def test_a_staging_model_is_filed_under_its_source_and_named_for_its_feed_and_ve
         "scryfall/stg_scryfall__sets__v1.sql",
         "tcgcsv/stg_tcgcsv__prices__v1.sql",
         "tcgcsv/stg_tcgcsv__products__v1.sql",
+        "wizards/stg_wizards__documents__v1.sql",
     ]
     for source in sources.values():
         if "feed" in source["meta"]:
-            assert source["name"].endswith(f"__v{source['meta']['version']}"), source["name"]
+            assert source["name"].endswith(f"__v{source['meta']['version']}"), source[
+                "name"
+            ]
 
 
-def test_every_feed_a_staging_model_reads_is_a_defined_sources_or_one_of_the_owners_files(declared):
+def test_each_feed_a_staging_model_reads_is_a_defined_sources_or_an_owners_file(
+    declared,
+):
     nodes, _sources = declared
     defined = set(curation.sources())
-    owned = {node["name"] for node in models(nodes).values() if "private" in node["tags"]}
+    owned = {
+        node["name"] for node in models(nodes).values() if "private" in node["tags"]
+    }
 
     for feed in build.declared().feeds:
-        assert feed.source in defined or f"stg_{feed.source}__{feed.table}" in owned, feed.table
+        assert feed.source in defined or f"stg_{feed.source}__{feed.table}" in owned, (
+            feed.table
+        )
 
 
 def test_every_staging_model_checks_that_the_values_it_needs_are_there(declared):
@@ -102,11 +127,24 @@ def test_every_staging_model_checks_that_the_values_it_needs_are_there(declared)
             assert "required_values_missing" in found, name
 
 
-def test_every_released_table_has_an_enforced_contract_with_a_type_for_each_column(declared):
+def test_every_released_table_has_an_enforced_contract_with_a_type_for_each_column(
+    declared,
+):
     nodes, _sources = declared
-    kept = [node for node in models(nodes).values() if node["config"]["meta"].get("dataset")]
+    kept = [
+        node for node in models(nodes).values() if node["config"]["meta"].get("dataset")
+    ]
 
-    assert len([node for node in kept if node["config"]["meta"]["dataset"] != build.PRIVATE]) == 74
+    assert (
+        len(
+            [
+                node
+                for node in kept
+                if node["config"]["meta"]["dataset"] != build.PRIVATE
+            ]
+        )
+        == 80
+    )
     for node in kept:
         assert node["config"]["contract"]["enforced"] is True, node["name"]
         assert node["config"]["materialized"] == "table", node["name"]
@@ -116,20 +154,28 @@ def test_every_released_table_has_an_enforced_contract_with_a_type_for_each_colu
             assert column["meta"]["origin"], (node["name"], column["name"])
 
 
-def test_every_released_table_is_tested_for_one_row_a_key_and_for_rows_lost_since_the_build_before(declared):
+def test_each_released_table_is_tested_for_a_row_a_key_and_rows_lost_since_last_build(
+    declared,
+):
     nodes, _sources = declared
     found = gates(nodes)
 
     for model in build.declared().released():
         assert "duplicate_keys" in found[model.name], model.name
-        assert any(gate.endswith("_rows_lost") for gate in found[model.name]), model.name
+        assert any(gate.endswith("_rows_lost") for gate in found[model.name]), (
+            model.name
+        )
 
 
 def test_every_gate_a_test_names_is_one_curation_sets_a_level_for(declared):
     nodes, _sources = declared
     known = curation.quality().gates
 
-    named = {node["config"]["meta"]["gate"] for node in nodes.values() if node["resource_type"] == "test"}
+    named = {
+        node["config"]["meta"]["gate"]
+        for node in nodes.values()
+        if node["resource_type"] == "test"
+    }
 
     assert named <= set(known)
     assert {known[gate].level for gate in named} == {"hold", "warn"}

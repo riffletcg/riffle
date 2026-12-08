@@ -1,8 +1,12 @@
-"""catalog: formats, sets, cards, printings, legalities, external_ids, and Magic's extension tables.
+"""catalog: the core tables and Magic's extension tables.
+
+The core tables are formats, sets, cards, printings, legalities, and external_ids.
 
 Revision ID: 0002
 Revises: 0001
 """
+
+from typing import Any
 
 import sqlalchemy as sa
 from alembic import op
@@ -14,26 +18,37 @@ branch_labels: str | None = None
 depends_on: str | None = None
 
 
-def _stamps() -> list[sa.Column]:
-    """updated_at and retired_at, on every table of rows a source creates."""
+def _stamps() -> list[sa.Column[Any]]:
+    """Return updated_at and retired_at, on every table of rows a source creates."""
     return [
-        sa.Column("updated_at", sa.DateTime(timezone=True), server_default=sa.func.now(), nullable=False),
+        sa.Column(
+            "updated_at",
+            sa.DateTime(timezone=True),
+            server_default=sa.func.now(),
+            nullable=False,
+        ),
         sa.Column("retired_at", sa.DateTime(timezone=True), nullable=True),
     ]
 
 
-def _extra() -> sa.Column:
-    return sa.Column("extra", postgresql.JSONB(), server_default=sa.text("'{}'"), nullable=False)
+def _extra() -> sa.Column[Any]:
+    """Return the extra column, a JSONB object that defaults to empty."""
+    return sa.Column(
+        "extra", postgresql.JSONB(), server_default=sa.text("'{}'"), nullable=False
+    )
 
 
 def upgrade() -> None:
+    """Create the catalog's tables."""
     op.create_table(
         "formats",
         sa.Column("game_id", sa.Text(), nullable=False),
         sa.Column("format", sa.Text(), nullable=False),
         sa.Column("name", sa.Text(), nullable=False),
         sa.PrimaryKeyConstraint("game_id", "format", name=op.f("pk_formats")),
-        sa.ForeignKeyConstraint(["game_id"], ["games.game_id"], name=op.f("fk_formats_game_id_games")),
+        sa.ForeignKeyConstraint(
+            ["game_id"], ["games.game_id"], name=op.f("fk_formats_game_id_games")
+        ),
     )
     op.create_table(
         "sets",
@@ -49,7 +64,9 @@ def upgrade() -> None:
         sa.PrimaryKeyConstraint("set_id", name=op.f("pk_sets")),
         sa.UniqueConstraint("game_id", "code", name=op.f("uq_sets_game_id_code")),
         sa.UniqueConstraint("game_id", "set_id", name=op.f("uq_sets_game_id_set_id")),
-        sa.ForeignKeyConstraint(["game_id"], ["games.game_id"], name=op.f("fk_sets_game_id_games")),
+        sa.ForeignKeyConstraint(
+            ["game_id"], ["games.game_id"], name=op.f("fk_sets_game_id_games")
+        ),
         sa.ForeignKeyConstraint(
             ["game_id", "parent_set_id"],
             ["sets.game_id", "sets.set_id"],
@@ -66,10 +83,18 @@ def upgrade() -> None:
         _extra(),
         *_stamps(),
         sa.PrimaryKeyConstraint("card_id", name=op.f("pk_cards")),
-        sa.UniqueConstraint("game_id", "card_id", name=op.f("uq_cards_game_id_card_id")),
-        sa.ForeignKeyConstraint(["game_id"], ["games.game_id"], name=op.f("fk_cards_game_id_games")),
+        sa.UniqueConstraint(
+            "game_id", "card_id", name=op.f("uq_cards_game_id_card_id")
+        ),
+        sa.ForeignKeyConstraint(
+            ["game_id"], ["games.game_id"], name=op.f("fk_cards_game_id_games")
+        ),
     )
-    op.create_index(op.f("ix_cards_game_id_lower_name"), "cards", ["game_id", sa.text("lower(name)")])
+    op.create_index(
+        op.f("ix_cards_game_id_lower_name"),
+        "cards",
+        ["game_id", sa.text("lower(name)")],
+    )
     op.create_table(
         "printings",
         sa.Column("printing_id", sa.Uuid(), nullable=False),
@@ -84,7 +109,9 @@ def upgrade() -> None:
         _extra(),
         *_stamps(),
         sa.PrimaryKeyConstraint("printing_id", name=op.f("pk_printings")),
-        sa.UniqueConstraint("game_id", "printing_id", name=op.f("uq_printings_game_id_printing_id")),
+        sa.UniqueConstraint(
+            "game_id", "printing_id", name=op.f("uq_printings_game_id_printing_id")
+        ),
         sa.ForeignKeyConstraint(
             ["game_id", "card_id"],
             ["cards.game_id", "cards.card_id"],
@@ -113,7 +140,9 @@ def upgrade() -> None:
         sa.Column("format", sa.Text(), nullable=False),
         sa.Column("card_id", sa.Uuid(), nullable=False),
         sa.Column("status", sa.Text(), nullable=False),
-        sa.PrimaryKeyConstraint("game_id", "format", "card_id", name=op.f("pk_legalities")),
+        sa.PrimaryKeyConstraint(
+            "game_id", "format", "card_id", name=op.f("pk_legalities")
+        ),
         sa.ForeignKeyConstraint(
             ["game_id", "format"],
             ["formats.game_id", "formats.format"],
@@ -125,7 +154,8 @@ def upgrade() -> None:
             name=op.f("fk_legalities_game_id_card_id_cards"),
         ),
         sa.CheckConstraint(
-            "status IN ('legal', 'not_legal', 'banned', 'restricted', 'suspended', 'living_legend')",
+            "status IN ('legal', 'not_legal', 'banned', 'restricted', 'suspended', "
+            "'living_legend')",
             name=op.f("ck_legalities_status"),
         ),
     )
@@ -155,16 +185,21 @@ def upgrade() -> None:
             name=op.f("fk_external_ids_game_id_set_id_sets"),
         ),
         sa.CheckConstraint(
-            "num_nonnulls(card_id, printing_id, set_id) = 1", name=op.f("ck_external_ids_one_target")
+            "num_nonnulls(card_id, printing_id, set_id) = 1",
+            name=op.f("ck_external_ids_one_target"),
         ),
     )
     op.create_index(op.f("ix_external_ids_card_id"), "external_ids", ["card_id"])
-    op.create_index(op.f("ix_external_ids_printing_id"), "external_ids", ["printing_id"])
+    op.create_index(
+        op.f("ix_external_ids_printing_id"), "external_ids", ["printing_id"]
+    )
     op.create_index(op.f("ix_external_ids_set_id"), "external_ids", ["set_id"])
     op.create_table(
         "mtg_cards",
         sa.Column("card_id", sa.Uuid(), nullable=False),
-        sa.Column("game_id", sa.Text(), server_default=sa.text("'mtg'"), nullable=False),
+        sa.Column(
+            "game_id", sa.Text(), server_default=sa.text("'mtg'"), nullable=False
+        ),
         sa.Column("mana_cost", sa.Text(), nullable=True),
         sa.Column("mana_value", sa.Numeric(), nullable=False),
         sa.Column("colors", postgresql.ARRAY(sa.Text()), nullable=False),
@@ -180,13 +215,16 @@ def upgrade() -> None:
         ),
         sa.CheckConstraint("game_id = 'mtg'", name=op.f("ck_mtg_cards_game_id")),
         sa.CheckConstraint(
-            "colors <@ '{W,U,B,R,G}' AND color_identity <@ '{W,U,B,R,G}'", name=op.f("ck_mtg_cards_colors")
+            "colors <@ '{W,U,B,R,G}' AND color_identity <@ '{W,U,B,R,G}'",
+            name=op.f("ck_mtg_cards_colors"),
         ),
     )
     op.create_table(
         "mtg_printings",
         sa.Column("printing_id", sa.Uuid(), nullable=False),
-        sa.Column("game_id", sa.Text(), server_default=sa.text("'mtg'"), nullable=False),
+        sa.Column(
+            "game_id", sa.Text(), server_default=sa.text("'mtg'"), nullable=False
+        ),
         sa.Column("finishes", postgresql.ARRAY(sa.Text()), nullable=False),
         sa.Column("promo", sa.Boolean(), nullable=False),
         sa.Column("digital", sa.Boolean(), nullable=False),
@@ -207,6 +245,7 @@ def upgrade() -> None:
 
 
 def downgrade() -> None:
+    """Drop the catalog's tables, children first."""
     for table in (
         "mtg_printings",
         "mtg_cards",

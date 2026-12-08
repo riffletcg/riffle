@@ -21,8 +21,8 @@ select
     listed.new_id,
     listed.strategy,
     listed.recorded_at,
-    exists (select 1 from sighted where sighted.scryfall_id = listed.old_id) as old_held,
-    exists (
+    exists(select 1 from sighted where sighted.scryfall_id = listed.old_id) as old_held,
+    exists(
         select 1
         from sighted as old
         inner join sighted as new on new.capture_stamp = old.capture_stamp

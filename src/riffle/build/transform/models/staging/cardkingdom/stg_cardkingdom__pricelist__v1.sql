@@ -30,7 +30,12 @@ select
     finish,
     unnest(
         [
-            {'kind': 'sell', 'condition': 'NM', 'price': coalesce(graded.nm_price, price_retail), 'qty': coalesce(graded.nm_qty, qty_retail)},
+            {
+                'kind': 'sell',
+                'condition': 'NM',
+                'price': coalesce(graded.nm_price, price_retail),
+                'qty': coalesce(graded.nm_qty, qty_retail)
+            },
             {'kind': 'sell', 'condition': 'EX', 'price': graded.ex_price, 'qty': graded.ex_qty},
             {'kind': 'sell', 'condition': 'VG', 'price': graded.vg_price, 'qty': graded.vg_qty},
             {'kind': 'sell', 'condition': 'G', 'price': graded.g_price, 'qty': graded.g_qty},

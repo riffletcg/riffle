@@ -15,6 +15,9 @@ vars:
   gates: {}
   # The currency the owner's books are kept in.
   home_currency: USD
+  # The spans of time the metagame's aggregates are counted over, in days back from the day
+  # the build was made; 0 is every event. They are the spans the website offers a reader.
+  metagame_spans: [30, 90, 365, 0]
 
 models:
   riffle:
@@ -58,6 +61,8 @@ models:
           +tags: ["capability:variants"]
         boosters:
           +tags: ["capability:boosters"]
+        rules:
+          +tags: ["capability:rules"]
       fab:
         +tags: ["game:fab"]
         identity:
@@ -66,6 +71,8 @@ models:
           +tags: ["capability:parts"]
         variants:
           +tags: ["capability:variants"]
+        rules:
+          +tags: ["capability:rules"]
       swl:
         +tags: ["game:swl"]
         identity:

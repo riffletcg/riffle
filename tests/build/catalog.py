@@ -1,20 +1,23 @@
-"""Made-up captures of Magic's sources on two days, small enough to read and wide enough to be hard.
+"""Made-up captures of Magic's sources on two days.
 
-The catalog's sources are written here; the price lists, the event pages, and the owner's
-own files are written in ``prices``, ``events``, and ``owner`` beside it, from the same
-names and ids, and kept in the same store.
+They are small enough to read and wide enough to be hard.
 
-Every payload here is written by hand in the shape its source serves. The cards cover what
-makes a catalog hard to build: each kind of card with two sides or two halves, tokens,
-an emblem, and an art card, a card printed in several sets, languages, and finishes, a card
-that exists only on Arena, a banned and a restricted card, and a set that is part of
-another. Between the first day and the second a card is renamed, a card is banned, two
-records of one printing are folded together, a printing's id at its source changes, one
-card's record is split in two, a printing is withdrawn, and a printing is added.
+The catalog's sources are written here; the price lists, the event pages, and the
+owner's own files are written in ``prices``, ``events``, and ``owner`` beside it, from
+the same names and ids, and kept in the same store.
+
+Every payload here is written by hand in the shape its source serves. The cards cover
+what makes a catalog hard to build: each kind of card with two sides or two halves,
+tokens, an emblem, and an art card, a card printed in several sets, languages, and
+finishes, a card that exists only on Arena, a banned and a restricted card, and a set
+that is part of another. Between the first day and the second a card is renamed, a card
+is banned, two records of one printing are folded together, a printing's id at its
+source changes, one card's record is split in two, a printing is withdrawn, and a
+printing is added.
 
 Three ids are real, the ones the pinned id vectors are derived from: Sol Ring, its Alpha
-printing, and Alpha itself. Every other id is derived from a name, so it reads the same in
-every test.
+printing, and Alpha itself. Every other id is derived from a name, so it reads the same
+in every test.
 """
 
 import json
@@ -76,7 +79,7 @@ def set_id(code: str) -> str:
 
 
 def legal(**said: str) -> dict[str, str]:
-    """Return a status for every format: legal in those named so, as said in the rest, else not legal."""
+    """Return a status for every format: as said for those named, else not legal."""
     return dict.fromkeys(FORMATS, "not_legal") | said
 
 
@@ -87,12 +90,20 @@ ETERNAL = legal(legacy="legal", vintage="legal", commander="legal")
 
 def face(name: str, type_line: str, text: str, cost: str | None = None, **more) -> dict:
     """Write one side of a card."""
-    said = {"object": "card_face", "name": name, "type_line": type_line, "oracle_text": text}
+    said = {
+        "object": "card_face",
+        "name": name,
+        "type_line": type_line,
+        "oracle_text": text,
+    }
     return said | ({"mana_cost": cost} if cost is not None else {}) | more
 
 
 def card(name: str, code: str, number: str, key: str | None = None, **more) -> dict:
-    """Write one printing as Scryfall's bulk file gives it; ``key`` names its id where the name cannot."""
+    """Write one printing as Scryfall's bulk file gives it.
+
+    The ``key`` names its id where the name cannot.
+    """
     title, kind, released, _parent = SETS[code]
     lang = more.get("lang", "en")
     said = {
@@ -131,7 +142,13 @@ BOLT = {
     "oracle_text": "Lightning Bolt deals 3 damage to any target.",
     "colors": ["R"],
     "color_identity": ["R"],
-    "legalities": legal(modern="legal", legacy="legal", vintage="legal", pauper="legal", commander="legal"),
+    "legalities": legal(
+        modern="legal",
+        legacy="legal",
+        vintage="legal",
+        pauper="legal",
+        commander="legal",
+    ),
     "artist": "Christopher Rush",
     "illustration_id": uid("art/bolt"),
 }
@@ -176,9 +193,24 @@ PRICES = {
 }
 """Scryfall's prices of the Test Set's Bolt, the same both days."""
 MELD = [
-    {"object": "related_card", "id": uid("printing/gisela"), "component": "meld_part", "name": "Gisela"},
-    {"object": "related_card", "id": uid("printing/bruna"), "component": "meld_part", "name": "Bruna"},
-    {"object": "related_card", "id": uid("printing/brisela"), "component": "meld_result", "name": "Brisela"},
+    {
+        "object": "related_card",
+        "id": uid("printing/gisela"),
+        "component": "meld_part",
+        "name": "Gisela",
+    },
+    {
+        "object": "related_card",
+        "id": uid("printing/bruna"),
+        "component": "meld_part",
+        "name": "Bruna",
+    },
+    {
+        "object": "related_card",
+        "id": uid("printing/brisela"),
+        "component": "meld_result",
+        "name": "Brisela",
+    },
 ]
 
 
@@ -227,7 +259,8 @@ def _both_days() -> list[dict]:
             legalities=legal(legacy="banned", vintage="restricted", commander="banned"),
             **LOTUS,
         ),
-        # A printing no tournament allows says not legal everywhere; the card is still restricted.
+        # A printing no tournament allows says not legal everywhere; the card is still
+        # restricted.
         card("Black Lotus", "ced", "232", border_color="gold", **LOTUS),
         card(
             "Delver of Secrets // Insectile Aberration",
@@ -244,7 +277,8 @@ def _both_days() -> list[dict]:
                 face(
                     "Delver of Secrets",
                     "Creature — Human Wizard",
-                    "At the beginning of your upkeep, look at the top card of your library.",
+                    "At the beginning of your upkeep, look at the top card of your "
+                    "library.",
                     "{U}",
                     colors=["U"],
                     power="1",
@@ -317,7 +351,12 @@ def _both_days() -> list[dict]:
                     "Whenever this becomes the target of a spell.",
                     "{2}{R}",
                 ),
-                face("Stomp", "Instant — Adventure", "Damage can't be prevented this turn.", "{1}{R}"),
+                face(
+                    "Stomp",
+                    "Instant — Adventure",
+                    "Damage can't be prevented this turn.",
+                    "{1}{R}",
+                ),
             ],
         ),
         card(
@@ -386,7 +425,10 @@ def _both_days() -> list[dict]:
                     toughness="1",
                 ),
                 face(
-                    "Tok-Tok, Volcano Born", "Legendary Creature — Goblin Shaman", "Protection from red", ""
+                    "Tok-Tok, Volcano Born",
+                    "Legendary Creature — Goblin Shaman",
+                    "Protection from red",
+                    "",
                 ),
             ],
         ),
@@ -404,7 +446,8 @@ def _both_days() -> list[dict]:
                 face(
                     "Invasion of Zendikar",
                     "Battle — Siege",
-                    "When Invasion of Zendikar enters, search your library for up to two basic land cards.",
+                    "When Invasion of Zendikar enters, search your library for up to "
+                    "two basic land cards.",
                     "{3}{G}",
                     colors=["G"],
                     defense="3",
@@ -456,7 +499,8 @@ def _both_days() -> list[dict]:
             "3",
             layout="emblem",
             type_line="Emblem — Chandra",
-            oracle_text="Whenever you cast a spell, this emblem deals 5 damage to any target.",
+            oracle_text="Whenever you cast a spell, this emblem deals 5 damage to any "
+            "target.",
             colors=[],
         ),
         card(
@@ -479,8 +523,8 @@ def _both_days() -> list[dict]:
                 face("Lightning Bolt", "Card", "", "", artist="Christopher Moeller"),
             ],
         ),
-        # The printing other sources know too. Its Arena id is on the promo as well, so that
-        # id names no one printing.
+        # The printing other sources know too. Its Arena id is on the promo as well, so
+        # that id names no one printing.
         card(
             "Lightning Bolt",
             "tst",
@@ -542,8 +586,14 @@ def cards(day: datetime) -> list[dict]:
     """Return the printings Scryfall's bulk file held on one of the two days."""
     first = day == FIRST
     crab = "Inspiring Commander" if first else "Inspiring Captain"
-    fire = legal(legacy="legal", vintage="legal", commander="legal", pauper="legal" if first else "banned")
-    held = _both_days() + [
+    fire = legal(
+        legacy="legal",
+        vintage="legal",
+        commander="legal",
+        pauper="legal" if first else "banned",
+    )
+    held = [
+        *_both_days(),
         # Renamed between the days: the same card, under the same id at its source.
         card(
             crab,
@@ -578,16 +628,24 @@ def cards(day: datetime) -> list[dict]:
                 face(
                     "Fire",
                     "Instant",
-                    "Fire deals 2 damage divided as you choose among one or two targets.",
+                    "Fire deals 2 damage divided as you choose among one or two "
+                    "targets.",
                     "{1}{R}",
                 ),
                 face("Ice", "Instant", "Tap target permanent.\nDraw a card.", "{1}{U}"),
             ],
         ),
-        # Its id at its source changes between the days: one printing, and no day holds both ids.
-        card("Lightning Bolt", "lea", "161", key="bolt/lea/first" if first else "bolt/lea/second", **BOLT),
-        # A second token of the same record on the first day; on the second its source gives it
-        # a record of its own.
+        # Its id at its source changes between the days: one printing, and no day holds
+        # both ids.
+        card(
+            "Lightning Bolt",
+            "lea",
+            "161",
+            key="bolt/lea/first" if first else "bolt/lea/second",
+            **BOLT,
+        ),
+        # A second token of the same record on the first day; on the second its source
+        # gives it a record of its own.
         card(
             "Goblin",
             "ttst",
@@ -599,8 +657,16 @@ def cards(day: datetime) -> list[dict]:
     ]
     if first:
         held += [
-            # A second record of the tst printing, folded into the first by the second day.
-            card("Lightning Bolt", "tst", "10", key="bolt/tst/twin", multiverse_ids=[800002], **BOLT),
+            # A second record of the tst printing, folded into the first by the second
+            # day.
+            card(
+                "Lightning Bolt",
+                "tst",
+                "10",
+                key="bolt/tst/twin",
+                multiverse_ids=[800002],
+                **BOLT,
+            ),
             # Withdrawn by the second day.
             card(
                 "Lightning Bolt",
@@ -614,14 +680,26 @@ def cards(day: datetime) -> list[dict]:
         ]
     else:
         held.append(
-            card("Fire // Ice", "ptst", "1p", key="fire/promo", layout="split", promo=True, legalities=fire)
+            card(
+                "Fire // Ice",
+                "ptst",
+                "1p",
+                key="fire/promo",
+                layout="split",
+                promo=True,
+                legalities=fire,
+            )
         )
     return held
 
 
 def bulk(printings: list[dict]) -> bytes:
     """Write printings as a bulk file, one to a line."""
-    return ("[\n" + ",\n".join(json.dumps(each, ensure_ascii=False) for each in printings) + "\n]\n").encode()
+    return (
+        "[\n"
+        + ",\n".join(json.dumps(each, ensure_ascii=False) for each in printings)
+        + "\n]\n"
+    ).encode()
 
 
 def listed(rows: list[dict], key: str = "data", **more) -> bytes:
@@ -680,7 +758,10 @@ def migrations() -> bytes:
 
 
 def rulings() -> bytes:
-    """Write Scryfall's bulk file of rulings: two on one card, and one on a card no capture holds."""
+    """Write Scryfall's bulk file of rulings.
+
+    It has two rulings on one card, and one on a card no capture holds.
+    """
     said = (
         (
             "Lightning Bolt",
@@ -688,7 +769,12 @@ def rulings() -> bytes:
             "2010-06-15",
             "Any target means a creature, a player, a planeswalker, or a battle.",
         ),
-        ("Lightning Bolt", "scryfall", "2021-03-19", "The damage is dealt as the spell resolves."),
+        (
+            "Lightning Bolt",
+            "scryfall",
+            "2021-03-19",
+            "The damage is dealt as the spell resolves.",
+        ),
         ("Storm Crow", "wotc", "2004-10-04", "Storm Crow is a bird."),
     )
     return json.dumps(
@@ -722,7 +808,10 @@ SHEETS = {
 
 
 def mtgjson() -> bytes:
-    """Write MTGJSON's file of every printing, packed as it is served: two sets, one with packs."""
+    """Write MTGJSON's file of every printing, packed as it is served.
+
+    It holds two sets, one with packs.
+    """
     fire = "Fire // Ice/tst/1/en"
     sealed = [
         {
@@ -743,7 +832,14 @@ def mtgjson() -> bytes:
             "releaseDate": "2026-01-16",
             "identifiers": {"tcgplayerProductId": "900002", "mcmId": "600900"},
             "contents": {
-                "sealed": [{"count": 36, "name": "Test Set Draft Booster Pack", "set": "tst", "uuid": PACK}]
+                "sealed": [
+                    {
+                        "count": 36,
+                        "name": "Test Set Draft Booster Pack",
+                        "set": "tst",
+                        "uuid": PACK,
+                    }
+                ]
             },
         },
         {
@@ -752,9 +848,21 @@ def mtgjson() -> bytes:
             "category": "bundle",
             "releaseDate": "2026-01-16",
             "contents": {
-                "sealed": [{"count": 8, "name": "Test Set Draft Booster Pack", "set": "tst", "uuid": PACK}],
+                "sealed": [
+                    {
+                        "count": 8,
+                        "name": "Test Set Draft Booster Pack",
+                        "set": "tst",
+                        "uuid": PACK,
+                    }
+                ],
                 "card": [
-                    {"uuid": uid("mtgjson/bolt/promo"), "foil": True, "name": "Lightning Bolt", "set": "ptst"}
+                    {
+                        "uuid": uid("mtgjson/bolt/promo"),
+                        "foil": True,
+                        "name": "Lightning Bolt",
+                        "set": "ptst",
+                    }
                 ],
                 "other": [{"name": "Spindown life counter"}],
                 # One of two promos, which the buyer cannot choose.
@@ -763,12 +871,20 @@ def mtgjson() -> bytes:
                         "configs": [
                             {
                                 "card": [
-                                    {"uuid": uid(f"mtgjson/{fire}/a"), "name": "Fire // Ice", "set": "tst"}
+                                    {
+                                        "uuid": uid(f"mtgjson/{fire}/a"),
+                                        "name": "Fire // Ice",
+                                        "set": "tst",
+                                    }
                                 ]
                             },
                             {
                                 "card": [
-                                    {"uuid": uid("mtgjson/command"), "name": "Krenko's Command", "set": "tst"}
+                                    {
+                                        "uuid": uid("mtgjson/command"),
+                                        "name": "Krenko's Command",
+                                        "set": "tst",
+                                    }
                                 ]
                             },
                         ]
@@ -794,7 +910,9 @@ def mtgjson() -> bytes:
             "boostersTotalWeight": 8,
             "sheets": {
                 name: {
-                    "cards": {uid(f"mtgjson/{key}"): weight for key, weight in held.items()},
+                    "cards": {
+                        uid(f"mtgjson/{key}"): weight for key, weight in held.items()
+                    },
                     "foil": name == "foil",
                     "totalWeight": sum(held.values()),
                 }
@@ -817,7 +935,11 @@ def mtgjson() -> bytes:
                         "type": "インスタント",
                         "text": "稲妻は任意の対象に３点のダメージを与える。",
                     },
-                    {"language": "German", "name": "Blitzschlag", "type": "Spontanzauber"},
+                    {
+                        "language": "German",
+                        "name": "Blitzschlag",
+                        "type": "Spontanzauber",
+                    },
                     {"language": "Klingon", "name": "pe'bIl"},
                 ],
             ),
@@ -837,12 +959,19 @@ def mtgjson() -> bytes:
                 **_mtgjson_card(fire, "Fire // Ice", side="b", faceName="Ice"),
                 "uuid": uid(f"mtgjson/{fire}/b"),
                 "foreignData": [
-                    {"language": "German", "name": "Feuer // Eis", "faceName": "Eis", "type": "Spontanzauber"}
+                    {
+                        "language": "German",
+                        "name": "Feuer // Eis",
+                        "faceName": "Eis",
+                        "type": "Spontanzauber",
+                    }
                 ],
             },
             _mtgjson_card("command", "Krenko's Command"),
             _mtgjson_card(
-                "Valki, God of Lies // Tibalt, Cosmic Impostor/tst/3/en", "Valki, God of Lies", side="a"
+                "Valki, God of Lies // Tibalt, Cosmic Impostor/tst/3/en",
+                "Valki, God of Lies",
+                side="a",
             ),
             _mtgjson_card("gisela", "Gisela, the Broken Blade"),
             # A printing Scryfall's captures do not hold.
@@ -864,7 +993,10 @@ def mtgjson() -> bytes:
 
 
 def tcgcsv() -> bytes:
-    """Write tcgcsv's products of one group: a matched single, an unmatched one, a shared one, and a pack."""
+    """Write tcgcsv's products of one group.
+
+    They are a matched single, an unmatched one, a shared one, and a pack.
+    """
     named = {
         500001: "Lightning Bolt",
         500002: "Storm Crow",
@@ -897,7 +1029,10 @@ def cardmarket() -> bytes:
 
 
 def captures() -> list[tuple[str, str, str, bytes, datetime]]:
-    """Return every capture of the two days: its source, feed, address, body, and its source's stamp."""
+    """Return every capture of the two days.
+
+    Each gives its source, feed, address, body, and its source's stamp.
+    """
     # The price lists and event pages are written from the catalog's own names and ids.
     from tests.build import events, prices
 
@@ -906,7 +1041,13 @@ def captures() -> list[tuple[str, str, str, bytes, datetime]]:
         prices.captures()
         + events.captures()
         + [
-            ("scryfall", "sets", "https://api.scryfall.com/sets", sets(), FIRST.replace(hour=9, minute=0)),
+            (
+                "scryfall",
+                "sets",
+                "https://api.scryfall.com/sets",
+                sets(),
+                FIRST.replace(hour=9, minute=0),
+            ),
             *(
                 (
                     "scryfall",
@@ -957,12 +1098,14 @@ def captures() -> list[tuple[str, str, str, bytes, datetime]]:
 
 
 STORE = Path(__file__).parents[1] / "fixtures" / "captures" / "catalog"
-"""The two days as a capture store kept in the repository, so a build reads files a writer
-made. ``python -m tests.build.catalog`` builds it again."""
+"""The two days as a capture store kept in the repository, so a build reads files a
+writer made. ``python -m tests.build.catalog`` builds it again."""
 
 
-def store(root: Path, held: list[tuple[str, str, str, bytes, datetime]] | None = None) -> None:
-    """Keep captures in a store as their collectors would have; the two days' unless given."""
+def store(
+    root: Path, held: list[tuple[str, str, str, bytes, datetime]] | None = None
+) -> None:
+    """Store captures as their collectors would have; the two days' unless given."""
     from tests.build import owner
 
     layout = files.layout(root)
@@ -972,7 +1115,11 @@ def store(root: Path, held: list[tuple[str, str, str, bytes, datetime]] | None =
     for source, feed, body, at in owner.captures() if held is None else ():
         with Writer(layout, source, places.OWNER, OWNER) as writer:
             writer.resource(
-                feed, f"urn:riffle:{source}:{feed}", body, Stamp(at, "the file's modified time"), at
+                feed,
+                f"urn:riffle:{source}:{feed}",
+                body,
+                Stamp(at, "the file's modified time"),
+                at,
             )
     # The locks are a run's, not the store's.
     shutil.rmtree(layout.root / "state", ignore_errors=True)

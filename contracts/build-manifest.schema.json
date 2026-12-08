@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://riffletcg.gg/contracts/build-manifest.schema.json",
+  "$id": "https://riffle.gg/contracts/build-manifest.schema.json",
   "title": "A build manifest",
   "description": "What one build read, what ran it, what it made, and how its quality gates judged it. The same captures, code, curation, engine, and writer settings give the same tables, so a build can be made again from its manifest and compared. A manifest names private inputs and is never part of a release.",
   "type": "object",

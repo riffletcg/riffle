@@ -4,5 +4,5 @@ with held as (
     {{ in_force(ref('stg_legion__points__v1'), ref('int_swl__days')) }}
 )
 
-select distinct capture_stamp, riffle_id('swl_edition:' || cast(document as varchar)) as edition_id
+select distinct capture_stamp, {{ edition_id('swl', 'document') }} as edition_id
 from held

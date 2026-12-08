@@ -1,6 +1,8 @@
 from datetime import date
 
 import pytest
+from hypothesis import given
+from hypothesis import strategies as st
 
 from riffle.common.errors import RiffleError
 from riffle.releases import versions
@@ -24,14 +26,18 @@ def test_a_version_reads_and_writes_as_major_day_and_count_and_sorts_as_made():
         parse("2026.12.02")
 
 
-def test_the_first_release_is_major_zero_and_counts_the_day_s_releases_discarded_ones_included():
-    taken = [Version(0, "20261202", 0), Version(0, "20261202", 1), Version(0, "20261201", 0)]
+def test_the_first_release_is_major_zero_and_counts_the_day_s_releases_discarded_too():
+    taken = [
+        Version(0, "20261202", 0),
+        Version(0, "20261202", 1),
+        Version(0, "20261201", 0),
+    ]
 
     assert chosen(DAY, None, [], breaking=False) == Version(0, "20261202", 0)
     assert chosen(DAY, taken[0], taken, breaking=True) == Version(0, "20261202", 2)
 
 
-def test_from_major_one_a_breaking_change_raises_the_major_and_an_additive_one_does_not():
+def test_from_major_one_breaking_changes_bump_the_major_and_additive_ones_do_not():
     stable = Version(1, "20261201", 0)
 
     assert chosen(DAY, stable, [stable], breaking=True).major == 2
@@ -47,17 +53,44 @@ def test_a_build_older_than_the_release_before_is_refused():
     ("after", "kind"),
     [
         (document(column("id", nullable=False), column("name")), versions.NONE),
-        (document(column("id", nullable=False), column("name"), column("note")), versions.ADDITIVE),
         (
-            document(column("id", nullable=False), column("name"), column("rank", nullable=False)),
+            document(column("id", nullable=False), column("name"), column("note")),
+            versions.ADDITIVE,
+        ),
+        (
+            document(
+                column("id", nullable=False),
+                column("name"),
+                column("rank", nullable=False),
+            ),
             versions.BREAKING,
         ),
         (document(column("id", nullable=False)), versions.BREAKING),
-        (document(column("id", nullable=False), column("name", "int")), versions.BREAKING),
-        (document(column("id", nullable=False), column("name"), key='["id", "name"]'), versions.BREAKING),
+        (
+            document(column("id", nullable=False), column("name", "int")),
+            versions.BREAKING,
+        ),
+        (
+            document(
+                column("id", nullable=False), column("name"), key='["id", "name"]'
+            ),
+            versions.BREAKING,
+        ),
     ],
 )
 def test_a_schema_change_is_classed_by_the_compatibility_rules(after, kind):
     before = document(column("id", nullable=False), column("name"))
 
     assert versions.changes(before, after)[0] == kind
+
+
+@given(
+    st.builds(
+        Version,
+        st.integers(0, 10**6),
+        st.dates(date(2000, 1, 1), date(2099, 12, 31)).map(lambda day: f"{day:%Y%m%d}"),
+        st.integers(0, 10**6),
+    )
+)
+def test_a_version_written_and_read_back_is_the_same_version(version):
+    assert parse(str(version)) == version

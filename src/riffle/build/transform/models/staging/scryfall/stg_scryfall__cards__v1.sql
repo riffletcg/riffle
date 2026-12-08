@@ -37,7 +37,7 @@ select
     promo_types,
     reprint,
     variation,
-    "set" as set_code,
+    "set" as set_code,  -- noqa: RF06
     set_name,
     set_type,
     collector_number,

@@ -12,11 +12,20 @@ from tests.unit.jobs.support import TABLE, table
 
 def test_a_row_is_read_with_its_timers_its_limit_and_its_defaults(tmp_path):
     read = table(tmp_path)
-    collect, backup, nightly = (read.job(name) for name in ("collect-one", "backup", "nightly"))
+    collect, backup, nightly = (
+        read.job(name) for name in ("collect-one", "backup", "nightly")
+    )
     assert collect.command == ("riffle", "captures", "collect", "one")
-    assert (collect.every, collect.timeout) == (timedelta(minutes=5), timedelta(minutes=10))
+    assert (collect.every, collect.timeout) == (
+        timedelta(minutes=5),
+        timedelta(minutes=10),
+    )
     assert (collect.retries, collect.retry) == (0, timedelta(minutes=1))
-    assert (backup.retries, backup.retry, backup.after) == (2, timedelta(minutes=5), ("collect-*",))
+    assert (backup.retries, backup.retry, backup.after) == (
+        2,
+        timedelta(minutes=5),
+        ("collect-*",),
+    )
     assert [str(at) for at in nightly.at] == ["02:00", "Sun 04:30"]
 
 
@@ -54,14 +63,16 @@ def test_a_row_that_is_not_a_job_is_refused_with_the_reason(tmp_path, change, wh
 
 
 def test_a_table_that_is_not_there_is_an_error(tmp_path):
-    with pytest.raises(Unreadable, match="cannot be read"):
+    with pytest.raises(Unreadable, match=r"none\.toml: is missing"):
         tables.read(tmp_path / "none.toml")
 
 
-def test_the_shipped_table_has_a_collector_for_each_source_not_held_each_with_a_heartbeat_and_a_backup():
+def test_the_shipped_table_collects_each_source_not_held_with_a_heartbeat_and_backup():
     shipped = tables.read()
     collectors = [name for name in shipped.jobs if name.startswith("collect-")]
-    asked = sorted(source for source, table in curation.sources().items() if not table.get("held"))
+    asked = sorted(
+        source for source, table in curation.sources().items() if not table.get("held")
+    )
     assert collectors == [f"collect-{source}" for source in asked]
     for name in collectors:
         assert shipped.job(name).command[3] == name.removeprefix("collect-")

@@ -2,11 +2,24 @@
 # Limits are in whole seconds and whole bytes. The provider reads [options].
 version = 1
 name = "mtgo"
+# Its name as the source writes it, shown where a person picks a source, and the games its
+# results are of.
+title = "Magic Online"
+games = ["mtg"]
 store = "captures"
 hosts = ["www.mtgo.com"]
 attribution = "Deck lists are from mtgo.com, published by Daybreak Games and Wizards of the Coast."
 # Its rows stay in builds and out of every release until permission to publish them is on file.
 internal_only = true
+# Its players' handles are never shown while its rows are internal.
+show_handle = false
+# The address of a player's profile page, with {handle} where the handle goes, which a player
+# edits to prove a handle is theirs. Empty: no note of this source records one.
+profile_url = ""
+# No win rate, matchup, or tier is made from its results: in 2015 Wizards asked MTGGoldfish to
+# take down the matchup win percentages it made from Magic Online, and the large sites still
+# show Magic Online's shares and nothing more.
+win_rates = false
 
 [pace]
 requests = 5

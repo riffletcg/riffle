@@ -1,10 +1,14 @@
-"""The golden build: the committed store built twice, each in a process of its own, to the same digests."""
+"""The golden build: the committed store built twice, to the same digests.
+
+Each build runs in a process of its own.
+"""
 
 import json
 import os
 import subprocess
 import sys
 from datetime import timedelta
+from pathlib import Path
 
 import pytest
 
@@ -15,7 +19,8 @@ from tests.build import catalog, owner
 from tests.build.support import PSEUDONYM_KEY, copied, golden
 from tests.providers.support import NOW
 
-# One build in a process that has made nothing before: the tables, each with its two digests.
+# One build in a process that has made nothing before: the tables, each with its two
+# digests.
 BUILD = """
 import json, sys
 from pathlib import Path
@@ -23,10 +28,16 @@ from riffle import build
 from riffle.common import times
 
 made = build.build(root=Path(sys.argv[1]), clock=lambda: times.parse(sys.argv[2]))
-said = [[each.dataset, each.table, each.rows, each.sha256, each.content_sha256] for each in made.tables]
+said = [
+    [each.dataset, each.table, each.rows, each.sha256, each.content_sha256]
+    for each in made.tables
+]
 print(json.dumps(said))
 """
 ROWS = {
+    "archetype_card_copies": 44,
+    "archetype_cards": 44,
+    "archetype_counts": 12,
     "archetypes": 4,
     "booster_sheets": 5,
     "booster_slots": 5,
@@ -46,6 +57,7 @@ ROWS = {
     "items": 18,
     "legalities": 162,
     "legality_history": 163,
+    "list_cards": 11,
     "lists": 4,
     "merges": 1,
     "mtg_cards": 18,
@@ -66,10 +78,14 @@ ROWS = {
 }
 
 
-def built(at) -> list[list]:
-    """Build a copy of the committed store in a new process, and return what it said of each table."""
-    root = copied(catalog.STORE, "riffle-fresh-")
-    # The same key the build in this process is made with, so each player is the same pseudonym.
+def built(at, store: Path = catalog.STORE) -> list[list]:
+    """Build a copy of a committed store in a new process.
+
+    Return what it said of each table.
+    """
+    root = copied(store, "riffle-fresh-")
+    # The same key the build in this process is made with, so each player is the same
+    # pseudonym.
     ran = subprocess.run(
         [sys.executable, "-c", BUILD, str(root), times.stamp(at)],
         capture_output=True,
@@ -87,17 +103,23 @@ def twice():
     return built(NOW), built(NOW + timedelta(hours=1))
 
 
-def test_two_builds_in_fresh_processes_have_the_same_digest_of_every_tables_bytes(twice):
+def test_two_builds_in_fresh_processes_have_the_same_digest_of_every_tables_bytes(
+    twice,
+):
     first, second = twice
 
-    assert len(first) == 74
+    assert len(first) == 80
     assert [each[:4] for each in first] == [each[:4] for each in second]
 
 
-def test_two_builds_in_fresh_processes_have_the_same_digest_of_every_tables_content(twice):
+def test_two_builds_in_fresh_processes_have_the_same_digest_of_every_tables_content(
+    twice,
+):
     first, second = twice
 
-    assert [(each[1], each[4]) for each in first] == [(each[1], each[4]) for each in second]
+    assert [(each[1], each[4]) for each in first] == [
+        (each[1], each[4]) for each in second
+    ]
     assert all(len(each[3]) == len(each[4]) == 64 for each in first)
 
 
@@ -105,7 +127,8 @@ def test_a_build_in_this_process_is_the_same_as_one_in_a_process_of_its_own(twic
     here = golden()[1]
 
     assert [
-        [each.dataset, each.table, each.rows, each.sha256, each.content_sha256] for each in here.tables
+        [each.dataset, each.table, each.rows, each.sha256, each.content_sha256]
+        for each in here.tables
     ] == twice[0]
 
 
@@ -114,9 +137,13 @@ def test_the_golden_build_has_the_rows_the_committed_store_gives(twice):
 
 
 def held(root) -> list[tuple]:
-    """List what a store holds: each capture's source, feed, time, and digest, the owner's files too."""
+    """List what a store holds: each capture's source, feed, time, and digest.
+
+    The owner's files are listed too.
+    """
     sources = sorted(
-        {source for source, *_rest in catalog.captures()} | {source for source, *_rest in owner.captures()}
+        {source for source, *_rest in catalog.captures()}
+        | {source for source, *_rest in owner.captures()}
     )
     return [
         (each.source, each.feed, each.stamp, each.sha256)

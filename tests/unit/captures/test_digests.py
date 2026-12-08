@@ -16,7 +16,9 @@ HOUR = timedelta(hours=1)
 
 def keep(root, body: bytes, at=NOW, into=places.PUBLIC):
     with Writer(files.layout(root), "example", into, COLLECTOR) as held:
-        held.exchange("prices", fetched("https://lists.example/prices", body, at), at, at)
+        held.exchange(
+            "prices", fetched("https://lists.example/prices", body, at), at, at
+        )
 
 
 def test_a_days_digest_hashes_every_index_line_no_earlier_digest_covers(tmp_path):
@@ -31,8 +33,14 @@ def test_a_days_digest_hashes_every_index_line_no_earlier_digest_covers(tmp_path
     assert digest.fresh
     assert text[0] == "riffle captures digest, format 1, for 2026-12-02"
     assert text[1] == f"{hashing.sha256(lines.encode())}  {JOURNAL} lines 1-2"
-    assert text[2].endswith("  captures-private/index/example/2026/12.journal lines 1-1")
-    assert text[3] == f"{hashing.sha256(''.join(line + chr(10) for line in text[:3]).encode())}  total"
+    assert text[2].endswith(
+        "  captures-private/index/example/2026/12.journal lines 1-1"
+    )
+    assert (
+        text[3]
+        == f"{hashing.sha256(''.join(line + chr(10) for line in text[:3]).encode())}  "
+        "total"
+    )
     assert "secret" not in "\n".join(text) and "lists.example" not in "\n".join(text)
     assert digests.check(root=tmp_path) == ([digest_as_read(tmp_path)], [])
 
@@ -51,11 +59,15 @@ def test_the_next_day_covers_only_what_came_since_and_a_day_is_written_once(tmp_
     second = digests.write(date(2026, 12, 3), root=tmp_path)
     empty = digests.write(date(2026, 12, 4), root=tmp_path)
 
-    assert (again.fresh, again.total) == (False, first.total), "a day's digest is never written again"
+    assert (again.fresh, again.total) == (False, first.total), (
+        "a day's digest is never written again"
+    )
     assert [(span.first, span.last) for span in second.spans] == [(2, 2)]
     assert empty.spans == []
     assert digests.check(root=tmp_path)[1] == []
-    with pytest.raises(ValueError, match="already has a digest, so 2026-12-01 can no longer"):
+    with pytest.raises(
+        ValueError, match="already has a digest, so 2026-12-01 can no longer"
+    ):
         digests.write(date(2026, 12, 1), root=tmp_path)
 
 
@@ -75,8 +87,12 @@ def test_a_changed_index_line_and_a_changed_digest_no_longer_check(tmp_path):
     path.write_text(path.read_text().replace("lines 1-2", "lines 1-1"))
     _read, edited = digests.check(root=tmp_path)
 
-    assert changed == [f"digests/2026/12/02.txt: lines 1 to 2 of {JOURNAL} have changed"]
-    assert shorter == [f"digests/2026/12/02.txt: {JOURNAL} has 1 lines, and the digest covers 2"]
+    assert changed == [
+        f"digests/2026/12/02.txt: lines 1 to 2 of {JOURNAL} have changed"
+    ]
+    assert shorter == [
+        f"digests/2026/12/02.txt: {JOURNAL} has 1 lines, and the digest covers 2"
+    ]
     assert edited[0] == "digests/2026/12/02.txt: its lines do not hash to its total"
     path.write_text("not a digest\n")
     with pytest.raises(Unreadable, match="is not a digest"):

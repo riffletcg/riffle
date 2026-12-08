@@ -1,8 +1,8 @@
-"""Made-up files of the owner's own on the two days: two exports of his collection, and a deck list.
+"""Made-up files of the owner's on the two days: two collection exports and a deck list.
 
-Between the exports one Bolt is sold, a Sol Ring is bought with its price, a foil Bolt moves
-from one binder to another, and a card whose printing no catalog knows stays the same. The
-deck list is written, then edited the next day.
+Between the exports one Bolt is sold, a Sol Ring is bought with its price, a foil Bolt
+moves from one binder to another, and a card whose printing no catalog knows stays the
+same. The deck list is written, then edited the next day.
 """
 
 import csv
@@ -62,7 +62,20 @@ def export(day: datetime) -> bytes:
             "near_mint",
             "en",
         ),
-        ("Box", "list", "Mystery Card", "XXX", "1", "normal", "2", UNKNOWN, "", "", "near_mint", "en"),
+        (
+            "Box",
+            "list",
+            "Mystery Card",
+            "XXX",
+            "1",
+            "normal",
+            "2",
+            UNKNOWN,
+            "",
+            "",
+            "near_mint",
+            "en",
+        ),
     ]
     if not first:
         rows.append(
@@ -91,13 +104,18 @@ def export(day: datetime) -> bytes:
 def deck(day: datetime) -> bytes:
     """Write the deck list as the owner keeps it on one day."""
     main = (
-        "4 Lightning Bolt\n2 Sol Ring\n" if day == FIRST else "4 Lightning Bolt\n1 Sol Ring\n1 Fire // Ice\n"
+        "4 Lightning Bolt\n2 Sol Ring\n"
+        if day == FIRST
+        else "4 Lightning Bolt\n1 Sol Ring\n1 Fire // Ice\n"
     )
     return (main + "\nSideboard\n2 Fire // Ice\n").encode()
 
 
 def captures() -> list[tuple[str, str, bytes, datetime]]:
-    """Return every file of the two days: what made it, what it is, its bytes, and when it changed."""
+    """Return every file of the two days.
+
+    Give what made it, what it is, its bytes, and when it changed.
+    """
     return [
         each
         for day in (FIRST, SECOND)

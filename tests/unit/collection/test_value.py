@@ -1,4 +1,4 @@
-"""Valuing lots at prices: the newest day's lowest sell price, in one currency, never converted."""
+"""Valuing lots at the newest day's lowest sell price, in one currency, unconverted."""
 
 from datetime import UTC, date, datetime
 from decimal import Decimal
@@ -9,7 +9,17 @@ ADDED = datetime(2026, 12, 1, tzinfo=UTC)
 
 
 def lot(product_id: str | None, qty: int, finish: str = "nonfoil") -> Holding:
-    return Holding(f"lot {product_id}", product_id, finish, "en", "near_mint", None, None, qty, ADDED)
+    return Holding(
+        f"lot {product_id}",
+        product_id,
+        finish,
+        "en",
+        "near_mint",
+        None,
+        None,
+        qty,
+        ADDED,
+    )
 
 
 def price(product_id: str, day: int, amount: str, **more) -> dict:
@@ -24,12 +34,20 @@ def price(product_id: str, day: int, amount: str, **more) -> dict:
 
 
 def test_a_lot_is_worth_its_copies_at_the_lowest_sell_price_of_the_newest_day():
-    prices = [price("bolt", 1, "0.90"), price("bolt", 2, "1.30"), price("bolt", 2, "1.20")]
+    prices = [
+        price("bolt", 1, "0.90"),
+        price("bolt", 2, "1.30"),
+        price("bolt", 2, "1.20"),
+    ]
 
     valued = value([lot("bolt", 3)], prices)
 
     (only,) = valued.lots
-    assert (only.unit, only.worth, valued.total) == (Decimal("1.20"), Decimal("3.60"), Decimal("3.60"))
+    assert (only.unit, only.worth, valued.total) == (
+        Decimal("1.20"),
+        Decimal("3.60"),
+        Decimal("3.60"),
+    )
 
 
 def test_a_buy_price_another_currency_and_another_finish_are_not_read():

@@ -1,13 +1,13 @@
 """Read one curation file and check its shape: the one place every reader shares.
 
-A shape says what a value must be. A type (``str``, ``int``, ``float``, ``bool``, ``date``,
-``dict``) is a value of that type; a tuple is one of the values in it; a one-item list is a
-list whose every item is of that kind; and ``Table``, ``Keyed``, and ``Either`` are below. A
-file that is missing, is not TOML, or is not of its shape is an error that names the file
-and says what is wrong with it. Nothing is skipped and nothing is guessed.
+A shape says what a value must be. A type (``str``, ``int``, ``float``, ``bool``,
+``date``, ``dict``) is a value of that type; a tuple is one of the values in it; a
+one-item list is a list whose every item is of that kind; and ``Table``, ``Keyed``, and
+``Either`` are below. A file that is missing, is not TOML, or is not of its shape is an
+error that names the file and says what is wrong with it. Nothing is skipped and nothing
+is guessed.
 """
 
-import tomllib
 from collections.abc import Mapping
 from contextlib import suppress
 from dataclasses import dataclass, field
@@ -15,6 +15,7 @@ from datetime import date
 from pathlib import Path
 from typing import Any
 
+from riffle.common import files
 from riffle.common.errors import Unreadable
 
 ROOT = Path(__file__).resolve().parents[3] / "curation"
@@ -63,7 +64,9 @@ def _typed(path: Path, value: Any, kind: type, at: str) -> None:
     # A whole number is a number; true is not a whole number, and a time is not a date.
     accepted = (int, float) if kind is float else (kind,)
     if type(value) not in accepted:
-        raise Unreadable(path, f"{at or 'the file'} should be {_NAMES[kind]}, and is {value!r}")
+        raise Unreadable(
+            path, f"{at or 'the file'} should be {_NAMES[kind]}, and is {value!r}"
+        )
 
 
 def _under(at: str, key: str) -> str:
@@ -78,13 +81,17 @@ def check(path: Path, value: Any, kind: Any, at: str = "") -> None:
     """
     if isinstance(kind, tuple):
         if not any(type(value) is type(choice) and value == choice for choice in kind):
-            raise Unreadable(path, f"{at} is {value!r}, not {' or '.join(map(repr, kind))}")
+            raise Unreadable(
+                path, f"{at} is {value!r}, not {' or '.join(map(repr, kind))}"
+            )
     elif isinstance(kind, Either):
         for option in kind.kinds:
             with suppress(Unreadable):
                 check(path, value, option, at)
                 return
-        raise Unreadable(path, f"{at} is {value!r}, which is none of the kinds it may be")
+        raise Unreadable(
+            path, f"{at} is {value!r}, which is none of the kinds it may be"
+        )
     elif isinstance(kind, list):
         _typed(path, value, list, at)
         for n, item in enumerate(value):
@@ -94,18 +101,23 @@ def check(path: Path, value: Any, kind: Any, at: str = "") -> None:
         for key, entry in value.items():
             check(path, entry, kind.each, _under(at, key))
     elif isinstance(kind, Table):
-        _typed(path, value, dict, at)
-        for key in kind.required:
-            if key not in value:
-                raise Unreadable(path, f"{_under(at, key)} is missing")
-        known = {**kind.required, **kind.optional}
-        for key, item in value.items():
-            if key in known:
-                check(path, item, known[key], _under(at, key))
-            elif not kind.open:
-                raise Unreadable(path, f"{_under(at, key)} is not a key this file may have")
+        _table(path, value, kind, at)
     else:
         _typed(path, value, kind, at)
+
+
+def _table(path: Path, value: Any, kind: Table, at: str) -> None:
+    """Refuse a table with a missing key, a key not allowed, or a mistyped value."""
+    _typed(path, value, dict, at)
+    for key in kind.required:
+        if key not in value:
+            raise Unreadable(path, f"{_under(at, key)} is missing")
+    known = {**kind.required, **kind.optional}
+    for key, item in value.items():
+        if key in known:
+            check(path, item, known[key], _under(at, key))
+        elif not kind.open:
+            raise Unreadable(path, f"{_under(at, key)} is not a key this file may have")
 
 
 def read(path: Path, shape: Table, required: bool = True) -> dict[str, Any]:
@@ -116,33 +128,32 @@ def read(path: Path, shape: Table, required: bool = True) -> dict[str, Any]:
     Raises:
         Unreadable: The file is missing, cannot be read as TOML, or is not of its shape.
     """
-    try:
-        with path.open("rb") as f:
-            table = tomllib.load(f)
-    except FileNotFoundError:
+    table = files.read_toml(path)
+    if table is None:
         if required:
-            raise Unreadable(path, "is missing") from None
+            raise Unreadable(path, "is missing")
         return {}
-    except OSError as e:
-        raise Unreadable(path, f"cannot be read ({e})") from e
-    except ValueError as e:
-        raise Unreadable(path, f"is not TOML ({e})") from e
     check(path, table, shape)
     return table
 
 
-def each(where: Path, shape: Table, name: str | None = None) -> dict[str, dict[str, Any]]:
-    """Read every file of a folder, keyed by file name without the ending; none when there is no folder.
+def each(
+    where: Path, shape: Table, name: str | None = None
+) -> dict[str, dict[str, Any]]:
+    """Read every file of a folder, keyed by its stem; none when there is no folder.
 
     Raises:
-        Unreadable: A file is not of its shape, or the name it gives itself under the key
-            ``name`` is not the name of its file.
+        Unreadable: A file is not of its shape, or the name it gives itself under the
+            key ``name`` is not the name of its file.
     """
     found = {}
     for path in sorted(where.glob("*.toml")):
         table = read(path, shape)
         if name is not None and table[name] != path.stem:
-            raise Unreadable(path, f"{name} is {table[name]!r}, and the file is named for {path.stem!r}")
+            raise Unreadable(
+                path,
+                f"{name} is {table[name]!r}, and the file is named for {path.stem!r}",
+            )
         found[path.stem] = table
     return found
 

@@ -1,12 +1,12 @@
-"""A Magic card as the mana analyses read it: whether it is a land, what mana it makes, and its cost.
+"""A Magic card as mana analyses read it: if it is a land, what it makes, and its cost.
 
-A card with faces is read by its front face: its cost and its type are the first face's, the
-face it is cast or played by on curve. A cost is read pip by pip into a number of generic mana
-and named kinds, the form the core's ``Cost`` takes: a coloured pip or ``{C}`` is a kind of its
-own, and a hybrid pip such as ``{W/U}`` is a kind that every land making either colour can pay,
-which keeps the core's matching of pips to lands exact. A Phyrexian pip is generic, since life
-can pay it; X is nothing. A pip the core cannot hold, such as ``{2/W}`` or snow, leaves the
-card out, and the analyses count it.
+A card with faces is read by its front face: its cost and its type are the first face's,
+the face it is cast or played by on curve. A cost is read pip by pip into a number of
+generic mana and named kinds, the form the core's ``Cost`` takes: a coloured pip or
+``{C}`` is a kind of its own, and a hybrid pip such as ``{W/U}`` is a kind that every
+land making either colour can pay, which keeps the core's matching of pips to lands
+exact. A Phyrexian pip is generic, since life can pay it; X is nothing. A pip the core
+cannot hold, such as ``{2/W}`` or snow, leaves the card out, and the analyses count it.
 """
 
 import re
@@ -15,12 +15,11 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 
 from riffle.build import registry
+from riffle.common.colours import WUBRG, in_order
 from riffle.lists import Card, Kept
 
-WUBRG = ("W", "U", "B", "R", "G")
 BASIC_NAMES = frozenset({"Plains", "Island", "Swamp", "Mountain", "Forest", "Wastes"})
 SNOW = "Snow-Covered "
-"""The five colours, in the order Magic writes them."""
 RESOURCES = "resources"
 """The capability a game declares when its cards are paid for with resources."""
 COLOURLESS = "C"
@@ -34,7 +33,7 @@ _ORDER = (*WUBRG, COLOURLESS)
 
 @dataclass(frozen=True)
 class Requirement:
-    """A cost as the core reads it: generic mana and each named kind's count, in WUBRG order."""
+    """The core's cost: generic mana and each named kind's count, in WUBRG order."""
 
     generic: int
     kinds: tuple[tuple[str, int], ...]
@@ -56,11 +55,15 @@ class Entry:
 
 def games() -> set[str]:
     """Return the games whose curation file declares that their cards cost resources."""
-    return {code for code, game in registry.read().games.items() if RESOURCES in game.capabilities}
+    return {
+        code
+        for code, game in registry.read().games.items()
+        if RESOURCES in game.capabilities
+    }
 
 
 def entries(kept: Kept) -> list[Entry]:
-    """Return a list's main deck, one entry a card, in the order the list first names each."""
+    """Return a list's main deck, one entry a card, in order of first mention."""
     copies: Counter[str] = Counter()
     first: dict[str, Entry] = {}
     for line in kept.lines:
@@ -77,7 +80,7 @@ def front(text: str | None) -> str:
 
 
 def types(card: Card) -> str:
-    """Return the types of a card's front face, before the dash that leads its subtypes."""
+    """Return a card's front face's types, before the dash that leads its subtypes."""
     return front(card.fields.get("type") or card.extra.get("type_line")).split("—")[0]
 
 
@@ -99,7 +102,7 @@ def is_basic(card: Card | None, name: str = "") -> bool:
 
 
 def plain_basic(card: Card | None, name: str = "") -> bool:
-    """Say whether a card is a basic land that is not snow-covered, which everyone owns."""
+    """Say whether a card is a basic land, not snow-covered, which everyone owns."""
     kind = types(card) if card is not None else name
     return is_basic(card, name) and "Snow" not in kind
 
@@ -110,7 +113,7 @@ def makes(card: Card) -> frozenset[str]:
 
 
 def colours(kind: str) -> frozenset[str]:
-    """Return the mana that pays a kind: its colour, ``C``, or either colour of a hybrid pip."""
+    """Return what pays a kind: its colour, ``C``, or either colour of a hybrid pip."""
     return frozenset(kind.split("/"))
 
 
@@ -122,8 +125,8 @@ def requirement(cost: str | None) -> Requirement | None:
     """Read a card's mana cost into what the core's cost holds.
 
     Returns:
-        The requirement, of mana value zero for a card with no cost; None for a cost with a
-        pip the core cannot hold, or with more kinds than it takes.
+        The requirement, of mana value zero for a card with no cost; None for a cost
+        with a pip the core cannot hold, or with more kinds than it takes.
     """
     generic = 0
     kinds: Counter[str] = Counter()
@@ -136,22 +139,27 @@ def requirement(cost: str | None) -> Requirement | None:
         elif "P" in parts:
             generic += 1
         elif len(parts) == 2 and all(part in WUBRG for part in parts):
-            kinds["/".join(colour for colour in WUBRG if colour in parts)] += 1
+            kinds["/".join(in_order(parts))] += 1
         elif pip not in ("X", "Y", "Z"):
             return None
     if len(kinds) > KINDS_HELD:
         return None
-    return Requirement(generic, tuple(sorted(kinds.items(), key=lambda pair: _order(pair[0]))))
+    return Requirement(
+        generic, tuple(sorted(kinds.items(), key=lambda pair: _order(pair[0])))
+    )
 
 
 def mana_value(card: Card) -> int:
-    """Return the mana value of a card's front face; the catalog's, for a cost the core cannot hold."""
+    """Return the mana value of a card's front face.
+
+    For a cost the core cannot hold, return the catalog's.
+    """
     need = requirement(card.fields.get("mana_cost"))
     return need.value if need is not None else int(card.fields.get("mana_value") or 0)
 
 
 def label(made: Sequence[str] | frozenset[str]) -> str:
-    """Name a set of mana by its symbols in WUBRG order, then ``C``; ``none`` for nothing."""
+    """Name mana by its symbols in WUBRG order, then ``C``; ``none`` for nothing."""
     return "".join(symbol for symbol in _ORDER if symbol in made) or "none"
 
 

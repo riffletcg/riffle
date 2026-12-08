@@ -45,7 +45,8 @@ from typing import Any
 from sqlalchemy import Connection, Engine, func, select
 from sqlalchemy.exc import OperationalError
 
-from riffle import WUBRG, db
+from riffle import db
+from riffle.common.colours import in_order
 from riffle.db import catalog, migrate
 from riffle.db.catalog import TABLES, Batch, CardRow, LoadResult, PrintingRow, SetRow
 from riffle.ingest.remote import scryfall
@@ -55,6 +56,7 @@ from riffle.progress import SILENT, Tracker
 GAME = "mtg"
 STEP = "card catalog"
 
+# Any other key is its own name until it gets one here.
 FORMAT_NAMES = {
     "standard": "Standard",
     "future": "Future Standard",
@@ -77,7 +79,7 @@ FORMAT_NAMES = {
     "gladiator": "Gladiator",
     "oldschool": "Old School",
     "premodern": "Premodern",
-}  # any other key is its own name until it gets one here
+}
 
 CARD_EXTRA = (
     "power",
@@ -164,19 +166,30 @@ PRICES = ("usd", "usd_foil", "usd_etched", "eur", "eur_foil", "tix")
 
 
 class NotReady(Exception):
-    """Postgres can't take the load yet: the schema is behind, or there's no bulk file."""
+    """Postgres can't load yet: the schema is behind, or there's no bulk file."""
 
 
 @dataclass
 class Loaded:
-    published: datetime  # the bulk file's updated_at
-    result: LoadResult | None  # None: the catalog already held this bulk file
+    """What a load did: the bulk file it read, and its result.
+
+    There is no result when the catalog already held the file.
+    """
+
+    # The bulk file's updated_at.
+    published: datetime
+    # None: the catalog already held this bulk file.
+    result: LoadResult | None
 
 
 def oracle_id(card: dict[str, Any]) -> str:
-    """The card a printing is of. Reversible printings name it on their faces instead."""
+    """Return the card a printing is of.
+
+    Reversible printings name it on their faces instead.
+    """
     found = card.get("oracle_id") or next(
-        (f["oracle_id"] for f in card.get("card_faces") or [] if f.get("oracle_id")), None
+        (f["oracle_id"] for f in card.get("card_faces") or [] if f.get("oracle_id")),
+        None,
     )
     if not found:
         raise ValueError(f"no oracle id on {card.get('name')} ({card.get('id')})")
@@ -189,12 +202,15 @@ def build(
     published: datetime,
     progress: Callable[[int], None] | None = None,
 ) -> Batch:
-    """Card objects from a bulk file and Scryfall's set list, as a catalog batch."""
+    """Turn a bulk file's card objects and Scryfall's set list into a catalog batch."""
     batch = Batch(game=GAME, seen_at=published)
     found: dict[str, CardRow] = {}
-    stand_ins: set[str] = set()  # cards so far seen only on reversible printings
-    card_sets: dict[str, tuple[str, str, str | None]] = {}  # set id -> (code, name, type), as cards give them
-    # IDs, format keys, and statuses repeat across 100,000+ printings; interned, each is held once.
+    # Cards so far seen only on reversible printings.
+    stand_ins: set[str] = set()
+    # Set id -> (code, name, type), as cards give them.
+    card_sets: dict[str, tuple[str, str, str | None]] = {}
+    # IDs, format keys, and statuses repeat across 100,000+ printings; interned, each is
+    # held once.
     for n, card in enumerate(cards, 1):
         ref = sys.intern(oracle_id(card))
         reversible = card.get("layout") == "reversible_card"
@@ -206,12 +222,17 @@ def build(
                 stand_ins.discard(ref)
         statuses = card.get("legalities") or {}
         held = batch.legalities.get(ref)
-        if held != statuses:  # most printings say what's held already
+        # Most printings say what's held already.
+        if held != statuses:
             merged = merge_legalities([held or {}, statuses])
-            batch.legalities[ref] = {sys.intern(fmt): sys.intern(status) for fmt, status in merged.items()}
+            batch.legalities[ref] = {
+                sys.intern(fmt): sys.intern(status) for fmt, status in merged.items()
+            }
         batch.printings.append(_printing(card, ref))
         batch.printing_ids.extend(_other_ids(card))
-        card_sets.setdefault(card["set_id"], (card["set"], card["set_name"], card.get("set_type")))
+        card_sets.setdefault(
+            card["set_id"], (card["set"], card["set_name"], card.get("set_type"))
+        )
         if progress and n % 1000 == 0:
             progress(n)
     batch.cards = list(found.values())
@@ -222,18 +243,28 @@ def build(
 
 
 def load_catalog(
-    conn: Connection, force: bool = False, progress: Callable[[int, int | None], None] | None = None
+    conn: Connection,
+    force: bool = False,
+    progress: Callable[[int, int | None], None] | None = None,
 ) -> Loaded:
-    """Load the downloaded bulk file and set list on conn, inside the caller's transaction,
-    unless the catalog already holds this bulk file (force loads it anyway). progress gets
-    the printings read so far and the count the last load held, a close guess at the total."""
+    """Load the downloaded bulk file and set list on conn.
+
+    The load runs inside the caller's transaction.
+
+    Nothing is loaded when the catalog already holds this bulk file; force loads it
+    anyway. progress gets the printings read so far and the count the last load held, a
+    close guess at the total.
+    """
     why = migrate.behind(conn)
     if why:
         raise NotReady(why)
     bulk = scryfall.bulk_file()
     if bulk is None:
         raise NotReady("no bulk file yet — run: riffle ingest scryfall")
-    published = scryfall.bulk_updated_at(bulk)
+    try:
+        published = scryfall.bulk_updated_at(bulk)
+    except ValueError as e:
+        raise NotReady(str(e)) from e
     loaded = catalog.loaded_through(conn, GAME)
     if not force and loaded is not None and loaded >= published:
         return Loaded(published, None)
@@ -245,13 +276,20 @@ def load_catalog(
 
 def _printings_held(conn: Connection) -> int:
     printings = TABLES["printings"]
-    held = select(func.count()).where(printings.c.game_id == GAME, printings.c.retired_at.is_(None))
+    held = select(func.count()).where(
+        printings.c.game_id == GAME, printings.c.retired_at.is_(None)
+    )
     return int(conn.execute(held).scalar_one())
 
 
-def update(tracker: Tracker = SILENT, force: bool = False, engine: Engine | None = None) -> LoadResult | None:
-    """The card catalog step of a Scryfall refresh. A failure is reported on the step, never
-    raised: the catalog keeps its last load, which a sync can still use."""
+def update(
+    tracker: Tracker = SILENT, force: bool = False, engine: Engine | None = None
+) -> LoadResult | None:
+    """Run the card catalog step of a Scryfall refresh.
+
+    A failure is reported on the step, never raised: the catalog keeps its last load,
+    which a sync can still use.
+    """
     step = tracker.step(STEP, unit="printings")
     try:
         eng = engine or db.engine()
@@ -262,7 +300,9 @@ def update(tracker: Tracker = SILENT, force: bool = False, engine: Engine | None
         conn = eng.connect()
     except OperationalError as e:
         url = db.display(eng.url.render_as_string(hide_password=False))
-        step.fail(f"can't reach Postgres at {url}: {db.reason(e)} (riffle db up starts it)")
+        step.fail(
+            f"can't reach Postgres at {url}: {db.reason(e)} (riffle db up starts it)"
+        )
         return None
     try:
         with conn, conn.begin():
@@ -270,7 +310,8 @@ def update(tracker: Tracker = SILENT, force: bool = False, engine: Engine | None
     except NotReady as e:
         step.fail(str(e))
         return None
-    except Exception as e:
+    # Any other error fails this step only: the catalog keeps its last load.
+    except Exception as e:  # noqa: BLE001
         step.fail(f"{type(e).__name__}: {db.reason(e)}")
         return None
     if loaded.result is None:
@@ -281,20 +322,33 @@ def update(tracker: Tracker = SILENT, force: bool = False, engine: Engine | None
 
 
 def summary(result: LoadResult) -> str:
-    """38,690 cards · 118,389 printings · 1,052 sets · 1,204 rows written · 22 shared arena IDs unmapped"""
-    parts = [f"{result.cards:,} cards", f"{result.printings:,} printings", f"{result.sets:,} sets"]
+    """Say what a load did, on one line.
+
+    For example:
+
+        38,690 cards · 118,389 printings · 1,052 sets · 1,204 rows written · 22 shared arena IDs unmapped
+    """  # noqa: E501
+    parts = [
+        f"{result.cards:,} cards",
+        f"{result.printings:,} printings",
+        f"{result.sets:,} sets",
+    ]
     parts.append(f"{result.changed:,} rows written" if result.changed else "unchanged")
-    parts += [f"{n:,} shared {source} IDs unmapped" for source, n in sorted(result.shared.items())]
+    parts += [
+        f"{n:,} shared {source} IDs unmapped"
+        for source, n in sorted(result.shared.items())
+    ]
     return " · ".join(parts)
 
 
-# ---- one Scryfall object at a time -----------------------------------------------------
+# ---- one Scryfall object at a time ---------------------------------------------------
 
 
 def _card(card: dict[str, Any], ref: str) -> CardRow:
     faces = card.get("card_faces") or []
     reversible = card.get("layout") == "reversible_card" and bool(faces)
-    fields = {**card, **faces[0]} if reversible else card  # a reversible's faces carry the card's fields
+    # A reversible's faces carry the card's fields.
+    fields = {**card, **faces[0]} if reversible else card
     card_faces = [] if reversible else faces
     front = card_faces[0] if card_faces else {}
     if "oracle_text" in fields:
@@ -304,14 +358,14 @@ def _card(card: dict[str, Any], ref: str) -> CardRow:
     extra = {k: fields[k] for k in CARD_EXTRA if fields.get(k) is not None}
     for key in ("color_indicator", "produced_mana"):
         if key in extra:
-            extra[key] = _wubrg(extra[key])
+            extra[key] = in_order(extra[key])
     if card_faces:
         extra["card_faces"] = [_face(f) for f in card_faces]
     specific = {
         "mana_cost": fields.get("mana_cost", front.get("mana_cost")),
         "mana_value": Decimal(str(fields.get("cmc", front.get("cmc")) or 0)),
-        "colors": _wubrg(fields.get("colors", front.get("colors")) or []),
-        "color_identity": _wubrg(card.get("color_identity") or []),
+        "colors": in_order(fields.get("colors", front.get("colors")) or []),
+        "color_identity": in_order(card.get("color_identity") or []),
         "keywords": list(card.get("keywords") or []),
         "layout": fields["layout"],
         "reserved": bool(card.get("reserved")),
@@ -323,7 +377,7 @@ def _face(face: dict[str, Any]) -> dict[str, Any]:
     out = {k: face[k] for k in FACE_ORACLE if face.get(k) is not None}
     for key in ("colors", "color_indicator"):
         if key in out:
-            out[key] = _wubrg(out[key])
+            out[key] = in_order(out[key])
     return out
 
 
@@ -332,7 +386,9 @@ def _printing(card: dict[str, Any], card_ref: str) -> PrintingRow:
     extra = {k: card[k] for k in PRINTING_EXTRA if card.get(k) is not None}
     if faces:
         extra["card_faces"] = [_printed_face(f) for f in faces]
-    images = card.get("image_uris") or (faces[0].get("image_uris") if faces else None) or {}
+    images = (
+        card.get("image_uris") or (faces[0].get("image_uris") if faces else None) or {}
+    )
     prices = card.get("prices") or {}
     specific = {
         "finishes": list(card.get("finishes") or []),
@@ -365,18 +421,28 @@ def _printed_face(face: dict[str, Any]) -> dict[str, Any]:
 
 
 def _other_ids(card: dict[str, Any]) -> list[tuple[str, str, str]]:
-    """MTGO's catalog IDs (a foil has its own) and Arena's, for the external_ids registry."""
+    """Return MTGO's catalog IDs and Arena's, for the external_ids registry.
+
+    A foil has its own MTGO ID.
+    """
     given = (
         ("mtgo", card.get("mtgo_id")),
         ("mtgo", card.get("mtgo_foil_id")),
         ("arena", card.get("arena_id")),
     )
-    return [(source, str(value), card["id"]) for source, value in given if value is not None]
+    return [
+        (source, str(value), card["id"]) for source, value in given if value is not None
+    ]
 
 
-def _sets(listed: list[dict[str, Any]], from_cards: dict[str, tuple[str, str, str | None]]) -> list[SetRow]:
-    """Scryfall's set list, plus any set a card names that the list lacks (a set list older
-    than the bulk file, or none yet), built from what cards say about it."""
+def _sets(
+    listed: list[dict[str, Any]], from_cards: dict[str, tuple[str, str, str | None]]
+) -> list[SetRow]:
+    """Return Scryfall's set list, plus any set a card names that the list lacks.
+
+    Such a set (from a set list older than the bulk file, or none yet) is built from
+    what cards say about it.
+    """
     by_code = {s["code"]: s["id"] for s in listed}
     rows = [
         SetRow(
@@ -385,7 +451,9 @@ def _sets(listed: list[dict[str, Any]], from_cards: dict[str, tuple[str, str, st
             name=s["name"],
             set_type=s.get("set_type"),
             released_at=_date(s.get("released_at")),
-            parent=by_code.get(s["parent_set_code"]) if s.get("parent_set_code") else None,
+            parent=by_code.get(s["parent_set_code"])
+            if s.get("parent_set_code")
+            else None,
             extra={k: s[k] for k in SET_EXTRA if s.get(k) is not None},
         )
         for s in listed
@@ -397,12 +465,6 @@ def _sets(listed: list[dict[str, Any]], from_cards: dict[str, tuple[str, str, st
         if ref not in known
     ]
     return rows
-
-
-def _wubrg(symbols: Iterable[str]) -> list[str]:
-    """Colors in WUBRG order; any other symbol (C, in produced mana) after them, as given."""
-    given = list(symbols)
-    return [c for c in WUBRG if c in given] + [s for s in given if s not in WUBRG]
 
 
 def _price(value: object) -> Decimal | None:

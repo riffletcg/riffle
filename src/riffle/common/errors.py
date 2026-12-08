@@ -1,4 +1,4 @@
-"""Errors a person can act on: each message says what went wrong and names the file or job."""
+"""Errors a person can act on: each says what went wrong and names the file or job."""
 
 from pathlib import Path
 
@@ -11,6 +11,7 @@ class Locked(RiffleError):
     """Another run holds the lock, so this one does nothing."""
 
     def __init__(self, path: Path, holder: str = "") -> None:
+        """Say which lock is held, and by which process when the lock file names it."""
         by = f" by process {holder}" if holder else ""
         super().__init__(f"{path} is locked{by}: another run is doing this work")
         self.path = path
@@ -23,6 +24,7 @@ class Unreadable(RiffleError):
     """
 
     def __init__(self, path: Path | str, why: str) -> None:
+        """Say which file cannot be read, and why."""
         super().__init__(f"{path}: {why}")
         self.path = path
         self.why = why

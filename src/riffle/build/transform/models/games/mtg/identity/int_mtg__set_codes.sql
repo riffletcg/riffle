@@ -2,4 +2,4 @@
 -- two sets have carried is the set seen last.
 select code, set_id
 from {{ ref('mtg__sets') }}
-qualify row_number() over (partition by code order by last_seen desc, set_id) = 1
+qualify row_number() over (partition by code order by last_seen desc, set_id asc) = 1

@@ -140,6 +140,26 @@
    "metadata": [
     {
      "key": "description",
+     "value": "How many cards the set has: the distinct collector numbers among the printings the catalog holds now; empty where it holds none."
+    },
+    {
+     "key": "origin",
+     "value": "riffle"
+    }
+   ],
+   "name": "card_count",
+   "nullable": true,
+   "type": {
+    "bitWidth": 32,
+    "isSigned": true,
+    "name": "int"
+   }
+  },
+  {
+   "children": [],
+   "metadata": [
+    {
+     "key": "description",
      "value": "What the source gives that no column holds yet, as JSON text. It never holds a price."
     },
     {

@@ -1,16 +1,17 @@
-"""Logs, metrics, and traces through the OpenTelemetry API.
+"""Logs and traces through the OpenTelemetry API.
 
-A package asks here for its tracer and meter and emits through them. Nothing is configured
-in this module: until the command line or the job runner sets up the SDK, every call is a
-no-op, so a library that emits costs nothing to import. Telemetry carries ids and counts,
-never a list's, a holding's, or a message's content, and never a secret.
+A package asks here for its logger and its tracer, or opens a span, and emits through
+them. Nothing is configured in this module: until the command line or the job runner
+sets up the SDK, every call is a no-op, so a library that emits costs nothing to import.
+Telemetry carries ids and counts, never a list's, a holding's, or a message's content,
+and never a secret.
 """
 
 import logging
 from collections.abc import Iterator
 from contextlib import contextmanager
 
-from opentelemetry import metrics, trace
+from opentelemetry import trace
 
 ROOT = "riffle"
 Value = str | int | float | bool
@@ -21,13 +22,8 @@ def tracer(package: str) -> trace.Tracer:
     return trace.get_tracer(f"{ROOT}.{package}")
 
 
-def meter(package: str) -> metrics.Meter:
-    """Return the meter for one package, named ``riffle.<package>``."""
-    return metrics.get_meter(f"{ROOT}.{package}")
-
-
 def logger(package: str) -> logging.Logger:
-    """Return the logger for one package; the SDK's handler, once set up, exports its records."""
+    """Return a package's logger; once set up, the SDK's handler exports its records."""
     return logging.getLogger(f"{ROOT}.{package}")
 
 

@@ -7,7 +7,7 @@ name = "Flesh and Blood"
 components = ["card", "token"]
 markets = ["paper"]
 finishes = ["nonfoil", "rainbow_foil", "cold_foil", "gold_cold_foil"]
-capabilities = ["identity", "parts", "variants", "list_rules", "search_fields", "recognition"]
+capabilities = ["identity", "parts", "variants", "list_rules", "search_fields", "recognition", "rules"]
 creating_source = "fabcube"
 
 # The identifier scheme each kind of row is seeded from. The game prints its identity, so no
@@ -23,8 +23,10 @@ illustration = "fab_illustration"
 
 # The numbers a scan against the game's recognition index is decided by. No labelled photo
 # set exists yet, so they are not measured: they let an index be built and tried, and are
-# replaced by the measured ones before any index is released.
+# replaced by the measured ones before any index is released. The method is the core's
+# perceptual hash, which the phones and the website all compute the same way.
 [recognition]
+method = "card-dct256-1"
 measured = false
 threshold = 0.9
 margin = 0.05

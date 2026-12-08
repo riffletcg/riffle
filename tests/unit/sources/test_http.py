@@ -4,7 +4,7 @@ from datetime import UTC, datetime
 import httpx
 import pytest
 
-from riffle.sources.http import CONTACT, Client, Undecodable, decoded
+from riffle.sources.http import CONTACT, Client, Undecodable, decoded, describe
 from tests.providers.support import served
 
 URL = "https://example.test/list"
@@ -12,7 +12,12 @@ NOW = datetime(2026, 12, 2, 12, tzinfo=UTC)
 
 
 def client(handler, **limits) -> Client:
-    return Client(["example.test"], transport=httpx.MockTransport(handler), clock=lambda: NOW, **limits)
+    return Client(
+        ["example.test"],
+        transport=httpx.MockTransport(handler),
+        clock=lambda: NOW,
+        **limits,
+    )
 
 
 def test_an_exchange_holds_the_request_sent_and_the_answer_as_it_came():
@@ -28,7 +33,9 @@ def test_an_exchange_holds_the_request_sent_and_the_answer_as_it_came():
     assert exchange.header("etag") == '"a"'
     sent = {name.lower(): value for name, value in exchange.request.headers}
     assert sent["accept"] == "application/json"
-    assert CONTACT in sent["user-agent"], "every request says who asks and where to reach them"
+    assert CONTACT in sent["user-agent"], (
+        "every request says who asks and where to reach them"
+    )
     assert decoded(exchange, 1000) == b'{"data": [1]}'
 
 
@@ -51,14 +58,18 @@ def test_a_request_the_callers_rule_refuses_is_never_sent_and_says_why():
     def handler(request):
         raise AssertionError("nothing may be sent")
 
-    asks = client(handler, permit=lambda url: "robots.txt disallows it" if url == URL else "")
+    asks = client(
+        handler, permit=lambda url: "robots.txt disallows it" if url == URL else ""
+    )
     exchange = asks.ask(URL, max_bytes=1000)
 
     assert exchange.refused == "robots.txt disallows it"
     assert asks.sent == []
 
 
-@pytest.mark.parametrize("url", ["https://elsewhere.test/x", "http://example.test/list", "not a url"])
+@pytest.mark.parametrize(
+    "url", ["https://elsewhere.test/x", "http://example.test/list", "not a url"]
+)
 def test_a_request_to_a_host_the_source_does_not_name_or_without_tls_is_never_sent(url):
     def handler(request):
         raise AssertionError("nothing may be sent")
@@ -110,24 +121,26 @@ def test_a_fetch_that_runs_past_its_deadline_is_cut():
             yield b"a"
             yield b"b"
 
-    exchange = client(lambda request: httpx.Response(200, stream=Slow()), deadline=-1.0).ask(
-        URL, max_bytes=10
-    )
+    exchange = client(
+        lambda request: httpx.Response(200, stream=Slow()), deadline=-1.0
+    ).ask(URL, max_bytes=10)
 
     assert "took longer" in exchange.cut
 
 
 def test_asking_for_a_head_hangs_up_after_that_many_bytes():
-    exchange = client(lambda request: served(200, b"x" * 9000)).ask(URL, max_bytes=10_000, head=4096)
+    exchange = client(lambda request: served(200, b"x" * 9000)).ask(
+        URL, max_bytes=10_000, head=4096
+    )
 
     assert len(exchange.body) == 4096
     assert "as asked" in exchange.cut
 
 
 def exchange_with(body: bytes, encoding: str = "gzip"):
-    return client(lambda request: served(200, body, {"Content-Encoding": encoding})).ask(
-        URL, max_bytes=1 << 20
-    )
+    return client(
+        lambda request: served(200, body, {"Content-Encoding": encoding})
+    ).ask(URL, max_bytes=1 << 20)
 
 
 def test_a_body_that_unpacks_past_its_limit_is_refused_without_unpacking_it_all():
@@ -138,7 +151,9 @@ def test_a_body_that_unpacks_past_its_limit_is_refused_without_unpacking_it_all(
 
 
 def test_a_gzip_body_cut_short_is_refused_and_its_start_is_still_readable_on_request():
-    whole = gzip.compress(b'{"meta": {"created_at": "2026-12-02 03:00:00"}, "data": [' + b"1," * 5000)
+    whole = gzip.compress(
+        b'{"meta": {"created_at": "2026-12-02 03:00:00"}, "data": [' + b"1," * 5000
+    )
     cut = exchange_with(whole[: len(whole) // 2])
 
     with pytest.raises(Undecodable, match="ends before"):
@@ -147,7 +162,15 @@ def test_a_gzip_body_cut_short_is_refused_and_its_start_is_still_readable_on_req
 
 
 def test_every_member_of_a_gzip_body_is_unpacked():
-    assert decoded(exchange_with(gzip.compress(b"one,") + gzip.compress(b"two")), 100) == b"one,two"
+    assert (
+        decoded(exchange_with(gzip.compress(b"one,") + gzip.compress(b"two")), 100)
+        == b"one,two"
+    )
+
+
+def test_a_gzip_body_with_anything_after_its_last_member_is_refused():
+    with pytest.raises(Undecodable, match="not whole gzip"):
+        decoded(exchange_with(gzip.compress(b"one") + b"trailing junk"), 100)
 
 
 def test_an_encoding_that_was_not_asked_for_is_refused():
@@ -161,8 +184,17 @@ def test_an_answer_that_breaks_off_mid_body_is_cut_and_keeps_what_came():
             yield b"first part"
             raise httpx.ReadError("connection reset by peer")
 
-    exchange = client(lambda request: httpx.Response(200, stream=Broken())).ask(URL, max_bytes=1000)
+    exchange = client(lambda request: httpx.Response(200, stream=Broken())).ask(
+        URL, max_bytes=1000
+    )
 
     assert exchange.status == 200
     assert exchange.body == b"first part"
-    assert exchange.cut == "the answer broke off after 10 bytes (connection reset by peer)"
+    assert (
+        exchange.cut == "the answer broke off after 10 bytes (connection reset by peer)"
+    )
+
+
+def test_a_failure_is_named_by_its_message_or_by_its_kind_when_it_has_none():
+    assert describe(OSError("disk full")) == "disk full"
+    assert describe(TimeoutError()) == "TimeoutError"

@@ -1,11 +1,10 @@
-"""The pictures a source serves for its rows: where it serves them, how hard they may be asked,
-and how to tell a whole picture from anything else.
+"""The pictures a source serves, how hard they may be asked, and what a whole one is.
 
-A source that serves pictures says so in its definition's ``[options.pictures]``: the hosts
-they come from and the pace at which they may be asked, which is the source's to state and
-is often slower than its data's. One request asks for one picture. The answer is a picture
-when it is whole and its first bytes are those of a PNG, JPEG, WebP, or GIF file, whatever
-the server calls it.
+A source that serves pictures says so in its definition's ``[options.pictures]``: the
+hosts they come from and the pace at which they may be asked, which is the source's to
+state and is often slower than its data's. One request asks for one picture. The answer
+is a picture when it is whole and its first bytes are those of a PNG, JPEG, WebP, or GIF
+file, whatever the server calls it.
 """
 
 from collections.abc import Callable
@@ -18,7 +17,12 @@ from riffle.sources.definition import BadDefinition, Definition
 from riffle.sources.http import Client
 from riffle.sources.pace import Limits, not_before
 
-KINDS = ((b"\x89PNG\r\n\x1a\n", "png"), (b"\xff\xd8\xff", "jpg"), (b"GIF87a", "gif"), (b"GIF89a", "gif"))
+KINDS = (
+    (b"\x89PNG\r\n\x1a\n", "png"),
+    (b"\xff\xd8\xff", "jpg"),
+    (b"GIF87a", "gif"),
+    (b"GIF89a", "gif"),
+)
 
 
 def kind(body: bytes) -> str:
@@ -56,9 +60,13 @@ def served(definition: Definition) -> Served | None:
             gap=timedelta(seconds=table.get("gap_seconds", 0)),
         )
         hosts = tuple(table["hosts"])
-        return Served(definition.name, hosts, limits, int(table["max_bytes"]), definition.held)
+        return Served(
+            definition.name, hosts, limits, int(table["max_bytes"]), definition.held
+        )
     except KeyError as e:
-        raise BadDefinition(f"{definition.name}'s pictures have no {e.args[0]}") from None
+        raise BadDefinition(
+            f"{definition.name}'s pictures have no {e.args[0]}"
+        ) from None
 
 
 class Outcome(StrEnum):
@@ -72,7 +80,7 @@ class Outcome(StrEnum):
 
 @dataclass(frozen=True)
 class Answer:
-    """One picture asked for: what came of it, the picture's bytes and kind when it came."""
+    """One picture asked for: what came of it, and its bytes and kind when it came."""
 
     outcome: Outcome
     body: bytes = b""
@@ -84,20 +92,27 @@ class Answer:
 class Pictures:
     """Asks one source for its pictures, one request each, through one client."""
 
-    def __init__(self, served: Served, client: Client, clock: Callable[[], datetime] = times.now) -> None:
+    def __init__(
+        self, served: Served, client: Client, clock: Callable[[], datetime] = times.now
+    ) -> None:
+        """Set up asking a source's pictures through a client, with the given clock."""
         self.served = served
         self.client = client
         self.clock = clock
 
     def fetch(self, url: str) -> Answer:
         """Ask for one picture and say what came."""
-        exchange = self.client.ask(url, accept="image/*", max_bytes=self.served.max_bytes)
+        exchange = self.client.ask(
+            url, accept="image/*", max_bytes=self.served.max_bytes
+        )
         status = exchange.status
         if exchange.refused or exchange.error:
             return Answer(Outcome.FAILED, detail=exchange.refused or exchange.error)
         if status in (429, 503):
             later = not_before(exchange.header("Retry-After"), self.clock())
-            return Answer(Outcome.THROTTLED, detail=f"answered {status}", not_before=later)
+            return Answer(
+                Outcome.THROTTLED, detail=f"answered {status}", not_before=later
+            )
         if status in (404, 410):
             return Answer(Outcome.MISSING, detail=f"answered {status}")
         if status != 200 or exchange.body is None:

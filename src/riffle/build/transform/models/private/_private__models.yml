@@ -1,4 +1,5 @@
-# The contract of every table of the private dataset, which no release or contract file ever holds.
+# The contract of every table of the private dataset, which no contract file holds and no release
+# holds but the players dataset, released to the private channel alone for the service.
 # Its columns are the service's own, so the owner's data reads the same here as there.
 version: 2
 
@@ -88,12 +89,15 @@ models:
       - {name: space_id, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "The owner's space."}
       - {name: date, data_type: date, constraints: [{type: not_null}], config: {meta: {origin: riffle}}}
       - {name: kind, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, data_tests: [{"in_domain": {"arguments": {"values": ["acquire", "dispose", "trade", "fee", "split", "merge", "adjust", "transfer", "opening_balance"]}}}]}
+      - {name: inferred, data_type: boolean, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "Whether it was split from one card's day of priced gains and other losses: the copies lost and as many gained moved, the rest bought."}
       - {name: note, data_type: varchar, config: {meta: {origin: riffle}}}
       - {name: source, data_type: varchar, config: {meta: {origin: riffle}}}
       - {name: recorded_at, data_type: timestamp, constraints: [{type: not_null}], config: {meta: {origin: riffle}}}
+      - {name: scan_id, data_type: varchar, config: {meta: {origin: riffle}}, description: "The scan whose copy it moves; empty, since the exports are not scans."}
+      - {name: import_id, data_type: varchar, config: {meta: {origin: riffle}}, description: "The import of the core's it belongs to; empty, since the exports are read whole rather than imported."}
 
   - name: ledger_entries
-    description: "The lines of each transaction, which balance in copies."
+    description: "The lines of each transaction, as the core's ledger keeps them: money, where stated, sums to zero in each currency."
     config: {meta: {key: [transaction_id, line], schema_version: 0}}
     data_tests:
       - key_is_unique
@@ -101,16 +105,15 @@ models:
       - {name: transaction_id, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, data_tests: [{"resolves": {"arguments": {"to": "ref('ledger_transactions')", "field": "transaction_id"}}}]}
       - {name: line, data_type: smallint, constraints: [{type: not_null}], config: {meta: {origin: riffle}}}
       - {name: account_id, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, data_tests: [{"resolves": {"arguments": {"to": "ref('ledger_accounts')", "field": "account_id"}}}]}
-      - {name: amount, data_type: "decimal(18,6)", config: {meta: {origin: manabox}}, description: "The amount, where an export gives it; empty when unknown."}
-      - {name: currency, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}}
+      - {name: amount, data_type: "decimal(18,6)", config: {meta: {origin: manabox}}, description: "The money: what copies added cost, or what was got for copies taken, or what the account gained; empty when unknown, and then on every line of the transaction."}
+      - {name: currency, data_type: varchar, config: {meta: {origin: riffle}}, description: "The amount's currency; empty with the amount."}
       - {name: holding_id, data_type: varchar, config: {meta: {origin: riffle}}, data_tests: [{"resolves": {"arguments": {"to": "ref('holdings')", "field": "holding_id"}}}]}
-      - {name: qty, data_type: integer, config: {meta: {origin: riffle}}}
-      - {name: unit_cost, data_type: "decimal(18,6)", config: {meta: {origin: manabox}}}
-      - {name: cost_currency, data_type: varchar, config: {meta: {origin: manabox}}}
+      - {name: qty, data_type: integer, config: {meta: {origin: riffle}}, description: "Copies added, or taken when negative; empty on a line that names only an account."}
       - {name: acquired_on, data_type: date, config: {meta: {origin: riffle}}}
-      - {name: basis_home, data_type: "decimal(18,6)", config: {meta: {origin: riffle}}}
+      - {name: acquired_in, data_type: varchar, config: {meta: {origin: riffle}}, description: "For copies taken, the transaction that acquired them, when it is named."}
+      - {name: basis_home, data_type: "decimal(18,6)", config: {meta: {origin: riffle}}, description: "The amount in the home currency, fixed on the day the money moved."}
       - {name: home_currency, data_type: varchar, config: {meta: {origin: riffle}}}
-      - {name: rate, data_type: "decimal(18,8)", config: {meta: {origin: riffle}}}
+      - {name: rate, data_type: "decimal(20,8)", config: {meta: {origin: riffle}}, description: "The rate the home amount was worked out at."}
       - {name: rate_source, data_type: varchar, config: {meta: {origin: riffle}}}
       - {name: rate_date, data_type: date, config: {meta: {origin: riffle}}}
 
@@ -178,13 +181,25 @@ models:
       - {name: options, data_type: "varchar[]", constraints: [{type: not_null}], config: {meta: {origin: lists}}}
       - {name: user_tags, data_type: "varchar[]", constraints: [{type: not_null}], config: {meta: {origin: lists}}}
 
+  - name: player_sources
+    description: "Each source that names players, with what the service needs of it to show a handle: the private players dataset, released to the private channel alone."
+    config: {meta: {key: [source], schema_version: 0, sourced_by: source}}
+    data_tests:
+      - key_is_unique
+    columns:
+      - {name: source, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}}
+      - {name: show_handle, data_type: boolean, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "Whether its players' handles may be shown: its show_handle in curation, false where it says nothing."}
+      - {name: profile_url, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "The address of a player's profile page, with {handle} where the handle goes; empty where the source has none a player can edit."}
+      - {name: title, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "The source's own name, as it writes it, such as Magic Online: its title in curation, the source's id where it gives none."}
+      - {name: games, data_type: "varchar[]", constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "The games its results are of, by game id: its games in curation, none where it names none."}
+
   - name: players
-    description: "Each player a source names, with the handle no released table holds."
-    config: {meta: {key: [player_id], schema_version: 0}}
+    description: "Each player a source names, with the handle no public table holds: the private players dataset, released to the private channel alone."
+    config: {meta: {key: [player_id], schema_version: 0, sourced_by: source}}
     data_tests:
       - key_is_unique
     columns:
       - {name: player_id, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "The keyed pseudonym the metagame's tables carry."}
       - {name: source, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}}
       - {name: handle, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: mtgo}}}
-      - {name: show_handle, data_type: boolean, constraints: [{type: not_null}], config: {meta: {origin: riffle}}}
+      - {name: show_handle, data_type: boolean, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "Whether the handle may be shown: its source's show_handle in curation, false where it says nothing."}

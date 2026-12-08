@@ -1,12 +1,16 @@
 """What an analysis hands back, and the folder it is written to.
 
-A report is the analysis's tables, its charts, each beside a table of the same numbers, its
-decisions (each choice of method or threshold, its value, where it came from, and what would
-change it), and its sources. ``write`` puts it in a folder:
+A report is the analysis's tables, its charts, each beside a table of the same numbers,
+its decisions (each choice of method or threshold, its value, where it came from, and
+what would change it), and its sources. ``write`` puts it in a folder:
 
-    README.md           the summary, every table and chart named and explained, the decisions, the sources
-    tables/<name>.csv   each table
-    charts/<name>.svg   each chart
+    README.md
+        the summary, every table and chart named and explained, the decisions, the
+        sources
+    tables/<name>.csv
+        each table
+    charts/<name>.svg
+        each chart
 
 A table of estimates carries its sample, its interval, and its method, or it is refused.
 """
@@ -37,7 +41,8 @@ class Table:
         caption: What a row is, and what each column holds where its name does not say.
         columns: Its columns.
         rows: Its rows, in order.
-        estimates: Whether its rows are estimates, which must carry their sample, interval, and method.
+        estimates: Whether its rows are estimates, which must carry their sample,
+            interval, and method.
         sample: The column that holds an estimate's sample size.
     """
 
@@ -49,13 +54,14 @@ class Table:
     sample: str = "n"
 
     def __post_init__(self) -> None:
+        """Refuse a table of estimates that lacks the columns an estimate is read by."""
         if self.estimates:
             statistics.check_columns(self.columns, self.sample)
 
 
 @dataclass(frozen=True)
 class Decision:
-    """A choice the analysis made, its value, where it came from, and what would change it."""
+    """A choice the analysis made: its value, its source, and what would change it."""
 
     choice: str
     value: str
@@ -82,17 +88,19 @@ class Report:
     decisions: Sequence[Decision] = ()
     sources: Sequence[Source] = ()
     inputs: Sequence[Input] = ()
-    """What the analysis read beyond the datasets its runner names, such as a file of lists."""
+    """What the analysis read beyond its runner's datasets, such as a file of lists."""
     parameters: Mapping[str, Value] = field(default_factory=dict)
     seed: int | None = None
     generator: str = ""
 
     def __post_init__(self) -> None:
+        """Refuse a chart drawn from a table the report does not hold."""
         named = {table.name for table in self.tables}
         for chart in self.charts:
             if chart.table not in named:
                 raise ValueError(
-                    f"the chart {chart.name} names the table {chart.table}, which the report lacks"
+                    f"the chart {chart.name} names the table {chart.table}, which the "
+                    "report lacks"
                 )
 
 
@@ -119,7 +127,9 @@ def markdown(columns: Sequence[str], rows: Sequence[Sequence[Any]]) -> list[str]
     """Write rows as a Markdown table, a pipe in a cell escaped."""
 
     def line(cells: Sequence[Any]) -> str:
-        return "| " + " | ".join(_cell(cell).replace("|", "\\|") for cell in cells) + " |"
+        return (
+            "| " + " | ".join(_cell(cell).replace("|", "\\|") for cell in cells) + " |"
+        )
 
     return [line(columns), "|" + "---|" * len(columns), *(line(row) for row in rows)]
 
@@ -148,10 +158,17 @@ def _readme(report: Report) -> str:
             "",
             *markdown(table.columns, table.rows[:SHOWN]),
         ]
-        out += ["", f"{more} more rows are in `tables/{table.name}.csv`."] if more > 0 else []
+        out += (
+            ["", f"{more} more rows are in `tables/{table.name}.csv`."]
+            if more > 0
+            else []
+        )
         out.append("")
     if report.decisions:
-        rows = [(each.choice, each.value, each.source, each.change) for each in report.decisions]
+        rows = [
+            (each.choice, each.value, each.source, each.change)
+            for each in report.decisions
+        ]
         out += [
             "## Decisions",
             "",
@@ -159,7 +176,12 @@ def _readme(report: Report) -> str:
             "",
         ]
     if report.sources:
-        out += ["## Sources", "", *(f"- {each.work}: {each.where}" for each in report.sources), ""]
+        out += [
+            "## Sources",
+            "",
+            *(f"- {each.work}: {each.where}" for each in report.sources),
+            "",
+        ]
     return "\n".join(out)
 
 

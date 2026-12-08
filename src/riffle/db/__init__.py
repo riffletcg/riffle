@@ -10,7 +10,8 @@ from sqlalchemy.exc import ArgumentError
 
 from riffle import config
 
-CONNECT_TIMEOUT = 5  # seconds: a stopped or unreachable server fails fast instead of hanging
+# Seconds: a stopped or unreachable server fails fast instead of hanging.
+CONNECT_TIMEOUT = 5
 
 
 class BadURL(ValueError):
@@ -18,23 +19,29 @@ class BadURL(ValueError):
 
 
 def engine(url: str | None = None) -> Engine:
-    """An engine for url, by default the configured database_url. BadURL when it can't be
-    used, naming the config file to fix: the value itself isn't shown, in case it holds a
-    password after all."""
+    """Return an engine for url, by default the configured database_url.
+
+    Raises:
+        BadURL: The URL can't be used. The message names the config file to fix; the
+            value itself isn't shown, in case it holds a password after all.
+    """
     try:
         return create_engine(
-            url or config.load().database_url, connect_args={"connect_timeout": CONNECT_TIMEOUT}
+            url or config.load().database_url,
+            connect_args={"connect_timeout": CONNECT_TIMEOUT},
         )
     except ArgumentError as e:
-        raise BadURL(f"database_url in {config.config_path()} can't be used: {e}") from e
+        raise BadURL(
+            f"database_url in {config.config_path()} can't be used: {e}"
+        ) from e
 
 
 def display(url: str) -> str:
-    """The URL for messages, any password masked."""
+    """Return the URL for messages, any password masked."""
     return make_url(url).render_as_string(hide_password=True)
 
 
 def reason(e: BaseException) -> str:
-    """An error's own first line: the driver's message for a database error."""
+    """Return an error's own first line: the driver's message for a database error."""
     lines = str(getattr(e, "orig", None) or e).strip().splitlines()
     return lines[0] if lines else type(e).__name__

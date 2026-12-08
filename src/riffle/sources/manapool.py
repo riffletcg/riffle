@@ -21,7 +21,8 @@ class ManaPool(PriceList):
         """Return the list's ``meta.as_of``."""
         try:
             return Stamp(
-                times.parse(bodies.first_object(body, "meta")["as_of"]).astimezone(UTC), "meta.as_of"
+                times.parse(bodies.first_object(body, "meta")["as_of"]).astimezone(UTC),
+                "meta.as_of",
             )
         except (KeyError, TypeError, ValueError):
             return None

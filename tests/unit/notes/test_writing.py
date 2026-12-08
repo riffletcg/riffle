@@ -1,4 +1,7 @@
-"""The write contract: a person's notes are read and never written, and Riffle writes only its own folders."""
+"""The write contract: a person's notes are read and never written.
+
+Riffle writes only its own folders.
+"""
 
 from pathlib import Path
 
@@ -17,10 +20,14 @@ def root() -> Path:
 
 
 def everything(folder: Path) -> dict[Path, bytes]:
-    return {each: each.read_bytes() for each in sorted(folder.rglob("*")) if each.is_file()}
+    return {
+        each: each.read_bytes() for each in sorted(folder.rglob("*")) if each.is_file()
+    }
 
 
-def test_only_riffle_s_own_folders_are_written_and_a_person_s_note_is_read_not_written(root, tmp_path):
+def test_only_riffle_s_own_folders_are_written_and_a_person_s_note_is_read_not_written(
+    root, tmp_path
+):
     (tmp_path / "decks").mkdir()
     (tmp_path / "decks" / "burn.md").write_text(
         "Burn, with [[Delver of Secrets]] in mind.\n", encoding="utf-8"
@@ -31,7 +38,10 @@ def test_only_riffle_s_own_folders_are_written_and_a_person_s_note_is_read_not_w
 
     after = everything(tmp_path)
     assert {path: after[path] for path in before} == before
-    assert all("_generated" in path.relative_to(tmp_path).parts for path in set(after) - set(before))
+    assert all(
+        "_generated" in path.relative_to(tmp_path).parts
+        for path in set(after) - set(before)
+    )
     assert (tmp_path / CARDS / "Delver of Secrets.md").exists()
     assert sorted(done.written) == sorted(set(after) - set(before))
 
@@ -55,7 +65,10 @@ def test_a_missing_note_is_written_again(root, tmp_path):
 
 
 def test_a_stale_note_is_pruned_but_never_a_readme(root, tmp_path):
-    stale = [tmp_path / "_generated" / "old.md", tmp_path / "gone" / "_generated" / "gone-data.md"]
+    stale = [
+        tmp_path / "_generated" / "old.md",
+        tmp_path / "gone" / "_generated" / "gone-data.md",
+    ]
     readme = tmp_path / "_generated" / "README.md"
     for each in [*stale, readme]:
         each.parent.mkdir(parents=True, exist_ok=True)
@@ -76,7 +89,7 @@ def test_a_note_is_written_whole_or_not_at_all(root, tmp_path, monkeypatch):
         raise OSError(28, "No space left on device")
 
     monkeypatch.setattr(Path, "replace", broken)
-    with pytest.raises(notes.NotWritten, match="Lightning Bolt.md"):
+    with pytest.raises(notes.NotWritten, match=r"Lightning Bolt\.md"):
         notes.export("current", tmp_path, root=root)
 
     assert bolt.read_text(encoding="utf-8") == "the old note\n"
@@ -96,23 +109,30 @@ def test_a_conflict_copy_is_named_and_never_read(root, tmp_path):
     assert not (tmp_path / CARDS / "Delver of Secrets.md").exists() and kept.exists()
 
 
-def test_a_note_that_is_not_utf8_is_skipped_and_named_and_the_rest_carries_on(root, tmp_path):
+def test_a_note_that_is_not_utf8_is_skipped_and_named_and_the_rest_carries_on(
+    root, tmp_path
+):
     latin = tmp_path / "café.md"
     latin.write_bytes("[[Delver of Secrets]] in the café\n".encode("latin-1"))
 
     done = notes.export("current", tmp_path, root=root)
 
     assert done.unread == [(latin, "not UTF-8")]
-    assert (tmp_path / BURN).exists() and not (tmp_path / CARDS / "Delver of Secrets.md").exists()
+    assert (tmp_path / BURN).exists() and not (
+        tmp_path / CARDS / "Delver of Secrets.md"
+    ).exists()
 
 
 def test_a_card_a_person_s_note_is_named_for_gets_no_card_note(root, tmp_path):
-    (tmp_path / "Sol Ring.md").write_text("My own note on the ring.\n", encoding="utf-8")
+    (tmp_path / "Sol Ring.md").write_text(
+        "My own note on the ring.\n", encoding="utf-8"
+    )
 
     notes.export("current", tmp_path, root=root)
 
     assert (
-        not (tmp_path / CARDS / "Sol Ring.md").exists() and (tmp_path / CARDS / "Lightning Bolt.md").exists()
+        not (tmp_path / CARDS / "Sol Ring.md").exists()
+        and (tmp_path / CARDS / "Lightning Bolt.md").exists()
     )
 
 

@@ -11,8 +11,9 @@ with observed as (
         {{ language('scryfall', 'printing.lang') }} as lang,
         printing.rarity,
         printing.finishes,
-        {{ mtg_id('scryfall_illustration', 'coalesce(printing.faces[1].illustration_id, printing.scryfall_illustration_id)') }}
-            as illustration_id,
+        {{ mtg_id(
+            'scryfall_illustration', 'coalesce(printing.faces[1].illustration_id, printing.scryfall_illustration_id)'
+        ) }} as illustration_id,
         printing.frame,
         printing.image_url,
         {{ compact("""{

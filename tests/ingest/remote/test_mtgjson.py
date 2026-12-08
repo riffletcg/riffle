@@ -1,5 +1,8 @@
-"""MTGJSON prices: every build of AllPricesToday kept by the run rule, asked for when the next
-is due (riffle.watch.cadence) and checked against its .sha256, and 90 days to start from."""
+"""Test MTGJSON prices: every build of AllPricesToday kept by the run rule.
+
+Each is asked for when the next is due (riffle.watch.cadence) and checked against its
+.sha256, with 90 days to start from.
+"""
 
 import dataclasses
 import hashlib
@@ -13,7 +16,7 @@ import pytest
 from riffle import locks, net, runs
 from riffle.ingest.remote import mtgjson
 from riffle.watch import watching
-from tests.ingest.remote.conftest import AUTO, Auto, Dated
+from tests.ingest.remote.conftest import AUTO, Auto, Dated, logged, watched
 
 B = mtgjson.BASE
 EVERY_FILE = mtgjson.FILES  # before a test narrows them to AllPricesToday
@@ -30,9 +33,18 @@ def doc(day: date, days: int = 1, price: float = 0.25) -> bytes:
     """A price file as MTGJSON streams it, unpacked: compact JSON, meta first."""
     head = {"date": day.isoformat(), "version": f"5.3.0+{day:%Y%m%d}"}
     series = {(day - timedelta(n)).isoformat(): price for n in range(days)}
-    card = {"paper": {"cardkingdom": {"buylist": {}, "retail": {"normal": series}, "currency": "USD"}}}
+    card = {
+        "paper": {
+            "cardkingdom": {
+                "buylist": {},
+                "retail": {"normal": series},
+                "currency": "USD",
+            }
+        }
+    }
     return json.dumps(
-        {"meta": head, "data": {"0000cd33-1fbb-5ff1-a4d2-0f8e2b9e9b28": card}}, separators=(",", ":")
+        {"meta": head, "data": {"0000cd33-1fbb-5ff1-a4d2-0f8e2b9e9b28": card}},
+        separators=(",", ":"),
     ).encode()
 
 
@@ -55,16 +67,23 @@ class Source(Dated):
 
     def made(self, body: bytes) -> datetime:
         try:
-            found = re.search(rb'"date":"(\d{4}-\d{2}-\d{2})"', lzma.decompress(body)[:512])
+            found = re.search(
+                rb'"date":"(\d{4}-\d{2}-\d{2})"', lzma.decompress(body)[:512]
+            )
             return built(date.fromisoformat(found.group(1).decode()) if found else DAY)
         except (lzma.LZMAError, ValueError):
             return built(DAY)
 
 
-def answers(day: date = DAY, today: bytes | None = None, history: bytes | None = None, **overrides):
+def answers(
+    day: date = DAY,
+    today: bytes | None = None,
+    history: bytes | None = None,
+    **overrides,
+):
     today = prices(day) if today is None else today
     history = prices(day, days=90) if history is None else history
-    found: dict[str, bytes | None | Exception] = {
+    found: dict[str, bytes | Exception | None] = {
         f"{B}/Meta.json": meta(day),
         f"{B}/{mtgjson.TODAY}": today,
         f"{B}/{mtgjson.TODAY}.sha256": sha(today),
@@ -75,15 +94,28 @@ def answers(day: date = DAY, today: bytes | None = None, history: bytes | None =
     return found
 
 
-def watch(source: Source, tracker=None, now: datetime = NOW, always: bool = True) -> watching.Watch:
-    kw = {} if tracker is None else {"tracker": tracker}
-    return mtgjson.watch(fetch=source.fetch_new, get=source.get, clock=lambda: now, always=always, **kw)
+def watch(
+    source: Source, tracker=None, now: datetime = NOW, always: bool = True
+) -> watching.Watch:
+    return watched(mtgjson, source, tracker, now, always, get=source.get)
 
 
 def refill(source: Source, tracker=None):
-    if tracker is None:
-        return mtgjson.snapshot(fetch=source.get, download=source.download)
-    return mtgjson.snapshot(fetch=source.get, download=source.download, tracker=tracker)
+    kw = {} if tracker is None else {"tracker": tracker}
+    return mtgjson.snapshot(
+        fetch=source.get, download=source.download, clock=lambda: NOW, **kw
+    )
+
+
+def test_a_refill_that_finds_the_store_s_lock_held_asks_nothing(data_dir, tracker):
+    source = Source(answers())
+    with locks.held(data_dir / "mtgjson" / "watch.lock") as mine:
+        assert mine
+        assert refill(source, tracker) is None
+    assert source.asked == [] and not mtgjson.history_dir().exists()
+    assert tracker.outcomes() == {
+        "MTGJSON 90 days": ("ok", "another run is asking MTGJSON; asked again next run")
+    }
 
 
 def run(source: Source, tracker=None):
@@ -96,20 +128,19 @@ def kept(data_dir) -> dict:
     return runs.kept(data_dir / "mtgjson" / "lists" / "prices-today")
 
 
-def logged(data_dir) -> list[dict]:
-    return watching.entries(mtgjson.STORE)
-
-
 def have() -> set[date]:
     return mtgjson.covered(
-        mtgjson.kept_days(mtgjson.daily_dir()) + watching.days("mtgjson", "prices-today"),
+        mtgjson.kept_days(mtgjson.daily_dir())
+        + watching.days("mtgjson", "prices-today"),
         mtgjson.kept_days(mtgjson.history_dir()),
     )
 
 
 @pytest.fixture
 def data_dir(data_dir, monkeypatch):
-    monkeypatch.setattr(mtgjson, "FILES", mtgjson.FILES[:1])  # the catalogs' tests set them back
+    monkeypatch.setattr(
+        mtgjson, "FILES", mtgjson.FILES[:1]
+    )  # the catalogs' tests set them back
     return data_dir
 
 
@@ -126,22 +157,31 @@ def test_the_first_run_keeps_the_build_and_the_90_days_before_it(data_dir, track
     assert tracker.outcomes() == {
         "MTGJSON prices today": (
             "ok",
-            f"kept the list built 2026-09-27 06:12 UTC (2026-09-27), {len(doc(DAY))} bytes: "
-            f"a new run, {size} kept twice",
+            f"kept the list built 2026-09-27 06:12 UTC (2026-09-27), {len(doc(DAY))} "
+            f"bytes: a new run, {size} kept twice",
         ),
-        "MTGJSON 90 days": ("ok", f"kept the 90 days to 2026-09-27, {history.stat().st_size / 1e6:,.1f} MB"),
+        "MTGJSON 90 days": (
+            "ok",
+            f"kept the 90 days to 2026-09-27, {history.stat().st_size / 1e6:,.1f} MB",
+        ),
     }
     assert [s.unit for s in tracker.steps] == ["bytes", "bytes"]
     assert tracker.steps[0].updates == [(len(prices(DAY)), None)]
-    assert not [p for p in (data_dir / "mtgjson").rglob("*") if p.name.endswith((".new", ".part"))]
-    entry = logged(data_dir)[0]
+    assert not [
+        p
+        for p in (data_dir / "mtgjson").rglob("*")
+        if p.name.endswith((".new", ".part"))
+    ]
+    entry = logged(mtgjson.STORE)[0]
     assert entry == entry | {
         "at": "2026-09-27T130000Z",
         "list": "prices-today",
         "result": "kept",
         "made": "2026-09-27T061238Z",
         "kind": "base",
-        "file": "mtgjson/lists/prices-today/2026-09-27T061238Z/2026-09-27T061238Z.json.zst",
+        "file": (
+            "mtgjson/lists/prices-today/2026-09-27T061238Z/2026-09-27T061238Z.json.zst"
+        ),
         "day": "2026-09-27",
         "version": "5.3.0+20260927",
         "served_sha256": sha(prices(DAY)).decode(),
@@ -191,14 +231,18 @@ def test_a_missed_day_is_filled_from_the_90_days_at_most_every_30_days(data_dir)
     later = DAY + timedelta(10)  # nine days since were missed
     source = Source(answers(later))
     snap = run(source)
-    assert snap is not None and snap.kept == []  # the last 90 days came only 10 days ago
+    assert (
+        snap is not None and snap.kept == []
+    )  # the last 90 days came only 10 days ago
     source = Source(answers(DAY + timedelta(29)))
     run(source)
     assert f"{B}/{mtgjson.HISTORY}" not in source.asked  # 29 days: still too soon
     refill_day = DAY + timedelta(30)
     snap = run(Source(answers(refill_day)))
     assert snap is not None and snap.kept == [mtgjson.HISTORY]
-    assert all(DAY + timedelta(n) in have() for n in range(31))  # the missed days are back
+    assert all(
+        DAY + timedelta(n) in have() for n in range(31)
+    )  # the missed days are back
 
 
 def test_no_missing_day_means_no_refill(data_dir):
@@ -223,11 +267,15 @@ def test_days_kept_by_the_sync_before_the_watch_count_too(data_dir):
 
 def test_one_missing_day_brings_a_refill_once_due(data_dir):
     run(Source(answers()))
-    keep_daily(*(DAY + timedelta(n) for n in range(1, 30) if n != 20))  # day 20 missed; too soon to refill
+    keep_daily(
+        *(DAY + timedelta(n) for n in range(1, 30) if n != 20)
+    )  # day 20 missed; too soon to refill
     assert mtgjson.kept_days(mtgjson.history_dir()) == [DAY]
     snap = run(Source(answers(DAY + timedelta(30))))  # due now
     assert snap is not None and snap.kept == [mtgjson.HISTORY]
-    keep_daily(*(DAY + timedelta(n) for n in range(32, 35)))  # day 31 missed right after the refill
+    keep_daily(
+        *(DAY + timedelta(n) for n in range(32, 35))
+    )  # day 31 missed right after the refill
     source = Source(answers(DAY + timedelta(35)))
     run(source)
     assert f"{B}/{mtgjson.HISTORY}" not in source.asked  # it waits for the next
@@ -238,10 +286,15 @@ def test_the_90_days_are_retried_until_kept(data_dir, tracker):
     source = Source(answers())
     snap = run(source, tracker)
     assert snap is not None and snap.kept == [mtgjson.HISTORY]
-    assert tracker.outcomes()["MTGJSON prices today"] == ("ok", "no new build since the last one kept")
+    assert tracker.outcomes()["MTGJSON prices today"] == (
+        "ok",
+        "no new build since the last one kept",
+    )
 
 
-def test_a_build_that_doesnt_match_its_sha256_is_not_kept_and_asked_again(data_dir, tracker):
+def test_a_build_that_doesnt_match_its_sha256_is_not_kept_and_asked_again(
+    data_dir, tracker
+):
     source = Source(answers(**{f"{B}/{mtgjson.TODAY}.sha256": b"0" * 64}))
     res = watch(source, tracker)
     aside = "mtgjson/aside/AllPricesToday-2026-09-27T130000Z.json.xz"
@@ -251,9 +304,18 @@ def test_a_build_that_doesnt_match_its_sha256_is_not_kept_and_asked_again(data_d
     )
     assert res.failed == [("MTGJSON prices today", why)]
     assert tracker.outcomes()["MTGJSON prices today"] == ("fail", why)
-    assert not kept(data_dir) and watching.load_tags("mtgjson") == {}  # no ETag: asked whole again
-    assert not [p for p in (data_dir / "mtgjson").rglob("*") if p.name.endswith((".new", ".part"))]
-    assert logged(data_dir)[0]["result"] == "failed" and logged(data_dir)[0]["aside"] == aside
+    assert (
+        not kept(data_dir) and watching.load_tags("mtgjson") == {}
+    )  # no ETag: asked whole again
+    assert not [
+        p
+        for p in (data_dir / "mtgjson").rglob("*")
+        if p.name.endswith((".new", ".part"))
+    ]
+    assert (
+        logged(mtgjson.STORE)[0]["result"] == "failed"
+        and logged(mtgjson.STORE)[0]["aside"] == aside
+    )
     assert (data_dir / aside).exists()  # it may be the only copy of what MTGJSON served
     source = Source(answers())
     watch(source)
@@ -263,7 +325,15 @@ def test_a_build_that_doesnt_match_its_sha256_is_not_kept_and_asked_again(data_d
 def test_a_sha256_file_may_name_the_file_too(data_dir):
     body = prices(DAY)
     res = watch(
-        Source(answers(**{f"{B}/{mtgjson.TODAY}.sha256": sha(body).upper() + b"  " + b"x.json.xz\n"}))
+        Source(
+            answers(
+                **{
+                    f"{B}/{mtgjson.TODAY}.sha256": sha(body).upper()
+                    + b"  "
+                    + b"x.json.xz\n"
+                }
+            )
+        )
     )
     assert res.kept == ["MTGJSON prices today"]
 
@@ -277,14 +347,17 @@ def test_the_day_comes_from_the_build_not_meta(data_dir, tracker):
 
 def test_a_build_kept_already_is_had_not_kept_again(data_dir, tracker):
     watch(Source(answers()))
-    (data_dir / "mtgjson" / "watch-etags.json").unlink()  # the ETag lost: the file comes whole again
+    (
+        data_dir / "mtgjson" / "watch-etags.json"
+    ).unlink()  # the ETag lost: the file comes whole again
     res = watch(Source(answers()), tracker)
     assert res.same == ["MTGJSON prices today"] and len(kept(data_dir)) == 1
     assert tracker.outcomes()["MTGJSON prices today"] == (
         "ok",
-        "have the build made 2026-09-27 06:12 UTC (2026-09-27); the same as the one kept",
+        "have the build made 2026-09-27 06:12 UTC (2026-09-27); the same as the one "
+        "kept",
     )
-    entry = logged(data_dir)[-1]
+    entry = logged(mtgjson.STORE)[-1]
     assert {k: entry[k] for k in ("at", "list", "result", "made", "same", "day")} == {
         "at": "2026-09-27T130000Z",
         "list": "prices-today",
@@ -298,8 +371,10 @@ def test_a_build_kept_already_is_had_not_kept_again(data_dir, tracker):
 
 
 def test_a_build_fetched_again_that_isnt_the_one_kept_is_set_aside(data_dir, tracker):
-    """The same Last-Modified with other contents: the copy may be the only one of what MTGJSON
-    served, so it's kept aside, and the step warns."""
+    """The same Last-Modified with other contents is kept aside, and the step warns.
+
+    The copy may be the only one of what MTGJSON served, so it's kept aside.
+    """
     watch(Source(answers()))
     (data_dir / "mtgjson" / "watch-etags.json").unlink()
     other = prices(DAY, price=0.5)
@@ -312,7 +387,10 @@ def test_a_build_fetched_again_that_isnt_the_one_kept_is_set_aside(data_dir, tra
         f"; this copy isn't the one kept: set aside as {aside}",
     )
     assert (data_dir / aside).read_bytes() == other
-    assert logged(data_dir)[-1]["same"] is False and logged(data_dir)[-1]["aside"] == aside
+    assert (
+        logged(mtgjson.STORE)[-1]["same"] is False
+        and logged(mtgjson.STORE)[-1]["aside"] == aside
+    )
 
 
 def test_a_build_with_no_last_modified_is_set_aside_and_fails(data_dir, tracker):
@@ -325,8 +403,13 @@ def test_a_build_with_no_last_modified_is_set_aside_and_fails(data_dir, tracker)
     )
     assert (data_dir / aside).read_bytes() == prices(DAY)
     assert not kept(data_dir) and watching.load_tags("mtgjson") == {}
-    watch(Source(answers(), modified=None), tracker, now=NOW + timedelta(minutes=5))  # once a publish
-    assert "a copy of this publish is set aside already" in tracker.outcomes()["MTGJSON prices today"][1]
+    watch(
+        Source(answers(), modified=None), tracker, now=NOW + timedelta(minutes=5)
+    )  # once a publish
+    assert (
+        "a copy of this publish is set aside already"
+        in tracker.outcomes()["MTGJSON prices today"][1]
+    )
     assert len(list((data_dir / "mtgjson" / "aside").iterdir())) == 1
 
 
@@ -336,24 +419,37 @@ def test_a_busy_store_asks_nothing(data_dir, tracker):
         source = Source(answers())
         res = watch(source, tracker)
     assert res.busy and source.asked == []
-    assert tracker.outcomes() == {"MTGJSON": ("ok", "another run is asking for its lists")}
+    assert tracker.outcomes() == {
+        "MTGJSON": ("ok", "another run is asking for its lists")
+    }
 
 
-def test_until_its_schedule_is_learned_the_watch_asks_at_every_firing(data_dir, tracker):
+def test_until_its_schedule_is_learned_the_watch_asks_at_every_firing(
+    data_dir, tracker
+):
     watch(Source(answers()))
     source = Source(answers())
-    res = watch(source, tracker, now=NOW + timedelta(minutes=4), always=False)  # a firing come early
+    res = watch(
+        source, tracker, now=NOW + timedelta(minutes=4), always=False
+    )  # a firing come early
     assert source.asked == [f"{B}/{mtgjson.TODAY}"] and res.waiting == []  # a 304
     assert tracker.outcomes()["MTGJSON prices today"] == (
         "ok",
-        "no new build since the last one kept; asked at every firing until it has 14 gaps, 0 so far",
+        "no new build since the last one kept; asked at every firing until it has 14 "
+        "gaps, 0 so far",
     )
 
 
-def test_a_build_is_asked_from_when_it_goes_online_not_when_it_s_made(data_dir, tracker):
+def test_a_build_is_asked_from_when_it_goes_online_not_when_it_s_made(
+    data_dir, tracker
+):
     folder = data_dir / "mtgjson" / "lists" / "prices-today"
-    made = [datetime(2026, 9, 29, 6, 12, tzinfo=UTC) + timedelta(days=i) for i in range(17)]
-    for m in made:  # each build not served 6 h 45 min after it was made, and got 5 minutes later
+    made = [
+        datetime(2026, 9, 29, 6, 12, tzinfo=UTC) + timedelta(days=i) for i in range(17)
+    ]
+    for m in (
+        made
+    ):  # each build not served 6 h 45 min after it was made, and got 5 minutes later
         stamp = runs.name(m)
         (folder / stamp).mkdir(parents=True)
         (folder / stamp / f"{stamp}{runs.BASE}").touch()
@@ -361,12 +457,23 @@ def test_a_build_is_asked_from_when_it_goes_online_not_when_it_s_made(data_dir, 
             runs.name(m + timedelta(hours=6, minutes=45)),
             runs.name(m + timedelta(hours=6, minutes=50)),
         )
-        watching.log("mtgjson", {"at": miss, "list": "prices-today", "result": "unchanged"})
-        watching.log("mtgjson", {"at": got, "list": "prices-today", "result": "kept", "made": stamp})
-    now = made[-1] + timedelta(days=1, hours=1)  # 07:12 UTC: the next build made, not yet online
+        watching.log(
+            "mtgjson", {"at": miss, "list": "prices-today", "result": "unchanged"}
+        )
+        watching.log(
+            "mtgjson",
+            {"at": got, "list": "prices-today", "result": "kept", "made": stamp},
+        )
+    now = made[-1] + timedelta(
+        days=1, hours=1
+    )  # 07:12 UTC: the next build made, not yet online
     watching.log(
         "mtgjson",
-        {"at": runs.name(now - timedelta(minutes=5)), "list": "prices-today", "result": "unchanged"},
+        {
+            "at": runs.name(now - timedelta(minutes=5)),
+            "list": "prices-today",
+            "result": "unchanged",
+        },
     )
     source = Source(answers())
     res = watch(source, tracker, now=now, always=False)
@@ -381,45 +488,70 @@ def test_a_build_is_asked_from_when_it_goes_online_not_when_it_s_made(data_dir, 
 
 def test_a_90_day_file_already_kept_is_left_alone(data_dir, tracker):
     run(Source(answers()))
-    later = DAY + timedelta(40)  # missing days, and a refill due, but the file served is the old one
+    later = DAY + timedelta(
+        40
+    )  # missing days, and a refill due, but the file served is the old one
     snap = run(Source(answers(later, history=prices(DAY, days=90))), tracker)
     assert snap is not None and snap.kept == []
-    assert tracker.outcomes()["MTGJSON 90 days"] == ("ok", "already have the 90 days to 2026-09-27")
+    assert tracker.outcomes()["MTGJSON 90 days"] == (
+        "ok",
+        "already have the 90 days to 2026-09-27",
+    )
 
 
 def test_a_file_cut_off_before_its_end_is_not_kept(data_dir, tracker):
-    body = prices(DAY, days=90)[:-20]  # matches its .sha256, but it's not the whole stream
+    body = prices(DAY, days=90)[
+        :-20
+    ]  # matches its .sha256, but it's not the whole stream
     run(Source(answers(history=body)), tracker)
     outcome, said = tracker.outcomes()["MTGJSON 90 days"]
-    assert outcome == "fail" and said.startswith(f"{mtgjson.HISTORY}: cut off before its end; set aside as ")
+    assert outcome == "fail" and said.startswith(
+        f"{mtgjson.HISTORY}: it is cut off before its end; set aside as "
+    )
     assert mtgjson.kept_days(mtgjson.history_dir()) == []
     (aside,) = (data_dir / "mtgjson" / "aside").iterdir()
     assert aside.read_bytes() == body and aside.name.startswith("AllPrices-")
     run(Source(answers(history=body)), tracker)
-    assert "a copy of this publish is set aside already" in tracker.outcomes()["MTGJSON 90 days"][1]
-    assert len(list((data_dir / "mtgjson" / "aside").iterdir())) == 1  # the same bytes: kept once
+    assert (
+        "a copy of this publish is set aside already"
+        in tracker.outcomes()["MTGJSON 90 days"][1]
+    )
+    assert (
+        len(list((data_dir / "mtgjson" / "aside").iterdir())) == 1
+    )  # the same bytes: kept once
 
 
 def test_a_full_disk_fails_the_step_and_the_90_days_still_run(data_dir, tracker):
-    run(Source(answers(**{f"{B}/{mtgjson.TODAY}": OSError(28, "No space left on device")})), tracker)
+    run(
+        Source(
+            answers(**{f"{B}/{mtgjson.TODAY}": OSError(28, "No space left on device")})
+        ),
+        tracker,
+    )
     assert tracker.outcomes() == {
         "MTGJSON prices today": ("fail", "[Errno 28] No space left on device"),
         "MTGJSON 90 days": ("ok", tracker.outcomes()["MTGJSON 90 days"][1]),
     }
     assert mtgjson.kept_days(mtgjson.history_dir()) == [DAY]
-    assert not [p for p in (data_dir / "mtgjson").rglob("*.new")]
+    assert not list((data_dir / "mtgjson").rglob("*.new"))
 
 
 @pytest.mark.parametrize(
     ("body", "why"),
     [
-        (b"<html>busy</html>", "not xz"),
+        (b"<html>busy</html>", "it is not xz"),
         (lzma.compress(b"[1, 2, 3]"), "not the expected JSON"),
-        (lzma.compress(b'{"meta":{"date":"2026-13-45","version":"5"}}'), "not the expected JSON"),
+        (
+            lzma.compress(b'{"meta":{"date":"2026-13-45","version":"5"}}'),
+            "not the expected JSON",
+        ),
         (lzma.compress(b'{"meta":{"date":"2026-09-27"}}'), "not the expected JSON"),
-        (lzma.compress(b'{"meta":{"date":"2026-09-27","version":5}}'), "not the expected JSON"),
+        (
+            lzma.compress(b'{"meta":{"date":"2026-09-27","version":5}}'),
+            "not the expected JSON",
+        ),
         (lzma.compress(b'[{"date":"2026-09-27"}]'), "not the expected JSON"),
-        (prices(DAY)[:-20], "cut off before its end"),
+        (prices(DAY)[:-20], "it is cut off before its end"),
     ],
 )
 def test_a_file_that_isnt_a_price_file_fails_cleanly(data_dir, tracker, body, why):
@@ -430,19 +562,44 @@ def test_a_file_that_isnt_a_price_file_fails_cleanly(data_dir, tracker, body, wh
     assert not kept(data_dir) and (data_dir / aside).read_bytes() == body
 
 
-def test_an_oversized_build_is_refused(data_dir, tracker, monkeypatch):
-    monkeypatch.setattr(mtgjson, "FILES", (dataclasses.replace(mtgjson.FILES[0], most=100),))
+def test_a_first_build_that_unpacks_past_the_limit_is_refused(
+    data_dir, tracker, monkeypatch
+):
+    monkeypatch.setattr(mtgjson, "MAX_FILE", 100)
     watch(Source(answers()), tracker)
     aside = "mtgjson/aside/AllPricesToday-2026-09-27T130000Z.json.xz"
     assert tracker.outcomes()["MTGJSON prices today"] == (
         "fail",
-        f"{mtgjson.TODAY}: unpacks to more than 100 bytes, too big to be what it claims; "
+        f"{mtgjson.TODAY}: it unpacks past the limit of 100 bytes; "
         f"set aside as {aside}, asked again next run",
     )
 
 
+def test_a_build_that_unpacks_to_far_more_than_the_last_one_kept_is_refused(
+    data_dir, tracker
+):
+    watch(Source(answers()))
+    (entry,) = [e for e in logged(mtgjson.STORE) if e.get("result") == "kept"]
+    most = mtgjson.GROWTH * entry["size"]
+    assert mtgjson.bound(mtgjson.FILES[0]) == most
+    later = DAY + timedelta(1)
+    padded = lzma.compress(lzma.decompress(prices(later)) + b" " * most)
+    watch(Source(answers(later, today=padded)), tracker, now=NOW + timedelta(days=1))
+    outcome, said = tracker.outcomes()["MTGJSON prices today"]
+    assert outcome == "fail" and said.startswith(
+        f"{mtgjson.TODAY}: it unpacks past the limit of {most:,} bytes"
+    )
+
+
 def test_missing_files_fail_their_step(data_dir, tracker):
-    run(Source(answers(**{f"{B}/{mtgjson.TODAY}": None, f"{B}/{mtgjson.HISTORY}.sha256": None})), tracker)
+    run(
+        Source(
+            answers(
+                **{f"{B}/{mtgjson.TODAY}": None, f"{B}/{mtgjson.HISTORY}.sha256": None}
+            )
+        ),
+        tracker,
+    )
     assert tracker.outcomes() == {
         "MTGJSON prices today": ("fail", f"{mtgjson.TODAY}: HTTP 404"),
         "MTGJSON 90 days": ("fail", f"{mtgjson.HISTORY}.sha256: HTTP 404"),
@@ -451,7 +608,10 @@ def test_missing_files_fail_their_step(data_dir, tracker):
 
 def test_a_missing_sha256_fails_the_build(data_dir, tracker):
     watch(Source(answers(**{f"{B}/{mtgjson.TODAY}.sha256": None})), tracker)
-    assert tracker.outcomes()["MTGJSON prices today"] == ("fail", f"{mtgjson.TODAY}.sha256: HTTP 404")
+    assert tracker.outcomes()["MTGJSON prices today"] == (
+        "fail",
+        f"{mtgjson.TODAY}.sha256: HTTP 404",
+    )
 
 
 @pytest.mark.parametrize(
@@ -471,7 +631,10 @@ def test_without_meta_the_refill_asks_nothing_else(data_dir, tracker, body, why)
 
 def test_an_unreachable_mtgjson_fails_its_steps(data_dir, tracker):
     down = net.FetchError("no answer after 3 tries")
-    run(Source(answers(**{f"{B}/Meta.json": down, f"{B}/{mtgjson.TODAY}": down})), tracker)
+    run(
+        Source(answers(**{f"{B}/Meta.json": down, f"{B}/{mtgjson.TODAY}": down})),
+        tracker,
+    )
     assert tracker.outcomes() == {
         "MTGJSON prices today": ("fail", "no answer after 3 tries"),
         "MTGJSON 90 days": ("fail", "no answer after 3 tries"),
@@ -481,7 +644,12 @@ def test_an_unreachable_mtgjson_fails_its_steps(data_dir, tracker):
 def test_kept_days_ignore_other_files(data_dir):
     folder = mtgjson.daily_dir()
     folder.mkdir(parents=True)
-    for name in ("2026-09-25.json.xz", "notes.json.xz", "2026-09-26.json.xz.new", "2026-09-24.json.xz"):
+    for name in (
+        "2026-09-25.json.xz",
+        "notes.json.xz",
+        "2026-09-26.json.xz.new",
+        "2026-09-24.json.xz",
+    ):
         (folder / name).write_bytes(b"")
     assert mtgjson.kept_days(folder) == [date(2026, 9, 24), date(2026, 9, 25)]
     assert mtgjson.kept_days(folder / "missing") == []
@@ -500,16 +668,10 @@ def test_a_server_that_sends_no_etag_gets_the_whole_build_each_time(data_dir, tr
     assert watching.load_tags("mtgjson") == {} and len(kept(data_dir)) == 1
 
 
-def test_damage_found_while_keeping_is_a_warning(data_dir, tracker, monkeypatch):
-    keep = runs.keep
-
-    def keep_and_repair(folder, at, data):
-        return dataclasses.replace(keep(folder, at, data), notes=("x.copy.json.zst was damaged: set aside",))
-
-    monkeypatch.setattr(mtgjson.runs, "keep", keep_and_repair)
+def test_damage_found_while_keeping_is_a_warning(data_dir, tracker, damaged):
     watch(Source(answers()), tracker)
     outcome = tracker.outcomes()["MTGJSON prices today"]
-    assert outcome[0] == "warn" and outcome[1].endswith("; x.copy.json.zst was damaged: set aside")
+    assert outcome[0] == "warn" and outcome[1].endswith(f"; {damaged}")
 
 
 @pytest.mark.parametrize(
@@ -522,11 +684,15 @@ def test_damage_found_while_keeping_is_a_warning(data_dir, tracker, monkeypatch)
         ),
     ],
 )
-def test_a_90_day_file_missing_or_not_matching_is_not_kept(data_dir, tracker, overrides, why):
+def test_a_90_day_file_missing_or_not_matching_is_not_kept(
+    data_dir, tracker, overrides, why
+):
     refill(Source(answers(**overrides)), tracker)
     outcome, said = tracker.outcomes()["MTGJSON 90 days"]
     assert outcome == "fail" and said.split("; set aside as ")[0] == why
-    assert ("set aside" in said) == ("sha256" in why)  # a copy fetched whole is set aside
+    assert ("set aside" in said) == (
+        "sha256" in why
+    )  # a copy fetched whole is set aside
     assert mtgjson.kept_days(mtgjson.history_dir()) == []
 
 
@@ -539,10 +705,14 @@ def catalog(file: mtgjson.File, day: date = DAY) -> bytes:
 
 
 def catalogs(day: date = DAY, **overrides) -> dict:
-    """Every file of the build as MTGJSON serves it, each beside its .sha256 if it has one."""
+    """Every file of the build as MTGJSON serves it, each beside any .sha256 it has."""
     found = answers(day)
     for file in EVERY_FILE[1:]:
-        served = lzma.compress(catalog(file, day)) if file.path.endswith(".xz") else catalog(file, day)
+        served = (
+            lzma.compress(catalog(file, day))
+            if file.path.endswith(".xz")
+            else catalog(file, day)
+        )
         found[f"{B}/{file.path}"] = served
         if file.sha256:
             found[f"{B}/{file.path}.sha256"] = sha(served)
@@ -559,18 +729,27 @@ def every_file(data_dir, monkeypatch):
 def test_every_file_of_the_build_is_kept_as_a_list_of_its_own(every_file, tracker):
     source = Source(catalogs())
     res = watch(source, tracker)
-    assert res.kept == [f"MTGJSON {file.label}" for file in EVERY_FILE] and not res.failed
+    assert (
+        res.kept == [f"MTGJSON {file.label}" for file in EVERY_FILE] and not res.failed
+    )
     for file in EVERY_FILE[1:]:
         found = runs.kept(mtgjson.lists_dir(file.list))
         assert list(found) == ["2026-09-27T061238Z"]  # its Last-Modified
-        assert runs.rebuild(found["2026-09-27T061238Z"]) == catalog(file)  # unpacked, as served inside
-    assert f"{B}/BuildManifest.json.sha256" not in source.asked  # MTGJSON serves none for it
-    entries = {entry["list"]: entry for entry in logged(every_file)}
+        assert runs.rebuild(found["2026-09-27T061238Z"]) == catalog(
+            file
+        )  # unpacked, as served inside
+    assert (
+        f"{B}/BuildManifest.json.sha256" not in source.asked
+    )  # MTGJSON serves none for it
+    entries = {entry["list"]: entry for entry in logged(mtgjson.STORE)}
     assert (
         entries["all-printings"]["day"] == "2026-09-27"
         and entries["all-printings"]["version"] == "5.3.0+20260927"
     )
-    assert entries["card-identifiers"]["day"] == "2026-09-27" and "version" not in entries["card-identifiers"]
+    assert (
+        entries["card-identifiers"]["day"] == "2026-09-27"
+        and "version" not in entries["card-identifiers"]
+    )
     assert tracker.outcomes()["MTGJSON AllPrintings"][1].startswith(
         "kept the list built 2026-09-27 06:12 UTC (2026-09-27)"
     )
@@ -584,45 +763,74 @@ def test_a_catalog_not_new_is_a_304(every_file):
     assert None not in source.etags
 
 
-def test_a_catalog_that_isnt_whole_is_set_aside_once_a_build_and_the_rest_still_kept(every_file, tracker):
+def test_a_catalog_that_isnt_whole_is_set_aside_once_a_build_and_the_rest_still_kept(
+    every_file, tracker
+):
     broken = b"<html>busy</html>"
-    overrides = {f"{B}/AllPrintings.json.xz": broken, f"{B}/AllPrintings.json.xz.sha256": sha(broken)}
+    overrides = {
+        f"{B}/AllPrintings.json.xz": broken,
+        f"{B}/AllPrintings.json.xz.sha256": sha(broken),
+    }
     res = watch(Source(catalogs(**overrides)), tracker)
     aside = "mtgjson/aside/AllPrintings-2026-09-27T130000Z.json.xz"
     assert res.failed == [
-        ("MTGJSON AllPrintings", f"AllPrintings.json.xz: not xz; set aside as {aside}, asked again next run")
+        (
+            "MTGJSON AllPrintings",
+            f"AllPrintings.json.xz: it is not xz; set aside as {aside}, asked again "
+            "next run",
+        )
     ]
-    assert len(res.kept) == len(EVERY_FILE) - 1 and (every_file / aside).read_bytes() == broken
+    assert (
+        len(res.kept) == len(EVERY_FILE) - 1
+        and (every_file / aside).read_bytes() == broken
+    )
     watch(Source(catalogs(**overrides)), tracker, now=NOW + timedelta(minutes=5))
     said = (
-        f"AllPrintings.json.xz: not xz"
-        f"; a copy of this publish is set aside already as {aside}, asked again next run"
+        "AllPrintings.json.xz: it is not xz; a copy of this publish is set aside "
+        f"already as {aside}, asked again next run"
     )
     assert tracker.outcomes()["MTGJSON AllPrintings"] == ("fail", said)
     assert len(list((every_file / "mtgjson" / "aside").iterdir())) == 1
-    last = [entry for entry in logged(every_file) if entry["list"] == "all-printings"][-1]
+    last = [
+        entry for entry in logged(mtgjson.STORE) if entry["list"] == "all-printings"
+    ][-1]
     assert last["not_kept"] is True and last["publish"] == "2026-09-27T061238Z"
 
 
 def test_a_manifest_that_isnt_json_is_set_aside(every_file, tracker):
-    watch(Source(catalogs(**{f"{B}/BuildManifest.json": b"<html>busy</html>"})), tracker)
+    watch(
+        Source(catalogs(**{f"{B}/BuildManifest.json": b"<html>busy</html>"})), tracker
+    )
     aside = "mtgjson/aside/BuildManifest-2026-09-27T130000Z.json"
     assert tracker.outcomes()["MTGJSON BuildManifest"] == (
         "fail",
-        f"BuildManifest.json: not the expected JSON; set aside as {aside}, asked again next run",
+        f"BuildManifest.json: not the expected JSON; set aside as {aside}, asked again "
+        "next run",
     )
 
 
 def test_a_file_with_no_etag_or_time_is_set_aside_once_its_bytes(every_file, tracker):
-    """With nothing to say which publish a broken copy is, a copy the same byte for byte isn't
-    kept again, and any other is: nothing is lost."""
-    for minutes, body in ((0, b"<html>busy</html>"), (5, b"<html>busy</html>"), (10, b"<html>down</html>")):
-        overrides = {f"{B}/AllPrintings.json.xz": body, f"{B}/AllPrintings.json.xz.sha256": sha(body)}
+    """A broken copy the same byte for byte isn't kept again, and any other is.
+
+    With nothing to say which publish a broken copy is, nothing is lost.
+    """
+    for minutes, body in (
+        (0, b"<html>busy</html>"),
+        (5, b"<html>busy</html>"),
+        (10, b"<html>down</html>"),
+    ):
+        overrides = {
+            f"{B}/AllPrintings.json.xz": body,
+            f"{B}/AllPrintings.json.xz.sha256": sha(body),
+        }
         watch(
-            Source(catalogs(**overrides), modified=None, tagged=False), now=NOW + timedelta(minutes=minutes)
+            Source(catalogs(**overrides), modified=None, tagged=False),
+            now=NOW + timedelta(minutes=minutes),
         )
     names = [
-        p.name for p in (every_file / "mtgjson" / "aside").iterdir() if p.name.startswith("AllPrintings")
+        p.name
+        for p in (every_file / "mtgjson" / "aside").iterdir()
+        if p.name.startswith("AllPrintings")
     ]
     assert sorted(names) == [
         "AllPrintings-2026-09-27T130000Z.json.xz",
@@ -631,7 +839,10 @@ def test_a_file_with_no_etag_or_time_is_set_aside_once_its_bytes(every_file, tra
 
 
 def learned(name: str, last: datetime) -> None:
-    """14 gaps of a day kept for a list, the last made at last, and a clean check a minute ago."""
+    """14 gaps of a day kept for a list, the last made at last.
+
+    A clean check came a minute ago.
+    """
     folder = mtgjson.lists_dir(name)
     for i in range(15):
         stamp = runs.name(last - timedelta(days=i))
@@ -656,9 +867,10 @@ def test_lists_not_due_share_one_line_naming_the_next(every_file, tracker):
     }
 
 
-# ---- the manifest's sort ------------------------------------------------------------------
-# The names 2026-10-21's BuildManifest.json listed, each with its forms, trimmed to three of
-# its 878 sets and two of its 3,130 decks.
+# ---- the manifest's
+# sort ------------------------------------------------------------------ The names
+# 2026-10-21's BuildManifest.json listed, each with its forms, trimmed to three of its
+# 878 sets and two of its 3,130 decks.
 
 JSON_FORMS = (".json", ".json.bz2", ".json.gz", ".json.xz", ".json.zip")
 PACKED = ("", ".bz2", ".gz", ".xz", ".zip")
@@ -739,9 +951,14 @@ PARQUET_NAMES = (
 )
 SETS = ("10E", "CON_", "LEA")
 DECKS = ("15ThAnniversaryStarterGameLandPack_P15A", "2014FullArtLandSet_J14")
-# What the sort counts as kept: each path in FILES but the manifest, and the sync's AllPrices
-KEPT_PATHS = [file.path for file in EVERY_FILE if file.path != "BuildManifest.json"] + [mtgjson.HISTORY]
-TOKENS = lzma.compress(b'{"meta":{"date":"2026-11-04","version":"5.3.0+20261104"},"data":{}}')
+# What the sort counts as kept: each path in FILES but the manifest, and the sync's
+# AllPrices
+KEPT_PATHS = [file.path for file in EVERY_FILE if file.path != "BuildManifest.json"] + [
+    mtgjson.HISTORY
+]
+TOKENS = lzma.compress(
+    b'{"meta":{"date":"2026-11-04","version":"5.3.0+20261104"},"data":{}}'
+)
 MANIFEST = "MTGJSON BuildManifest"
 
 
@@ -750,8 +967,16 @@ def served_paths() -> list[str]:
     paths += [f"{name}{form}" for name in JSON_NAMES for form in JSON_FORMS]
     for name in ("AllPricesToday", "AllPrintings"):
         paths += [f"{name}{form}" for form in JSON_FORMS]
-        paths += [f"{name}.{kind}{form}" for kind in ("psql", "sql", "sqlite") for form in PACKED]
-    paths += [f"{name}{form}" for name in ("AllPrintingsCSVFiles", "AllSetFiles") for form in TAR_FORMS]
+        paths += [
+            f"{name}.{kind}{form}"
+            for kind in ("psql", "sql", "sqlite")
+            for form in PACKED
+        ]
+    paths += [
+        f"{name}{form}"
+        for name in ("AllPrintingsCSVFiles", "AllSetFiles")
+        for form in TAR_FORMS
+    ]
     paths.append("AllPrintingsParquetFiles.zip")
     paths += [f"csv/{name}.csv{form}" for name in CSV_NAMES for form in PACKED]
     paths += [f"parquet/{name}.parquet" for name in PARQUET_NAMES]
@@ -760,13 +985,20 @@ def served_paths() -> list[str]:
     return paths
 
 
-def manifest(day: date, paths: list[str] | dict[str, int] | None = None, files: object = AUTO) -> bytes:
-    """A BuildManifest.json as MTGJSON serves it: its meta first, then each file's size under
-    "files": 2026-10-21's names unless paths are given, each 1,000 bytes and its path's length
-    long unless sized; or `files` as given."""
+def manifest(
+    day: date, paths: list[str] | dict[str, int] | None = None, files: object = AUTO
+) -> bytes:
+    """Return a BuildManifest.json as MTGJSON serves it.
+
+    Its meta comes first, then each file's size under "files": 2026-10-21's names unless
+    paths are given, each 1,000 bytes and its path's length long unless sized; or
+    `files` as given.
+    """
     if paths is None:
         paths = served_paths()
-    sizes = paths if isinstance(paths, dict) else {path: 1000 + len(path) for path in paths}
+    sizes = (
+        paths if isinstance(paths, dict) else {path: 1000 + len(path) for path in paths}
+    )
     if isinstance(files, Auto):
         files = {path: {"size_bytes": size} for path, size in sizes.items()}
     head = {
@@ -777,7 +1009,9 @@ def manifest(day: date, paths: list[str] | dict[str, int] | None = None, files: 
         "total_files": len(sizes),
         "total_size_bytes": sum(sizes.values()),
     }
-    return json.dumps({"meta": head, "record_counts": {"cards": 1}, "files": files}).encode()
+    return json.dumps(
+        {"meta": head, "record_counts": {"cards": 1}, "files": files}
+    ).encode()
 
 
 def publish(day: date) -> datetime:
@@ -798,14 +1032,20 @@ def build(
     files: object = AUTO,
     **overrides,
 ) -> Source:
-    """MTGJSON serving the whole build of `day`, published at 06:12 UTC that day (or `made`),
-    its manifest listing `paths`."""
-    served = catalogs(day, **{f"{B}/BuildManifest.json": manifest(day, paths, files)}, **overrides)
+    """Return MTGJSON serving the whole build of `day`, its manifest listing `paths`.
+
+    The build is published at 06:12 UTC that day (or `made`).
+    """
+    served = catalogs(
+        day, **{f"{B}/BuildManifest.json": manifest(day, paths, files)}, **overrides
+    )
     return Source(served, modified=publish(day) if made is None else made)
 
 
 def serving(
-    path: str, body: bytes | None | Exception, digest: bytes | None | Exception | Auto = AUTO
+    path: str,
+    body: bytes | Exception | None,
+    digest: bytes | Exception | Auto | None = AUTO,
 ) -> dict:
     """MTGJSON's answers for a file and its .sha256: the body's own unless given."""
     if isinstance(digest, Auto):
@@ -819,13 +1059,15 @@ def forms(name: str) -> list[str]:
 
 
 def sorting(tracker) -> tuple[str, str]:
-    """The manifest step's outcome, and what its note says of the sort: after the first "; "."""
+    """The manifest step's outcome, and its note on the sort: after the first "; "."""
     outcome, note = tracker.outcomes()[MANIFEST]
     return outcome, note.partition("; ")[2]
 
 
 def manifest_entries(data_dir) -> list[dict]:
-    return [entry for entry in logged(data_dir) if entry["list"] == "build-manifest"]
+    return [
+        entry for entry in logged(mtgjson.STORE) if entry["list"] == "build-manifest"
+    ]
 
 
 def asked_of(source: Source, name: str) -> list[str]:
@@ -839,35 +1081,60 @@ def held_files(data_dir) -> list[str]:
 
 
 def test_the_names_of_2026_10_21_are_all_kept_or_left_out_by_rule(every_file, tracker):
-    """A manifest of 2026-10-21's names, trimmed to a few sets and decks, gives no warning:
-    "N files, 16 kept, the rest left out by rule". It never lists BuildManifest.json, which
-    isn't looked for in it."""
+    """A manifest of 2026-10-21's names, cut to a few sets and decks, gives no warning.
+
+    It says "N files, 16 kept, the rest left out by rule". It never lists
+    BuildManifest.json, which isn't looked for in it.
+    """
     day = date(2026, 10, 22)
     paths = served_paths()
     res = watch(build(day, paths), tracker, now=when(day))
     assert MANIFEST in res.kept and not res.failed
     outcome, note = tracker.outcomes()[MANIFEST]
-    assert outcome == "ok" and note.startswith("kept the list built 2026-10-22 06:12 UTC (2026-10-22), ")
-    assert note.partition("; ")[2] == f"{len(paths):,} files, 16 kept, the rest left out by rule"
+    assert outcome == "ok" and note.startswith(
+        "kept the list built 2026-10-22 06:12 UTC (2026-10-22), "
+    )
+    assert (
+        note.partition("; ")[2]
+        == f"{len(paths):,} files, 16 kept, the rest left out by rule"
+    )
     entry = manifest_entries(every_file)[-1]
-    assert entry["result"] == "kept" and not {"unlisted", "unruled", "held", "not_held"} & entry.keys()
+    assert (
+        entry["result"] == "kept"
+        and not {"unlisted", "unruled", "held", "not_held"} & entry.keys()
+    )
     assert held_files(every_file) == []
 
 
-def test_a_new_file_is_held_in_its_json_xz_form_the_build_it_appears(every_file, tracker):
-    """A manifest with an unknown top-level file, in five forms, holds its .json.xz once that
-    build: one request for it and one for its .sha256, set aside under its Last-Modified; the
-    step warns, and the log entry has it in unruled and held."""
+def test_a_new_file_is_held_in_its_json_xz_form_the_build_it_appears(
+    every_file, tracker
+):
+    """A manifest with an unknown top-level file in five forms holds its .json.xz once.
+
+    It does so in the build the file appears.
+
+    There is one request for it and one for its .sha256, and it is set aside under its
+    Last-Modified; the step warns, and the log entry has it in unruled and held.
+    """
     day = date(2026, 11, 4)
-    paths = served_paths() + forms("AllTokens")  # its .json form is the smallest; .json.xz still wins
+    paths = served_paths() + forms(
+        "AllTokens"
+    )  # its .json form is the smallest; .json.xz still wins
     source = build(day, paths, **serving("AllTokens.json.xz", TOKENS))
     res = watch(source, tracker, now=when(day))
     aside = "mtgjson/aside/AllTokens-2026-11-04T061200Z.json.xz"
     assert MANIFEST in res.kept and not res.failed
-    assert asked_of(source, "AllTokens") == [f"{B}/AllTokens.json.xz", f"{B}/AllTokens.json.xz.sha256"]
+    assert asked_of(source, "AllTokens") == [
+        f"{B}/AllTokens.json.xz",
+        f"{B}/AllTokens.json.xz.sha256",
+    ]
     assert held_files(every_file) == ["AllTokens-2026-11-04T061200Z.json.xz"]
     assert (every_file / aside).read_bytes() == TOKENS
-    assert not [p for p in (every_file / "mtgjson").rglob("*") if p.name.endswith((".new", ".part"))]
+    assert not [
+        p
+        for p in (every_file / "mtgjson").rglob("*")
+        if p.name.endswith((".new", ".part"))
+    ]
     assert sorting(tracker) == (
         "warn",
         f"{len(paths)} files, 16 kept; MTGJSON serves 1 file Riffle has no rule for: "
@@ -879,9 +1146,14 @@ def test_a_new_file_is_held_in_its_json_xz_form_the_build_it_appears(every_file,
     assert "not_held" not in entry and "unlisted" not in entry
 
 
-def test_a_new_file_with_no_last_modified_is_held_under_the_checks_time(every_file, tracker):
-    """Set aside as mtgjson/aside/<name>-<its Last-Modified in UTC, or the check's time without
-    one>.<suffix>."""
+def test_a_new_file_with_no_last_modified_is_held_under_the_checks_time(
+    every_file, tracker
+):
+    """A new file is set aside under its Last-Modified in UTC, else the check's time.
+
+    Its path is mtgjson/aside/<name>-<its Last-Modified in UTC, or the check's time
+    without one>.<suffix>.
+    """
     day = date(2026, 11, 4)
     paths = served_paths() + forms("AllTokens")
     source = build(day, paths, **serving("AllTokens.json.xz", TOKENS))
@@ -889,7 +1161,11 @@ def test_a_new_file_with_no_last_modified_is_held_under_the_checks_time(every_fi
 
     def undated(url, *args, **kwargs):
         got = fetch_new(url, *args, **kwargs)
-        return dataclasses.replace(got, modified=None) if url == f"{B}/AllTokens.json.xz" else got
+        return (
+            dataclasses.replace(got, modified=None)
+            if url == f"{B}/AllTokens.json.xz"
+            else got
+        )
 
     source.fetch_new = undated
     watch(source, tracker, now=when(day))
@@ -899,16 +1175,24 @@ def test_a_new_file_with_no_last_modified_is_held_under_the_checks_time(every_fi
     assert manifest_entries(every_file)[-1]["held"] == {"AllTokens.json.xz": aside}
 
 
-def test_a_manifest_answered_304_holds_nothing_more_and_the_next_build_holds_it_again(every_file, tracker):
-    """The same build asked again (304) holds nothing more; the next build holds it again, with
-    no ETag, and the step warns every build until the file is given a rule."""
+def test_a_manifest_answered_304_holds_nothing_more_and_the_next_build_holds_it_again(
+    every_file, tracker
+):
+    """A manifest answered 304 holds nothing more; the next build holds the file again.
+
+    The same build asked again (304) holds nothing more; the next build holds it again,
+    with no ETag, and the step warns every build until the file is given a rule.
+    """
     day = date(2026, 11, 4)
     paths = served_paths() + forms("AllTokens")
     watch(build(day, paths, **serving("AllTokens.json.xz", TOKENS)), now=when(day))
     source = build(day, paths, **serving("AllTokens.json.xz", TOKENS))
     res = watch(source, tracker, now=when(day) + timedelta(minutes=5))
     assert MANIFEST in res.same and asked_of(source, "AllTokens") == []
-    assert tracker.outcomes()[MANIFEST] == ("ok", "no new build since the last one kept")
+    assert tracker.outcomes()[MANIFEST] == (
+        "ok",
+        "no new build since the last one kept",
+    )
     assert held_files(every_file) == ["AllTokens-2026-11-04T061200Z.json.xz"]
     assert "held" not in manifest_entries(every_file)[-1]
     nxt = day + timedelta(1)
@@ -917,8 +1201,13 @@ def test_a_manifest_answered_304_holds_nothing_more_and_the_next_build_holds_it_
     res = watch(source, tracker, now=when(nxt))
     aside = "mtgjson/aside/AllTokens-2026-11-05T061200Z.json.xz"
     assert MANIFEST in res.kept
-    assert asked_of(source, "AllTokens") == [f"{B}/AllTokens.json.xz", f"{B}/AllTokens.json.xz.sha256"]
-    assert source.etags.count(None) == 1  # every list kept sends its ETag; the hold sends none
+    assert asked_of(source, "AllTokens") == [
+        f"{B}/AllTokens.json.xz",
+        f"{B}/AllTokens.json.xz.sha256",
+    ]
+    assert (
+        source.etags.count(None) == 1
+    )  # every list kept sends its ETag; the hold sends none
     assert sorting(tracker) == (
         "warn",
         f"{len(paths)} files, 16 kept; MTGJSON serves 1 file Riffle has no rule for: "
@@ -932,8 +1221,10 @@ def test_a_manifest_answered_304_holds_nothing_more_and_the_next_build_holds_it_
 
 
 def test_a_manifest_kept_already_and_fetched_again_sorts_nothing(every_file, tracker):
-    """The sort runs only when a new build of the manifest is kept: not for a build kept
-    already and fetched again (its ETag lost)."""
+    """The sort runs only when a new build of the manifest is kept.
+
+    It doesn't run for a build kept already and fetched again (its ETag lost).
+    """
     day = date(2026, 11, 4)
     paths = served_paths() + forms("AllTokens")
     watch(build(day, paths, **serving("AllTokens.json.xz", TOKENS)), now=when(day))
@@ -943,7 +1234,8 @@ def test_a_manifest_kept_already_and_fetched_again_sorts_nothing(every_file, tra
     assert MANIFEST in res.same and asked_of(source, "AllTokens") == []
     assert tracker.outcomes()[MANIFEST] == (
         "ok",
-        "have the build made 2026-11-04 06:12 UTC (2026-11-04); the same as the one kept",
+        "have the build made 2026-11-04 06:12 UTC (2026-11-04); the same as the one "
+        "kept",
     )
     assert held_files(every_file) == ["AllTokens-2026-11-04T061200Z.json.xz"]
     assert "held" not in manifest_entries(every_file)[-1]
@@ -954,16 +1246,28 @@ def test_a_manifest_kept_already_and_fetched_again_sorts_nothing(every_file, tra
     [
         (TOKENS, b"0" * 64, "it doesn't match its .sha256"),
         (None, sha(TOKENS), "HTTP 404"),
-        (net.FetchError("no answer after 3 tries"), sha(TOKENS), "no answer after 3 tries"),
+        (
+            net.FetchError("no answer after 3 tries"),
+            sha(TOKENS),
+            "no answer after 3 tries",
+        ),
     ],
     ids=["sha256", "404", "no answer"],
 )
-def test_a_new_file_that_cant_be_held_is_not_and_the_step_says_why(every_file, tracker, body, digest, why):
-    """A new file that doesn't match its .sha256, or isn't served, isn't held, and the warning
-    says why; the next build of the manifest tries again."""
+def test_a_new_file_that_cant_be_held_is_not_and_the_step_says_why(
+    every_file, tracker, body, digest, why
+):
+    """A new file that doesn't match its .sha256, or isn't served, isn't held.
+
+    The warning says why, and the next build of the manifest tries again.
+    """
     day = date(2026, 11, 4)
     paths = served_paths() + forms("AllTokens")
-    res = watch(build(day, paths, **serving("AllTokens.json.xz", body, digest)), tracker, now=when(day))
+    res = watch(
+        build(day, paths, **serving("AllTokens.json.xz", body, digest)),
+        tracker,
+        now=when(day),
+    )
     assert MANIFEST in res.kept and not res.failed
     assert sorting(tracker) == (
         "warn",
@@ -971,22 +1275,35 @@ def test_a_new_file_that_cant_be_held_is_not_and_the_step_says_why(every_file, t
         f"AllTokens.json.xz, not held: {why}, asked again next build",
     )
     assert not [p for p in (every_file / "mtgjson").rglob("*") if "AllTokens" in p.name]
-    assert not [p for p in (every_file / "mtgjson").rglob("*") if p.name.endswith((".new", ".part"))]
+    assert not [
+        p
+        for p in (every_file / "mtgjson").rglob("*")
+        if p.name.endswith((".new", ".part"))
+    ]
     entry = manifest_entries(every_file)[-1]
-    assert entry["unruled"] == ["AllTokens.json.xz"] and entry["not_held"] == {"AllTokens.json.xz": why}
+    assert entry["unruled"] == ["AllTokens.json.xz"] and entry["not_held"] == {
+        "AllTokens.json.xz": why
+    }
     assert "held" not in entry
     nxt = day + timedelta(1)
     source = build(nxt, paths, **serving("AllTokens.json.xz", TOKENS))
     watch(source, tracker, now=when(nxt))
     aside = "mtgjson/aside/AllTokens-2026-11-05T061200Z.json.xz"
-    assert asked_of(source, "AllTokens") == [f"{B}/AllTokens.json.xz", f"{B}/AllTokens.json.xz.sha256"]
+    assert asked_of(source, "AllTokens") == [
+        f"{B}/AllTokens.json.xz",
+        f"{B}/AllTokens.json.xz.sha256",
+    ]
     assert sorting(tracker)[1].endswith(f"AllTokens.json.xz, held as {aside}")
     assert held_files(every_file) == ["AllTokens-2026-11-05T061200Z.json.xz"]
 
 
-def test_a_new_file_with_no_sha256_served_is_held_unchecked_and_the_step_says_so(every_file, tracker):
-    """One with no .sha256 served is held unchecked and says so: "held as … with no .sha256 to
-    check it by"."""
+def test_a_new_file_with_no_sha256_served_is_held_unchecked_and_the_step_says_so(
+    every_file, tracker
+):
+    """A new file with no .sha256 served is held unchecked, and the step says so.
+
+    It says "held as … with no .sha256 to check it by".
+    """
     day = date(2026, 11, 4)
     paths = served_paths() + forms("AllTokens")
     source = build(day, paths, **serving("AllTokens.json.xz", TOKENS, None))
@@ -1006,16 +1323,33 @@ def test_a_new_file_with_no_sha256_served_is_held_unchecked_and_the_step_says_so
     ("sizes", "held"),
     [
         ({"AllTokens.json.xz": 50, "AllTokens.sqlite.xz": 10}, "AllTokens.json.xz"),
-        ({"AllTokens.json": 10, "AllTokens.sqlite.xz": 50, "AllTokens.tar.xz": 40}, "AllTokens.tar.xz"),
-        ({"AllTokens.json": 300, "AllTokens.json.gz": 100, "AllTokens.json.bz2": 100}, "AllTokens.json.bz2"),
+        (
+            {"AllTokens.json": 10, "AllTokens.sqlite.xz": 50, "AllTokens.tar.xz": 40},
+            "AllTokens.tar.xz",
+        ),
+        (
+            {
+                "AllTokens.json": 300,
+                "AllTokens.json.gz": 100,
+                "AllTokens.json.bz2": 100,
+            },
+            "AllTokens.json.bz2",
+        ),
     ],
-    ids=["the .json.xz before a smaller .xz", "the smallest .xz form", "the smallest form, then by name"],
+    ids=[
+        "the .json.xz before a smaller .xz",
+        "the smallest .xz form",
+        "the smallest form, then by name",
+    ],
 )
-def test_a_new_file_is_held_in_its_json_xz_form_else_its_smallest_xz_form_else_its_smallest(
+def test_a_new_file_is_held_as_json_xz_else_its_smallest_xz_form_else_its_smallest(
     every_file, tracker, sizes, held
 ):
-    """Its .json.xz form if the manifest lists one, else its smallest .xz form, else its
-    smallest form (by size_bytes, then by name)."""
+    """A new file is held as .json.xz, else its smallest .xz form, else its smallest.
+
+    The .json.xz form counts if the manifest lists one; the smallest is by size_bytes,
+    then by name.
+    """
     day = date(2026, 11, 4)
     paths = dict.fromkeys(served_paths(), 1000) | sizes
     source = build(day, paths, **serving(held, TOKENS))
@@ -1026,14 +1360,19 @@ def test_a_new_file_is_held_in_its_json_xz_form_else_its_smallest_xz_form_else_i
     assert (every_file / aside).read_bytes() == TOKENS
     assert sorting(tracker) == (
         "warn",
-        f"{len(paths)} files, 16 kept; MTGJSON serves 1 file Riffle has no rule for: {held}, held as {aside}",
+        f"{len(paths)} files, 16 kept; MTGJSON serves 1 file Riffle has no rule for: "
+        f"{held}, held as {aside}",
     )
     assert manifest_entries(every_file)[-1]["unruled"] == [held]
 
 
-def test_two_new_files_are_named_in_order_each_with_what_became_of_it(every_file, tracker):
-    """Two or more are named in order of their names, each with what became of it, joined
-    by "; "."""
+def test_two_new_files_are_named_in_order_each_with_what_became_of_it(
+    every_file, tracker
+):
+    """Two or more are named in order of their names, joined by "; ".
+
+    Each comes with what became of it.
+    """
     day = date(2026, 11, 4)
     paths = served_paths() + forms("AllTokens") + forms("AllRulings")
     source = build(
@@ -1047,7 +1386,8 @@ def test_two_new_files_are_named_in_order_each_with_what_became_of_it(every_file
     assert sorting(tracker) == (
         "warn",
         f"{len(paths)} files, 16 kept; MTGJSON serves 2 files Riffle has no rule for: "
-        f"AllRulings.json.xz, held as {aside}; AllTokens.json.xz, not held: HTTP 404, asked again next build",
+        f"AllRulings.json.xz, held as {aside}; AllTokens.json.xz, not held: HTTP 404, "
+        "asked again next build",
     )
     entry = manifest_entries(every_file)[-1]
     assert entry["unruled"] == ["AllRulings.json.xz", "AllTokens.json.xz"]
@@ -1062,7 +1402,8 @@ def test_two_new_files_are_named_in_order_each_with_what_became_of_it(every_file
         (
             ("AllPrices", "AllPricesToday", "csv/cardPrices"),
             ["AllPrices.json.xz", "AllPricesToday.json.xz"],
-            "14 kept; it no longer lists 2 files Riffle keeps: AllPrices.json.xz, AllPricesToday.json.xz",
+            "14 kept; it no longer lists 2 files Riffle keeps: AllPrices.json.xz, "
+            "AllPricesToday.json.xz",
         ),
         (
             ("Keywords",),
@@ -1072,16 +1413,23 @@ def test_two_new_files_are_named_in_order_each_with_what_became_of_it(every_file
     ],
     ids=["the build of 2026-10-18 04:45 UTC", "one file"],
 )
-def test_a_kept_file_the_manifest_stops_listing_is_a_warning(every_file, tracker, dropped, unlisted, said):
-    """A kept file missing from the manifest warns, AllPrices.json.xz among them, as the build
-    of 2026-10-18 04:45 UTC would have given; the names in order, and "1 file" for one."""
+def test_a_kept_file_the_manifest_stops_listing_is_a_warning(
+    every_file, tracker, dropped, unlisted, said
+):
+    """A kept file missing from the manifest warns, AllPrices.json.xz among them.
+
+    That is as the build of 2026-10-18 04:45 UTC would have given; the names are in
+    order, and "1 file" is said for one.
+    """
     day = date(2026, 10, 18)
     paths = [path for path in served_paths() if path.partition(".")[0] not in dropped]
     source = build(day, paths, made=datetime(2026, 10, 18, 4, 45, tzinfo=UTC))
     res = watch(source, tracker, now=when(day))
     assert MANIFEST in res.kept and not res.failed
     outcome, note = tracker.outcomes()[MANIFEST]
-    assert outcome == "warn" and note.startswith("kept the list built 2026-10-18 04:45 UTC (2026-10-18), ")
+    assert outcome == "warn" and note.startswith(
+        "kept the list built 2026-10-18 04:45 UTC (2026-10-18), "
+    )
     assert note.partition("; ")[2] == f"{len(paths)} files, {said}"
     entry = manifest_entries(every_file)[-1]
     assert entry["result"] == "kept" and entry["unlisted"] == unlisted
@@ -1091,17 +1439,22 @@ def test_a_kept_file_the_manifest_stops_listing_is_a_warning(every_file, tracker
 def test_a_kept_file_not_listed_is_said_before_the_new_files(every_file, tracker):
     """With new files too, the files it no longer lists come before theirs."""
     day = date(2026, 11, 4)
-    paths = [path for path in served_paths() if not path.startswith("Keywords.")] + forms("AllTokens")
+    paths = [
+        path for path in served_paths() if not path.startswith("Keywords.")
+    ] + forms("AllTokens")
     source = build(day, paths, **serving("AllTokens.json.xz", TOKENS))
     watch(source, tracker, now=when(day))
     aside = "mtgjson/aside/AllTokens-2026-11-04T061200Z.json.xz"
     assert sorting(tracker) == (
         "warn",
-        f"{len(paths)} files, 15 kept; it no longer lists 1 file Riffle keeps: Keywords.json.xz; "
-        f"MTGJSON serves 1 file Riffle has no rule for: AllTokens.json.xz, held as {aside}",
+        f"{len(paths)} files, 15 kept; it no longer lists 1 file Riffle keeps: "
+        "Keywords.json.xz; MTGJSON serves 1 file Riffle has no rule for: "
+        f"AllTokens.json.xz, held as {aside}",
     )
     entry = manifest_entries(every_file)[-1]
-    assert entry["unlisted"] == ["Keywords.json.xz"] and entry["unruled"] == ["AllTokens.json.xz"]
+    assert entry["unlisted"] == ["Keywords.json.xz"] and entry["unruled"] == [
+        "AllTokens.json.xz"
+    ]
 
 
 @pytest.mark.parametrize(
@@ -1126,28 +1479,51 @@ def test_a_kept_file_not_listed_is_said_before_the_new_files(every_file, tracker
     ],
 )
 def test_a_file_left_out_by_rule_is_never_new(every_file, tracker, path):
-    """Another form of a kept file, a set's file, a format's, a deck's, CSV, Parquet, AllSetFiles
-    and ReferralMap are left out, never new."""
+    """A file left out by rule is never new.
+
+    Another form of a kept file, a set's file, a format's, a deck's, CSV, Parquet,
+    AllSetFiles and ReferralMap are left out, never new.
+    """
     day = date(2026, 11, 4)
     res = watch(build(day, [*KEPT_PATHS, path]), tracker, now=when(day))
     assert MANIFEST in res.kept
     assert sorting(tracker) == ("ok", "17 files, 16 kept, the rest left out by rule")
-    assert held_files(every_file) == [] and "unruled" not in manifest_entries(every_file)[-1]
+    assert (
+        held_files(every_file) == []
+        and "unruled" not in manifest_entries(every_file)[-1]
+    )
 
 
-@pytest.mark.parametrize("files", [None, [], "AllPrintings.json.xz"], ids=["null", "a list", "a string"])
-def test_a_manifest_whose_files_cant_be_read_warns_and_is_still_kept(every_file, tracker, files):
-    """A manifest whose `files` isn't an object of names: a warning, and the build is still
-    kept: "kept the list built …; its list of files can't be read, so nothing was sorted"."""
+@pytest.mark.parametrize(
+    "files", [None, [], "AllPrintings.json.xz"], ids=["null", "a list", "a string"]
+)
+def test_a_manifest_whose_files_cant_be_read_warns_and_is_still_kept(
+    every_file, tracker, files
+):
+    """A manifest whose `files` isn't an object of names warns, yet the build is kept.
+
+    The warning says "kept the list built …; its list of files can't be read, so nothing
+    was sorted".
+    """
     day = date(2026, 11, 4)
     res = watch(build(day, files=files), tracker, now=when(day))
     assert MANIFEST in res.kept and not res.failed
     outcome, note = tracker.outcomes()[MANIFEST]
-    assert outcome == "warn" and note.startswith("kept the list built 2026-11-04 06:12 UTC (2026-11-04), ")
-    assert note.partition("; ")[2] == "its list of files can't be read, so nothing was sorted"
-    assert list(runs.kept(mtgjson.lists_dir("build-manifest"))) == ["2026-11-04T061200Z"]
+    assert outcome == "warn" and note.startswith(
+        "kept the list built 2026-11-04 06:12 UTC (2026-11-04), "
+    )
+    assert (
+        note.partition("; ")[2]
+        == "its list of files can't be read, so nothing was sorted"
+    )
+    assert list(runs.kept(mtgjson.lists_dir("build-manifest"))) == [
+        "2026-11-04T061200Z"
+    ]
     entry = manifest_entries(every_file)[-1]
-    assert entry["result"] == "kept" and not {"unlisted", "unruled", "held", "not_held"} & entry.keys()
+    assert (
+        entry["result"] == "kept"
+        and not {"unlisted", "unruled", "held", "not_held"} & entry.keys()
+    )
     assert held_files(every_file) == []
 
 
@@ -1158,20 +1534,26 @@ def test_a_manifest_that_lists_itself_counts_it_kept(every_file, tracker):
     assert held_files(every_file) == []
 
 
-def test_once_mtgjson_gives_no_answer_the_other_new_files_are_not_asked(every_file, tracker):
+def test_once_mtgjson_gives_no_answer_the_other_new_files_are_not_asked(
+    every_file, tracker
+):
     day = date(2026, 11, 4)
     paths = served_paths() + forms("AllTokens") + forms("AllRulings")
     silent = net.NoAnswer("no answer after 3 tries (timed out)")
     source = build(
-        day, paths, **serving("AllRulings.json.xz", silent), **serving("AllTokens.json.xz", TOKENS)
+        day,
+        paths,
+        **serving("AllRulings.json.xz", silent),
+        **serving("AllTokens.json.xz", TOKENS),
     )
     watch(source, tracker, now=when(day))
     assert asked_of(source, "AllTokens") == []
     assert sorting(tracker) == (
         "warn",
         f"{len(paths)} files, 16 kept; MTGJSON serves 2 files Riffle has no rule for: "
-        "AllRulings.json.xz, not held: no answer after 3 tries (timed out), asked again next build; "
-        "AllTokens.json.xz, not held: not asked once MTGJSON gave no answer, asked again next build",
+        "AllRulings.json.xz, not held: no answer after 3 tries (timed out), asked "
+        "again next build; AllTokens.json.xz, not held: not asked once MTGJSON gave no "
+        "answer, asked again next build",
     )
     assert manifest_entries(every_file)[-1]["not_held"] == {
         "AllRulings.json.xz": "no answer after 3 tries (timed out)",
@@ -1182,25 +1564,41 @@ def test_once_mtgjson_gives_no_answer_the_other_new_files_are_not_asked(every_fi
 def test_a_sha256_that_cant_be_had_is_named(every_file, tracker):
     day = date(2026, 11, 4)
     paths = served_paths() + forms("AllTokens")
-    watch(build(day, paths, **serving("AllTokens.json.xz", TOKENS, net.FetchError("HTTP 503"))), tracker)
+    watch(
+        build(
+            day,
+            paths,
+            **serving("AllTokens.json.xz", TOKENS, net.FetchError("HTTP 503")),
+        ),
+        tracker,
+    )
     assert sorting(tracker)[1].endswith(
         "AllTokens.json.xz, not held: its .sha256: HTTP 503, asked again next build"
     )
     assert held_files(every_file) == []
 
 
-def test_a_new_file_named_beyond_ascii_is_asked_for_by_its_quoted_name(every_file, tracker):
+def test_a_new_file_named_beyond_ascii_is_asked_for_by_its_quoted_name(
+    every_file, tracker
+):
     day = date(2026, 11, 4)
     source = build(day, served_paths() + forms("Nouveautés"))
     res = watch(source, tracker, now=when(day))
     assert MANIFEST in res.kept and not res.failed
     assert f"{B}/Nouveaut%C3%A9s.json.xz" in source.asked
-    assert sorting(tracker)[1].endswith("Nouveautés.json.xz, not held: HTTP 404, asked again next build")
+    assert sorting(tracker)[1].endswith(
+        "Nouveautés.json.xz, not held: HTTP 404, asked again next build"
+    )
 
 
-def test_a_run_cut_off_while_a_new_file_is_held_asks_for_the_build_again(every_file, tracker):
-    """The manifest is sorted before it's kept, and its ETag saved after, so a run stopped while it
-    holds a new file leaves the build to be asked for whole, kept and sorted by the next."""
+def test_a_run_cut_off_while_a_new_file_is_held_asks_for_the_build_again(
+    every_file, tracker
+):
+    """The manifest is sorted before it's kept, and its ETag saved after.
+
+    A run stopped while it holds a new file leaves the build to be asked for whole, kept
+    and sorted by the next.
+    """
     day = date(2026, 11, 4)
     paths = served_paths() + forms("AllTokens")
     source = build(day, paths, **serving("AllTokens.json.xz", TOKENS))
@@ -1215,7 +1613,9 @@ def test_a_run_cut_off_while_a_new_file_is_held_asks_for_the_build_again(every_f
     with pytest.raises(KeyboardInterrupt):
         watch(source, now=when(day))
     assert list(runs.kept(mtgjson.lists_dir("build-manifest"))) == []
-    assert "build-manifest" not in json.loads((every_file / "mtgjson" / "watch-etags.json").read_text())
+    assert "build-manifest" not in json.loads(
+        (every_file / "mtgjson" / "watch-etags.json").read_text()
+    )
     source = build(day, paths, **serving("AllTokens.json.xz", TOKENS))
     res = watch(source, tracker, now=when(day) + timedelta(minutes=5))
     assert MANIFEST in res.kept
@@ -1225,18 +1625,12 @@ def test_a_run_cut_off_while_a_new_file_is_held_asks_for_the_build_again(every_f
 
 
 def test_damage_found_keeping_the_manifest_is_a_warning_though_its_files_sort_clean(
-    every_file, tracker, monkeypatch
+    every_file, tracker, damaged
 ):
-    keep = runs.keep
-
-    def keep_and_repair(folder, at, data):
-        return dataclasses.replace(keep(folder, at, data), notes=("x.copy.json.zst was damaged: set aside",))
-
-    monkeypatch.setattr(mtgjson.runs, "keep", keep_and_repair)
     day = date(2026, 11, 4)
     paths = served_paths()
     watch(build(day, paths), tracker, now=when(day))
     assert sorting(tracker) == (
         "warn",
-        f"x.copy.json.zst was damaged: set aside; {len(paths)} files, 16 kept, the rest left out by rule",
+        f"{damaged}; {len(paths)} files, 16 kept, the rest left out by rule",
     )

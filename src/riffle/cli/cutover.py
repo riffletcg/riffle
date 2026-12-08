@@ -1,27 +1,52 @@
-"""riffle cutover: move the earlier system's readers, then its collectors, one at a time, and back."""
+"""riffle cutover: move the earlier system's readers, then its collectors, and back.
+
+Each moves on its own, one at a time.
+"""
 
 from pathlib import Path
 from typing import TYPE_CHECKING, Annotated, Any
 
 import typer
 
-from riffle.cli._common import _echo
-from riffle.cli._contract import FAILED, FOUND, DataDir, Json, document, failing
-from riffle.cli.captures import Day, Recorded, day_or_yesterday, read_in, recorded_folder, told
+from riffle.cli._contract import (
+    FAILED,
+    FOUND,
+    DataDir,
+    Json,
+    _echo,
+    document,
+    group,
+    walk,
+)
+from riffle.cli.captures import (
+    Day,
+    Recorded,
+    day_or_yesterday,
+    read_in,
+    recorded_folder,
+    told,
+)
 
 if TYPE_CHECKING:
-    from riffle.jobs.cutover import Moved
+    from collections.abc import Callable
 
-app = typer.Typer(
-    help="The move from the earlier system: readers first, then collectors.", no_args_is_help=True
+    from riffle.jobs.cutover import Moved, Reader
+
+app = group(
+    "Move the earlier system's readers, then its collectors, to the platform one at a "
+    "time, and back."
 )
 
 Units = Annotated[
     Path | None,
-    typer.Option("--units", help="The folder the units are written to, in place of the scheduler's."),
+    typer.Option(
+        "--units",
+        help="The folder the units are written to, in place of the scheduler's.",
+    ),
 ]
 TablePath = Annotated[
-    Path | None, typer.Option("--table", help="A table of jobs, in place of the one shipped.")
+    Path | None,
+    typer.Option("--table", help="A table of jobs, in place of the one shipped."),
 ]
 
 
@@ -29,16 +54,11 @@ def _commands() -> set[str]:
     """Return every command the executable has, as it is typed."""
     from riffle.cli import app as executable
 
-    found = set()
-    waiting = [(typer.main.get_command(executable), "riffle")]
-    while waiting:
-        command, words = waiting.pop()
-        found.add(words)
-        waiting += [(each, f"{words} {name}") for name, each in getattr(command, "commands", {}).items()]
-    return found
+    return set(dict(walk(typer.main.get_command(executable))))
 
 
-def _reader(name: str):
+def _reader(name: str) -> "Reader":
+    """Return the earlier system's reader of a name, or refuse a name that is none."""
     from riffle.jobs import cutover
 
     held = {each.name: each for each in cutover.READERS}
@@ -47,7 +67,9 @@ def _reader(name: str):
     return held[name]
 
 
-def _installer(table: Path | None, folder: Path | None, data_dir: Path | None):
+def _installer(
+    table: Path | None, folder: Path | None, data_dir: Path | None
+) -> "Callable[[Moved], object]":
     """Return what installs the platform's jobs for what has moved."""
     from riffle.jobs import cutover, tools, units
     from riffle.jobs import table as tables
@@ -73,15 +95,17 @@ def _said(each: dict[str, Any]) -> str:
 
 @app.command("status")
 def cutover_status(json_: Json = False, data_dir: DataDir = None) -> None:
-    """Say what each reader's move and each source's collector move waits on. Exits 3 while any waits."""
+    """Say what each reader's move and each source's collector move waits on.
+
+    Exits 3 while any waits.
+    """
     from riffle.common import times
     from riffle.jobs import cutover
 
     now = times.now()
-    with failing():
-        moved = cutover.read(data_dir) or cutover.Moved()
-        evidence = cutover.evidence(data_dir)
-        fed = cutover.feeds(cutover.DATASETS, data_dir)
+    moved = cutover.read(data_dir) or cutover.Moved()
+    evidence = cutover.evidence(data_dir)
+    fed = cutover.feeds(cutover.DATASETS, data_dir)
     commands = _commands()
     readers: dict[str, dict[str, Any]] = {
         each.name: {
@@ -97,7 +121,9 @@ def cutover_status(json_: Json = False, data_dir: DataDir = None) -> None:
     collectors: dict[str, dict[str, Any]] = {
         source: {
             "moved": moved.collectors.get(source),
-            "waits": [] if source in moved.collectors else cutover.blocking(source, moved, fed, evidence),
+            "waits": []
+            if source in moved.collectors
+            else cutover.blocking(source, moved, fed, evidence),
         }
         for source in sources
     }
@@ -118,13 +144,15 @@ def cutover_shadow(
     json_: Json = False,
     data_dir: DataDir = None,
 ) -> None:
-    """Read in a day of the earlier collectors' exchanges, then compare each feed with the earlier system's.
+    """Read in a day of the earlier collectors' exchanges, then compare each feed.
 
-    Each source with a folder of recorded exchanges is read in first; with no folder, what the
-    store holds is compared, through the end of the day. Each feed's evidence is kept for
-    `riffle cutover status`. Exits 1 when a body is not what the recorder says it wrote, and 3
-    when a publication of the day differs from the earlier system's and no expected difference
-    explains it.
+    Each feed is compared with the earlier system's.
+
+    Each source with a folder of recorded exchanges is read in first; with no folder,
+    what the store holds is compared, through the end of the day. Each feed's evidence
+    is kept for `riffle cutover status`. Exits 1 when a body is not what the recorder
+    says it wrote, and 3 when a publication of the day differs from the earlier system's
+    and no expected difference explains it.
     """
     from riffle import curation
     from riffle.common import times
@@ -134,18 +162,27 @@ def cutover_shadow(
     recorded = recorded_folder(folder)
     read = []
     if recorded is not None:
-        held = sorted(source for source in curation.sources() if (recorded / source).is_dir())
+        held = sorted(
+            source for source in curation.sources() if (recorded / source).is_dir()
+        )
         read = [read_in(source, recorded, which, data_dir) for source in held]
-    with failing():
-        done = comparison.compare(which, data_dir)
-    today = [each for each in done.differences if done.on_the_day(each.at) and not each.reason]
-    clean = sum(done.on_the_day(at) for each in done.evidence.values() for at in each.clean)
+    done = comparison.compare(which, data_dir)
+    today = [
+        each
+        for each in done.differences
+        if done.on_the_day(each.at) and not each.reason
+    ]
+    clean = sum(
+        done.on_the_day(at) for each in done.evidence.values() for at in each.clean
+    )
     if json_:
         document(
             {
                 "day": which.isoformat(),
                 "read": [vars(each) for each in read],
-                "evidence": [cutover.plain(done.evidence[feed]) for feed in sorted(done.evidence)],
+                "evidence": [
+                    cutover.plain(done.evidence[feed]) for feed in sorted(done.evidence)
+                ],
                 "differences": done.differences,
             }
         )
@@ -154,7 +191,8 @@ def cutover_shadow(
             told(ingested, which)
         for found in today:
             _echo(
-                f"{found.feed}: kept by the {found.side}, at {times.stamp(found.at)}, sha256 {found.sha256}"
+                f"{found.feed}: kept by the {found.side}, at {times.stamp(found.at)}, "
+                f"sha256 {found.sha256}"
             )
         _echo(
             f"{which}: {len(done.evidence)} feeds compared, {clean} clean publishes, "
@@ -168,17 +206,23 @@ def cutover_shadow(
 
 @app.command("move-reader")
 def cutover_move_reader(
-    name: Annotated[str, typer.Argument(help="The reader, as `riffle cutover status` names it.")],
+    name: Annotated[
+        str, typer.Argument(help="The reader, as `riffle cutover status` names it.")
+    ],
     data_dir: DataDir = None,
 ) -> None:
-    """Record that a reader now reads the platform's builds, once everything it reads is at parity."""
+    """Record that a reader now reads the platform's builds.
+
+    Everything it reads must be at parity first.
+    """
     from riffle.common import times
     from riffle.jobs import cutover
 
     reader = _reader(name)
-    with failing():
-        fed = cutover.feeds(reader.datasets, data_dir)
-        cutover.move_reader(reader, fed, cutover.evidence(data_dir), _commands(), times.now(), data_dir)
+    fed = cutover.feeds(reader.datasets, data_dir)
+    cutover.move_reader(
+        reader, fed, cutover.evidence(data_dir), _commands(), times.now(), data_dir
+    )
     _echo(f"{reader.name} has moved; use {reader.replaced_by}")
 
 
@@ -193,18 +237,27 @@ def cutover_move_collector(
     from riffle.common import times
     from riffle.jobs import cutover
 
-    with failing():
-        fed = cutover.feeds(cutover.DATASETS, data_dir)
-        install = _installer(table, folder, data_dir)
-        cutover.move_collector(
-            source, fed, cutover.evidence(data_dir), _config(), install, times.now(), data_dir
-        )
-    _echo(f"{source} is collected by the platform now, and skipped by the earlier system")
+    fed = cutover.feeds(cutover.DATASETS, data_dir)
+    install = _installer(table, folder, data_dir)
+    cutover.move_collector(
+        source,
+        fed,
+        cutover.evidence(data_dir),
+        _config(),
+        install,
+        times.now(),
+        data_dir,
+    )
+    _echo(
+        f"{source} is collected by the platform now, and skipped by the earlier system"
+    )
 
 
 @app.command("back")
 def cutover_back(
-    source: Annotated[str, typer.Argument(help="The source to hand back to the earlier collector.")],
+    source: Annotated[
+        str, typer.Argument(help="The source to hand back to the earlier collector.")
+    ],
     table: TablePath = None,
     folder: Units = None,
     data_dir: DataDir = None,
@@ -213,6 +266,7 @@ def cutover_back(
     from riffle.common import times
     from riffle.jobs import cutover
 
-    with failing():
-        cutover.back(source, _config(), _installer(table, folder, data_dir), times.now(), data_dir)
+    cutover.back(
+        source, _config(), _installer(table, folder, data_dir), times.now(), data_dir
+    )
     _echo(f"{source} is collected by the earlier system again; the gap is recorded")

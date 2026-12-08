@@ -15,7 +15,7 @@ def test_an_item_never_asked_for_is_due_at_once():
     assert owed().due(NOW)
 
 
-def test_a_failed_item_is_asked_again_at_each_of_the_next_runs_until_its_round_is_over():
+def test_a_failed_item_is_asked_again_at_each_next_run_until_its_round_is_over():
     item = owed()
     item.tried(NOW, "partial")
     assert item.warm()
@@ -59,7 +59,7 @@ def test_a_page_asked_for_within_the_hour_is_ready_and_later_is_not():
     assert not item.ready(NOW + HOUR)
 
 
-def test_due_items_are_ordered_ready_first_then_never_asked_then_cold_retries_newest_first():
+def test_due_items_are_ordered_ready_then_never_asked_then_cold_retries_newest_first():
     ready, cold = owed(day=date(2026, 11, 1)), owed(day=date(2026, 12, 1))
     ready.tried(NOW - timedelta(minutes=10), "partial")
     for _v in range(queue.ROUND):
@@ -77,7 +77,9 @@ def test_due_items_are_ordered_ready_first_then_never_asked_then_cold_retries_ne
     }
 
     assert queue.order(items, NOW) == ["ready", "new-2", "new-10", "old", "cold"]
-    by_number = queue.order(items, NOW, rank=lambda key: int(key.rpartition("-")[2]) if "-" in key else 0)
+    by_number = queue.order(
+        items, NOW, rank=lambda key: int(key.rpartition("-")[2]) if "-" in key else 0
+    )
     assert by_number == ["ready", "new-10", "new-2", "old", "cold"]
 
 

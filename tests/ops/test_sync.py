@@ -36,7 +36,9 @@ def unexpected(*args, **kwargs):
     pytest.fail("an offline operation attempted a download, disk check, or backup")
 
 
-def test_offline_pickup_and_notes_run_without_terminal_output(one_deck, opened, tracker, monkeypatch, capsys):
+def test_offline_pickup_and_notes_run_without_terminal_output(
+    one_deck, opened, tracker, monkeypatch, capsys
+):
     cfg = config.load()
     cfg.downloads.mkdir()
     export = cfg.downloads / "ManaBox_Collection.csv"
@@ -64,7 +66,9 @@ def test_offline_pickup_and_notes_run_without_terminal_output(one_deck, opened, 
     assert capsys.readouterr() == ("", "")
 
 
-def test_a_failed_refresh_step_still_reaches_notes_and_the_final_backup(one_deck, tracker, monkeypatch):
+def test_a_failed_refresh_step_still_reaches_notes_and_the_final_backup(
+    one_deck, tracker, monkeypatch
+):
     output = Output()
     snapshot = tcgcsv.Snapshot(date(2026, 10, 27), requests=3)
     monkeypatch.setattr(sync.net, "wait_online", lambda *args, **kwargs: 0)
@@ -83,7 +87,9 @@ def test_a_failed_refresh_step_still_reaches_notes_and_the_final_backup(one_deck
 
     monkeypatch.setattr(sync.ingest, "refresh", refresh)
     monkeypatch.setattr(sync.ingest, "snapshot_prices", prices)
-    monkeypatch.setattr(sync.disk, "check", lambda tracker: output.events.append(("disk", None)))
+    monkeypatch.setattr(
+        sync.disk, "check", lambda tracker: output.events.append(("disk", None))
+    )
     monkeypatch.setattr(sync.database, "backup", backup)
 
     sync.run(tracker, output, offline=False)
@@ -102,7 +108,9 @@ def test_a_failed_refresh_step_still_reaches_notes_and_the_final_backup(one_deck
 
 
 @pytest.mark.parametrize("missing_vault", [False, True])
-def test_network_fallback_keeps_the_online_invocations_backup(one_deck, tracker, monkeypatch, missing_vault):
+def test_network_fallback_keeps_the_online_invocations_backup(
+    one_deck, tracker, monkeypatch, missing_vault
+):
     if missing_vault:
         config.config_path().write_text('vault = ""\n')
     output = Output()
@@ -112,19 +120,28 @@ def test_network_fallback_keeps_the_online_invocations_backup(one_deck, tracker,
     monkeypatch.setattr(
         sync.database,
         "backup",
-        lambda tracker, url, warn_elsewhere: output.events.append(("backup", warn_elsewhere)),
+        lambda tracker, url, warn_elsewhere: output.events.append(
+            ("backup", warn_elsewhere)
+        ),
     )
 
     sync.run(tracker, output, offline=False)
 
-    assert tracker.outcomes()["network"] == ("fail", "no connection after 2m 00s; syncing offline")
+    assert tracker.outcomes()["network"] == (
+        "fail",
+        "no connection after 2m 00s; syncing offline",
+    )
     assert output.events[-1] == ("backup", True)
     if missing_vault:
         assert tracker.outcomes()["vault"] == ("fail", config.no_vault())
         assert not (one_deck / "_generated").exists()
     else:
         assert (one_deck / "_generated" / "burn-data.md").exists()
-        assert [kind for kind, _v in output.events] == ["no collection", "synced", "backup"]
+        assert [kind for kind, _v in output.events] == [
+            "no collection",
+            "synced",
+            "backup",
+        ]
 
 
 @pytest.mark.parametrize("failure", ["catalog", "inventory"])
@@ -154,7 +171,7 @@ def test_an_unavailable_catalog_or_inventory_closes_the_catalog_and_skips_backup
     monkeypatch.setattr(sync.database, "backup", unexpected)
     output = Output()
 
-    with pytest.raises(sync.Unavailable, match="catalog not ready|collection changed"):
+    with pytest.raises(sync.Unavailable, match=r"catalog not ready|collection changed"):
         sync.run(tracker, output, offline=False)
 
     assert closed == [True]

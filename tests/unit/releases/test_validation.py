@@ -46,12 +46,17 @@ BROKEN = [
 
 def jsonschema_says(document, name):
     return list(
-        jsonschema.Draft202012Validator(json.loads((CONTRACTS / name).read_text())).iter_errors(document)
+        jsonschema.Draft202012Validator(
+            json.loads((CONTRACTS / name).read_text())
+        ).iter_errors(document)
     )
 
 
 def test_a_good_index_passes_both_this_checker_and_jsonschema():
-    assert validation.problems(INDEXED, INDEX) == [] and jsonschema_says(INDEXED, INDEX) == []
+    assert (
+        validation.problems(INDEXED, INDEX) == []
+        and jsonschema_says(INDEXED, INDEX) == []
+    )
 
 
 @pytest.mark.parametrize(("document", "said"), BROKEN)
@@ -69,8 +74,14 @@ def test_a_manifest_on_a_public_channel_may_carry_no_permission_but_release(at):
     deposit = manifest | {"channel": "deposit"}
     doi = manifest | {"doi": "10.5072/zenodo.1"}
 
-    assert validation.problems(manifest, MANIFEST) == [] == jsonschema_says(manifest, MANIFEST)
+    assert (
+        validation.problems(manifest, MANIFEST)
+        == []
+        == jsonschema_says(manifest, MANIFEST)
+    )
     for broken in (shown, deposit, doi):
-        assert validation.problems(broken, MANIFEST) and jsonschema_says(broken, MANIFEST)
+        assert validation.problems(broken, MANIFEST) and jsonschema_says(
+            broken, MANIFEST
+        )
     with pytest.raises(validation.Invalid, match="lacks doi"):
         validation.check(deposit, MANIFEST)
