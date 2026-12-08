@@ -1,0 +1,80 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT game_id, product_id, finish, percent, wanted FROM buylist\n         WHERE store_id = $1 AND ($2::text IS NULL OR (game_id, product_id, finish) > ($2, $3, $4))\n         ORDER BY game_id, product_id, finish\n         LIMIT $5",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "game_id",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "buylist",
+            "name": "game_id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "product_id",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "buylist",
+            "name": "product_id"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "finish",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "buylist",
+            "name": "finish"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "percent",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "buylist",
+            "name": "percent"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "wanted",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "buylist",
+            "name": "wanted"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text",
+        "Text",
+        "Text",
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      true
+    ]
+  },
+  "hash": "f817fc845f6b24799ac86ef89e4960c950f5308b287f51ce438998d23b485080"
+}

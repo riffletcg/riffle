@@ -12,6 +12,8 @@ use axum::response::{IntoResponse, Response};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
+use crate::edge::RequestId;
+
 /// One refusal or failure. It is kept behind a pointer so that a result which is usually a
 /// success stays small.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize, utoipa::ToSchema)]
@@ -81,6 +83,15 @@ impl Problem {
         Self::new(StatusCode::UNPROCESSABLE_ENTITY, code, title)
     }
 
+    /// One field of the request is not in the form it must take.
+    pub fn field_malformed(field: &str) -> Self {
+        Self::invalid(
+            "request.field_malformed",
+            "A field is not in the form it must take.",
+        )
+        .with("field", field)
+    }
+
     /// Nobody is signed in and the request needs someone to be.
     pub fn unauthenticated() -> Self {
         Self::new(
@@ -127,6 +138,15 @@ impl Problem {
         Self::new(StatusCode::CONFLICT, code, title)
     }
 
+    /// The request took longer than its budget, and may be tried again.
+    pub fn too_slow() -> Self {
+        Self::new(
+            StatusCode::SERVICE_UNAVAILABLE,
+            "request.too_slow",
+            "The request took longer than its budget.",
+        )
+    }
+
     /// The caller has sent too many requests.
     pub fn rate_limited(retry_after: u64) -> Self {
         let mut problem = Self::new(
@@ -142,7 +162,8 @@ impl Problem {
     /// Something failed that the caller could not have prevented. The cause is logged and
     /// never sent.
     pub fn internal(cause: impl std::fmt::Display) -> Self {
-        tracing::error!(%cause, "a request failed");
+        let request_id = RequestId::current().map(|id| id.to_string());
+        tracing::error!(%cause, request_id, "a request failed");
         Self::new(
             StatusCode::INTERNAL_SERVER_ERROR,
             "request.failed",
@@ -155,24 +176,50 @@ impl Problem {
     }
 }
 
+/// What a refusal by the database means for the caller, in one place for every area.
 impl From<sqlx::Error> for Problem {
     fn from(error: sqlx::Error) -> Self {
-        match error {
+        let code = match &error {
+            sqlx::Error::Database(database) => database.code().map(|code| code.into_owned()),
+            _ => None,
+        };
+        match code.as_deref() {
             // A statement stopped by its time budget is the caller's to retry.
-            sqlx::Error::Database(database) if database.code().as_deref() == Some("57014") => {
-                Self::new(
-                    StatusCode::SERVICE_UNAVAILABLE,
-                    "request.too_slow",
-                    "The request took longer than its budget.",
-                )
+            Some("57014") => Self::too_slow(),
+            Some("23505") => Self::conflict(
+                "request.conflict",
+                "This conflicts with what is already stored.",
+            ),
+            Some("23503") => Self::invalid(
+                "request.reference_unknown",
+                "The request names something that does not exist.",
+            ),
+            // A broken check, a text too long for its column, or a value of the wrong form.
+            Some("23514" | "22001" | "22P02") => Self::invalid(
+                "request.value_invalid",
+                "A value is not one that can be stored.",
+            ),
+            // Row-level security refused a row written in someone else's name. As with a read,
+            // the caller learns nothing of what is there; the log keeps the refusal, since a
+            // missing grant looks the same from outside.
+            Some("42501") => {
+                tracing::warn!(%error, "the database refused a statement");
+                Self::not_found()
             }
-            other => Self::internal(other),
+            _ => Self::internal(error),
         }
     }
 }
 
 impl IntoResponse for Problem {
-    fn into_response(self) -> Response {
+    /// The document, naming the request it answers when one is being served, so that a
+    /// failure can be matched to its log lines.
+    fn into_response(mut self) -> Response {
+        if let Some(id) = RequestId::current() {
+            self.0
+                .params
+                .insert("request_id".to_owned(), id.to_string().into());
+        }
         let body = serde_json::to_vec(&self).expect("a problem is plain data");
         let mut response = (self.status(), body).into_response();
         let headers = response.headers_mut();
@@ -208,21 +255,11 @@ pub fn document(description: &mut utoipa::openapi::OpenApi) {
         .get_or_insert_default()
         .schemas
         .insert(name.into_owned(), ProblemDocument::schema());
-    for item in description.paths.paths.values_mut() {
-        let operations = [
-            &mut item.get,
-            &mut item.put,
-            &mut item.post,
-            &mut item.delete,
-            &mut item.patch,
-            &mut item.head,
-        ];
-        for operation in operations.into_iter().flatten() {
-            operation
-                .responses
-                .responses
-                .insert("default".to_owned(), refusal.clone().into());
-        }
+    for (_, _, operation) in crate::contract::operations(description) {
+        operation
+            .responses
+            .responses
+            .insert("default".to_owned(), refusal.clone().into());
     }
 }
 

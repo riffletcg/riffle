@@ -1,0 +1,137 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT user_id,\n                  CASE WHEN list_moderation = 'shown' OR organiser_of(event_id) THEN player_name END\n                  AS player_name,\n                  deleted, registered_at, list_id, list_version,\n                  CASE WHEN list_moderation = 'shown' OR user_id = kernel.acting_user()\n                       OR (player_name IS NOT NULL AND organiser_of(event_id)) THEN list_text END\n                  AS list_text,\n                  list_moderation,\n                  CASE WHEN list_moderation = 'shown' OR user_id = kernel.acting_user()\n                       OR (player_name IS NOT NULL AND organiser_of(event_id)) THEN list_shown_id END\n                  AS list_shown_id,\n                  submitted_at, locked_at\n           FROM registrations\n           WHERE event_id = $1 AND ($2::uuid IS NULL OR user_id = $2)\n             AND ($3::timestamptz IS NULL OR (registered_at, user_id) > ($3, $4))\n           ORDER BY registered_at, user_id LIMIT $5",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "user_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "registrations",
+            "name": "user_id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "player_name",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 2,
+        "name": "deleted",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "registrations",
+            "name": "deleted"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "registered_at",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "registrations",
+            "name": "registered_at"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "list_id",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "registrations",
+            "name": "list_id"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "list_version",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "registrations",
+            "name": "list_version"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "list_text",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 7,
+        "name": "list_moderation",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "registrations",
+            "name": "list_moderation"
+          }
+        }
+      },
+      {
+        "ordinal": 8,
+        "name": "list_shown_id",
+        "type_info": "Uuid",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 9,
+        "name": "submitted_at",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "registrations",
+            "name": "submitted_at"
+          }
+        }
+      },
+      {
+        "ordinal": 10,
+        "name": "locked_at",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "registrations",
+            "name": "locked_at"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Timestamptz",
+        "Uuid",
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false,
+      null,
+      false,
+      false,
+      true,
+      true,
+      null,
+      true,
+      null,
+      true,
+      true
+    ]
+  },
+  "hash": "f7c42fc4694a434876e3efac45e44724b851d256d910767c451152d7a5749b5c"
+}

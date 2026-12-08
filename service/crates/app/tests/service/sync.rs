@@ -5,16 +5,21 @@ use std::collections::HashMap;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicU32, Ordering};
 
-use axum::http::StatusCode;
+use axum::body::Body;
+use axum::extract::ConnectInfo;
+use axum::http::{Request, StatusCode, header};
+use http_body_util::BodyExt;
 use riffle_core_api::{Answer, Change, EntityDigest, Pulled};
 use riffle_core_sync::cases;
 use riffle_core_sync::standin::Service;
-use riffle_service_kernel::SpaceId;
+use riffle_service_kernel::{SpaceId, db};
+use riffle_service_outbox::Relay;
 use serde_json::{Value, json};
 use time::{Duration, OffsetDateTime};
 use tokio::runtime::Handle;
+use tower::ServiceExt;
 
-use crate::harness::{Harness, Person, get, post};
+use crate::harness::{Harness, Person, TUNNEL, delete, get, post};
 
 /// The service as a device reaches it: each space a case makes is a person's own space, and
 /// every call goes through the routes.
@@ -64,10 +69,13 @@ impl Service for OverRoutes {
         let call = self
             .person(&named)
             .signed(post(&path, json!({ "changes": changes })));
-        let reply = self
-            .runtime
-            .block_on(self.harness.send(call))
-            .expect(StatusCode::OK);
+        let reply = self.runtime.block_on(self.harness.send(call));
+        // Erasure ends every session, so a host whose push is refused as signed out sends
+        // nothing more and asks what it lacks, which is where it learns of the erasure.
+        if reply.status == StatusCode::UNAUTHORIZED {
+            return Vec::new();
+        }
+        let reply = reply.expect(StatusCode::OK);
         serde_json::from_value(reply.body["answers"].clone())
             .expect("answers in the contract's form")
     }
@@ -250,4 +258,271 @@ async fn a_change_to_a_kind_of_row_the_service_does_not_keep_is_refused_before_a
         )))
         .await
         .refused(StatusCode::UNPROCESSABLE_ENTITY, "sync.entity_unknown");
+}
+
+/// The answer to one change, as its kind and its code.
+fn answered(answer: &Value) -> (&str, Option<&str>) {
+    (answer["kind"].as_str().unwrap(), answer["code"].as_str())
+}
+
+/// What the area's outbox holds about a row, oldest first, as a superuser reads it.
+async fn events_of(harness: &Harness, area: &str, row_id: &str) -> Vec<Value> {
+    let mut admin = harness.database.admin().await;
+    sqlx::query_scalar(sqlx::AssertSqlSafe(format!(
+        "SELECT payload FROM {area}.outbox WHERE kind = 'sync.row_changed' \
+         AND payload->>'row_id' = $1 ORDER BY created_at, event_id"
+    )))
+    .bind(row_id)
+    .fetch_all(&mut admin)
+    .await
+    .expect("the outbox can be read")
+}
+
+#[tokio::test]
+async fn a_signed_out_push_is_refused_before_its_body_or_the_database_is_read() {
+    let Some(harness) = Harness::start().await else {
+        return;
+    };
+    let person = harness.person().await;
+    harness
+        .service
+        .accounts
+        .erase_account(person.user)
+        .await
+        .expect("the account is erased");
+    let path = format!("/v1/sync/{}/changes", SpaceId::from(person.user));
+    // Whether the space was erased is not told to a stranger, nor is a body it cannot read.
+    for body in [json!({ "changes": [] }), json!("not the body a push takes")] {
+        harness
+            .send(person.anonymous(post(&path, body)))
+            .await
+            .refused(StatusCode::UNAUTHORIZED, "request.sign_in_required");
+    }
+    // A device that was away still learns of it when it asks what it lacks.
+    let pulled = harness
+        .send(person.anonymous(get(&format!(
+            "/v1/sync/{}/changes?after=0",
+            SpaceId::from(person.user)
+        ))))
+        .await
+        .expect(StatusCode::OK);
+    assert_eq!(pulled.body["kind"], "erased");
+}
+
+#[tokio::test]
+async fn an_accepted_change_tells_the_area_outbox_with_the_fields_only_when_they_may_be_read() {
+    let Some(harness) = Harness::alone("sync_outbox").await else {
+        return;
+    };
+    let owner = harness.person().await;
+    let_read(&harness, &owner, "folders").await;
+    let readable = change(
+        &owner,
+        "folders",
+        "f-open",
+        "create",
+        Some(json!({ "name": "Trades" })),
+    );
+    let sealed = change(&owner, "folders", "f-sealed", "create", None);
+    let answers = push(&harness, &owner, &[readable, sealed]).await;
+    assert!(
+        answers.iter().all(|answer| answer["kind"] == "accepted"),
+        "{answers:?}"
+    );
+
+    let open = events_of(&harness, "lists", "f-open").await;
+    assert_eq!(open.len(), 1);
+    assert_eq!(open[0]["entity"], "folders");
+    assert_eq!(open[0]["fields"]["name"], "Trades");
+    let shut = events_of(&harness, "lists", "f-sealed").await;
+    assert_eq!(shut.len(), 1);
+    assert_eq!(
+        shut[0]["fields"],
+        Value::Null,
+        "the service cannot read a sealed row"
+    );
+}
+
+#[tokio::test]
+async fn a_change_that_would_take_a_space_past_its_quota_is_refused_and_a_smaller_one_is_not() {
+    let Some(harness) = Harness::start().await else {
+        return;
+    };
+    let owner = harness.person().await;
+    // Each sealed row the tests send stands on eight bytes of payload.
+    harness.service.changes.hold_spaces_to(16);
+    let rows = ["q-1", "q-2", "q-3"].map(|row| change(&owner, "folders", row, "create", None));
+    let answers = push(&harness, &owner, &rows).await;
+    let kinds: Vec<_> = answers.iter().map(answered).collect();
+    assert_eq!(
+        kinds,
+        [
+            ("accepted", None),
+            ("accepted", None),
+            ("refused", Some("sync.space_full"))
+        ]
+    );
+    let mut gone = change(&owner, "folders", "q-1", "delete", None);
+    gone["base_version"] = json!(1);
+    gone["key_id"] = Value::Null;
+    gone["payload"] = Value::Null;
+    let again = change(&owner, "folders", "q-3", "create", None);
+    let answers = push(&harness, &owner, &[gone, again]).await;
+    assert!(
+        answers.iter().all(|answer| answer["kind"] == "accepted"),
+        "{answers:?}"
+    );
+}
+
+#[tokio::test]
+async fn taking_back_the_consent_to_read_erases_the_plain_rows_and_a_device_seals_them_again() {
+    let Some(harness) = Harness::alone("sync_unseal").await else {
+        return;
+    };
+    let owner = harness.person().await;
+    let space = SpaceId::from(owner.user);
+    let_read(&harness, &owner, "folders").await;
+    let made = change(
+        &owner,
+        "folders",
+        "f-1",
+        "create",
+        Some(json!({ "name": "Trades" })),
+    );
+    let mut renamed = change(
+        &owner,
+        "folders",
+        "f-1",
+        "update",
+        Some(json!({ "name": "Binder" })),
+    );
+    renamed["base_version"] = json!(1);
+    let answers = push(&harness, &owner, &[made, renamed]).await;
+    assert!(
+        answers.iter().all(|answer| answer["kind"] == "accepted"),
+        "{answers:?}"
+    );
+
+    harness
+        .send(owner.signed(delete("/v1/accounts/consents/server_readable:folders")))
+        .await
+        .expect(StatusCode::NO_CONTENT);
+    let relay = Relay::new(
+        harness.role(db::RELAY),
+        vec!["accounts"],
+        vec![Arc::new(harness.service.changes.clone())],
+    );
+    // Delivering twice changes nothing more.
+    for _ in 0..2 {
+        while relay.deliver().await.expect("the relay reads the outbox") > 0 {}
+    }
+
+    let mut admin = harness.database.admin().await;
+    let plain: i64 = sqlx::query_scalar(
+        "SELECT (SELECT count(*) FROM lists.folders WHERE space_id = $1) \
+              + (SELECT count(*) FROM lists.change_log WHERE space_id = $1 AND payload IS NOT NULL)",
+    )
+    .bind(space.0)
+    .fetch_one(&mut admin)
+    .await
+    .unwrap();
+    assert_eq!(plain, 0, "no plain copy is left, in the table or the log");
+    let told = events_of(&harness, "lists", "f-1").await;
+    assert_eq!(
+        told.last().unwrap()["fields"],
+        Value::Null,
+        "whoever copied the row hears it is gone"
+    );
+
+    let behind = harness
+        .send(owner.signed(get(&format!("/v1/sync/{space}/changes?after=0"))))
+        .await
+        .expect(StatusCode::OK);
+    assert_eq!(
+        behind.body["kind"], "resync",
+        "a device that missed the changes downloads again"
+    );
+
+    let mut sealed = change(&owner, "folders", "f-1", "update", None);
+    sealed["base_version"] = json!(2);
+    let answers = push(&harness, &owner, &[sealed]).await;
+    assert_eq!(answered(&answers[0]), ("accepted", None));
+    assert_eq!(answers[0]["version"], 3);
+}
+
+#[tokio::test]
+async fn the_digests_are_the_cores_over_ids_in_the_order_of_their_bytes() {
+    let Some(harness) = Harness::start().await else {
+        return;
+    };
+    let owner = harness.person().await;
+    let ids = ["b-row", "a-row", "é-row", "Z-row"];
+    let rows = ids.map(|row| change(&owner, "folders", row, "create", None));
+    push(&harness, &owner, &rows).await;
+    let path = format!("/v1/sync/{}/digests", SpaceId::from(owner.user));
+    let reply = harness
+        .send(owner.signed(get(&path)))
+        .await
+        .expect(StatusCode::OK);
+    let theirs: Vec<EntityDigest> = serde_json::from_value(reply.body["entities"].clone()).unwrap();
+    let mut ordered = ids.map(|id| (id, 1));
+    ordered.sort_by(|one, other| one.0.as_bytes().cmp(other.0.as_bytes()));
+    assert_eq!(theirs, [riffle_core_sync::digest("folders", ordered)]);
+}
+
+#[tokio::test]
+async fn the_stream_tells_a_signed_in_device_each_number_its_space_reaches() {
+    let Some(harness) = Harness::start().await else {
+        return;
+    };
+    let owner = harness.person().await;
+    let path = format!("/v1/sync/{}/stream", SpaceId::from(owner.user));
+    harness
+        .send(owner.anonymous(get(&path)))
+        .await
+        .refused(StatusCode::UNAUTHORIZED, "request.sign_in_required");
+
+    let cookie = format!(
+        "{}={}",
+        riffle_service_accounts::SESSION_COOKIE,
+        owner.session
+    );
+    let request = Request::get(&path)
+        .extension(ConnectInfo(TUNNEL))
+        .header(
+            header::USER_AGENT,
+            "riffle-service-tests (tests@riffle.test)",
+        )
+        .header(header::ACCEPT, "text/event-stream")
+        .header("sec-fetch-site", "same-origin")
+        .header(header::COOKIE, cookie)
+        .body(Body::empty())
+        .unwrap();
+    let response = harness.routes.clone().oneshot(request).await.unwrap();
+    assert_eq!(response.status(), StatusCode::OK);
+    assert_eq!(
+        response.headers()[header::CONTENT_TYPE],
+        "text/event-stream"
+    );
+    let mut body = response.into_body();
+
+    let answers = push(
+        &harness,
+        &owner,
+        &[change(&owner, "folders", "s-1", "create", None)],
+    )
+    .await;
+    let number = answers[0]["number"].as_u64().unwrap();
+    let heard = tokio::time::timeout(std::time::Duration::from_secs(10), async {
+        loop {
+            let frame = body.frame().await.expect("the stream stays open").unwrap();
+            let text = String::from_utf8_lossy(frame.data_ref().unwrap()).into_owned();
+            if text.contains("event: number") {
+                return text;
+            }
+        }
+    })
+    .await
+    .expect("the number is told");
+    assert!(heard.contains(&format!("data: {number}")), "{heard}");
 }

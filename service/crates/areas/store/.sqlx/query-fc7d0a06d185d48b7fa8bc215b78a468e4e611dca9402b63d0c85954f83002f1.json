@@ -1,0 +1,122 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT s.store_id, s.name, s.city, s.region, s.country, s.latitude, s.longitude, s.currency,\n                  jsonb_agg(jsonb_build_object('game_id', k.game_id, 'product_id', k.product_id,\n                      'finish', k.finish, 'lang', k.lang, 'condition', k.condition, 'quantity', k.quantity,\n                      'price', k.price::text)\n                      ORDER BY k.product_id, k.finish, k.lang, k.condition) AS \"lines!: Stored<Vec<StockLine>>\"\n           FROM stores s JOIN stock k ON k.store_id = s.store_id\n           WHERE s.moderation = 'shown' AND k.game_id = $1 AND k.product_id = ANY($2)\n             AND ($3::uuid IS NULL OR s.store_id > $3)\n           GROUP BY s.store_id\n           ORDER BY s.store_id\n           LIMIT $4",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "store_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "stores",
+            "name": "store_id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "name",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "stores",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "city",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "stores",
+            "name": "city"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "region",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "stores",
+            "name": "region"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "country",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "stores",
+            "name": "country"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "latitude",
+        "type_info": "Float8",
+        "origin": {
+          "Table": {
+            "table": "stores",
+            "name": "latitude"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "longitude",
+        "type_info": "Float8",
+        "origin": {
+          "Table": {
+            "table": "stores",
+            "name": "longitude"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "currency",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "stores",
+            "name": "currency"
+          }
+        }
+      },
+      {
+        "ordinal": 8,
+        "name": "lines!: Stored<Vec<StockLine>>",
+        "type_info": "Jsonb",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "TextArray",
+        "Uuid",
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      true,
+      false,
+      true,
+      true,
+      false,
+      null
+    ]
+  },
+  "hash": "fc7d0a06d185d48b7fa8bc215b78a468e4e611dca9402b63d0c85954f83002f1"
+}

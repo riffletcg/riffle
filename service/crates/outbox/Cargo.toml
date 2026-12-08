@@ -17,3 +17,10 @@ time = "0.3"
 tokio = { version = "1", features = ["time"] }
 tracing = "0.1"
 uuid = { version = "1", features = ["v7"] }
+
+[dev-dependencies]
+riffle-service-testing.workspace = true
+tokio = { version = "1", features = ["macros", "rt-multi-thread", "time"] }
+
+[lints]
+workspace = true

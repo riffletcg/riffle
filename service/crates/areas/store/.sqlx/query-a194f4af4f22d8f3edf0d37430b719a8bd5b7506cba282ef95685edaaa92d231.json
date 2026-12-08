@@ -1,0 +1,17 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO staff_keys (store_id, user_id, key_id, sealed) VALUES ($1, $2, $3, $4) ON CONFLICT (store_id, user_id, key_id) DO UPDATE SET sealed = EXCLUDED.sealed",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "a194f4af4f22d8f3edf0d37430b719a8bd5b7506cba282ef95685edaaa92d231"
+}

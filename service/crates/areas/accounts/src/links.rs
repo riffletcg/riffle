@@ -25,7 +25,9 @@ const BINDER: &str = "rfb";
 /// A request for a link.
 #[derive(Debug, Deserialize, ToSchema)]
 pub struct LinkRequest {
+    /// The address to send the link to.
     pub email: String,
+    /// Whether a browser or an app asks, which decides where the binder is kept.
     #[serde(default)]
     pub client: ClientKind,
 }
@@ -48,6 +50,7 @@ pub struct Redeem {
     pub binder: Option<String>,
     /// The age, in years, of someone making a new account.
     pub age: Option<u8>,
+    /// Whether a browser or an app opens the link, which decides how its session is held.
     #[serde(default)]
     pub client: ClientKind,
 }
@@ -69,6 +72,9 @@ impl Accounts {
         purpose: &str,
         user: Option<UserId>,
     ) -> Result<String> {
+        if !self.inner.mailer.sends() {
+            return Err(riffle_service_mail::off());
+        }
         let settings = &self.inner.settings;
         self.inner
             .limiter

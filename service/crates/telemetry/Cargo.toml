@@ -1,0 +1,31 @@
+[package]
+name = "riffle-service-telemetry"
+version = "0.1.0"
+description = "The service's traces, metrics, and logs, as OpenTelemetry, sent to the collector on its host"
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[features]
+# Telemetry kept in memory, for the service's tests to read.
+testing = ["opentelemetry_sdk/testing"]
+
+[dependencies]
+axum = { version = "0.8", default-features = false, features = ["matched-path"] }
+opentelemetry = { version = "0.33", default-features = false, features = ["logs", "metrics", "trace"] }
+opentelemetry-appender-tracing = { version = "0.33", default-features = false }
+opentelemetry-otlp = { version = "0.33", default-features = false, features = ["http-proto", "logs", "metrics", "reqwest-blocking-client", "trace"] }
+opentelemetry_sdk = { version = "0.33", default-features = false, features = ["logs", "metrics", "trace"] }
+riffle-service-kernel.workspace = true
+time = "0.3"
+tokio = { version = "1", features = ["rt"] }
+tracing = "0.1"
+tracing-opentelemetry = { version = "0.34", default-features = false }
+tracing-subscriber = { version = "0.3", default-features = false, features = ["env-filter", "fmt", "json", "registry", "std"] }
+
+[dev-dependencies]
+opentelemetry_sdk = { version = "0.33", default-features = false, features = ["testing"] }
+
+[lints]
+workspace = true

@@ -1,0 +1,76 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT seed, packs, pack_size, cube, recipe FROM drafts WHERE table_id = $1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "seed",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "drafts",
+            "name": "seed"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "packs",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "drafts",
+            "name": "packs"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "pack_size",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "drafts",
+            "name": "pack_size"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "cube",
+        "type_info": "TextArray",
+        "origin": {
+          "Table": {
+            "table": "drafts",
+            "name": "cube"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "recipe",
+        "type_info": "Jsonb",
+        "origin": {
+          "Table": {
+            "table": "drafts",
+            "name": "recipe"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      true
+    ]
+  },
+  "hash": "5e07dcdda6d4b0b418d1648fa826edfb103d6855172cc9b0e93363eb05ac1b0c"
+}

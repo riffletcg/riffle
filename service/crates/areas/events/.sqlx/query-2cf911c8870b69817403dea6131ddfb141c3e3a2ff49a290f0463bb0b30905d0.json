@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE registrations SET list_space = NULL, list_id = NULL, list_version = NULL, list_text = NULL, submitted_at = NULL, list_shown_id = NULL, list_moderation = NULL, player_name = CASE WHEN player_name IS NOT NULL THEN '' END WHERE list_shown_id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "2cf911c8870b69817403dea6131ddfb141c3e3a2ff49a290f0463bb0b30905d0"
+}

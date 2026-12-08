@@ -15,11 +15,13 @@ use crate::Play;
 pub struct Reading {
     /// The client or market the ladder is in, such as `arena`.
     pub market: String,
+    /// The ladder within the market, such as `constructed`.
     pub ladder: String,
     /// The rank, in the game's own words, such as `Mythic 312`.
     pub rank: Option<String>,
     /// The rating, as a decimal written out, so no digit is lost.
     pub rating: Option<String>,
+    /// When the reading was taken.
     #[serde(with = "time::serde::rfc3339")]
     pub as_of: OffsetDateTime,
     /// `companion`, `import`, or `hand`.

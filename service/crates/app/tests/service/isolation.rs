@@ -89,16 +89,13 @@ async fn leave_shared_rows(harness: &Harness, person: &Person) {
     let space = riffle_service_kernel::SpaceId::from(partner.user);
     let made = harness
         .send(person.signed(post(
-            "/v1/events/events",
+            "/v1/events",
             json!({ "group_id": group, "game_id": "mtg", "format": "modern", "kind": "pod",
                     "name": "Pod", "starts_at": "2026-12-04T19:00:00Z" }),
         )))
         .await
         .expect(StatusCode::CREATED);
-    let event = format!(
-        "/v1/events/events/{}",
-        made.body["event_id"].as_str().unwrap()
-    );
+    let event = format!("/v1/events/{}", made.body["event_id"].as_str().unwrap());
     let calls = [
         put(
             &format!("/v1/lists/own/burn/collaborators/{}", partner.user.0),
@@ -158,6 +155,8 @@ async fn leave_synced_rows(harness: &Harness, person: &Person) {
         "binder_holdings",
         "ledger_accounts",
         "ledger_transactions",
+        "imports",
+        "import_rows",
         "price_alerts",
         "custom_items",
         "rank_readings",
@@ -169,8 +168,7 @@ async fn leave_synced_rows(harness: &Harness, person: &Person) {
     }
     let list = json!({ "name": "Burn", "game": "mtg", "kind": "deck", "visibility": "link" });
     let version = json!({ "list_id": "burn", "game": "mtg", "text": "4 Lightning Bolt\n" });
-    let bought =
-        json!({ "kind": "acquire", "entries": [{ "holding_id": "sealed-holdings", "qty": 1 }] });
+    let bought = json!({ "kind": "acquire", "date": "2026-12-02", "entries": [{ "holding_id": "sealed-holdings", "qty": 1 }] });
     let readable = [
         change(person, "lists", "burn", "create", Some(list)),
         change(
@@ -295,6 +293,8 @@ async fn one_account_never_reads_or_changes_another_accounts_rows_even_by_naming
         "collection.ledger_transactions",
         "collection.ledger_entries",
         "collection.change_log",
+        "collection.imports",
+        "collection.import_rows",
         "market.price_alerts",
         "lists.custom_items",
         "lists.list_collaborators",
@@ -476,6 +476,95 @@ async fn an_areas_role_cannot_reach_another_areas_schema() {
     assert!(error.to_string().contains("permission denied"), "{error}");
 }
 
+#[tokio::test]
+async fn every_areas_tables_force_row_level_security_and_no_serving_role_can_pass_it() {
+    let Some(harness) = Harness::start().await else {
+        return;
+    };
+    let mut admin = harness.database.admin().await;
+    let names: Vec<&str> = areas().iter().map(|(area, _)| *area).collect();
+    // The record of which migrations ran is the migration role's alone and holds no one's rows.
+    let unprotected: Vec<String> = sqlx::query_scalar(
+        "SELECT format('%I.%I', n.nspname, c.relname) FROM pg_class c \
+         JOIN pg_namespace n ON n.oid = c.relnamespace \
+         WHERE n.nspname = ANY($1) AND c.relkind IN ('r', 'p') AND c.relname <> '_sqlx_migrations' \
+           AND NOT (c.relrowsecurity AND c.relforcerowsecurity) \
+         ORDER BY 1",
+    )
+    .bind(&names)
+    .fetch_all(&mut admin)
+    .await
+    .unwrap();
+    assert!(
+        unprotected.is_empty(),
+        "these tables do not enable and force row-level security: {unprotected:?}"
+    );
+
+    // Every role but the dump's serves requests or runs a worker, and none may be a superuser,
+    // pass row-level security, or own what it reads; only a migration role owns tables.
+    let roles = db::roles(&names);
+    let unsafe_roles: Vec<String> = sqlx::query_scalar(
+        "SELECT r.rolname::text FROM pg_roles r WHERE r.rolname = ANY($1) AND r.rolname <> $2 \
+           AND (r.rolsuper OR r.rolbypassrls OR r.rolcreaterole OR r.rolcreatedb \
+                OR (r.rolname NOT LIKE '%\\_migrate' \
+                    AND EXISTS (SELECT FROM pg_class c WHERE c.relowner = r.oid))) \
+         ORDER BY 1",
+    )
+    .bind(&roles)
+    .bind(db::DUMP)
+    .fetch_all(&mut admin)
+    .await
+    .unwrap();
+    assert!(
+        unsafe_roles.is_empty(),
+        "these roles are a superuser, pass row-level security, or own tables: {unsafe_roles:?}"
+    );
+    // A migration role never acts while a request is served, so no policy names one: what a
+    // policy asks, it asks through the area's definer role. A released table's `owner` policy
+    // is not asked while serving: it lets the functions the release load calls open and drop
+    // partitions as the table's owner.
+    let migrators: Vec<String> = names.iter().map(|area| db::migration_role(area)).collect();
+    let migrators_in_policies: Vec<String> = sqlx::query_scalar(
+        "SELECT format('%I.%I %I', p.schemaname, p.tablename, p.policyname) FROM pg_policies p \
+         WHERE p.roles && $1::text[]::name[] \
+           AND NOT (p.policyname = 'owner' AND EXISTS (SELECT FROM pg_policies l \
+                    WHERE (l.schemaname, l.tablename, l.policyname) = (p.schemaname, p.tablename, 'load'))) \
+         ORDER BY 1",
+    )
+    .bind(&migrators)
+    .fetch_all(&mut admin)
+    .await
+    .unwrap();
+    assert!(
+        migrators_in_policies.is_empty(),
+        "these policies name a migration role: {migrators_in_policies:?}"
+    );
+    let definers: Vec<String> = names.iter().map(|area| db::definer_role(area)).collect();
+    let definers_log_in: Vec<String> = sqlx::query_scalar(
+        "SELECT rolname::text FROM pg_roles WHERE rolname = ANY($1) AND rolcanlogin ORDER BY 1",
+    )
+    .bind(&definers)
+    .fetch_all(&mut admin)
+    .await
+    .unwrap();
+    assert!(
+        definers_log_in.is_empty(),
+        "these definer roles can log in: {definers_log_in:?}"
+    );
+    let dump_reads_only: bool = sqlx::query_scalar(
+        "SELECT rolbypassrls AND NOT rolsuper AND NOT EXISTS \
+           (SELECT FROM pg_class WHERE relowner = pg_roles.oid) FROM pg_roles WHERE rolname = $1",
+    )
+    .bind(db::DUMP)
+    .fetch_one(&mut admin)
+    .await
+    .unwrap();
+    assert!(
+        dump_reads_only,
+        "the dump's role reads past row-level security and owns nothing"
+    );
+}
+
 #[test]
 fn an_area_depends_only_on_the_areas_whose_interfaces_it_may_call() {
     let folder = service_root().join("crates/areas");
@@ -538,6 +627,7 @@ async fn an_erasure_across_areas_rolls_back_whole_when_one_part_fails() {
         accounts::Settings::at(ORIGIN.parse().unwrap()),
         Arc::new(Recorder::default()),
         erasure_log.clone(),
+        None,
         None,
     )
     .unwrap();

@@ -2,10 +2,11 @@
 //! the books that count their copies, all synced from the person's devices.
 //!
 //! A lot holds as many copies as the lines of its transactions add up to, so a count is
-//! never stored and never drifts. A readable transaction's lines are kept beside it, and one
-//! whose lines all name an account must balance in copies. The service also matches the rows
-//! of a file a person is importing against the catalog, and reports what matched; the
-//! person's device makes the lots.
+//! never stored and never drifts. A readable transaction's lines are kept beside it, once the
+//! core's ledger check finds it well formed and balanced in each currency it states. The
+//! service also matches the rows of a file a person is importing against the catalog, and
+//! reports what matched; the person's device makes the lots, and syncs the import and its
+//! rows as it does every other kind.
 
 #![forbid(unsafe_code)]
 
@@ -16,9 +17,11 @@ use std::sync::Arc;
 use async_trait::async_trait;
 use axum::Json;
 use axum::extract::State;
+use riffle_core_api::{Code, LedgerTransaction};
+use riffle_core_math::ledger;
 use riffle_service_catalog::Catalog;
-use riffle_service_changes::kinds::{HOLDINGS, LEDGER};
-use riffle_service_changes::{Placed, Refusal, Synced, columns};
+use riffle_service_changes::kinds::{HOLDINGS, IMPORT_ROWS, IMPORTS, LEDGER};
+use riffle_service_changes::{Placed, ROW_MALFORMED, Refusal, Synced, columns};
 use riffle_service_kernel::db::Settings as DatabaseSettings;
 use riffle_service_kernel::page::{Page, PageRequest};
 use riffle_service_kernel::request::InQuery;
@@ -40,9 +43,6 @@ pub const AREA: &str = "collection";
 /// The area's migrations, run as its migration role.
 pub static MIGRATIONS: Migrator = sqlx::migrate!("./migrations");
 
-/// The refusal of a transaction whose lines all name an account and do not balance.
-pub const UNBALANCED: &str = "collection.unbalanced";
-
 /// The kinds of row the area syncs.
 const ENTITIES: &[&str] = &[
     HOLDINGS,
@@ -51,6 +51,8 @@ const ENTITIES: &[&str] = &[
     "binder_holdings",
     "ledger_accounts",
     LEDGER,
+    IMPORTS,
+    IMPORT_ROWS,
 ];
 
 /// The collection area, as the binary and the other areas hold it.
@@ -87,49 +89,54 @@ impl Collection {
             .with_state(self.clone())
     }
 
-    /// Keep a readable transaction's lines, and refuse it when every line names an account
-    /// and they do not balance in copies.
+    /// Keep a readable transaction's lines, and refuse it with the code of the first problem
+    /// the core's ledger check finds: a line that is not well formed, money stated on some
+    /// lines and not others, or money that does not sum to zero in each currency.
     async fn write_lines(
         &self,
         tx: &mut PgConnection,
         placed: &Placed<'_>,
         fields: &Value,
     ) -> Result<Refusal> {
-        let lines = fields
-            .get("entries")
-            .cloned()
-            .unwrap_or(Value::Array(Vec::new()));
+        let Ok(transaction) = LedgerTransaction::deserialize(fields) else {
+            return Ok(Err(ROW_MALFORMED));
+        };
+        if let Some(problem) = ledger::check(&transaction).first() {
+            return Ok(Err(refusal(&problem.code)));
+        }
         let written = sqlx::query!(
-            r#"WITH written AS (
-                INSERT INTO ledger_entries (space_id, transaction_id, line, account_id, amount, currency, holding_id,
-                    qty, unit_cost, cost_currency, acquired_on)
-                SELECT $1, $2, line::smallint, account_id, amount, currency, holding_id, qty, unit_cost,
-                    cost_currency, acquired_on
-                FROM ROWS FROM (jsonb_to_recordset($3) AS (account_id text, amount numeric, currency text,
-                    holding_id text, qty integer, unit_cost numeric, cost_currency text, acquired_on date))
-                    WITH ORDINALITY AS l(account_id, amount, currency, holding_id, qty, unit_cost, cost_currency,
-                    acquired_on, line)
-                RETURNING account_id, qty
-            )
-            SELECT bool_and(account_id IS NOT NULL) AND coalesce(sum(qty), 0) <> 0 AS "unbalanced!"
-            FROM written"#,
+            r#"INSERT INTO ledger_entries (space_id, transaction_id, line, holding_id, qty, account_id, amount, currency,
+                basis_home, home_currency, rate, rate_source, rate_date, acquired_on, acquired_in)
+            SELECT $1, $2, line::smallint, holding_id, qty, account_id, amount, currency, basis_home, home_currency,
+                rate, rate_source, rate_date, acquired_on, acquired_in
+            FROM ROWS FROM (jsonb_to_recordset($3) AS (holding_id text, qty integer, account_id text, amount numeric,
+                currency text, basis_home numeric, home_currency text, rate numeric, rate_source text, rate_date date,
+                acquired_on date, acquired_in text))
+                WITH ORDINALITY AS l(holding_id, qty, account_id, amount, currency, basis_home, home_currency, rate,
+                rate_source, rate_date, acquired_on, acquired_in, line)"#,
             placed.space.0,
             placed.row_id,
-            lines
+            fields["entries"]
         )
-        .fetch_one(tx)
+        .execute(tx)
         .await;
         match written {
-            Ok(row) if row.unbalanced => Ok(Err(UNBALANCED)),
             Ok(_) => Ok(Ok(())),
             Err(sqlx::Error::Database(error))
                 if riffle_service_changes::malformed(error.code().as_deref()) =>
             {
-                Ok(Err(riffle_service_changes::ROW_MALFORMED))
+                Ok(Err(ROW_MALFORMED))
             }
             Err(error) => Err(error.into()),
         }
     }
+}
+
+/// A problem's code as a refusal. Every code a problem carries is one of the core's, so none
+/// falls through to `sync.row_malformed`.
+fn refusal(code: &str) -> &'static str {
+    let mut codes = Code::ALL.iter().map(|known| known.as_str());
+    codes.find(|known| *known == code).unwrap_or(ROW_MALFORMED)
 }
 
 #[async_trait]
@@ -163,12 +170,19 @@ impl Synced for Collection {
 /// A readable lot and how many copies it holds.
 #[derive(Debug, Serialize, Deserialize, ToSchema)]
 pub struct Holding {
+    /// The lot's id in its owner's space.
     pub holding_id: String,
+    /// The printing the lot is of, by the catalog's product id.
     pub product_id: Option<String>,
+    /// `paper`, `mtgo`, or `arena`.
     pub market: String,
+    /// The copies' finish, such as `foil`.
     pub finish: Option<String>,
+    /// The copies' condition, on the lot's own scale.
     pub condition: Option<String>,
+    /// Where the copies are kept.
     pub location_id: Option<String>,
+    /// How many copies the lot holds, as its transactions add up.
     pub quantity: i64,
 }
 
@@ -229,7 +243,10 @@ impl UserData for Collection {
                 'ledger_transactions', (SELECT coalesce(jsonb_agg(to_jsonb(r) - 'space_id'
                     || jsonb_build_object('entries', (SELECT coalesce(jsonb_agg(to_jsonb(e) - 'space_id'
                         - 'transaction_id' ORDER BY line), '[]') FROM ledger_entries e WHERE e.transaction_id = r.row_id))
-                    ORDER BY number), '[]') FROM ledger_transactions r)
+                    ORDER BY number), '[]') FROM ledger_transactions r),
+                'imports', (SELECT coalesce(jsonb_agg(to_jsonb(r) - 'space_id' ORDER BY number), '[]') FROM imports r),
+                'import_rows', (SELECT coalesce(jsonb_agg(to_jsonb(r) - 'space_id' ORDER BY number), '[]')
+                    FROM import_rows r)
             ) AS "exported!""#
         )
         .fetch_one(&mut *tx)
@@ -237,8 +254,12 @@ impl UserData for Collection {
         Ok(exported)
     }
 
+    /// Every row the user's devices saved goes, with what the area still had to tell them.
     async fn erase(&self, erasure: &mut PgConnection, user: UserId) -> Result<()> {
+        db::delete_owned(erasure, &["outbox"], user).await?;
         let tables = [
+            "import_rows",
+            "imports",
             "ledger_entries",
             "ledger_transactions",
             "ledger_accounts",

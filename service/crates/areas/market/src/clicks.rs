@@ -13,8 +13,11 @@ use crate::Market;
 /// A price link that was followed.
 #[derive(Debug, Serialize, Deserialize, ToSchema)]
 pub struct Followed {
+    /// The game of the product.
     pub game_id: String,
+    /// The vendor whose link was followed.
     pub vendor: String,
+    /// The product the link was for.
     pub product_id: String,
 }
 

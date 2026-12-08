@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "DELETE FROM handle_claims WHERE claim_id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "e8486c632fd4d7036aa65a9eaa4a86f753bf5e71f19f43d4c8e6c0acf0823efe"
+}

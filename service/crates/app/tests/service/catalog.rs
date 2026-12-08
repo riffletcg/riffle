@@ -8,6 +8,8 @@ use object_store::ObjectStoreExt;
 use object_store::memory::InMemory;
 use object_store::path::Path;
 use riffle_service_catalog::RELEASE_HEADER;
+use riffle_service_releases::Bucket;
+use riffle_service_releases::signing::StandIn;
 use riffle_service_testing::release::{self, ADDED, GAME};
 use serde_json::{Value, json};
 
@@ -25,12 +27,21 @@ pub async fn loaded_with(
     versions: usize,
     change: impl FnOnce(&mut riffle_service::Config),
 ) -> Option<(Harness, Arc<InMemory>)> {
+    loaded_from(name, release::releases(versions).await, change).await
+}
+
+/// A service over a database of its own, with a store's first version loaded and the
+/// configuration changed.
+pub async fn loaded_from(
+    name: &str,
+    store: Arc<InMemory>,
+    change: impl FnOnce(&mut riffle_service::Config),
+) -> Option<(Harness, Arc<InMemory>)> {
     let harness = Harness::alone_with(name, change).await?;
-    let store = release::releases(versions).await;
     harness
         .service
         .catalog
-        .load(&*store, Some(&release::version(0)))
+        .load(&release::bucket(&store), Some(&release::version(0)))
         .await
         .expect("the fixture loads");
     Some((harness, store))
@@ -68,7 +79,7 @@ async fn before_a_release_is_loaded_the_service_is_not_ready_and_the_catalog_say
     let loaded = harness
         .service
         .catalog
-        .load(&*store, None)
+        .load(&release::bucket(&store), None)
         .await
         .expect("the latest version loads");
     assert_eq!(loaded[0].release, release::version(0));
@@ -165,9 +176,13 @@ async fn the_games_and_a_games_sets_are_listed_newest_set_first() {
         .await
         .expect(StatusCode::OK)
         .body;
-    assert_eq!(ids(&sets, "set_id"), ["2xm", "m10", "lea"]);
-    assert_eq!(sets[2]["released_at"], "1993-08-05");
-    assert_eq!(sets[2]["code"], "LEA");
+    assert_eq!(ids(&sets, "set_id"), ["2xm", "m10", "mir", "lea"]);
+    assert_eq!(sets[3]["released_at"], "1993-08-05");
+    assert_eq!(sets[3]["code"], "LEA");
+    // A set's card count is copied from the release, and is empty where it has no printings.
+    assert_eq!(sets[3]["card_count"], 12);
+    assert_eq!(sets[1]["card_count"], 6);
+    assert_eq!(sets[2]["card_count"], Value::Null);
     let none = read(&harness, "/v1/catalog/games/nogame/sets")
         .await
         .expect(StatusCode::OK)
@@ -299,17 +314,15 @@ async fn change(store: &InMemory, path: &str, edit: impl FnOnce(Vec<u8>) -> Vec<
     store.put(&location, edit(bytes).into()).await.unwrap();
 }
 
-/// Change one table's entry in a version's manifest.
+/// Change one table's entry in a version's manifest, signed again as a publish step would.
 async fn change_manifest(store: &InMemory, version: &str, table: &str, field: &str, by: i64) {
-    change(store, &release::manifest_path(version), |bytes| {
-        let mut manifest: Value = serde_json::from_slice(&bytes).unwrap();
+    release::change_manifest(store, "catalog", version, |manifest| {
         let tables = manifest["tables"].as_array_mut().unwrap();
         let entry = tables
             .iter_mut()
             .find(|entry| entry["table"] == table)
             .unwrap();
         entry[field] = json!(entry[field].as_i64().unwrap() + by);
-        serde_json::to_vec(&manifest).unwrap()
     })
     .await;
 }
@@ -330,7 +343,11 @@ async fn a_release_whose_files_are_not_the_manifests_is_refused_and_nothing_chan
     })
     .await;
     assert_eq!(
-        catalog.load(&*store, Some(&next)).await.unwrap_err().code,
+        catalog
+            .load(&release::bucket(&store), Some(&next))
+            .await
+            .unwrap_err()
+            .code,
         "request.failed"
     );
 
@@ -338,14 +355,20 @@ async fn a_release_whose_files_are_not_the_manifests_is_refused_and_nothing_chan
     for (table, field) in [("printings", "bytes"), ("rulings", "rows")] {
         change_manifest(&fresh, &next, table, field, 1).await;
         assert!(
-            catalog.load(&*fresh, Some(&next)).await.is_err(),
+            catalog
+                .load(&release::bucket(&fresh), Some(&next))
+                .await
+                .is_err(),
             "a wrong {field} in {table} is refused"
         );
         change_manifest(&fresh, &next, table, field, -1).await;
     }
     for unlisted in ["1.20991231.0", "not-a-version"] {
         assert!(
-            catalog.load(&*fresh, Some(unlisted)).await.is_err(),
+            catalog
+                .load(&release::bucket(&fresh), Some(unlisted))
+                .await
+                .is_err(),
             "{unlisted} is refused"
         );
     }
@@ -363,10 +386,131 @@ async fn a_release_whose_files_are_not_the_manifests_is_refused_and_nothing_chan
         .refused(StatusCode::NOT_FOUND, "request.not_found");
 
     let loaded = catalog
-        .load(&*fresh, Some(&next))
+        .load(&release::bucket(&fresh), Some(&next))
         .await
         .expect("the untouched version loads after the refusals");
     assert_eq!(loaded[0].rows["rulings"], 3);
+}
+
+#[tokio::test]
+async fn a_release_not_signed_by_the_release_workflow_or_past_its_index_is_refused() {
+    let Some((harness, _store)) = loaded("unsigned", 1).await else {
+        return;
+    };
+    let catalog = &harness.service.catalog;
+    let next = release::version(1);
+
+    let store = release::releases(2).await;
+    let forger = Bucket {
+        verifier: Arc::new(StandIn::new(b"another signer")),
+        ..release::bucket(&store)
+    };
+    assert!(
+        catalog.load(&forger, Some(&next)).await.is_err(),
+        "an index another signer signed is refused"
+    );
+
+    change(&store, "index.json", |mut bytes| {
+        bytes.push(b'\n');
+        bytes
+    })
+    .await;
+    assert!(
+        catalog
+            .load(&release::bucket(&store), Some(&next))
+            .await
+            .is_err(),
+        "an index changed after it was signed is refused"
+    );
+
+    let store = release::releases(2).await;
+    release::change_index(&*store, |index| {
+        index["expires"] = json!("2026-12-01T06:00:00Z")
+    })
+    .await;
+    assert!(
+        catalog
+            .load(&release::bucket(&store), Some(&next))
+            .await
+            .is_err(),
+        "an expired index is refused"
+    );
+
+    let store = release::releases(2).await;
+    let manifest = format!("catalog/{next}/manifest.json");
+    change(&store, &manifest, |mut bytes| {
+        bytes.push(b'\n');
+        bytes
+    })
+    .await;
+    assert!(
+        catalog
+            .load(&release::bucket(&store), Some(&next))
+            .await
+            .is_err(),
+        "a manifest whose digest is not the index's is refused"
+    );
+
+    let store = release::releases(2).await;
+    let sums = format!("catalog/{next}/SHA256SUMS");
+    release::put_signed(
+        &*store,
+        &sums,
+        format!(
+            "{}  tables/items/game_id=mtg/part-0.parquet\n",
+            "0".repeat(64)
+        )
+        .into_bytes(),
+    )
+    .await;
+    assert!(
+        catalog
+            .load(&release::bucket(&store), Some(&next))
+            .await
+            .is_err(),
+        "checksums that disagree with the manifest are refused"
+    );
+
+    assert_eq!(
+        catalog.current().await.unwrap().as_deref(),
+        Some(release::version(0).as_str()),
+        "nothing changes"
+    );
+}
+
+#[tokio::test]
+async fn an_index_older_than_one_a_release_was_loaded_from_is_refused() {
+    let Some((harness, store)) = loaded("rolled_back", 2).await else {
+        return;
+    };
+    let catalog = &harness.service.catalog;
+    let bucket = release::bucket(&store);
+    let (first, next) = (release::version(0), release::version(1));
+    release::change_index(&*store, |index| index["serial"] = json!(3)).await;
+    catalog
+        .load(&bucket, Some(&next))
+        .await
+        .expect("a newer index loads");
+    catalog
+        .load(&bucket, Some(&first))
+        .await
+        .expect("the same index loads again");
+
+    release::change_index(&*store, |index| index["serial"] = json!(2)).await;
+    let refused = catalog
+        .load(&bucket, Some(&next))
+        .await
+        .expect_err("an older index is refused");
+    assert_eq!(refused.code, "releases.index_rolled_back");
+    assert_eq!(
+        (&refused.params["serial"], &refused.params["newest"]),
+        (&json!(2), &json!(3))
+    );
+    assert_eq!(
+        catalog.current().await.unwrap().as_deref(),
+        Some(first.as_str()),
+        "the release served stays"
+    );
 }
 
 #[tokio::test]
@@ -383,7 +527,7 @@ async fn a_new_release_is_swapped_in_whole_and_the_one_before_the_previous_is_dr
     let old_tag = format!("\"{first}\"");
 
     let swapped = catalog
-        .load(&*store, Some(&second))
+        .load(&release::bucket(&store), Some(&second))
         .await
         .expect("the second version loads");
     assert!(
@@ -400,7 +544,7 @@ async fn a_new_release_is_swapped_in_whole_and_the_one_before_the_previous_is_dr
     harness.send(call).await.expect(StatusCode::OK);
 
     let latest = catalog
-        .load(&*store, None)
+        .load(&release::bucket(&store), None)
         .await
         .expect("the latest version loads");
     assert_eq!(latest[0].release, *third);
@@ -428,4 +572,43 @@ async fn a_new_release_is_swapped_in_whole_and_the_one_before_the_previous_is_dr
             "{release} has a partition of each table only while it is kept"
         );
     }
+}
+
+#[tokio::test]
+async fn a_release_with_a_search_field_the_core_cannot_read_is_refused_and_nothing_changes() {
+    let Some((harness, store)) = loaded("unreadable", 2).await else {
+        return;
+    };
+    // A field of faces, each with a count, which no value of the core's is.
+    let faces = json!({ "count": 2 });
+    release::add_column(&*store, "search", 1, "search_items", "faces", faces).await;
+    let catalog = &harness.service.catalog;
+    let refused = catalog
+        .load(&release::bucket(&store), Some(&release::version(1)))
+        .await
+        .expect_err("the release is refused");
+    assert_eq!(refused.code, "request.failed");
+
+    let answer = read(&harness, "/v1/search/mtg/items?q=bolt")
+        .await
+        .expect(StatusCode::OK);
+    assert_eq!(answer.body["release"], release::version(0).as_str());
+    assert_eq!(answer.body["items"][0]["item_id"], "lightning-bolt");
+}
+
+#[tokio::test]
+async fn many_names_are_matched_to_their_items_at_once() {
+    let Some((harness, _store)) = loaded("named_each", 1).await else {
+        return;
+    };
+    let names = ["lightning bolt", "counterspell", "no such card"].map(str::to_owned);
+    let named = harness
+        .service
+        .catalog
+        .items_named_each(GAME, &names)
+        .await
+        .expect("the names are read");
+    assert_eq!(named.len(), 2, "{named:?}");
+    assert_eq!(named["lightning bolt"], ["lightning-bolt"]);
+    assert_eq!(named["counterspell"], ["counterspell"]);
 }

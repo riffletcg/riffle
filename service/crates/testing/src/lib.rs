@@ -2,7 +2,9 @@
 //!
 //! Tests run against a real Postgres. Each test binary gets a database of its own, named
 //! `riffle_service_<name>_test`, made afresh with the service's roles. When no Postgres
-//! answers, [`database`] says so and returns nothing, and the test passes without running.
+//! answers, [`database`] says so and returns nothing, and the test passes without running,
+//! unless `RIFFLE_SERVICE_REQUIRE_POSTGRES` is `1`, as in continuous integration, where a
+//! missing Postgres fails the test.
 
 #![forbid(unsafe_code)]
 
@@ -53,6 +55,7 @@ pub fn admin_url() -> String {
 /// A scratch database.
 #[derive(Clone, Debug)]
 pub struct TestDatabase {
+    /// How the service connects to it.
     pub settings: Settings,
     admin: PgConnectOptions,
 }
@@ -70,12 +73,18 @@ impl TestDatabase {
 
 /// Make the scratch database `riffle_service_<name>_test` with the roles and schemas of the
 /// given areas, replacing one left by an earlier run. Returns nothing, after saying why,
-/// when no Postgres answers.
+/// when no Postgres answers, and panics instead when `RIFFLE_SERVICE_REQUIRE_POSTGRES` is
+/// `1`.
 pub async fn database(name: &str, areas: &[&str]) -> Option<TestDatabase> {
     let url = admin_url();
     let maintenance = PgConnectOptions::from_str(&url).expect("the test Postgres address is a URL");
     let mut connection = match maintenance.connect().await {
         Ok(connection) => connection,
+        Err(error) if std::env::var("RIFFLE_SERVICE_REQUIRE_POSTGRES").as_deref() == Ok("1") => {
+            panic!(
+                "no Postgres answers at {url} ({error}), and RIFFLE_SERVICE_REQUIRE_POSTGRES is 1"
+            )
+        }
         Err(error) => {
             eprintln!("skipped: no Postgres answers at {url} ({error})");
             return None;

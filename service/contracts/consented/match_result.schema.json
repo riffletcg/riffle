@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://riffletcg.gg/service/contracts/consented/match_result.schema.json",
+  "$id": "https://riffle.gg/service/contracts/consented/match_result.schema.json",
   "title": "A shared match result, version 1.0.0",
   "description": "The fields of a match_result row: the result one player recorded at a table, without the table, the other players, or when it was played.",
   "type": "object",

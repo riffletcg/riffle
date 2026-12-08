@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE playgroups SET moderation = 'shown', name = CASE kind WHEN 'playgroup' THEN 'Playgroup' ELSE 'Testing team' END WHERE group_id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "28a1f6c516ce3b718345f0a92098ffaca2c940a263aa1d2f2753aee543921103"
+}

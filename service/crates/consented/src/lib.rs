@@ -8,6 +8,13 @@
 //! under its own prefix to the platform's read-only token. A cell the builds make of these
 //! rows is published only when it meets the minimum-count rule, and the rule lives in one
 //! place: the `[cells]` table of `curation/quality.toml`, which the platform reads too.
+//!
+//! A row is served only once every transaction that could still write before it has ended,
+//! so the reader never passes over a row committed late. The cost is that one long
+//! transaction anywhere on the database, once it has written, holds back every row written
+//! after it began until it ends. The service keeps its own transactions short; a long
+//! migration, or a session left open by hand after a write, delays the feed for as long as
+//! it runs.
 
 #![forbid(unsafe_code)]
 

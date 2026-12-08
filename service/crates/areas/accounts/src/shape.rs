@@ -3,6 +3,7 @@
 
 use base64::Engine;
 use base64::engine::general_purpose::URL_SAFE_NO_PAD;
+use riffle_service_kernel::request::bounded;
 use riffle_service_kernel::{Problem, Result};
 
 /// The longest a wrapped key may be, as text.
@@ -33,26 +34,21 @@ pub fn email(address: &str) -> Result<String> {
 /// tell what is inside, and does not try.
 pub fn sealed(name: &str, value: &str) -> Result<()> {
     if value.is_empty() || value.len() > MAX_SEALED || URL_SAFE_NO_PAD.decode(value).is_err() {
-        return Err(malformed(name));
+        return Err(Problem::field_malformed(name));
     }
     Ok(())
 }
 
-/// A short label a person wrote: not empty, and not long.
+/// The most characters a label has.
+const MOST_LABEL: usize = 100;
+
+/// A short label a person wrote, on one line: not empty, and not long.
 pub fn label(name: &str, value: &str) -> Result<String> {
-    let value = value.trim();
-    if value.is_empty() || value.chars().count() > 100 || value.chars().any(char::is_control) {
-        return Err(malformed(name));
+    let value = bounded(name, value, MOST_LABEL)?;
+    if value.contains('\n') {
+        return Err(Problem::field_malformed(name).with("length_most", MOST_LABEL));
     }
     Ok(value.to_owned())
-}
-
-pub fn malformed(name: &str) -> Problem {
-    Problem::invalid(
-        "request.field_malformed",
-        "A field is not in the form it must take.",
-    )
-    .with("field", name)
 }
 
 #[cfg(test)]
@@ -77,6 +73,21 @@ mod tests {
                 "accounts.email_invalid",
                 "{wrong:?}"
             );
+        }
+    }
+
+    #[test]
+    fn a_label_is_one_trimmed_line_of_up_to_a_hundred_characters() {
+        assert_eq!(label("name", "  Phone  ").unwrap(), "Phone");
+        for wrong in [
+            "",
+            "  ",
+            "two\nlines",
+            "tab\there",
+            &"a".repeat(MOST_LABEL + 1),
+        ] {
+            let refused = label("name", wrong).unwrap_err();
+            assert_eq!(refused.code, "request.field_malformed", "{wrong:?}");
         }
     }
 

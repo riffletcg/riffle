@@ -19,3 +19,6 @@ sqlx = { version = "0.9", default-features = false, features = ["json", "macros"
 time = { version = "0.3", features = ["serde-well-known"] }
 toml = "1"
 utoipa = { version = "6", features = ["time"] }
+
+[lints]
+workspace = true

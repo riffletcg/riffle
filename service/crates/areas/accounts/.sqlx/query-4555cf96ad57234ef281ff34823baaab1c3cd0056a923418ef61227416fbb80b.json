@@ -1,0 +1,47 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT trust_level, staff, closed_at IS NOT NULL AS \"closed!\" FROM users\n           WHERE user_id = $1 AND deleted_at IS NULL",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "trust_level",
+        "type_info": "Int2",
+        "origin": {
+          "Table": {
+            "table": "users",
+            "name": "trust_level"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "staff",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "users",
+            "name": "staff"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "closed!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      null
+    ]
+  },
+  "hash": "4555cf96ad57234ef281ff34823baaab1c3cd0056a923418ef61227416fbb80b"
+}

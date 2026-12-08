@@ -1,0 +1,28 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT rekey_due FROM stores WHERE store_id = $1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "rekey_due",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "stores",
+            "name": "rekey_due"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "59477e1fc600ac8d0fa798f8b63ac4fd5efdb67829c0434c9572341d131f78b0"
+}

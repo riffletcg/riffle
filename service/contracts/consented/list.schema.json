@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://riffletcg.gg/service/contracts/consented/list.schema.json",
+  "$id": "https://riffle.gg/service/contracts/consented/list.schema.json",
   "title": "A shared list, version 1.0.0",
   "description": "The fields of a list row: a saved version of a list, as its lines, each matched to an item of the release it was read against when exactly one item has its name.",
   "type": "object",

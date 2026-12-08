@@ -7,27 +7,31 @@
 #     --build-arg SOURCE_DATE_EPOCH="$(git log -1 --format=%ct)" \
 #     --output type=image,name=riffle-service,rewrite-timestamp=true .
 #
-# Three things make the build repeatable. Both base images are named by digest, so the
-# compiler and the runtime never change unnoticed. Cargo builds from the lock file and the
-# prepared query data, with no network beyond the locked crates and no database. Every
-# timestamp is the commit's: `SOURCE_DATE_EPOCH` dates the image, and `rewrite-timestamp`
-# dates the files in its layers.
-
-# PLACEHOLDER DIGESTS. The two values below are not real, and a build that uses them stops
-# at the first step because no such image exists. Replace each with the digest of the image
-# it names, read from the registry and written here so that it is reviewed like any other
-# change:
+# What makes the build repeatable: Cargo builds from the lock file and the prepared query
+# data, with no network beyond the locked crates and no database; and every timestamp is the
+# commit's: `SOURCE_DATE_EPOCH` dates the image, and `rewrite-timestamp` dates the files in
+# its layers.
+#
+# THE BASE IMAGES ARE NOT PINNED YET. Each is named by its tag, which a registry can move, so
+# two builds of one commit may use different compilers or runtimes. Pinning needs each
+# image's digest read from the registry, which needs a pull:
 #
 #   docker buildx imagetools inspect docker.io/library/rust:1.100.1-slim-trixie --format '{{.Manifest.Digest}}'
 #   docker buildx imagetools inspect gcr.io/distroless/cc-debian13:nonroot --format '{{.Manifest.Digest}}'
+#   docker buildx imagetools inspect ghcr.io/sigstore/cosign/cosign:${COSIGN_VERSION} --format '{{.Manifest.Digest}}'
 #
-# The runtime's Debian release must be the build image's, because the binary links to the
-# C library it was built against.
+# Then write each after its tag as `@sha256:...`, so that it is reviewed like any other
+# change. The runtime's Debian release must be the build image's, because the binary links
+# to the C library it was built against.
 ARG RUST_VERSION=1.100.1
-ARG RUST_DIGEST=sha256:0000000000000000000000000000000000000000000000000000000000000000
-ARG RUNTIME_DIGEST=sha256:0000000000000000000000000000000000000000000000000000000000000000
+# Sigstore's cosign, which checks each release's signatures when the service loads it. The
+# release workflow signs with the cosign that cosign-installer v4 installs, of the 3.0 line;
+# that this tag is the same version is not yet checked, and should be before pinning.
+ARG COSIGN_VERSION=v3.0.2
 
-FROM docker.io/library/rust:${RUST_VERSION}-slim-trixie@${RUST_DIGEST} AS build
+FROM ghcr.io/sigstore/cosign/cosign:${COSIGN_VERSION} AS cosign
+
+FROM docker.io/library/rust:${RUST_VERSION}-slim-trixie AS build
 
 ARG RUST_VERSION
 ARG SOURCE_DATE_EPOCH=0
@@ -63,7 +67,7 @@ RUN --mount=type=cache,target=/usr/local/cargo/registry,sharing=locked \
 
 # The runtime has the C library, the certificate authorities, and a user that is not root.
 # It has no shell and no package manager.
-FROM gcr.io/distroless/cc-debian13:nonroot@${RUNTIME_DIGEST}
+FROM gcr.io/distroless/cc-debian13:nonroot
 
 LABEL org.opencontainers.image.title="riffle-service" \
       org.opencontainers.image.description="Riffle's service: accounts and what players save" \
@@ -71,6 +75,7 @@ LABEL org.opencontainers.image.title="riffle-service" \
       org.opencontainers.image.licenses="AGPL-3.0-or-later"
 
 COPY --from=build /build/target/release/riffle-service /usr/local/bin/riffle-service
+COPY --from=cosign /ko-app/cosign /usr/local/bin/cosign
 
 USER 65532:65532
 
@@ -78,8 +83,11 @@ USER 65532:65532
 # sets `RIFFLE_SERVICE_LISTEN` to move it.
 EXPOSE 8080
 
-# There is no HEALTHCHECK: the image has nothing to run one with. Whatever runs the
-# container asks `GET /v1/health` (the process is up) and `GET /v1/ready` (the database
-# answers and a catalog release is loaded) from outside it.
+# The binary asks the copy listening in its own container for `GET /v1/health`, which says
+# the process is up and answering. Whether it can do its work (the database answers and a
+# release is loaded) is `GET /v1/ready`, asked from outside.
+HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
+    CMD ["/usr/local/bin/riffle-service", "health"]
+
 ENTRYPOINT ["/usr/local/bin/riffle-service"]
 CMD ["serve"]

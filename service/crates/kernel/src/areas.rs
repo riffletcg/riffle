@@ -14,10 +14,10 @@ pub const AREAS: &[Area] = &[
     area("catalog", &[]),
     area("notifications", &["accounts"]),
     area("moderation", &["accounts", "notifications"]),
-    area("search", &["catalog"]),
+    area("search", &["catalog", "moderation"]),
     area("social", &["accounts", "moderation", "notifications"]),
     area("market", &["catalog", "notifications"]),
-    area("metagame", &["accounts", "catalog"]),
+    area("metagame", &["accounts", "catalog", "moderation", "social"]),
     area(
         "lists",
         &[
@@ -40,7 +40,10 @@ pub const AREAS: &[Area] = &[
             "notifications",
         ],
     ),
-    area("store", &["accounts", "catalog", "market", "collection"]),
+    area(
+        "store",
+        &["accounts", "catalog", "market", "collection", "moderation"],
+    ),
     area(
         "trading",
         &[
@@ -117,6 +120,7 @@ mod tests {
             "social",
             "lists",
             "collection",
+            "store",
             "trading",
             "play",
             "events",

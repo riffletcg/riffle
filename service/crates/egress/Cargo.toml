@@ -1,0 +1,21 @@
+[package]
+name = "riffle-service-egress"
+version = "0.1.0"
+description = "The service's one way of calling an address outside itself, refusing any that is not public"
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+reqwest = { version = "0.13", default-features = false, features = ["rustls"] }
+riffle-service-kernel.workspace = true
+tokio = { version = "1", features = ["net"] }
+tracing = "0.1"
+url = "2"
+
+[dev-dependencies]
+tokio = { version = "1", features = ["macros", "rt-multi-thread"] }
+
+[lints]
+workspace = true

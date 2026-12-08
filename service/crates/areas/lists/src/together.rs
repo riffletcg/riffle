@@ -8,25 +8,29 @@
 use axum::Json;
 use axum::extract::State;
 use axum::http::StatusCode;
+use axum::response::Response;
 use riffle_core_api::{Answer, Change};
 use riffle_service_changes::kinds::LIST_VERSIONS;
+use riffle_service_idempotency::{Key, once};
 use riffle_service_kernel::request::{Body, InPath};
 use riffle_service_kernel::{Actor, Problem, Result, SpaceId, UserId};
-use riffle_service_notifications::Notice;
+use riffle_service_notifications::{Notice, kinds};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use time::OffsetDateTime;
 use utoipa::ToSchema;
 use uuid::Uuid;
 
-use crate::{COLLABORATOR_ADDED, Lists, shared};
+use crate::{Lists, shared};
 
 /// Someone who edits a list with its owner.
 #[derive(Debug, Serialize, Deserialize, ToSchema)]
 pub struct Collaborator {
+    /// Who edits the list.
     pub user_id: Uuid,
     /// `editor`.
     pub role: String,
+    /// When the owner asked them.
     #[serde(with = "time::serde::rfc3339")]
     pub added_at: OffsetDateTime,
 }
@@ -34,6 +38,7 @@ pub struct Collaborator {
 /// A new version of a list, made on the collaborator's device as the core makes one.
 #[derive(Debug, Serialize, Deserialize, ToSchema)]
 pub struct NewVersion {
+    /// The change, in the owner's space, that makes the version.
     #[schema(value_type = Object)]
     pub change: Change,
 }
@@ -41,6 +46,7 @@ pub struct NewVersion {
 /// The answer to the change, as sync would give it.
 #[derive(Debug, Serialize, Deserialize, ToSchema)]
 pub struct Saved {
+    /// Whether the version was kept, and if not, why.
     #[schema(value_type = Object)]
     pub answer: Answer,
 }
@@ -70,63 +76,84 @@ pub(crate) async fn list_collaborators(
 /// Ask someone the user shares a group with to edit one of their readable lists with them.
 /// They are told.
 #[utoipa::path(put, path = "/own/{list_id}/collaborators/{user_id}", tag = "lists",
-    params(("list_id" = String, Path, description = "The list."), ("user_id" = UserId, Path, description = "Who is asked.")),
+    params(("list_id" = String, Path, description = "The list."), ("user_id" = UserId, Path, description = "Who is asked."), Key),
     responses((status = 204)))]
 pub(crate) async fn add_collaborator(
     State(area): State<Lists>,
     actor: Actor,
+    key: Key,
     InPath((list_id, user)): InPath<(String, UserId)>,
-) -> Result<StatusCode> {
+) -> Result<Response> {
     area.public_content_on()?;
     if user == actor.user || !area.inner.social.share_a_group(actor.user, user).await? {
         return Err(Problem::not_found());
     }
+    let space = actor.space;
     let mut tx = area.inner.db.acting_as(&actor).await?;
-    let list = shared::read(&mut tx, actor.space.0, &list_id, false)
-        .await?
-        .ok_or_else(Problem::not_found)?;
-    sqlx::query!(
-        "INSERT INTO list_collaborators (space_id, list_id, user_id) VALUES ($1, $2, $3) ON CONFLICT DO NOTHING",
-        actor.space.0,
-        list_id,
-        user.0
-    )
-    .execute(&mut *tx)
+    let added = once(&mut tx, &actor, &key, (), StatusCode::NO_CONTENT, move |tx, ()| {
+        Box::pin(async move {
+        let list = shared::read(tx, space.0, &list_id, false)
+            .await?
+            .ok_or_else(Problem::not_found)?;
+        sqlx::query!(
+            "INSERT INTO list_collaborators (space_id, list_id, user_id) VALUES ($1, $2, $3) ON CONFLICT DO NOTHING",
+            space.0,
+            list_id,
+            user.0
+        )
+        .execute(&mut **tx)
+        .await?;
+        let notice = Notice {
+            kind: &kinds::COLLABORATOR_ADDED,
+            payload: json!({ "space_id": space, "list_id": &list_id, "name": list.name }),
+        };
+        riffle_service_notifications::notice(tx, user, &notice).await
+    })})
     .await?;
     tx.commit().await?;
-    let notice = Notice {
-        kind: COLLABORATOR_ADDED,
-        payload: json!({ "space_id": actor.space, "list_id": list_id, "name": list.name }),
-        summary: format!("You were asked to edit the list {}.", list.name),
-    };
-    area.inner.notifications.notify(user, &notice).await?;
-    Ok(StatusCode::NO_CONTENT)
+    Ok(added)
 }
 
 /// Stop someone editing one of the user's lists.
 #[utoipa::path(delete, path = "/own/{list_id}/collaborators/{user_id}", tag = "lists",
-    params(("list_id" = String, Path, description = "The list."), ("user_id" = UserId, Path, description = "Who edits it.")),
+    params(("list_id" = String, Path, description = "The list."), ("user_id" = UserId, Path, description = "Who edits it."), Key),
     responses((status = 204)))]
 pub(crate) async fn remove_collaborator(
     State(area): State<Lists>,
     actor: Actor,
+    key: Key,
     InPath((list_id, user)): InPath<(String, UserId)>,
-) -> Result<StatusCode> {
+) -> Result<Response> {
+    let space = actor.space;
     let mut tx = area.inner.db.acting_as(&actor).await?;
-    sqlx::query!(
-        "DELETE FROM list_collaborators WHERE space_id = $1 AND list_id = $2 AND user_id = $3",
-        actor.space.0,
-        list_id,
-        user.0
+    let removed = once(
+        &mut tx,
+        &actor,
+        &key,
+        (),
+        StatusCode::NO_CONTENT,
+        move |tx, ()| {
+            Box::pin(async move {
+                sqlx::query!(
+            "DELETE FROM list_collaborators WHERE space_id = $1 AND list_id = $2 AND user_id = $3",
+            space.0,
+            list_id,
+            user.0
+        )
+        .execute(&mut **tx)
+        .await?;
+                Ok(())
+            })
+        },
     )
-    .execute(&mut *tx)
     .await?;
     tx.commit().await?;
-    Ok(StatusCode::NO_CONTENT)
+    Ok(removed)
 }
 
 /// Save a new version of a list the reader edits with its owner. Only a readable version
-/// of that list is taken.
+/// of that list is taken. Sending the same change again is safe without an idempotency key:
+/// sync answers a change it already holds by its id.
 #[utoipa::path(post, path = "/spaces/{space_id}/lists/{list_id}/versions", tag = "lists",
     params(("space_id" = SpaceId, Path, description = "The owner's space."), ("list_id" = String, Path, description = "The list.")),
     request_body = NewVersion, responses((status = 200, body = Saved)))]

@@ -1,0 +1,140 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT l.list_id, l.event_id, l.kind, l.player_id, NULL::text AS \"handle?\", NULL::text AS \"profile?\", a.archetype AS \"archetype?\", l.rank, l.wins, l.losses, l.draws FROM lists l LEFT JOIN archetypes a ON a.release = l.release AND a.list_id = l.list_id WHERE l.release = $1 AND l.game_id = $2 AND l.list_id = $3",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "list_id",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "lists",
+            "name": "list_id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "event_id",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "lists",
+            "name": "event_id"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "kind",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "lists",
+            "name": "kind"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "player_id",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "lists",
+            "name": "player_id"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "handle?",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 5,
+        "name": "profile?",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 6,
+        "name": "archetype?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "archetypes",
+            "name": "archetype"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "rank",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "lists",
+            "name": "rank"
+          }
+        }
+      },
+      {
+        "ordinal": 8,
+        "name": "wins",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "lists",
+            "name": "wins"
+          }
+        }
+      },
+      {
+        "ordinal": 9,
+        "name": "losses",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "lists",
+            "name": "losses"
+          }
+        }
+      },
+      {
+        "ordinal": 10,
+        "name": "draws",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "lists",
+            "name": "draws"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      true,
+      null,
+      null,
+      false,
+      true,
+      true,
+      true,
+      true
+    ]
+  },
+  "hash": "40ebcda37b742a96299ddbde3290a4858d3f2b9748bae2f5e40f7e3915521e15"
+}

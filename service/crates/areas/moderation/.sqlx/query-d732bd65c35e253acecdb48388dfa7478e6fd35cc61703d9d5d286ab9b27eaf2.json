@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE takedowns SET forwarded_at = now() WHERE takedown_id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "d732bd65c35e253acecdb48388dfa7478e6fd35cc61703d9d5d286ab9b27eaf2"
+}

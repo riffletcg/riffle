@@ -3,15 +3,18 @@
 //! An alert is a row a person's devices sync, readable here only where its owner let the
 //! service read their alerts. After each load, every readable alert is held against the
 //! newest day of prices: one met on a day newer than the last it was told of is told
-//! through notifications, once.
+//! through notifications, once. Its owner is asked again just before, since they may have
+//! taken back their consent after the alert was read; and the notice is written to the
+//! area's outbox in the transaction that records the day told of, so the two stand or fall
+//! together.
 
 use riffle_service_kernel::{Result, UserId, db};
-use riffle_service_notifications::Notice;
+use riffle_service_notifications::{Notice, kinds, notice};
 use serde_json::json;
 use time::Date;
 use uuid::Uuid;
 
-use crate::{ALERT_MET, AREA, Market};
+use crate::{AREA, Market};
 
 #[derive(sqlx::FromRow)]
 struct Alert {
@@ -48,7 +51,9 @@ pub(crate) async fn tell(market: &Market) -> Result<()> {
     relay.commit().await?;
 
     for alert in alerts {
-        if let Some(met) = cheapest(market, &release, &alert).await? {
+        if let Some(met) = cheapest(market, &release, &alert).await?
+            && market.alerts_readable(UserId(alert.space_id)).await?
+        {
             notify(market, &alert, &met).await?;
         }
     }
@@ -81,24 +86,16 @@ async fn cheapest(market: &Market, release: &str, alert: &Alert) -> Result<Optio
 }
 
 async fn notify(market: &Market, alert: &Alert, met: &Met) -> Result<()> {
-    let notice = Notice {
-        kind: ALERT_MET,
+    let told = Notice {
+        kind: &kinds::PRICE_MET,
         payload: json!({
             "alert_id": alert.row_id, "game_id": alert.game_id, "product_id": alert.product_id,
             "vendor": met.vendor, "price": met.price, "currency": alert.currency, "date": met.date,
         }),
-        summary: format!(
-            "A price you are waiting for was met: {} {} at {}.",
-            met.price, alert.currency, met.vendor
-        ),
     };
-    market
-        .inner
-        .notifications
-        .notify(UserId(alert.space_id), &notice)
-        .await?;
     let mut relay = market.inner.relay.begin().await?;
     db::enter(&mut relay, AREA).await?;
+    notice(&mut relay, UserId(alert.space_id), &told).await?;
     sqlx::query(
         "INSERT INTO alerts_noticed (space_id, alert_id, noticed_on) VALUES ($1, $2, $3) \
          ON CONFLICT (space_id, alert_id) DO UPDATE SET noticed_on = EXCLUDED.noticed_on",

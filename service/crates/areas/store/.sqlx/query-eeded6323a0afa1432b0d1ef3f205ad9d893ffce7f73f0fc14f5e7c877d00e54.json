@@ -1,0 +1,47 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT m.user_id, m.added_at,\n                  array_remove(array_agg(k.key_id ORDER BY k.created_at), NULL) AS \"key_ids!\"\n           FROM staff m LEFT JOIN staff_keys k USING (store_id, user_id)\n           WHERE m.store_id = $1 GROUP BY m.user_id, m.added_at ORDER BY m.added_at",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "user_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "staff",
+            "name": "user_id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "added_at",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "staff",
+            "name": "added_at"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "key_ids!",
+        "type_info": "TextArray",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      null
+    ]
+  },
+  "hash": "eeded6323a0afa1432b0d1ef3f205ad9d893ffce7f73f0fc14f5e7c877d00e54"
+}

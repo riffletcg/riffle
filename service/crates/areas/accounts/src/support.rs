@@ -4,13 +4,15 @@
 //!
 //! A copy of the service with no payment provider answers that it takes no payments.
 
+use axum::body::Bytes;
 use axum::extract::State;
 use axum::http::{HeaderMap, StatusCode};
-use axum::{Json, body::Bytes};
+use axum::response::Response;
+use riffle_service_idempotency::{Key, once};
 use riffle_service_kernel::request::Body;
 use riffle_service_kernel::{Actor, Problem, Result};
 use riffle_service_payments::{Asked, Checkout, Payments};
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 use std::sync::Arc;
 use utoipa::ToSchema;
 
@@ -23,7 +25,7 @@ const PLANS: &[&str] = &["supporter.once", "supporter.monthly"];
 pub const SIGNATURE: &str = "payment-signature";
 
 /// A payment to start.
-#[derive(Debug, Deserialize, ToSchema)]
+#[derive(Debug, Serialize, Deserialize, ToSchema)]
 pub struct Support {
     /// `supporter.once` or `supporter.monthly`.
     pub plan: String,
@@ -43,13 +45,14 @@ fn provider(accounts: &Accounts) -> Result<Arc<dyn Payments>> {
 }
 
 /// Start a payment to become a supporter, and say where to make it.
-#[utoipa::path(post, path = "/supporter/checkouts", tag = "accounts", request_body = Support,
-    responses((status = 201, body = Checkout)))]
+#[utoipa::path(post, path = "/supporter/checkouts", tag = "accounts", params(Key),
+    request_body = Support, responses((status = 201, body = Checkout)))]
 pub(crate) async fn start(
     State(accounts): State<Accounts>,
     actor: Actor,
+    key: Key,
     Body(support): Body<Support>,
-) -> Result<(StatusCode, Json<Checkout>)> {
+) -> Result<Response> {
     let payments = provider(&accounts)?;
     let currency_code = support.currency.len() == 3
         && support
@@ -62,13 +65,31 @@ pub(crate) async fn start(
             "A payment names a plan, an amount above nothing, and a currency.",
         ));
     }
-    let asked = Asked {
-        user: actor.user,
-        plan: support.plan,
-        amount: support.amount,
-        currency: support.currency,
-    };
-    Ok((StatusCode::CREATED, Json(payments.checkout(&asked).await?)))
+    // The provider's checkout is outside the transaction, which holds only the key and its
+    // answer: a checkout started and then lost is never paid, so nothing is taken twice.
+    let user = actor.user;
+    let mut tx = accounts.inner.db.acting_as(&actor).await?;
+    let started = once(
+        &mut tx,
+        &actor,
+        &key,
+        support,
+        StatusCode::CREATED,
+        move |_tx, support| {
+            Box::pin(async move {
+                let asked = Asked {
+                    user,
+                    plan: support.plan,
+                    amount: support.amount,
+                    currency: support.currency,
+                };
+                payments.checkout(&asked).await
+            })
+        },
+    )
+    .await?;
+    tx.commit().await?;
+    Ok(started)
 }
 
 /// What the provider says was paid, signed with the secret the two share. The account that

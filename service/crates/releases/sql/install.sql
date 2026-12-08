@@ -1,8 +1,8 @@
 -- What an area that serves data releases needs: the releases it holds, which one each channel
 -- serves, the tables each dataset is loaded into, and the two functions the release load calls
--- to open and drop a release's partitions. An area's migration calls
--- `kernel.install_releases()` once, then `kernel.release_table(dataset, table)` for each
--- partitioned table it loads.
+-- to open and drop a release's partitions; and, for every area at once, the newest index
+-- loaded from each bucket. An area's migration calls `kernel.install_releases()` once, then
+-- `kernel.release_table(dataset, table)` for each partitioned table it loads.
 
 -- A table of released rows: read by the area's role, written by the release load.
 CREATE OR REPLACE FUNCTION kernel.released(tbl regclass) RETURNS void
@@ -109,3 +109,16 @@ BEGIN
     GRANT EXECUTE ON FUNCTION open_release(text, text), close_release(text, text) TO riffle_release_load;
 END
 $install$;
+
+-- The serial of the newest index of each bucket that a release was loaded from, by the bucket's
+-- address. The release load refuses an index with a lower one, which is older than what the
+-- service has trusted and may have been replayed to serve a release since withdrawn (TUF's rule
+-- against rollback). One table for every area, since one index lists every dataset a bucket
+-- holds. Running this again changes nothing.
+CREATE TABLE IF NOT EXISTS kernel.release_indexes (
+    bucket text PRIMARY KEY,
+    serial bigint NOT NULL,
+    loaded_at timestamptz NOT NULL DEFAULT now()
+);
+REVOKE ALL ON kernel.release_indexes FROM PUBLIC;
+GRANT SELECT, INSERT, UPDATE ON kernel.release_indexes TO riffle_release_load;

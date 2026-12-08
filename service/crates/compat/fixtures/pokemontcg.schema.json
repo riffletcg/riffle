@@ -1,0 +1,825 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$comment": "pokemontcg.io's API, version 2: its card and set objects, its envelopes, and its errors, as https://docs.pokemontcg.io describes them (read 2026-12-07). Every documented field is allowed and nothing else. A whole card or set must have the fields documented as always there that Riffle's releases hold; an answer cut down with select may have any of them.",
+  "$defs": {
+    "card": {
+      "type": "object",
+      "required": [
+        "data"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "data": {
+          "$ref": "#/$defs/card_object"
+        }
+      }
+    },
+    "cards": {
+      "type": "object",
+      "required": [
+        "data",
+        "page",
+        "pageSize",
+        "count",
+        "totalCount"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "data": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/card_object"
+          }
+        },
+        "page": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "pageSize": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 250
+        },
+        "count": {
+          "type": "integer"
+        },
+        "totalCount": {
+          "type": "integer"
+        }
+      }
+    },
+    "set": {
+      "type": "object",
+      "required": [
+        "data"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "data": {
+          "$ref": "#/$defs/set_object"
+        }
+      }
+    },
+    "sets": {
+      "type": "object",
+      "required": [
+        "data",
+        "page",
+        "pageSize",
+        "count",
+        "totalCount"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "data": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/set_object"
+          }
+        },
+        "page": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "pageSize": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 250
+        },
+        "count": {
+          "type": "integer"
+        },
+        "totalCount": {
+          "type": "integer"
+        }
+      }
+    },
+    "strings": {
+      "type": "object",
+      "required": [
+        "data"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "data": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "error": {
+      "type": "object",
+      "required": [
+        "error"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "error": {
+          "type": "object",
+          "required": [
+            "message",
+            "code"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "message": {
+              "type": "string"
+            },
+            "code": {
+              "type": "integer"
+            }
+          }
+        }
+      }
+    },
+    "card_fields": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "supertype": {
+          "enum": [
+            "Energy",
+            "Pokémon",
+            "Trainer"
+          ]
+        },
+        "subtypes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "level": {
+          "type": "string"
+        },
+        "hp": {
+          "type": "string"
+        },
+        "types": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "Colorless",
+              "Darkness",
+              "Dragon",
+              "Fairy",
+              "Fighting",
+              "Fire",
+              "Grass",
+              "Lightning",
+              "Metal",
+              "Psychic",
+              "Water"
+            ]
+          }
+        },
+        "evolvesFrom": {
+          "type": "string"
+        },
+        "evolvesTo": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "rules": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "ancientTrait": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "text": {
+              "type": "string"
+            }
+          }
+        },
+        "abilities": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "text": {
+                "type": "string"
+              },
+              "type": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "attacks": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "cost": {
+                "type": "array",
+                "items": {
+                  "enum": [
+                    "Colorless",
+                    "Darkness",
+                    "Dragon",
+                    "Fairy",
+                    "Fighting",
+                    "Fire",
+                    "Grass",
+                    "Lightning",
+                    "Metal",
+                    "Psychic",
+                    "Water"
+                  ]
+                }
+              },
+              "name": {
+                "type": "string"
+              },
+              "text": {
+                "type": "string"
+              },
+              "damage": {
+                "type": "string"
+              },
+              "convertedEnergyCost": {
+                "type": "integer"
+              }
+            }
+          }
+        },
+        "weaknesses": {
+          "type": "array"
+        },
+        "resistances": {
+          "type": "array"
+        },
+        "retreatCost": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "Colorless",
+              "Darkness",
+              "Dragon",
+              "Fairy",
+              "Fighting",
+              "Fire",
+              "Grass",
+              "Lightning",
+              "Metal",
+              "Psychic",
+              "Water"
+            ]
+          }
+        },
+        "convertedRetreatCost": {
+          "type": "integer"
+        },
+        "set": {
+          "$ref": "#/$defs/set_object"
+        },
+        "number": {
+          "type": "string"
+        },
+        "artist": {
+          "type": "string"
+        },
+        "rarity": {
+          "type": "string"
+        },
+        "flavorText": {
+          "type": "string"
+        },
+        "nationalPokedexNumbers": {
+          "type": "array",
+          "items": {
+            "type": "integer"
+          }
+        },
+        "legalities": {
+          "type": "object",
+          "properties": {
+            "standard": {
+              "enum": [
+                "Legal",
+                "Banned"
+              ]
+            },
+            "expanded": {
+              "enum": [
+                "Legal",
+                "Banned"
+              ]
+            },
+            "unlimited": {
+              "enum": [
+                "Legal",
+                "Banned"
+              ]
+            }
+          },
+          "additionalProperties": false
+        },
+        "regulationMark": {
+          "type": "string"
+        },
+        "images": {
+          "type": "object",
+          "properties": {
+            "small": {
+              "type": "string"
+            },
+            "large": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": false
+        },
+        "tcgplayer": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "url": {
+              "type": "string"
+            },
+            "updatedAt": {
+              "type": "string"
+            },
+            "prices": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "normal": {
+                  "type": "object",
+                  "properties": {
+                    "low": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    },
+                    "mid": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    },
+                    "high": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    },
+                    "market": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    },
+                    "directLow": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    }
+                  },
+                  "additionalProperties": false
+                },
+                "holofoil": {
+                  "type": "object",
+                  "properties": {
+                    "low": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    },
+                    "mid": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    },
+                    "high": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    },
+                    "market": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    },
+                    "directLow": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    }
+                  },
+                  "additionalProperties": false
+                },
+                "reverseHolofoil": {
+                  "type": "object",
+                  "properties": {
+                    "low": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    },
+                    "mid": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    },
+                    "high": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    },
+                    "market": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    },
+                    "directLow": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    }
+                  },
+                  "additionalProperties": false
+                },
+                "1stEditionHolofoil": {
+                  "type": "object",
+                  "properties": {
+                    "low": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    },
+                    "mid": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    },
+                    "high": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    },
+                    "market": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    },
+                    "directLow": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    }
+                  },
+                  "additionalProperties": false
+                },
+                "1stEditionNormal": {
+                  "type": "object",
+                  "properties": {
+                    "low": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    },
+                    "mid": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    },
+                    "high": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    },
+                    "market": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    },
+                    "directLow": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    }
+                  },
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        },
+        "cardmarket": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "url": {
+              "type": "string"
+            },
+            "updatedAt": {
+              "type": "string"
+            },
+            "prices": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "averageSellPrice": {
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                },
+                "lowPrice": {
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                },
+                "trendPrice": {
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                },
+                "germanProLow": {
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                },
+                "suggestedPrice": {
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                },
+                "reverseHoloSell": {
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                },
+                "reverseHoloLow": {
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                },
+                "reverseHoloTrend": {
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                },
+                "lowPriceExPlus": {
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                },
+                "avg1": {
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                },
+                "avg7": {
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                },
+                "avg30": {
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                },
+                "reverseHoloAvg1": {
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                },
+                "reverseHoloAvg7": {
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                },
+                "reverseHoloAvg30": {
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "card_object": {
+      "$ref": "#/$defs/card_fields",
+      "required": [
+        "id",
+        "name",
+        "supertype",
+        "set",
+        "legalities"
+      ]
+    },
+    "set_fields": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "series": {
+          "type": "string"
+        },
+        "printedTotal": {
+          "type": "integer"
+        },
+        "total": {
+          "type": "integer"
+        },
+        "legalities": {
+          "type": "object",
+          "properties": {
+            "standard": {
+              "enum": [
+                "Legal",
+                "Banned"
+              ]
+            },
+            "expanded": {
+              "enum": [
+                "Legal",
+                "Banned"
+              ]
+            },
+            "unlimited": {
+              "enum": [
+                "Legal",
+                "Banned"
+              ]
+            }
+          },
+          "additionalProperties": false
+        },
+        "ptcgoCode": {
+          "type": "string"
+        },
+        "releaseDate": {
+          "type": "string",
+          "pattern": "^\\d{4}/\\d{2}/\\d{2}$"
+        },
+        "updatedAt": {
+          "type": "string"
+        },
+        "images": {
+          "type": "object",
+          "properties": {
+            "symbol": {
+              "type": "string"
+            },
+            "logo": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": false
+        }
+      }
+    },
+    "set_object": {
+      "$ref": "#/$defs/set_fields",
+      "required": [
+        "id",
+        "name"
+      ]
+    },
+    "card_selection": {
+      "type": "object",
+      "required": [
+        "data"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "data": {
+          "$ref": "#/$defs/card_fields"
+        }
+      }
+    },
+    "cards_selection": {
+      "type": "object",
+      "required": [
+        "data",
+        "page",
+        "pageSize",
+        "count",
+        "totalCount"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "data": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/card_fields"
+          }
+        },
+        "page": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "pageSize": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 250
+        },
+        "count": {
+          "type": "integer"
+        },
+        "totalCount": {
+          "type": "integer"
+        }
+      }
+    },
+    "sets_selection": {
+      "type": "object",
+      "required": [
+        "data",
+        "page",
+        "pageSize",
+        "count",
+        "totalCount"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "data": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/set_fields"
+          }
+        },
+        "page": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "pageSize": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 250
+        },
+        "count": {
+          "type": "integer"
+        },
+        "totalCount": {
+          "type": "integer"
+        }
+      }
+    }
+  }
+}

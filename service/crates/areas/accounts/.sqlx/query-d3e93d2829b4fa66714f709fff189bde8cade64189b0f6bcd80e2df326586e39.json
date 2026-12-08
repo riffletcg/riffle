@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "DELETE FROM sessions s USING grants g WHERE s.session_id = $1 AND g.grant_id = s.grant_id AND g.client_id = $2",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "d3e93d2829b4fa66714f709fff189bde8cade64189b0f6bcd80e2df326586e39"
+}

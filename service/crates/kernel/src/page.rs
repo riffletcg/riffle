@@ -14,6 +14,7 @@ pub const MAX_PAGE_SIZE: i64 = 100;
 #[into_params(parameter_in = Query)]
 pub struct PageRequest {
     /// How many rows to return, at most 100. The default is 50.
+    #[param(minimum = 1, maximum = 100)]
     pub page_size: Option<i64>,
     /// The `next_page_token` of the page before, for the page after it.
     pub page_token: Option<String>,
@@ -57,8 +58,9 @@ impl<T> Page<T> {
     /// A page from one row more than was asked for: the extra row says there is a next page,
     /// which starts after the position of the last row kept.
     pub fn new<P: Serialize>(mut items: Vec<T>, size: i64, position: impl Fn(&T) -> P) -> Self {
-        let more = items.len() as i64 > size;
-        items.truncate(size as usize);
+        let size: usize = riffle_core_api::saturate(size);
+        let more = items.len() > size;
+        items.truncate(size);
         let next_page_token = match (more, items.last()) {
             (true, Some(last)) => {
                 let position =

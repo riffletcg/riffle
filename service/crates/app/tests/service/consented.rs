@@ -2,6 +2,8 @@
 //! at a time, served without their name to the platform's token alone, each in its published
 //! schema.
 
+use std::time::Duration;
+
 use axum::http::StatusCode;
 use riffle_service_consented::pseudonym;
 use riffle_service_testing::service_root;
@@ -38,22 +40,41 @@ async fn feed(harness: &Harness, area: &str) -> Vec<Value> {
     }
 }
 
-/// Every row of an area's feed, once a person's row is among them. A row is served only
-/// once every transaction that began before it has ended, so one written a moment ago can
-/// wait on another test's.
+/// Every row of an area's feed, once a person's row is among them.
+///
+/// A row is served only once every transaction older than the one that wrote it has ended,
+/// anywhere on the server, so a row written a moment ago can wait on another test's
+/// migrations. This waits for exactly that: the person's row written, and every transaction
+/// older than its writer ended.
 async fn feed_with(harness: &Harness, area: &str, person: &Person) -> Vec<Value> {
     let contributor = pseudonym(b"feed-secret", person.user);
-    for _ in 0..100 {
-        let rows = feed(harness, area).await;
-        if rows
-            .iter()
-            .any(|row| row["contributor"] == contributor.as_str())
+    let mut admin = harness.database.admin().await;
+    let servable = format!(
+        "SELECT coalesce(max(written_by) < pg_snapshot_xmin(pg_current_snapshot()), false) \
+         FROM {area}.consented_rows WHERE contributor = $1"
+    );
+    let waited = tokio::time::timeout(Duration::from_secs(120), async {
+        while !sqlx::query_scalar::<_, bool>(sqlx::AssertSqlSafe(servable.clone()))
+            .bind(&contributor)
+            .fetch_one(&mut admin)
+            .await
+            .expect("the feed's table can be read")
         {
-            return rows;
+            tokio::time::sleep(Duration::from_millis(20)).await;
         }
-        tokio::time::sleep(std::time::Duration::from_millis(100)).await;
-    }
-    panic!("no row of the person's reached the {area} feed");
+    })
+    .await;
+    assert!(
+        waited.is_ok(),
+        "no row of the person's could be served from the {area} feed"
+    );
+    let rows = feed(harness, area).await;
+    assert!(
+        rows.iter()
+            .any(|row| row["contributor"] == contributor.as_str()),
+        "a row every older transaction has passed is served"
+    );
+    rows
 }
 
 /// A published schema of the feed, as a validator.
@@ -169,4 +190,31 @@ async fn a_copy_that_keeps_no_feed_says_so() {
         .send(Person::stranger().bearing(FEED_READER, get("/v1/lists/consented")))
         .await
         .refused(StatusCode::SERVICE_UNAVAILABLE, "consented.feed_off");
+}
+
+#[tokio::test]
+async fn a_row_waits_for_every_transaction_older_than_it_and_is_served_once_they_end() {
+    let Some(harness) = Harness::start().await else {
+        return;
+    };
+    let sharer = harness.person().await;
+    share(&harness, &sharer, "lists").await;
+    // A long transaction anywhere on the database, once it has written, holds the feed back.
+    let mut long = harness.database.admin().await;
+    sqlx::query("BEGIN").execute(&mut long).await.unwrap();
+    sqlx::query("SELECT pg_current_xact_id()")
+        .execute(&mut long)
+        .await
+        .unwrap();
+    save_list(&harness, &sharer, json!({ "visibility": "private" })).await;
+    let contributor = pseudonym(b"feed-secret", sharer.user);
+    let rows = feed(&harness, "lists").await;
+    assert!(
+        !rows
+            .iter()
+            .any(|row| row["contributor"] == contributor.as_str()),
+        "a row is served before a transaction older than it ended"
+    );
+    sqlx::query("COMMIT").execute(&mut long).await.unwrap();
+    feed_with(&harness, "lists", &sharer).await;
 }

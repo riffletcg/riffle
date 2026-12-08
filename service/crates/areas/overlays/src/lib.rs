@@ -5,6 +5,10 @@
 //! with a token of its own, which is shown once, so a broadcast tool holds nothing that signs
 //! anyone in. A list that moderation holds or hides is not shown, and an overlay shows nothing
 //! of anyone else at a table.
+//!
+//! Overlays put a person's words in front of a broadcast's audience, so none is made or shown
+//! while the lists area's public content is off (ADR 0030). An owner can still see and delete
+//! the overlays they have.
 
 #![forbid(unsafe_code)]
 
@@ -14,8 +18,10 @@ use async_trait::async_trait;
 use axum::Json;
 use axum::extract::State;
 use axum::http::StatusCode;
+use axum::response::Response;
+use riffle_service_idempotency::{Key, once};
 use riffle_service_kernel::db::Settings as DatabaseSettings;
-use riffle_service_kernel::request::{Body, InPath};
+use riffle_service_kernel::request::{Body, InPath, bounded};
 use riffle_service_kernel::{Actor, Database, Problem, Result, UserData, UserId, db, secret};
 use riffle_service_limits::Limiter;
 use riffle_service_lists::{Lists, SharedList};
@@ -39,6 +45,12 @@ pub static MIGRATIONS: Migrator = sqlx::migrate!("./migrations");
 /// The prefix of an overlay's token.
 const TOKEN: &str = "rfo";
 
+/// The most letters a channel's name has.
+const MOST_CHANNEL: usize = 100;
+
+/// The most characters a list's id has: sync takes none longer.
+const MOST_LIST_ID: usize = 200;
+
 /// The overlays area, as the binary and the other areas hold it.
 #[derive(Clone)]
 pub struct Overlays {
@@ -54,7 +66,8 @@ struct Inner {
 /// An overlay to make.
 #[derive(Debug, Serialize, Deserialize, ToSchema)]
 pub struct NewOverlay {
-    /// The channel it is for, as its owner names it.
+    /// The channel it is for, as its owner names it, up to a hundred letters.
+    #[schema(max_length = 100)]
     pub channel: String,
     /// `list` or `draft`.
     pub kind: String,
@@ -66,12 +79,18 @@ pub struct NewOverlay {
 /// An overlay, as its owner sees it.
 #[derive(Debug, Serialize, Deserialize, ToSchema)]
 pub struct OverlayView {
+    /// The overlay's id.
     pub overlay_id: Uuid,
+    /// The channel it is for.
     pub channel: String,
+    /// `list` or `draft`.
     pub kind: String,
+    /// What it shows: `{"list_id": …}` or `{"table_id": …}`.
     #[schema(value_type = Object)]
     pub sources: Value,
+    /// Whether its token shows anything now.
     pub enabled: bool,
+    /// When it was made.
     #[serde(with = "time::serde::rfc3339")]
     pub created_at: OffsetDateTime,
 }
@@ -79,7 +98,9 @@ pub struct OverlayView {
 /// A new overlay, with its token, shown only now.
 #[derive(Debug, Serialize, Deserialize, ToSchema)]
 pub struct Made {
+    /// The overlay, as its owner sees it.
     pub overlay: OverlayView,
+    /// The overlay's secret, which reads what it shows.
     pub token: String,
     /// The path a broadcast tool reads it from.
     pub path: String,
@@ -88,6 +109,7 @@ pub struct Made {
 /// Turning an overlay on or off.
 #[derive(Debug, Serialize, Deserialize, ToSchema)]
 pub struct Switch {
+    /// On or off.
     pub enabled: bool,
 }
 
@@ -147,6 +169,10 @@ async fn list_overlays(
 }
 
 /// Make an overlay of one of the reader's lists or draft seats, off until it is turned on.
+///
+/// This write takes no idempotency key, since keeping its answer to repeat would keep the
+/// token itself where only its digest is kept. Sending it again makes a second overlay, which
+/// stays off until its owner turns it on.
 #[utoipa::path(post, path = "/own", tag = "overlays", request_body = NewOverlay,
     responses((status = 201, body = Made)))]
 async fn make(
@@ -154,9 +180,12 @@ async fn make(
     actor: Actor,
     Body(new): Body<NewOverlay>,
 ) -> Result<(StatusCode, Json<Made>)> {
+    area.inner.lists.public_content_on()?;
     let source = match new.kind.as_str() {
         "list" => new.sources["list_id"]
             .as_str()
+            .map(|id| bounded("list_id", id, MOST_LIST_ID))
+            .transpose()?
             .map(|id| json!({ "list_id": id })),
         "draft" => new.sources["table_id"]
             .as_str()
@@ -164,12 +193,11 @@ async fn make(
             .map(|id| json!({ "table_id": id })),
         _ => None,
     };
-    let channel = new.channel.trim();
-    let (Some(sources), false) = (source, channel.is_empty() || channel.chars().count() > 100)
-    else {
+    let channel = bounded("channel", &new.channel, MOST_CHANNEL)?;
+    let Some(sources) = source else {
         return Err(Problem::invalid(
             "overlays.overlay_malformed",
-            "An overlay names a channel and shows a list by its id or a draft by its table's id.",
+            "An overlay shows a list by its id or a draft by its table's id.",
         ));
     };
     let token = secret::generate(TOKEN);
@@ -201,54 +229,84 @@ async fn make(
 
 /// Turn one of the reader's overlays on or off.
 #[utoipa::path(put, path = "/own/{overlay_id}", tag = "overlays",
-    params(("overlay_id" = Uuid, Path, description = "The overlay.")), request_body = Switch,
+    params(("overlay_id" = Uuid, Path, description = "The overlay."), Key), request_body = Switch,
     responses((status = 200, body = OverlayView)))]
 async fn switch(
     State(area): State<Overlays>,
     actor: Actor,
+    key: Key,
     InPath(overlay_id): InPath<Uuid>,
     Body(switch): Body<Switch>,
-) -> Result<Json<OverlayView>> {
+) -> Result<Response> {
+    let user = actor.user;
     let mut tx = area.inner.db.acting_as(&actor).await?;
-    let overlay = sqlx::query_as!(
-        OverlayView,
-        "UPDATE overlays SET enabled = $3 WHERE overlay_id = $1 AND user_id = $2 \
-         RETURNING overlay_id, channel, kind, sources, enabled, created_at",
-        overlay_id,
-        actor.user.0,
-        switch.enabled
+    let switched = once(
+        &mut tx,
+        &actor,
+        &key,
+        switch,
+        StatusCode::OK,
+        move |tx, switch| {
+            Box::pin(async move {
+                sqlx::query_as!(
+                    OverlayView,
+                    "UPDATE overlays SET enabled = $3 WHERE overlay_id = $1 AND user_id = $2 \
+             RETURNING overlay_id, channel, kind, sources, enabled, created_at",
+                    overlay_id,
+                    user.0,
+                    switch.enabled
+                )
+                .fetch_optional(&mut **tx)
+                .await?
+                .ok_or_else(Problem::not_found)
+            })
+        },
     )
-    .fetch_optional(&mut *tx)
-    .await?
-    .ok_or_else(Problem::not_found)?;
+    .await?;
     tx.commit().await?;
-    Ok(Json(overlay))
+    Ok(switched)
 }
 
 /// Delete one of the reader's overlays; its token stops working.
 #[utoipa::path(delete, path = "/own/{overlay_id}", tag = "overlays",
-    params(("overlay_id" = Uuid, Path, description = "The overlay.")), responses((status = 204)))]
+    params(("overlay_id" = Uuid, Path, description = "The overlay."), Key), responses((status = 204)))]
 async fn remove(
     State(area): State<Overlays>,
     actor: Actor,
+    key: Key,
     InPath(overlay_id): InPath<Uuid>,
-) -> Result<StatusCode> {
+) -> Result<Response> {
+    let user = actor.user;
     let mut tx = area.inner.db.acting_as(&actor).await?;
-    sqlx::query!(
-        "DELETE FROM overlays WHERE overlay_id = $1 AND user_id = $2",
-        overlay_id,
-        actor.user.0
+    let removed = once(
+        &mut tx,
+        &actor,
+        &key,
+        (),
+        StatusCode::NO_CONTENT,
+        move |tx, ()| {
+            Box::pin(async move {
+                sqlx::query!(
+                    "DELETE FROM overlays WHERE overlay_id = $1 AND user_id = $2",
+                    overlay_id,
+                    user.0
+                )
+                .execute(&mut **tx)
+                .await?;
+                Ok(())
+            })
+        },
     )
-    .execute(&mut *tx)
     .await?;
     tx.commit().await?;
-    Ok(StatusCode::NO_CONTENT)
+    Ok(removed)
 }
 
 /// What an overlay that is on shows now, for whoever holds its token.
 #[utoipa::path(get, path = "/live/{token}", tag = "overlays",
     params(("token" = String, Path, description = "The overlay's token.")), responses((status = 200, body = Live)))]
 async fn live(State(area): State<Overlays>, InPath(token): InPath<String>) -> Result<Json<Live>> {
+    area.inner.lists.public_content_on()?;
     let mut tx = area.inner.db.presenting(&secret::digest(&token)).await?;
     let overlay = sqlx::query!(
         "SELECT user_id, kind, sources FROM overlays WHERE token_sha256 = kernel.presented()"
@@ -301,7 +359,7 @@ impl UserData for Overlays {
     }
 
     async fn erase(&self, erasure: &mut PgConnection, user: UserId) -> Result<()> {
-        riffle_service_kernel::db::delete_owned(erasure, &["overlays"], user).await?;
+        db::delete_owned(erasure, &["overlays", "outbox", "idempotency_keys"], user).await?;
         Ok(())
     }
 }

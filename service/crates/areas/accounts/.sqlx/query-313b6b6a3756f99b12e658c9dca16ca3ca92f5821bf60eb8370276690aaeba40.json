@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "DELETE FROM sessions WHERE session_id = $1 AND kind <> 'app'",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "313b6b6a3756f99b12e658c9dca16ca3ca92f5821bf60eb8370276690aaeba40"
+}

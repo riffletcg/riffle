@@ -35,7 +35,7 @@ pub(crate) async fn record(
 }
 
 impl Accounts {
-    /// Write down that a token or a member of staff reached a user's data.
+    /// Write down that a token, an app, a member of staff, or a judge reached a user's data.
     pub(crate) async fn record_access(
         &self,
         user: UserId,
@@ -61,12 +61,16 @@ impl Accounts {
 /// Something that happened to how a user signs in.
 #[derive(Debug, Serialize, Deserialize, ToSchema)]
 pub struct SecurityEvent {
+    /// The event's place in the log, which pages are read by.
     pub event_id: i64,
     /// What happened, such as `signed_in`, `passkey_added`, or `token_created`.
     pub kind: String,
+    /// When it happened.
     #[serde(with = "time::serde::rfc3339")]
     pub at: OffsetDateTime,
+    /// The network it happened from, with the address's last part removed.
     pub ip_prefix: Option<String>,
+    /// What else the kind of event records, such as a session's or a grant's id.
     #[schema(value_type = Object)]
     pub detail: Value,
 }
@@ -74,11 +78,15 @@ pub struct SecurityEvent {
 /// One time a token or a member of staff reached the user's data.
 #[derive(Debug, Serialize, Deserialize, ToSchema)]
 pub struct AccessEntry {
+    /// The entry's place in the log, which pages are read by.
     pub entry_id: i64,
     /// `token` or `staff`.
     pub actor: String,
+    /// The token, the grant, or the member of staff.
     pub actor_id: Uuid,
+    /// The method and route reached, such as `GET /v1/lists/public`.
     pub action: String,
+    /// When it was reached.
     #[serde(with = "time::serde::rfc3339")]
     pub at: OffsetDateTime,
 }

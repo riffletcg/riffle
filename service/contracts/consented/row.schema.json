@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://riffletcg.gg/service/contracts/consented/row.schema.json",
+  "$id": "https://riffle.gg/service/contracts/consented/row.schema.json",
   "title": "A row of the consented feed",
   "description": "One row an area's consented feed serves to the platform: a kind of data its contributor agreed to share, the version of that kind's schema its fields follow, the version of the words they agreed to, and a pseudonym that is the same for one contributor throughout the feed and never names them.",
   "type": "object",

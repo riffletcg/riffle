@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "DELETE FROM registrations WHERE event_id = $1 AND user_id = $2 AND player_name IS NOT NULL",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "6a0586310d5ba7f508a3b9a60401a6b14502e4b8f98a15724b097abe76a887f9"
+}

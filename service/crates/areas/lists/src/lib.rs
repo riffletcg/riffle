@@ -21,31 +21,31 @@ mod shared;
 mod suggestions;
 mod together;
 
+use std::collections::HashMap;
 use std::sync::Arc;
 
 use async_trait::async_trait;
 use axum::Json;
 use axum::extract::State;
 use axum::http::{HeaderMap, StatusCode};
+use axum::middleware::from_fn;
 use riffle_service_catalog::Catalog;
 use riffle_service_changes::kinds::LIST_VERSIONS;
 use riffle_service_changes::{Changes, Placed, Refusal, Synced, columns};
 use riffle_service_consented::{self as consented, Feed, Shared};
-use riffle_service_flags::{Flag, Flags};
+use riffle_service_flags::{Flags, PUBLIC_CONTENT_OFF};
 use riffle_service_kernel::db::Settings as DatabaseSettings;
 use riffle_service_kernel::page::{Page, PageRequest};
 use riffle_service_kernel::request::InQuery;
 use riffle_service_kernel::{
-    Actor, Database, Moderated, Problem, Result, Shown, SpaceId, Tx, UserData, UserId, db,
+    Actor, Database, Moderated, Result, Shown, SpaceId, Tx, UserData, UserId, db,
 };
 use riffle_service_limits::Limiter;
-use riffle_service_moderation::{Moderation, Verdict};
-use riffle_service_notifications::Notifications;
+use riffle_service_moderation::Moderation;
 use riffle_service_social::Social;
 use serde_json::{Value, json};
 use sqlx::PgConnection;
 use sqlx::migrate::Migrator;
-use time::macros::date;
 use utoipa_axum::router::OpenApiRouter;
 use utoipa_axum::routes;
 use uuid::Uuid;
@@ -61,6 +61,9 @@ pub const AREA: &str = "lists";
 /// The area's migrations, run as its migration role.
 pub static MIGRATIONS: Migrator = sqlx::migrate!("./migrations");
 
+/// The most of a user's own lists read at once, newest first.
+pub const MOST_OWN_LISTS: i64 = 25;
+
 /// The items a person makes, beside the catalog's.
 pub const CUSTOM_ITEMS: &str = "custom_items";
 
@@ -71,17 +74,6 @@ const ENTITIES: &[&str] = &["folders", "lists", LIST_VERSIONS, CUSTOM_ITEMS];
 pub const LIST: &str = "lists.list";
 pub const CUSTOM_ITEM: &str = "lists.custom_item";
 pub const SUGGESTION: &str = "lists.suggestion";
-
-/// Editing a list together and suggesting changes to it put users' words in front of other
-/// users, so they stay off until the content policy and a named copyright agent are in place.
-pub const PUBLIC_CONTENT: Flag = Flag {
-    name: "lists.public_content",
-    since: date!(2026 - 12 - 02),
-};
-
-/// The kinds of notice the area sends.
-pub const COLLABORATOR_ADDED: &str = "lists.collaborator_added";
-pub const SUGGESTED: &str = "lists.suggested";
 
 /// The refusal of a shared row whose group the owner is not in.
 pub const GROUP_UNKNOWN: &str = "lists.group_unknown";
@@ -99,7 +91,6 @@ struct Inner {
     catalog: Catalog,
     social: Social,
     moderation: Moderation,
-    notifications: Notifications,
     changes: Changes,
     feed: Option<Feed>,
     flags: Flags,
@@ -107,12 +98,17 @@ struct Inner {
 
 /// The areas the lists area calls, and what it is configured with.
 pub struct Using {
+    /// Matches a version's lines to items.
     pub catalog: Catalog,
+    /// Says which groups a person is in.
     pub social: Social,
+    /// Checks every text another person will see.
     pub moderation: Moderation,
-    pub notifications: Notifications,
+    /// Keeps a version a collaborator saves, as sync keeps one.
     pub changes: Changes,
+    /// The consented feed, when this copy keeps one.
     pub feed: Option<Feed>,
+    /// The flags this copy runs with.
     pub flags: Flags,
 }
 
@@ -125,7 +121,6 @@ impl Lists {
             catalog,
             social,
             moderation,
-            notifications,
             changes,
             feed,
             flags,
@@ -136,7 +131,6 @@ impl Lists {
                 catalog,
                 social,
                 moderation,
-                notifications,
                 changes,
                 feed,
                 flags,
@@ -151,8 +145,10 @@ impl Lists {
 
     /// The area's routes, to be served under `/v1/lists`.
     pub fn router(&self) -> OpenApiRouter {
+        // The listing limit holds the routes above its layer: the public lists alone.
         OpenApiRouter::new()
             .routes(routes!(shared::list_public))
+            .route_layer(from_fn(riffle_service_limits::listing))
             .routes(routes!(shared::read_shared))
             .routes(routes!(shared::read_linked))
             .routes(routes!(shared::make_link, shared::remove_links))
@@ -176,8 +172,7 @@ impl Lists {
             return Ok(self.inner.db.begin().await?);
         };
         let mut tx = self.inner.db.acting_as(actor).await?;
-        let groups = self.inner.social.groups_of(actor.user).await?;
-        db::in_groups(&mut tx, &groups).await?;
+        self.inner.social.enter_groups(&mut tx, actor.user).await?;
         Ok(tx)
     }
 
@@ -199,21 +194,11 @@ impl Lists {
         shared::read(&mut tx, owner.0, list_id, false).await
     }
 
-    /// A user's own readable lists with their latest versions: what a model may be given of
-    /// their lists when they ask it something.
+    /// A user's newest readable lists, at most [`MOST_OWN_LISTS`], with their latest versions:
+    /// what a model may be given of their lists when they ask it something.
     pub async fn own_lists(&self, owner: UserId) -> Result<Vec<SharedList>> {
         let mut tx = self.inner.db.acting(owner, owner.into()).await?;
-        let ids = sqlx::query_scalar!(
-            "SELECT row_id FROM lists WHERE space_id = $1 AND key_id IS NULL ORDER BY updated_at DESC",
-            owner.0
-        )
-        .fetch_all(&mut *tx)
-        .await?;
-        let mut lists = Vec::with_capacity(ids.len());
-        for id in ids {
-            lists.extend(shared::read(&mut tx, owner.0, &id, false).await?);
-        }
-        Ok(lists)
+        shared::own(&mut tx, owner.0, MOST_OWN_LISTS).await
     }
 
     /// The latest version of a list as the reader may read it, to be kept as it stands now,
@@ -229,45 +214,59 @@ impl Lists {
         Ok(list.and_then(|list| list.version))
     }
 
-    fn public_content_on(&self) -> Result<()> {
-        if self.inner.flags.is_on(&PUBLIC_CONTENT) {
+    /// Refuse a request for public content while the flag that holds it back is off: the
+    /// overlays area asks this too.
+    pub fn public_content_on(&self) -> Result<()> {
+        self.inner.flags.public_content_on()
+    }
+
+    /// Refuse a read of what is in a space while public content is off, unless the reader
+    /// owns the space: the switch hides content from others, never from its owner.
+    fn public_content_for(&self, reader: Option<&Actor>, space: SpaceId) -> Result<()> {
+        if reader.is_some_and(|reader| reader.space == space) {
             Ok(())
         } else {
-            Err(Problem::new(
-                StatusCode::NOT_FOUND,
-                "lists.public_content_off",
-                "Editing lists together and suggestions are not open yet.",
-            ))
+            self.public_content_on()
         }
     }
 
     /// Read a readable version's text into its lines, each matched to the one item of the
     /// current release its name is, if there is one, and share it with Riffle's database
-    /// when its owner shares lists.
+    /// when its owner shares lists. A version whose game or text is not text is not in its
+    /// entity's shape.
     async fn read_entries(
         &self,
         tx: &mut PgConnection,
         placed: &Placed<'_>,
         fields: &Value,
-    ) -> Result<()> {
-        let game = fields["game"].as_str().unwrap_or_default();
-        let text = fields["text"].as_str().unwrap_or_default();
+    ) -> Result<Refusal> {
+        let (Some(game), Some(text)) = (fields["game"].as_str(), fields["text"].as_str()) else {
+            return Ok(Err(riffle_service_changes::ROW_MALFORMED));
+        };
         let read = riffle_core_lists::parse(game, text);
-        let released = self.inner.catalog.current().await?.is_some();
+        let folded: Vec<String> = read
+            .entries
+            .iter()
+            .map(|entry| riffle_core_names::fold(&entry.name))
+            .collect();
+        // Every line's name is matched in one statement, and only once a release is served.
+        let named = if self.inner.catalog.current().await?.is_some() {
+            self.inner.catalog.items_named_each(game, &folded).await?
+        } else {
+            HashMap::new()
+        };
         let mut lines = Entries::default();
-        for entry in read.entries {
-            let item = if released {
-                let named = self
-                    .inner
-                    .catalog
-                    .items_named(game, &riffle_core_names::fold(&entry.name))
-                    .await?;
-                (named.len() == 1).then(|| named[0].clone())
-            } else {
-                None
+        for (entry, folded) in read.entries.into_iter().zip(&folded) {
+            let (Ok(line), Ok(count)) = (i32::try_from(entry.line), i32::try_from(entry.count))
+            else {
+                return Ok(Err(riffle_service_changes::ROW_MALFORMED));
             };
-            lines.line.push(entry.line as i32);
-            lines.count.push(entry.count as i32);
+            let item = match named.get(folded).map(Vec::as_slice) {
+                Some([only]) => Some(only.clone()),
+                _ => None,
+            };
+            lines.line.push(line);
+            lines.count.push(count);
             lines.name.push(entry.name);
             lines.section.push(entry.section);
             lines.item_id.push(item);
@@ -308,7 +307,7 @@ impl Lists {
         )
         .execute(tx)
         .await?;
-        Ok(())
+        Ok(Ok(()))
     }
 
     /// Put a row others will see before moderation, and keep what it said beside the row.
@@ -322,6 +321,9 @@ impl Lists {
         let visibility = fields["visibility"].as_str().unwrap_or("private");
         if visibility == "private" {
             return Ok(Ok(()));
+        }
+        if placed.entity == CUSTOM_ITEMS && self.public_content_on().is_err() {
+            return Ok(Err(PUBLIC_CONTENT_OFF));
         }
         if visibility == "group" {
             let group = fields["group_id"].as_str().and_then(|id| id.parse().ok());
@@ -354,13 +356,13 @@ impl Lists {
         .fetch_optional(&mut *tx)
         .await?
         .unwrap_or_else(Uuid::now_v7);
-        let verdict = match self
+        let visibility = match self
             .inner
             .moderation
-            .check(placed.user, kind, shown_id, &text)
+            .gate(&mut *tx, placed.user, kind, shown_id, &text)
             .await
         {
-            Ok(verdict) => verdict,
+            Ok(visibility) => visibility,
             Err(problem) if problem.status() == StatusCode::BAD_REQUEST => {
                 return Ok(Err(TEXT_REFUSED));
             }
@@ -377,11 +379,7 @@ impl Lists {
             placed.row_id,
             placed.user.0,
             text,
-            if verdict == Verdict::Held {
-                "held"
-            } else {
-                "shown"
-            }
+            visibility.as_str()
         )
         .execute(tx)
         .await?;
@@ -443,10 +441,30 @@ impl Synced for Lists {
             }
         }
         let written = columns(tx, placed, fields).await?;
-        if written.is_ok() && placed.entity == LIST_VERSIONS {
-            self.read_entries(tx, placed, fields).await?;
+        if written.is_err() || placed.entity != LIST_VERSIONS {
+            return Ok(written);
         }
-        Ok(written)
+        self.read_entries(tx, placed, fields).await
+    }
+
+    /// A list's event, and each of its versions', names the cards in its latest readable
+    /// version, so that search finds a public list by what is in it.
+    async fn about(
+        &self,
+        tx: &mut PgConnection,
+        placed: &Placed<'_>,
+        fields: &Value,
+    ) -> Result<Option<Value>> {
+        let list_id = match placed.entity {
+            "lists" => Some(placed.row_id),
+            LIST_VERSIONS => fields["list_id"].as_str(),
+            _ => None,
+        };
+        let Some(list_id) = list_id else {
+            return Ok(None);
+        };
+        let names = shared::names(tx, placed.space.0, list_id).await?;
+        Ok(Some(json!({ "names": names })))
     }
 }
 
@@ -487,6 +505,8 @@ impl UserData for Lists {
 
     async fn erase(&self, erasure: &mut PgConnection, user: UserId) -> Result<()> {
         for statement in [
+            "DELETE FROM outbox WHERE user_id = $1",
+            "DELETE FROM idempotency_keys WHERE user_id = $1",
             "DELETE FROM suggestions WHERE author_id = $1 OR space_id = $1",
             "DELETE FROM list_collaborators WHERE user_id = $1",
         ] {

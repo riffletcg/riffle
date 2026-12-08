@@ -1,6 +1,7 @@
 //! Overlays: a page a streamer adds to a broadcast, read with its own token while it is on.
 
 use axum::http::StatusCode;
+use riffle_service_flags::Flags;
 use serde_json::json;
 
 use crate::harness::{Harness, Person, delete, get, post, put};
@@ -77,10 +78,11 @@ async fn an_overlay_is_refused_a_source_it_cannot_show() {
         return;
     };
     let owner = harness.person().await;
+    let source =
+        |kind: &str, sources| json!({ "channel": "Stream", "kind": kind, "sources": sources });
     for body in [
-        json!({ "channel": "Stream", "kind": "binder", "sources": { "list_id": "burn" } }),
-        json!({ "channel": "Stream", "kind": "draft", "sources": { "table_id": "not-an-id" } }),
-        json!({ "channel": " ", "kind": "list", "sources": { "list_id": "burn" } }),
+        source("binder", json!({ "list_id": "burn" })),
+        source("draft", json!({ "table_id": "not-an-id" })),
     ] {
         harness
             .send(owner.signed(post("/v1/overlays/own", body)))
@@ -90,4 +92,75 @@ async fn an_overlay_is_refused_a_source_it_cannot_show() {
                 "overlays.overlay_malformed",
             );
     }
+    let field_malformed = [
+        (
+            "channel",
+            json!({ "channel": " ", "kind": "list", "sources": { "list_id": "burn" } }),
+        ),
+        (
+            "channel",
+            json!({ "channel": "c".repeat(101), "kind": "list", "sources": { "list_id": "burn" } }),
+        ),
+        (
+            "list_id",
+            source("list", json!({ "list_id": "b".repeat(201) })),
+        ),
+        ("list_id", source("list", json!({ "list_id": "two\u{7}" }))),
+    ];
+    for (field, body) in field_malformed {
+        let refused = harness
+            .send(owner.signed(post("/v1/overlays/own", body)))
+            .await
+            .refused(StatusCode::UNPROCESSABLE_ENTITY, "request.field_malformed");
+        assert_eq!(refused.body["params"]["field"], field);
+    }
+}
+
+#[tokio::test]
+async fn an_overlay_is_neither_made_nor_shown_while_public_content_is_off() {
+    let Some(harness) = Harness::start().await else {
+        return;
+    };
+    let owner = saved(&harness, "private").await;
+    let made = harness
+        .send(owner.signed(post(
+            "/v1/overlays/own",
+            json!({ "channel": "Stream", "kind": "list", "sources": { "list_id": "burn" } }),
+        )))
+        .await
+        .expect(StatusCode::CREATED);
+    let own = format!(
+        "/v1/overlays/own/{}",
+        made.body["overlay"]["overlay_id"].as_str().unwrap()
+    );
+    harness
+        .send(owner.signed(put(&own, json!({ "enabled": true }))))
+        .await
+        .expect(StatusCode::OK);
+    drop(harness);
+
+    let Some(off) = Harness::with(|config| config.flags = Flags::on([])).await else {
+        return;
+    };
+    off.send(owner.signed(post(
+        "/v1/overlays/own",
+        json!({ "channel": "Stream", "kind": "list", "sources": { "list_id": "burn" } }),
+    )))
+    .await
+    .refused(StatusCode::NOT_FOUND, "lists.public_content_off");
+    off.send(Person::stranger().anonymous(get(made.body["path"].as_str().unwrap())))
+        .await
+        .refused(StatusCode::NOT_FOUND, "lists.public_content_off");
+    let listed = off
+        .send(owner.signed(get("/v1/overlays/own")))
+        .await
+        .expect(StatusCode::OK);
+    assert_eq!(
+        listed.body.as_array().map(Vec::len),
+        Some(1),
+        "the owner still sees theirs"
+    );
+    off.send(owner.signed(delete(&own)))
+        .await
+        .expect(StatusCode::NO_CONTENT);
 }

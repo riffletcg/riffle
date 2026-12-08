@@ -1,4 +1,5 @@
-//! A measurement of the reads that must answer within 200 ms at the 95th percentile.
+//! A measurement of the reads that must answer within 200 ms at the 95th percentile, with a
+//! release at Magic's scale loaded: about a hundred thousand printings.
 //!
 //! It is ignored by a plain test run, since it takes a while and its numbers say something
 //! only about the machine it runs on. Run it with
@@ -9,9 +10,10 @@ use std::time::{Duration, Instant};
 
 use axum::http::StatusCode;
 use riffle_service_limits::Limit;
+use riffle_service_testing::release;
 use tokio::task::JoinSet;
 
-use crate::catalog::loaded_with;
+use crate::catalog::loaded_from;
 use crate::harness::{Harness, Person, get};
 use crate::social::{handle_of, public_person};
 
@@ -22,6 +24,11 @@ const CONCURRENCY: usize = 8;
 const REQUESTS: usize = 2_000;
 
 /// The time below which a share of the sorted times fall, by the nearest rank.
+#[allow(
+    clippy::cast_possible_truncation,
+    clippy::cast_sign_loss,
+    reason = "a share of the count lies between zero and the count, and a float's cast saturates"
+)]
 fn percentile(sorted: &[Duration], share: f64) -> Duration {
     let rank = (share * sorted.len() as f64).ceil() as usize;
     sorted[rank.clamp(1, sorted.len()) - 1]
@@ -68,8 +75,10 @@ async fn reads_answer_within_200_ms_at_the_95th_percentile() {
     let change = |config: &mut riffle_service::Config| {
         config.database.connections = 4;
         config.read = Limit::per_minute("read", 1_000_000);
+        config.anonymous = Limit::per_minute("anonymous", 1_000_000);
     };
-    let Some((harness, _store)) = loaded_with("load", 1, change).await else {
+    let Some((harness, _store)) = loaded_from("load", release::at_scale().await, change).await
+    else {
         return;
     };
     let harness = Arc::new(harness);

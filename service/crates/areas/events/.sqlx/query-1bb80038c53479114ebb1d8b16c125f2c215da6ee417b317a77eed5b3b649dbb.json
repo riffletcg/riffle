@@ -1,0 +1,122 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT call_id, caller_id, round, table_no, called_at, resolved_at, resolved_by, CASE WHEN resolution_moderation = 'shown' OR resolved_by = kernel.acting_user() THEN resolution END AS resolution, resolution_moderation FROM judge_calls WHERE event_id = $1 AND ($2::uuid IS NULL OR call_id = $2) AND ($3::uuid IS NULL OR call_id > $3) ORDER BY call_id LIMIT $4",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "call_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "judge_calls",
+            "name": "call_id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "caller_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "judge_calls",
+            "name": "caller_id"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "round",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "judge_calls",
+            "name": "round"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "table_no",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "judge_calls",
+            "name": "table_no"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "called_at",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "judge_calls",
+            "name": "called_at"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "resolved_at",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "judge_calls",
+            "name": "resolved_at"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "resolved_by",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "judge_calls",
+            "name": "resolved_by"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "resolution",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 8,
+        "name": "resolution_moderation",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "judge_calls",
+            "name": "resolution_moderation"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Uuid",
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      true,
+      true,
+      null,
+      true
+    ]
+  },
+  "hash": "1bb80038c53479114ebb1d8b16c125f2c215da6ee417b317a77eed5b3b649dbb"
+}

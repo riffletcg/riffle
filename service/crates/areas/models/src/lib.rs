@@ -3,9 +3,16 @@
 //! A person's words go to a model, which proposes a search expression; the core's parser
 //! checks it before anyone sees it, so the model never answers a question itself and a
 //! proposal is only ever something the person can read, change, and run with the search
-//! every client uses. The model is told the game and, when the person asks for it, their own
-//! lists, read as them; it is never given anyone else's data. Each request costs money, so
-//! each person's are counted against a limit of their own.
+//! every client uses. The model is told the game and, when the person asks for it and has
+//! agreed to it, their own lists, read as them; it is never given anyone else's data
+//! (ADR 0038). Each request costs money, so each person's are counted against a limit of
+//! their own, and each proposal is counted where the service's telemetry can watch the
+//! area's cost: one event of the target `riffle::models` with the field
+//! `proposals = 1` for each.
+//!
+//! Which model, and through which provider, is the owner's to choose. Until one is
+//! configured, every proposal is refused, and so is the consent to let a model read a
+//! person's lists, which names the provider; anyone may ask which provider it is.
 
 #![forbid(unsafe_code)]
 
@@ -15,10 +22,12 @@ use std::time::Duration;
 use async_trait::async_trait;
 use axum::Json;
 use axum::extract::State;
+use axum::http::StatusCode;
 use riffle_core_api::QueryError;
+use riffle_service_changes::Consents;
 use riffle_service_kernel::db::{self, Database, Settings as DatabaseSettings};
-use riffle_service_kernel::request::Body;
-use riffle_service_kernel::{Actor, Problem, Result};
+use riffle_service_kernel::request::{Body, bounded};
+use riffle_service_kernel::{Actor, Problem, Result, UserId, Wired};
 use riffle_service_limits::{Limit, Limiter};
 use riffle_service_lists::{Lists, SharedList};
 use serde::{Deserialize, Serialize};
@@ -34,6 +43,11 @@ pub static MIGRATIONS: sqlx::migrate::Migrator = sqlx::migrate!("./migrations");
 
 /// The longest request read, in characters.
 pub const WORDS_LENGTH_MOST: usize = 500;
+
+pub use riffle_service_accounts::LISTS_FOR_MODELS;
+
+/// The refusal of a request to give a model a person's lists without their consent.
+pub const CONSENT_REQUIRED: &str = "models.consent_required";
 
 /// How many proposals one person may ask for in an hour. There is no use to learn from yet,
 /// so this is a guess to revisit once there is.
@@ -56,6 +70,9 @@ pub struct Asked {
 /// A language model that turns words into a search expression.
 #[async_trait]
 pub trait Model: Send + Sync {
+    /// The company the model's requests are sent to, as the consent names it.
+    fn provider(&self) -> &str;
+
     /// Propose an expression in the search language for what was asked.
     async fn propose(&self, asked: &Asked) -> Result<String>;
 }
@@ -70,6 +87,8 @@ struct Inner {
     db: Database,
     lists: Lists,
     model: Option<Arc<dyn Model>>,
+    /// Whether a person lets a model read their lists.
+    consents: Wired<dyn Consents>,
 }
 
 impl Models {
@@ -82,14 +101,35 @@ impl Models {
         let role = db::runtime_role(AREA);
         let db = Database::connect(database, &role).map_err(|error| format!("{role}: {error}"))?;
         Ok(Self {
-            inner: Arc::new(Inner { db, lists, model }),
+            inner: Arc::new(Inner {
+                db,
+                lists,
+                model,
+                consents: Wired::new(),
+            }),
         })
+    }
+
+    /// Hand over what answers whether a person lets the service read a set of their data,
+    /// which is asked before a model is given their lists. The binary calls this once;
+    /// unwired, no one's lists are given.
+    pub fn wire_consents(&self, consents: Arc<dyn Consents>) {
+        self.inner.consents.set(&[consents]);
+    }
+
+    /// Whether a person lets a model read their lists.
+    async fn lists_given(&self, user: UserId) -> Result<bool> {
+        match self.inner.consents.get().first() {
+            Some(consents) => consents.readable(user, LISTS_FOR_MODELS).await,
+            None => Ok(false),
+        }
     }
 
     /// The area's routes, to be served under `/v1/models`.
     pub fn router(&self) -> OpenApiRouter {
         OpenApiRouter::new()
             .routes(routes!(propose))
+            .routes(routes!(read_provider))
             .with_state(self.clone())
     }
 
@@ -99,6 +139,32 @@ impl Models {
     }
 }
 
+/// Who a model's requests are sent to.
+#[derive(Debug, Serialize, Deserialize, ToSchema)]
+pub struct Provider {
+    /// The company the consent `server_readable:lists_for_models` names; null while no model
+    /// is configured, when that consent cannot be given.
+    pub provider: Option<String>,
+}
+
+/// Which company a model's requests are sent to, for the words of the consent that lets it
+/// read a person's lists. It needs no account.
+#[utoipa::path(
+    get,
+    path = "/provider",
+    tag = "models",
+    responses((status = 200, body = Provider))
+)]
+async fn read_provider(State(area): State<Models>) -> Json<Provider> {
+    Json(Provider {
+        provider: area
+            .inner
+            .model
+            .as_ref()
+            .map(|model| model.provider().to_owned()),
+    })
+}
+
 /// A request for a search.
 #[derive(Debug, Serialize, Deserialize, ToSchema)]
 pub struct Request {
@@ -106,7 +172,8 @@ pub struct Request {
     pub game: String,
     /// What the person is looking for, in their own words.
     pub words: String,
-    /// Whether the model may read the person's own lists.
+    /// Whether the model may read the person's own lists, which needs their consent
+    /// `server_readable:lists_for_models`.
     #[serde(default)]
     pub with_my_lists: bool,
 }
@@ -140,12 +207,14 @@ async fn propose(
             "No model is configured.",
         ));
     };
-    let words = request.words.trim();
-    if words.is_empty() || words.chars().count() > WORDS_LENGTH_MOST {
-        return Err(
-            Problem::invalid("models.words_invalid", "The request cannot be read.")
-                .with("length_most", WORDS_LENGTH_MOST as u64),
-        );
+    let words = bounded("words", &request.words, WORDS_LENGTH_MOST)?;
+    if request.with_my_lists && !area.lists_given(actor.user).await? {
+        return Err(Problem::new(
+            StatusCode::FORBIDDEN,
+            CONSENT_REQUIRED,
+            "A model may read your lists only once you agree to it.",
+        )
+        .with("purpose", format!("server_readable:{LISTS_FOR_MODELS}")));
     }
     area.limiter()
         .check(&PROPOSALS, &format!("user:{}", actor.user))
@@ -161,6 +230,12 @@ async fn propose(
         lists,
     };
     let expression = model.propose(&asked).await?;
+    tracing::info!(
+        target: "riffle::models",
+        proposals = 1_u64,
+        game = %asked.game,
+        "a model proposed a search"
+    );
     let problems = riffle_core_query::check(&asked.game, &expression);
     Ok(Json(Proposal {
         expression,

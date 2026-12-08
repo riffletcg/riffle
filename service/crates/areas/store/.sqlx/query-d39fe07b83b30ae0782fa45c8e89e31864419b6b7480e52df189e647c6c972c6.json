@@ -1,0 +1,24 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO stores (store_id, owner_id, name, about, city, region, country, latitude, longitude, currency, buylist_vendor, moderation) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, 'held')",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Float8",
+        "Float8",
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "d39fe07b83b30ae0782fa45c8e89e31864419b6b7480e52df189e647c6c972c6"
+}

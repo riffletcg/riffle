@@ -1,21 +1,23 @@
 //! The routes a device syncs through, under `/v1/sync/{space_id}`.
 //!
-//! A space whose account was erased answers every device as erased, signed in or not, so a
-//! device that was away when it happened learns of it and empties itself. Anything else
-//! needs the space's own signed-in user, and a token made for both lists and the
-//! collection, since sync carries both.
-
-use std::convert::Infallible;
+//! Asking what a space holds answers a space whose account was erased as erased, signed in or
+//! not, since erasure ends every session: a device that was away when it happened learns of
+//! it there and empties itself. Anything else needs the space's own signed-in user, or a
+//! member of the staff of the store a business space is, and a token made for both lists and
+//! the collection, since sync carries both. A push is refused
+//! signed out before its body is read or the database asked anything.
 
 use axum::Json;
 use axum::extract::State;
 use axum::http::StatusCode;
-use axum::response::sse::{Event, KeepAlive, Sse};
+use axum::response::Response;
+use axum::response::sse::Event;
 use riffle_core_api::{Answer, Change, EntityDigest, PullKind, Pulled};
+use riffle_service_channel as live;
 use riffle_service_kernel::request::{Body, InPath, InQuery};
 use riffle_service_kernel::{Actor, Problem, Result, SpaceId};
 use serde::{Deserialize, Serialize};
-use tokio_stream::{Stream, StreamExt};
+use tokio_stream::StreamExt;
 use utoipa::{IntoParams, ToSchema};
 use utoipa_axum::router::OpenApiRouter;
 use utoipa_axum::routes;
@@ -67,10 +69,25 @@ impl Changes {
     }
 }
 
-/// The signed-in user of the space, holding what a sync needs.
-fn owner(actor: Option<Actor>, space: SpaceId, writes: bool) -> Result<Actor> {
-    let actor = actor.ok_or_else(Problem::unauthenticated)?;
-    if actor.space != space {
+/// The signed-in user who may sync the space, holding what a sync needs.
+async fn owner(
+    changes: &Changes,
+    actor: Option<Actor>,
+    space: SpaceId,
+    writes: bool,
+) -> Result<Actor> {
+    held(
+        changes,
+        actor.ok_or_else(Problem::unauthenticated)?,
+        space,
+        writes,
+    )
+    .await
+}
+
+/// The user, when they may sync the space and hold what a sync needs.
+async fn held(changes: &Changes, actor: Actor, space: SpaceId, writes: bool) -> Result<Actor> {
+    if !changes.may_sync(&actor, space).await? {
         return Err(Problem::not_found());
     }
     let right = if writes { "write" } else { "read" };
@@ -101,16 +118,12 @@ fn owner(actor: Option<Actor>, space: SpaceId, writes: bool) -> Result<Actor> {
 )]
 async fn push(
     State(changes): State<Changes>,
-    actor: Option<Actor>,
+    actor: Actor,
     InPath(space): InPath<SpaceId>,
     Body(sent): Body<Sent>,
 ) -> Result<Json<Pushed>> {
-    let answers = if changes.erased(space).await? {
-        changes.push_erased(&sent.changes)
-    } else {
-        let actor = owner(actor, space, true)?;
-        changes.push(&actor, space, &sent.changes).await?
-    };
+    let actor = held(&changes, actor, space, true).await?;
+    let answers = changes.push(&actor, space, &sent.changes).await?;
     Ok(Json(Pushed { answers }))
 }
 
@@ -135,7 +148,7 @@ async fn pull(
             changes: Vec::new(),
         }));
     }
-    let actor = owner(actor, space, false)?;
+    let actor = owner(&changes, actor, space, false).await?;
     let pulled = match asked.snapshot {
         Some(_) => changes.snapshot(&actor, space).await?,
         None => changes.pull(&actor, space, asked.after).await?,
@@ -164,7 +177,7 @@ async fn digests(
             "The account was erased.",
         ));
     }
-    let actor = owner(actor, space, false)?;
+    let actor = owner(&changes, actor, space, false).await?;
     let digests = changes
         .digests(&actor, space)
         .await?
@@ -185,17 +198,10 @@ async fn stream(
     State(changes): State<Changes>,
     actor: Option<Actor>,
     InPath(space): InPath<SpaceId>,
-) -> Result<Sse<impl Stream<Item = std::result::Result<Event, Infallible>>>> {
-    owner(actor, space, false)?;
-    let channel = changes.inner.channel.as_ref().ok_or_else(|| {
-        Problem::new(
-            StatusCode::SERVICE_UNAVAILABLE,
-            "sync.stream_unavailable",
-            "There is no live stream.",
-        )
-    })?;
-    let numbers = channel
-        .subscribe(&topic(space))
-        .map(|number| Ok(Event::default().event("number").data(number.to_string())));
-    Ok(Sse::new(numbers).keep_alive(KeepAlive::default()))
+) -> Result<Response> {
+    owner(&changes, actor, space, false).await?;
+    let numbers = live::follow(changes.inner.channel.as_ref(), "sync", &topic(space))?;
+    Ok(live::stream(numbers.map(|number| {
+        Event::default().event("number").data(number.to_string())
+    })))
 }

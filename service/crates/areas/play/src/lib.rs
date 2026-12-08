@@ -26,7 +26,6 @@ use riffle_service_kernel::page::{Page, PageRequest};
 use riffle_service_kernel::request::InQuery;
 use riffle_service_kernel::{Database, Result, SpaceId, UserData, UserId, db};
 use riffle_service_limits::Limiter;
-use riffle_service_notifications::Notifications;
 use serde_json::Value;
 use sqlx::PgConnection;
 use sqlx::migrate::Migrator;
@@ -43,9 +42,6 @@ pub const AREA: &str = "play";
 /// The area's migrations, run as its migration role.
 pub static MIGRATIONS: Migrator = sqlx::migrate!("./migrations");
 
-/// The kind of notice an invitation sends.
-pub const INVITED: &str = "play.invited";
-
 /// The kinds of row the area syncs.
 const ENTITIES: &[&str] = &["rank_readings", "game_logs"];
 
@@ -57,7 +53,6 @@ pub struct Play {
 
 struct Inner {
     db: Database,
-    notifications: Notifications,
     feed: Option<Feed>,
 }
 
@@ -65,17 +60,12 @@ impl Play {
     /// The area over a database, with the consented feed when this copy keeps one.
     pub fn new(
         database: &DatabaseSettings,
-        notifications: Notifications,
         feed: Option<Feed>,
     ) -> std::result::Result<Self, String> {
         let role = db::runtime_role(AREA);
         let db = Database::connect(database, &role).map_err(|error| format!("{role}: {error}"))?;
         Ok(Self {
-            inner: Arc::new(Inner {
-                db,
-                notifications,
-                feed,
-            }),
+            inner: Arc::new(Inner { db, feed }),
         })
     }
 
@@ -144,9 +134,12 @@ impl UserData for Play {
     }
 
     /// The user's results and invitations go, a bot takes each seat they sat in, the tables
-    /// they host go with everything at them, and so does every row their devices saved.
+    /// they host go with everything at them, and so does every row their devices saved, with
+    /// what the area still had to tell them and the results it kept for their retries.
     async fn erase(&self, erasure: &mut PgConnection, user: UserId) -> Result<()> {
         for statement in [
+            "DELETE FROM outbox WHERE user_id = $1",
+            "DELETE FROM idempotency_keys WHERE user_id = $1",
             "DELETE FROM results WHERE user_id = $1",
             "DELETE FROM invitations WHERE invitee_id = $1",
             "UPDATE players SET user_id = NULL WHERE user_id = $1",

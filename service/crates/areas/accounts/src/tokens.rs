@@ -7,6 +7,7 @@ use axum::Json;
 use axum::extract::State;
 use axum::http::StatusCode;
 use axum::response::{IntoResponse, Response};
+use riffle_service_idempotency::{Key, once};
 use riffle_service_kernel::areas::AREAS;
 use riffle_service_kernel::request::{Body, Client, InPath};
 use riffle_service_kernel::{Actor, Problem, Result, secret};
@@ -21,6 +22,7 @@ use crate::{AREA, Accounts, events, shape};
 /// A token to make.
 #[derive(Debug, Deserialize, ToSchema)]
 pub struct NewToken {
+    /// What the user calls the token, such as the tool it is for.
     pub name: String,
     /// What the token may do: `<area>:read` or `<area>:write`, for any area but accounts.
     pub scopes: Vec<String>,
@@ -31,15 +33,22 @@ pub struct NewToken {
 /// A token, without its secret.
 #[derive(Debug, Serialize, Deserialize, ToSchema)]
 pub struct TokenView {
+    /// The token, as revoking it and the access log name it.
     pub token_id: Uuid,
+    /// What the user calls the token.
     pub name: String,
+    /// What the token may do.
     pub scopes: Vec<String>,
+    /// When the token was made.
     #[serde(with = "time::serde::rfc3339")]
     pub created_at: OffsetDateTime,
+    /// When the token stops working.
     #[serde(with = "time::serde::rfc3339")]
     pub expires_at: OffsetDateTime,
+    /// When the token was last used, to the minute.
     #[serde(with = "time::serde::rfc3339::option")]
     pub last_used_at: Option<OffsetDateTime>,
+    /// When the user revoked the token, if they have.
     #[serde(with = "time::serde::rfc3339::option")]
     pub revoked_at: Option<OffsetDateTime>,
 }
@@ -47,19 +56,25 @@ pub struct TokenView {
 /// A token that has just been made. This is the only time its secret is shown.
 #[derive(Debug, Serialize, Deserialize, ToSchema)]
 pub struct CreatedToken {
+    /// The token, as the list shows it.
     #[serde(flatten)]
     pub token: TokenView,
     /// What the tool sends as `Authorization: Bearer`.
     pub secret: String,
 }
 
+/// Every scope a token or an outside app's grant can hold: `<area>:read` and `<area>:write`
+/// for every area but accounts, which only a session reaches.
+pub(crate) fn scopes() -> impl Iterator<Item = String> {
+    AREAS
+        .iter()
+        .filter(|area| area.name != AREA)
+        .flat_map(|area| ["read", "write"].map(|right| format!("{}:{right}", area.name)))
+}
+
 /// Whether a scope is one a token can hold.
-fn is_scope(scope: &str) -> bool {
-    scope.split_once(':').is_some_and(|(area, right)| {
-        area != AREA
-            && AREAS.iter().any(|known| known.name == area)
-            && matches!(right, "read" | "write")
-    })
+pub(crate) fn is_scope(scope: &str) -> bool {
+    scopes().any(|known| known == scope)
 }
 
 /// The user's tokens.
@@ -97,12 +112,12 @@ pub(crate) async fn create_token(
     accounts.fresh(&actor)?;
     let name = shape::label("name", &body.name)?;
     let longest = accounts.inner.settings.token_lifetime_most.whole_days();
-    let days = i64::from(body.expires_in_days.unwrap_or(90));
+    let days = body.expires_in_days.unwrap_or(90);
     if body.scopes.is_empty() || !body.scopes.iter().all(|scope| is_scope(scope)) {
-        return Err(shape::malformed("scopes"));
+        return Err(Problem::field_malformed("scopes"));
     }
-    if !(1..=longest).contains(&days) {
-        return Err(shape::malformed("expires_in_days").with("most", longest));
+    if !(1..=longest).contains(&i64::from(days)) {
+        return Err(Problem::field_malformed("expires_in_days").with("most", longest));
     }
 
     let secret = secret::generate(PERSONAL_TOKEN);
@@ -117,7 +132,7 @@ pub(crate) async fn create_token(
         name,
         secret::digest(&secret),
         &body.scopes,
-        days as i32
+        i32::from(days)
     )
     .fetch_one(&mut *tx)
     .await?;
@@ -132,35 +147,43 @@ pub(crate) async fn create_token(
     delete,
     path = "/tokens/{token_id}",
     tag = "accounts",
-    params(("token_id" = Uuid, Path, description = "The token to revoke.")),
+    params(("token_id" = Uuid, Path, description = "The token to revoke."), Key),
     responses((status = 204))
 )]
 pub(crate) async fn revoke_token(
     State(accounts): State<Accounts>,
     actor: Actor,
+    key: Key,
     client: Client,
     InPath(token_id): InPath<Uuid>,
-) -> Result<StatusCode> {
+) -> Result<Response> {
+    let user = actor.user;
     let mut tx = accounts.inner.db.acting_as(&actor).await?;
-    let revoked = sqlx::query!(
-        "UPDATE tokens SET revoked_at = now() WHERE token_id = $1 AND revoked_at IS NULL",
-        token_id
-    )
-    .execute(&mut *tx)
-    .await?;
-    if revoked.rows_affected() == 0 {
-        return Err(Problem::not_found());
-    }
-    events::record(
+    let revoked = once(
         &mut tx,
-        actor.user,
-        "token_revoked",
-        Some(&client),
-        serde_json::json!({ "token_id": token_id }),
+        &actor,
+        &key,
+        (),
+        StatusCode::NO_CONTENT,
+        move |tx, ()| {
+            Box::pin(async move {
+                let revoked = sqlx::query!(
+                "UPDATE tokens SET revoked_at = now() WHERE token_id = $1 AND revoked_at IS NULL",
+                token_id
+            )
+            .execute(&mut **tx)
+            .await?;
+                if revoked.rows_affected() == 0 {
+                    return Err(Problem::not_found());
+                }
+                let detail = serde_json::json!({ "token_id": token_id });
+                events::record(tx, user, "token_revoked", Some(&client), detail).await
+            })
+        },
     )
     .await?;
     tx.commit().await?;
-    Ok(StatusCode::NO_CONTENT)
+    Ok(revoked)
 }
 
 #[cfg(test)]

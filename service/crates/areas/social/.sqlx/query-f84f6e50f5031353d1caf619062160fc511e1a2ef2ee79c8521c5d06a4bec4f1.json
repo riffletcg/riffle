@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE gauntlets SET moderation = $2 WHERE gauntlet_id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "f84f6e50f5031353d1caf619062160fc511e1a2ef2ee79c8521c5d06a4bec4f1"
+}

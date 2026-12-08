@@ -42,6 +42,7 @@ struct Entry {
 }
 
 impl ErasureLog {
+    /// A log kept in a store.
     pub fn new(store: Arc<dyn ObjectStore>) -> Self {
         Self { store }
     }
@@ -82,9 +83,12 @@ impl ErasureLog {
 pub struct Export {
     /// Always `riffle.account-export`.
     pub format: String,
+    /// The format's version, [`EXPORT_VERSION`].
     pub version: u32,
+    /// When the copy was made.
     #[serde(with = "time::serde::rfc3339")]
     pub exported_at: OffsetDateTime,
+    /// The account copied.
     pub user_id: UserId,
     /// What each area holds, under the area's name.
     #[schema(value_type = Object)]
@@ -97,6 +101,7 @@ pub const EXPORT_VERSION: u32 = 1;
 /// A request to erase the account, which names its address so it is not sent by accident.
 #[derive(Debug, Deserialize, ToSchema)]
 pub struct ErasureRequest {
+    /// The account's address, typed by the user.
     pub email: String,
 }
 
@@ -189,12 +194,16 @@ const OWN_TABLES: &[&str] = &[
     "account_keys",
     "device_approvals",
     "passkeys",
+    "retired_refresh_tokens",
     "sessions",
+    "authorization_codes",
+    "grants",
     "tokens",
     "consents",
     "ceremonies",
     "access_log",
     "security_events",
+    "handle_claims",
     "idempotency_keys",
     "outbox",
 ];
@@ -223,6 +232,10 @@ impl UserData for Accounts {
                 'tokens', (SELECT coalesce(jsonb_agg(jsonb_build_object('name', name, 'scopes', scopes,
                         'created_at', created_at, 'expires_at', expires_at, 'revoked_at', revoked_at)), '[]')
                     FROM tokens WHERE user_id = $1),
+                'grants', (SELECT coalesce(jsonb_agg(jsonb_build_object('client_id', g.client_id,
+                        'client_name', c.name, 'resource', g.resource, 'scopes', g.scopes,
+                        'created_at', g.created_at, 'revoked_at', g.revoked_at)), '[]')
+                    FROM grants g JOIN clients c USING (client_id) WHERE g.user_id = $1),
                 'consents', (SELECT coalesce(jsonb_agg(jsonb_build_object('purpose', purpose,
                         'text_version', text_version, 'granted_at', granted_at, 'revoked_at', revoked_at)), '[]')
                     FROM consents WHERE user_id = $1),
@@ -232,6 +245,8 @@ impl UserData for Accounts {
                 'access_log', (SELECT coalesce(jsonb_agg(jsonb_build_object('actor', actor,
                         'action', action, 'at', at)), '[]')
                     FROM access_log WHERE user_id = $1),
+                'handle_claims', (SELECT coalesce(jsonb_agg(to_jsonb(h) - 'user_id' ORDER BY claimed_at), '[]')
+                    FROM handle_claims h WHERE user_id = $1),
                 'keys', (SELECT to_jsonb(k) - 'user_id' FROM account_keys k WHERE user_id = $1),
                 'space_keys', (SELECT coalesce(jsonb_agg(to_jsonb(k) - 'space_id'), '[]')
                     FROM space_keys k WHERE space_id = $1)
@@ -261,6 +276,7 @@ impl UserData for Accounts {
             .await?;
         sqlx::query(
             "UPDATE users SET email = NULL, deleted_at = coalesce(deleted_at, now()), staff = false, \
+                 closed_at = NULL, closed_reason = NULL, erase_after = NULL, \
                  supporter = false, trust_level = 0 \
              WHERE user_id = $1",
         )

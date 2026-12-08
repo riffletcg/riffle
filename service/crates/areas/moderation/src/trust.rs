@@ -7,8 +7,13 @@
 //! is a setting, to be set against what the queue shows.
 
 use async_trait::async_trait;
+use riffle_core_api::saturate;
 use riffle_service_kernel::TrustLevel;
 use time::Duration;
+
+/// Where rights holders write, which a counter-notice sent on to a claimant names for word
+/// of a court action, until the binary says otherwise.
+pub const LEGAL_EMAIL: &str = "legal@riffle.gg";
 
 /// What the area's rules are set to.
 #[derive(Clone, Debug)]
@@ -30,6 +35,11 @@ pub struct Settings {
     pub hide_at_weight: i64,
     /// Words that hold any account's text, compared in lower case, whole words only.
     pub held_words: Vec<String>,
+    /// How many upheld copyright notices, their text not shown again, end an account's
+    /// posting of text others can read: the repeat-infringer rule 17 U.S.C. 512(i) asks for.
+    pub upheld_notices_end_posting: i64,
+    /// Where rights holders write.
+    pub legal_email: String,
 }
 
 impl Default for Settings {
@@ -43,6 +53,8 @@ impl Default for Settings {
             report_weights: vec![1, 2, 3, 4],
             hide_at_weight: 5,
             held_words: Vec::new(),
+            upheld_notices_end_posting: 3,
+            legal_email: LEGAL_EMAIL.to_owned(),
         }
     }
 }
@@ -55,13 +67,18 @@ impl Settings {
             .level_ages
             .iter()
             .take_while(|needed| age >= **needed)
-            .count() as i64;
-        TrustLevel((earned - removed_recently).max(0) as i16)
+            .count();
+        TrustLevel(saturate(
+            saturate::<usize, i64>(earned)
+                .saturating_sub(removed_recently)
+                .max(0),
+        ))
     }
 
     /// How much a report from an account at a level counts.
     pub fn report_weight(&self, level: TrustLevel) -> i32 {
-        let index = (level.0.max(0) as usize).min(self.report_weights.len().saturating_sub(1));
+        let index =
+            saturate::<i16, usize>(level.0).min(self.report_weights.len().saturating_sub(1));
         self.report_weights.get(index).copied().unwrap_or(1)
     }
 

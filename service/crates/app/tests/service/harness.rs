@@ -1,33 +1,44 @@
 //! What the tests share: a service over a scratch database, and the words to call it with.
 
+use std::collections::HashMap;
+use std::net::{IpAddr, Ipv4Addr, SocketAddr};
 use std::sync::atomic::{AtomicU32, Ordering};
 use std::sync::{Arc, Mutex};
+use std::time::Duration;
 
 use axum::Router;
 use axum::body::Body;
-use axum::http::{HeaderMap, Method, Request, StatusCode, header};
+use axum::extract::ConnectInfo;
+use axum::http::{HeaderMap, Method, Request, Response, StatusCode, header};
 use http_body_util::BodyExt;
 use object_store::memory::InMemory;
-use riffle_service::config::{Consented, StoreAddress};
+use riffle_service::config::{Consented, Mail, StoreAddress};
 use riffle_service::{Config, Seams, Service, areas};
+use riffle_service_accounts::Profiles;
 use riffle_service_channel::Channel;
 use riffle_service_flags::Flags;
 use riffle_service_kernel::db::{self, Database};
 use riffle_service_kernel::{Result, UserId, secret};
 use riffle_service_limits::Limit;
-use riffle_service_mail::Recorder;
+use riffle_service_mail::{Mailer, Off, Recorder};
 use riffle_service_models::{Asked, Model};
 use riffle_service_moderation::trust::Classifier;
 use riffle_service_notifications::outside::Outside;
 use riffle_service_payments::StandIn;
 use riffle_service_testing::{TestDatabase, database, slot};
 use serde_json::{Value, json};
+use sqlx::AssertSqlSafe;
 use tokio::sync::{OnceCell, OwnedSemaphorePermit};
 use tower::ServiceExt;
 use url::Url;
+use uuid::Uuid;
 
 /// The website the service under test believes it serves.
 pub const ORIGIN: &str = "https://riffle.test";
+
+/// The peer every request comes from: the tunnel's end, which the service under test trusts
+/// to name each visitor's address.
+pub const TUNNEL: SocketAddr = SocketAddr::new(IpAddr::V4(Ipv4Addr::LOCALHOST), 7844);
 
 /// A text the stand-in classifier scores as certain to need a person's look.
 pub const FLAGGED: &str = "classifier-flagged";
@@ -82,10 +93,44 @@ pub struct Parrot {
 
 #[async_trait::async_trait]
 impl Model for Parrot {
+    fn provider(&self) -> &str {
+        "Parrot Models"
+    }
+
     async fn propose(&self, asked: &Asked) -> Result<String> {
         let names = asked.lists.iter().map(|list| list.name.clone()).collect();
         self.given.lock().unwrap().push(names);
         Ok(asked.words.clone())
+    }
+}
+
+/// Profile pages at sources, by address, which a test writes and the service reads to verify
+/// a claim of a handle.
+#[derive(Default)]
+pub struct Pages {
+    written: Mutex<HashMap<String, String>>,
+}
+
+impl Pages {
+    /// Write the page at an address.
+    pub fn write(&self, url: &str, text: &str) {
+        self.written
+            .lock()
+            .unwrap()
+            .insert(url.to_owned(), text.to_owned());
+    }
+}
+
+#[async_trait::async_trait]
+impl Profiles for Pages {
+    async fn page(&self, url: &url::Url) -> Result<String> {
+        Ok(self
+            .written
+            .lock()
+            .unwrap()
+            .get(url.as_str())
+            .cloned()
+            .unwrap_or_default())
     }
 }
 
@@ -98,6 +143,7 @@ pub struct Harness {
     pub carried: Arc<Carried>,
     pub payments: Arc<StandIn>,
     pub model: Arc<Parrot>,
+    pub pages: Arc<Pages>,
     pub database: TestDatabase,
     _slot: OwnedSemaphorePermit,
 }
@@ -124,10 +170,19 @@ impl Harness {
 
     /// The same, with the configuration changed.
     pub async fn with(change: impl FnOnce(&mut Config)) -> Option<Self> {
+        Self::shared(change, true).await
+    }
+
+    /// The same, with no model provider configured.
+    pub async fn without_model() -> Option<Self> {
+        Self::shared(|_| {}, false).await
+    }
+
+    async fn shared(change: impl FnOnce(&mut Config), modelled: bool) -> Option<Self> {
         static SHARED: OnceCell<Option<TestDatabase>> = OnceCell::const_new();
         let slot = slot().await;
         let scratch = SHARED.get_or_init(|| migrated("shared")).await.clone()?;
-        Some(Self::over(scratch, slot, change).await)
+        Some(Self::over(scratch, slot, change, modelled).await)
     }
 
     /// The service over a database of its own, for a test that needs to see it empty or
@@ -139,28 +194,38 @@ impl Harness {
     /// The same, with the configuration changed.
     pub async fn alone_with(name: &str, change: impl FnOnce(&mut Config)) -> Option<Self> {
         let slot = slot().await;
-        Some(Self::over(migrated(name).await?, slot, change).await)
+        Some(Self::over(migrated(name).await?, slot, change, true).await)
+    }
+
+    /// A service with its configuration changed over the same database, for a test that makes
+    /// its people first with what a sign-up needs.
+    pub async fn reopened(self, change: impl FnOnce(&mut Config)) -> Self {
+        Self::over(self.database, self._slot, change, true).await
     }
 
     async fn over(
         scratch: TestDatabase,
         slot: OwnedSemaphorePermit,
         change: impl FnOnce(&mut Config),
+        modelled: bool,
     ) -> Self {
         let mut config = Config {
             listen: "127.0.0.1:0".parse().unwrap(),
             origin: ORIGIN.parse().unwrap(),
+            public_url: ORIGIN.parse().unwrap(),
+            trusted_proxies: TUNNEL.ip().to_string().parse().unwrap(),
             database: scratch.settings.clone(),
-            mail: "log".to_owned(),
-            mail_from: "Riffle <hello@riffle.test>".to_owned(),
+            mail: Mail::Log,
+            support_email: "support@riffle.test".to_owned(),
             erasure_log: StoreAddress {
                 url: "memory:///".parse().unwrap(),
                 options: Vec::new(),
             },
             releases: None,
+            private_releases: None,
             flags: Flags::on([
                 riffle_service_social::COMMENTS.name,
-                riffle_service_lists::PUBLIC_CONTENT.name,
+                riffle_service_flags::PUBLIC_CONTENT.name,
             ]),
             moderation: riffle_service_moderation::Settings {
                 held_words: vec![HELD_WORD.to_owned()],
@@ -168,23 +233,32 @@ impl Harness {
             },
             read: Limit::per_minute("read", 600),
             write: Limit::per_minute("write", 120),
+            anonymous: Limit::per_minute("anonymous", 1200),
+            listing: Limit::per_minute("listing", 60),
             minimum_client: None,
+            space_quota: riffle_service_changes::SPACE_QUOTA,
             consented: Some(Consented {
                 secret: b"feed-secret".to_vec(),
                 reader_digest: secret::digest(FEED_READER),
             }),
         };
         change(&mut config);
-        let (mail, erasure_log, carried, payments, model) = (
+        let (mail, erasure_log, carried, payments, model, pages) = (
             Arc::new(Recorder::default()),
             Arc::new(InMemory::new()),
             Arc::new(Carried::default()),
             Arc::new(StandIn::new("payments-secret")),
             Arc::new(Parrot::default()),
+            Arc::new(Pages::default()),
         );
         let listener = db::runtime_role(riffle_service_notifications::AREA);
+        // A copy with no mail provider sends nothing; any other records what it would send.
+        let mailer: Arc<dyn Mailer> = match config.mail {
+            Mail::Off => Arc::new(Off),
+            _ => mail.clone(),
+        };
         let seams = Seams {
-            mailer: mail.clone(),
+            mailer,
             erasure_log: erasure_log.clone(),
             outside: Some(carried.clone()),
             classifier: Arc::new(Marker),
@@ -194,7 +268,8 @@ impl Harness {
                     .expect("live updates are heard"),
             ),
             payments: Some(payments.clone()),
-            model: Some(model.clone()),
+            model: modelled.then(|| model.clone() as Arc<dyn Model>),
+            profiles: Some(pages.clone()),
         };
         let service = Service::build(&config, seams).expect("the service builds");
         let (routes, _) = service.router();
@@ -206,31 +281,15 @@ impl Harness {
             carried,
             payments,
             model,
+            pages,
             database: scratch,
             _slot: slot,
         }
     }
 
-    /// Send a request and read the whole reply.
+    /// Send a request, as the tunnel's end on this host passes it on, and read the whole reply.
     pub async fn send(&self, call: Call) -> Reply {
-        let mut request = Request::builder().method(call.method).uri(&call.path);
-        for (name, value) in &call.headers {
-            request = request.header(name, value);
-        }
-        let body = match call.body {
-            Some((content_type, bytes)) => {
-                request = request.header(header::CONTENT_TYPE, content_type);
-                Body::from(bytes)
-            }
-            None => Body::empty(),
-        };
-        let response = self
-            .routes
-            .clone()
-            .oneshot(request.body(body).unwrap())
-            .await
-            .unwrap();
-        let (parts, body) = response.into_parts();
+        let (parts, body) = self.open(call).await.into_parts();
         let bytes = body
             .collect()
             .await
@@ -242,6 +301,29 @@ impl Harness {
             headers: parts.headers,
             body,
         }
+    }
+
+    /// Send a request the same way, and take its reply as it comes, as a stream's is read.
+    pub async fn open(&self, call: Call) -> Response<Body> {
+        let mut request = Request::builder()
+            .method(call.method)
+            .uri(&call.path)
+            .extension(ConnectInfo(TUNNEL));
+        for (name, value) in &call.headers {
+            request = request.header(name, value);
+        }
+        let body = match call.body {
+            Some((content_type, bytes)) => {
+                request = request.header(header::CONTENT_TYPE, content_type);
+                Body::from(bytes)
+            }
+            None => Body::empty(),
+        };
+        self.routes
+            .clone()
+            .oneshot(request.body(body).unwrap())
+            .await
+            .unwrap()
     }
 
     /// The link most recently emailed to an address, as the token it carries.
@@ -311,10 +393,34 @@ impl Harness {
         person
     }
 
-    /// Hand every waiting event to whoever acts on it.
+    /// Hand every waiting event to whoever acts on it. The tests share the outboxes, and
+    /// another test's relay may be holding one of this test's events for a moment, so this
+    /// waits, for up to five seconds, until every event that was waiting has gone.
     pub async fn deliver(&self) {
+        let waiting = riffle_service::PUBLISHERS
+            .iter()
+            .map(|area| format!("SELECT event_id FROM {area}.outbox"))
+            .collect::<Vec<_>>()
+            .join(" UNION ALL ");
+        let mut admin = self.database.admin().await;
+        let events: Vec<Uuid> = sqlx::query_scalar(AssertSqlSafe(waiting.clone()))
+            .fetch_all(&mut admin)
+            .await
+            .expect("the outboxes are readable");
+        let left = format!("SELECT count(*) FROM ({waiting}) AS waiting WHERE event_id = ANY($1)");
         let relay = self.service.relay();
-        while relay.deliver().await.expect("the relay reads the outboxes") > 0 {}
+        for _v in 0..100 {
+            while relay.deliver().await.expect("the relay reads the outboxes") > 0 {}
+            let still: i64 = sqlx::query_scalar(AssertSqlSafe(left.clone()))
+                .bind(&events)
+                .fetch_one(&mut admin)
+                .await
+                .expect("the outboxes are readable");
+            if still == 0 {
+                return;
+            }
+            tokio::time::sleep(Duration::from_millis(50)).await;
+        }
     }
 
     /// The database as one of the service's roles, for a test that tries what the service
@@ -418,6 +524,12 @@ impl Call {
     }
 }
 
+/// A call of any method, with a JSON body when it is not a read.
+pub fn call(method: Method, path: &str) -> Call {
+    let body = (method != Method::GET).then(|| json!({}));
+    Call::new(method, path, body)
+}
+
 pub fn get(path: &str) -> Call {
     Call::new(Method::GET, path, None)
 }
@@ -482,4 +594,46 @@ impl Reply {
         assert_eq!((self.status, self.code()), (status, code), "{}", self.body);
         self
     }
+}
+
+/// One server-sent event: its name, its id, and its data.
+#[derive(Debug)]
+pub struct Heard {
+    pub name: String,
+    pub id: String,
+    pub data: String,
+}
+
+/// Read a stream's server-sent events until at least as many as asked have come, each within
+/// five seconds. A comment, such as a keep-alive, is not an event.
+pub async fn hear(body: &mut Body, count: usize) -> Vec<Heard> {
+    let (mut text, mut heard) = (String::new(), Vec::new());
+    while heard.len() < count {
+        let frame = tokio::time::timeout(Duration::from_secs(5), body.frame())
+            .await
+            .expect("an event is heard within five seconds")
+            .expect("the stream stays open")
+            .expect("the stream does not fail");
+        if let Ok(data) = frame.into_data() {
+            text.push_str(std::str::from_utf8(&data).expect("a stream is text"));
+        }
+        while let Some((block, rest)) = text.split_once("\n\n") {
+            let field = |name: &str| {
+                block
+                    .lines()
+                    .find_map(|line| line.strip_prefix(&format!("{name}: ")))
+                    .unwrap_or_default()
+                    .to_owned()
+            };
+            if block.lines().any(|line| !line.starts_with(':')) {
+                heard.push(Heard {
+                    name: field("event"),
+                    id: field("id"),
+                    data: field("data"),
+                });
+            }
+            text = rest.to_owned();
+        }
+    }
+    heard
 }

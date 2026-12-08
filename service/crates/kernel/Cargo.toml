@@ -11,13 +11,23 @@ repository.workspace = true
 async-trait = "0.1"
 axum = { version = "0.8", default-features = false, features = ["json", "macros", "matched-path", "query", "tokio"] }
 base64 = "0.23"
+futures-util = { version = "0.3", default-features = false, features = ["std"] }
 getrandom = "0.4"
+riffle-core-api.workspace = true
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 sha2 = "0.11"
-sqlx = { version = "0.9", default-features = false, features = ["derive", "json", "migrate", "postgres", "runtime-tokio", "time", "uuid"] }
-time = { version = "0.3", features = ["serde-well-known"] }
-tokio = { version = "1", features = ["time"] }
+sqlx = { version = "0.9", default-features = false, features = ["derive", "json", "migrate", "postgres", "runtime-tokio", "time", "tls-rustls-aws-lc-rs", "uuid"] }
+time = { version = "0.3", features = ["formatting", "macros", "serde-well-known"] }
+tokio = { version = "1", features = ["rt", "time"] }
 tracing = "0.1"
 utoipa = { version = "6", features = ["time", "uuid"] }
 uuid = { version = "1", features = ["serde", "v7"] }
+
+[dev-dependencies]
+http-body-util = "0.1"
+tokio = { version = "1", features = ["macros", "rt"] }
+tower = { version = "0.5", default-features = false, features = ["util"] }
+
+[lints]
+workspace = true

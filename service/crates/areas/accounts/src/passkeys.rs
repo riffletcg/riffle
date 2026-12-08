@@ -11,6 +11,7 @@ use axum::http::StatusCode;
 use axum::response::{IntoResponse, Response};
 use base64::Engine;
 use base64::engine::general_purpose::URL_SAFE_NO_PAD;
+use riffle_service_idempotency::{Key, once};
 use riffle_service_kernel::request::{Body, Client, InPath};
 use riffle_service_kernel::{Actor, Problem, Result, UserId, db, problem, secret};
 use serde::de::DeserializeOwned;
@@ -32,6 +33,7 @@ const CEREMONY: &str = "rfc";
 /// name the second half is sent under.
 #[derive(Debug, Serialize, Deserialize, ToSchema)]
 pub struct CeremonyStarted<T> {
+    /// The name the second half of the ceremony is sent under.
     pub ceremony: String,
     /// The options for `navigator.credentials`, as the WebAuthn standard writes them.
     #[schema(value_type = Object)]
@@ -41,10 +43,12 @@ pub struct CeremonyStarted<T> {
 /// The second half of signing in: what the passkey answered.
 #[derive(Debug, Deserialize, ToSchema)]
 pub struct AuthenticationFinish {
+    /// The name the first half returned.
     pub ceremony: String,
     /// The credential `navigator.credentials.get` returned.
     #[schema(value_type = Object)]
     pub credential: PublicKeyCredential,
+    /// Whether a browser or an app signs in, which decides how its session is held.
     #[serde(default)]
     pub client: ClientKind,
 }
@@ -52,6 +56,7 @@ pub struct AuthenticationFinish {
 /// The second half of adding a passkey.
 #[derive(Debug, Deserialize, ToSchema)]
 pub struct RegistrationFinish {
+    /// The name the first half returned.
     pub ceremony: String,
     /// What the user calls this passkey, such as the device it is on.
     pub name: String,
@@ -65,9 +70,12 @@ pub struct RegistrationFinish {
 pub struct PasskeyView {
     /// The credential's id, in base64url.
     pub credential_id: String,
+    /// What the user calls the passkey.
     pub name: String,
+    /// When the passkey was added.
     #[serde(with = "time::serde::rfc3339")]
     pub created_at: OffsetDateTime,
+    /// When the passkey last signed the user in.
     #[serde(with = "time::serde::rfc3339::option")]
     pub last_used_at: Option<OffsetDateTime>,
 }
@@ -228,7 +236,23 @@ pub(crate) async fn finish_authentication(
     Ok(signed_in.into_response())
 }
 
-/// Begin adding a passkey to the signed-in account.
+/// Ask the authenticator for its pseudo-random function (WebAuthn's `prf` extension), whose
+/// output unwraps the user's keys on a device (ADR 0054). The library writes no `prf`, and it
+/// accepts the answer the authenticator gives, so the request is added to its options here.
+fn asking_for_prf(options: CreationChallengeResponse) -> Result<serde_json::Value> {
+    let mut options = serde_json::to_value(options).map_err(Problem::internal)?;
+    let public_key = options
+        .get_mut("publicKey")
+        .and_then(serde_json::Value::as_object_mut)
+        .ok_or_else(|| Problem::internal("registration options have no publicKey"))?;
+    public_key
+        .entry("extensions")
+        .or_insert_with(|| serde_json::json!({}))["prf"] = serde_json::json!({});
+    Ok(options)
+}
+
+/// Begin adding a passkey to the signed-in account. The options ask for the authenticator's
+/// pseudo-random function, which unlocks the user's private data on a device.
 #[utoipa::path(
     post,
     path = "/passkeys/registration/start",
@@ -238,7 +262,7 @@ pub(crate) async fn finish_authentication(
 pub(crate) async fn start_registration(
     State(accounts): State<Accounts>,
     actor: Actor,
-) -> Result<Json<CeremonyStarted<CreationChallengeResponse>>> {
+) -> Result<Json<CeremonyStarted<serde_json::Value>>> {
     accounts.fresh(&actor)?;
     let mut tx = accounts.inner.db.acting_as(&actor).await?;
     let email = sqlx::query_scalar!("SELECT email FROM users WHERE user_id = $1", actor.user.0)
@@ -259,7 +283,12 @@ pub(crate) async fn start_registration(
         .start_passkey_registration(actor.user.0, &email, &email, Some(held))
         .map_err(Problem::internal)?;
     accounts
-        .open_ceremony("registration", Some(actor.user), &state, options)
+        .open_ceremony(
+            "registration",
+            Some(actor.user),
+            &state,
+            asking_for_prf(options)?,
+        )
         .await
 }
 
@@ -375,35 +404,43 @@ pub(crate) async fn list_passkeys(
     delete,
     path = "/passkeys/{credential_id}",
     tag = "accounts",
-    params(("credential_id" = String, Path, description = "The credential's id, in base64url.")),
+    params(("credential_id" = String, Path, description = "The credential's id, in base64url."), Key),
     responses((status = 204))
 )]
 pub(crate) async fn remove_passkey(
     State(accounts): State<Accounts>,
     actor: Actor,
+    key: Key,
     client: Client,
     InPath(id): InPath<String>,
-) -> Result<StatusCode> {
+) -> Result<Response> {
     accounts.fresh(&actor)?;
     let id = credential_id(&id)?;
+    let user = actor.user;
     let mut tx = accounts.inner.db.acting_as(&actor).await?;
-    sqlx::query!("DELETE FROM passkey_wraps WHERE credential_id = $1", id)
-        .execute(&mut *tx)
-        .await?;
-    let removed = sqlx::query!("DELETE FROM passkeys WHERE credential_id = $1", id)
-        .execute(&mut *tx)
-        .await?;
-    if removed.rows_affected() == 0 {
-        return Err(Problem::not_found());
-    }
-    events::record(
+    let removed = once(
         &mut tx,
-        actor.user,
-        "passkey_removed",
-        Some(&client),
-        serde_json::json!({}),
+        &actor,
+        &key,
+        (),
+        StatusCode::NO_CONTENT,
+        move |tx, ()| {
+            Box::pin(async move {
+                sqlx::query!("DELETE FROM passkey_wraps WHERE credential_id = $1", id)
+                    .execute(&mut **tx)
+                    .await?;
+                let removed = sqlx::query!("DELETE FROM passkeys WHERE credential_id = $1", id)
+                    .execute(&mut **tx)
+                    .await?;
+                if removed.rows_affected() == 0 {
+                    return Err(Problem::not_found());
+                }
+                let detail = serde_json::json!({});
+                events::record(tx, user, "passkey_removed", Some(&client), detail).await
+            })
+        },
     )
     .await?;
     tx.commit().await?;
-    Ok(StatusCode::NO_CONTENT)
+    Ok(removed)
 }

@@ -11,17 +11,18 @@ mod graph;
 mod groups;
 mod profiles;
 
+use std::collections::BTreeMap;
 use std::sync::Arc;
 
 use async_trait::async_trait;
+use axum::middleware::from_fn;
 use riffle_service_flags::{Flag, Flags};
 use riffle_service_kernel::db::Settings as DatabaseSettings;
 use riffle_service_kernel::{
-    Actor, Database, Moderated, Problem, Result, Shown, UserData, UserId, Visible, Wired, db,
+    Actor, Database, Moderated, Problem, Result, Shown, Tx, UserData, UserId, Visible, Wired, db,
 };
-use riffle_service_limits::Limiter;
+use riffle_service_limits::{Limiter, listing};
 use riffle_service_moderation::Moderation;
-use riffle_service_notifications::Notifications;
 use serde_json::Value;
 use sqlx::PgConnection;
 use sqlx::migrate::Migrator;
@@ -30,8 +31,8 @@ use utoipa_axum::router::OpenApiRouter;
 use utoipa_axum::routes;
 use uuid::Uuid;
 
-pub use graph::{CommentView, Likes, NewComment};
-pub use groups::{Gauntlet, GroupView, Member, NewGroup};
+pub use graph::{CommentView, CommentsOn, Likes, NewComment};
+pub use groups::{Archetype, Gauntlet, GroupView, Member, NewGroup};
 pub use profiles::{Name, NewProfile, ProfileView};
 
 /// The area's name, its schema's, and the last part of its path prefix.
@@ -47,9 +48,12 @@ pub const COMMENTS: Flag = Flag {
     since: date!(2026 - 12 - 02),
 };
 
-/// The kinds of shown text the area holds.
+/// The kinds of shown text the area holds: a profile's name and words, a comment, a group's
+/// name, and what a group tests against.
 pub const PROFILE: &str = "social.profile";
 pub const COMMENT: &str = "social.comment";
+pub const GROUP: &str = "social.group";
+pub const GAUNTLET: &str = "social.gauntlet";
 
 /// The social area, as the binary and the other areas hold it.
 #[derive(Clone)]
@@ -60,7 +64,6 @@ pub struct Social {
 struct Inner {
     db: Database,
     moderation: Moderation,
-    notifications: Notifications,
     flags: Flags,
     visible: Wired<dyn Visible>,
 }
@@ -70,7 +73,6 @@ impl Social {
     pub fn new(
         database: &DatabaseSettings,
         moderation: Moderation,
-        notifications: Notifications,
         flags: Flags,
     ) -> std::result::Result<Self, String> {
         let role = db::runtime_role(AREA);
@@ -79,7 +81,6 @@ impl Social {
             inner: Arc::new(Inner {
                 db,
                 moderation,
-                notifications,
                 flags,
                 visible: Wired::new(),
             }),
@@ -98,17 +99,22 @@ impl Social {
         Limiter::new(riffle_service_limits::Postgres(self.inner.db.clone()))
     }
 
-    /// The area's routes, to be served under `/v1/social`.
+    /// The area's routes, to be served under `/v1/social`. Reading who follows whom, likes,
+    /// and comments lists other people's content, so those reads are held to the listing
+    /// limit as well (ADR 0037).
     pub fn router(&self) -> OpenApiRouter {
+        let listings = OpenApiRouter::new()
+            .routes(routes!(graph::list_following))
+            .routes(routes!(graph::list_followers))
+            .routes(routes!(graph::read_likes, graph::like, graph::unlike))
+            .routes(routes!(graph::list_comments, graph::comment))
+            .route_layer(from_fn(listing));
         OpenApiRouter::new()
             .routes(routes!(profiles::read_own, profiles::write_own))
             .routes(routes!(profiles::read_profile))
             .routes(routes!(profiles::read_names))
             .routes(routes!(graph::follow, graph::unfollow))
-            .routes(routes!(graph::list_following))
-            .routes(routes!(graph::list_followers))
-            .routes(routes!(graph::read_likes, graph::like, graph::unlike))
-            .routes(routes!(graph::list_comments, graph::comment))
+            .merge(listings)
             .routes(routes!(graph::delete_comment))
             .routes(routes!(groups::list_groups, groups::create_group))
             .routes(routes!(groups::read_group, groups::delete_group))
@@ -127,6 +133,44 @@ impl Social {
         Ok(profiles::find(self, viewer, handle)
             .await?
             .map(|profile| profile.user_id))
+    }
+
+    /// The handles of the users' profiles that are public and shown, by user, as a reader
+    /// may see them: never of anyone the reader blocked or whose account staff closed. For
+    /// someone signed out, only the closed accounts are left out.
+    pub async fn public_handles(
+        &self,
+        users: &[UserId],
+        reader: Option<UserId>,
+    ) -> Result<BTreeMap<UserId, String>> {
+        if users.is_empty() {
+            return Ok(BTreeMap::new());
+        }
+        let users: Vec<Uuid> = users.iter().map(|user| user.0).collect();
+        let hidden = self.inner.moderation.hidden_from(reader).await?;
+        let mut tx = self.viewing(None).await?;
+        let shown = sqlx::query!(
+            "SELECT user_id, handle FROM profiles WHERE user_id = ANY ($1) AND user_id <> ALL ($2)",
+            &users,
+            &hidden
+        )
+        .fetch_all(&mut *tx)
+        .await?;
+        Ok(shown
+            .into_iter()
+            .map(|row| (UserId(row.user_id), row.handle))
+            .collect())
+    }
+
+    /// Of the owners named, those who asked search engines not to index their profile and
+    /// public lists.
+    pub async fn unindexed(&self, owners: &[Uuid]) -> Result<Vec<Uuid>> {
+        Ok(sqlx::query_scalar!(
+            r#"SELECT unindexed AS "user_id!" FROM unindexed($1)"#,
+            owners
+        )
+        .fetch_all(self.inner.db.pool())
+        .await?)
     }
 
     /// The groups a user is in.
@@ -155,8 +199,26 @@ impl Social {
         .await?)
     }
 
-    /// Refuse unless the viewer may see the thing a like or a comment is about.
-    async fn can_see(&self, viewer: &Actor, kind: &str, id: Uuid) -> Result<()> {
+    /// Let a transaction read as a member of the groups a user is in, so that the policies
+    /// that show a row to its group's members show it. The areas that keep rows for a group
+    /// read them through this.
+    pub async fn enter_groups(&self, tx: &mut PgConnection, user: UserId) -> Result<()> {
+        let groups = self.groups_of(user).await?;
+        Ok(db::in_groups(tx, &groups).await?)
+    }
+
+    /// A transaction acting for the viewer, or for nobody when no one is signed in: row-level
+    /// security then shows what the viewer may see.
+    async fn viewing(&self, viewer: Option<&Actor>) -> Result<Tx> {
+        Ok(match viewer {
+            Some(viewer) => self.inner.db.acting_as(viewer).await?,
+            None => self.inner.db.begin().await?,
+        })
+    }
+
+    /// Refuse unless the viewer, or someone signed out, may see the thing a like or a comment
+    /// is about.
+    async fn can_see(&self, viewer: Option<&Actor>, kind: &str, id: Uuid) -> Result<()> {
         let holder = self
             .inner
             .visible
@@ -166,7 +228,7 @@ impl Social {
             .ok_or_else(|| {
                 Problem::invalid("social.kind_unknown", "There is no such kind of thing.")
             })?;
-        if holder.visible(Some(viewer), kind, id).await? {
+        if holder.visible(viewer, kind, id).await? {
             Ok(())
         } else {
             Err(Problem::not_found())
@@ -182,10 +244,7 @@ impl Visible for Social {
 
     async fn visible(&self, viewer: Option<&Actor>, kind: &str, id: Uuid) -> Result<bool> {
         // Row-level security is the answer: a row the viewer may not see is not there.
-        let mut tx = match viewer {
-            Some(viewer) => self.inner.db.acting_as(viewer).await?,
-            None => self.inner.db.begin().await?,
-        };
+        let mut tx = self.viewing(viewer).await?;
         let found = match kind {
             PROFILE => {
                 sqlx::query_scalar!(
@@ -205,13 +264,13 @@ impl Visible for Social {
             }
             _ => None,
         };
-        match (found, viewer) {
-            (Some(author), Some(viewer)) => Ok(!self
+        match found {
+            Some(author) => Ok(!self
                 .inner
                 .moderation
-                .has_blocked(viewer.user, UserId(author))
+                .hides(viewer.map(|viewer| viewer.user), UserId(author))
                 .await?),
-            (found, _) => Ok(found.is_some()),
+            None => Ok(false),
         }
     }
 }
@@ -219,7 +278,7 @@ impl Visible for Social {
 #[async_trait]
 impl Moderated for Social {
     fn kinds(&self) -> &'static [&'static str] {
-        &[PROFILE, COMMENT]
+        &[PROFILE, COMMENT, GROUP, GAUNTLET]
     }
 
     async fn shown(&self, kind: &str, id: Uuid) -> Result<Option<Shown>> {
@@ -235,6 +294,24 @@ impl Moderated for Social {
             .map(|row| (row.author, row.text)),
             COMMENT => sqlx::query!(
                 r#"SELECT author_id AS "author!", body AS "text!" FROM comments WHERE comment_id = $1"#,
+                id
+            )
+            .fetch_optional(&mut *tx)
+            .await?
+            .map(|row| (row.author, row.text)),
+            GROUP => sqlx::query!(
+                r#"SELECT owner_id AS "author!", name AS "text!" FROM playgroups WHERE group_id = $1"#,
+                id
+            )
+            .fetch_optional(&mut *tx)
+            .await?
+            .map(|row| (row.author, row.text)),
+            // Only a group's owner writes its gauntlets.
+            GAUNTLET => sqlx::query!(
+                r#"SELECT p.owner_id AS "author!", g.format || E'\n' || coalesce(
+                       (SELECT string_agg(a ->> 'name', E'\n') FROM jsonb_array_elements(g.archetypes) a), ''
+                   ) AS "text!"
+                   FROM gauntlets g JOIN playgroups p USING (group_id) WHERE g.gauntlet_id = $1"#,
                 id
             )
             .fetch_optional(&mut *tx)
@@ -256,8 +333,9 @@ impl Moderated for Social {
         self.moderate(kind, id, "shown").await
     }
 
-    /// A removed comment is deleted. A removed profile keeps its handle, which others may
-    /// have followed, and loses the words that were removed.
+    /// A removed comment or gauntlet is deleted. A removed profile keeps its handle, which
+    /// others may have followed, and loses the words that were removed; a group whose name was
+    /// removed keeps its members and is called by its kind.
     async fn remove(&self, kind: &str, id: Uuid) -> Result<()> {
         let mut tx = self.inner.db.moderating().await?;
         match kind {
@@ -272,6 +350,21 @@ impl Moderated for Social {
             }
             COMMENT => {
                 sqlx::query!("DELETE FROM comments WHERE comment_id = $1", id)
+                    .execute(&mut *tx)
+                    .await?;
+            }
+            GROUP => {
+                sqlx::query!(
+                    "UPDATE playgroups SET moderation = 'shown', \
+                     name = CASE kind WHEN 'playgroup' THEN 'Playgroup' ELSE 'Testing team' END \
+                     WHERE group_id = $1",
+                    id
+                )
+                .execute(&mut *tx)
+                .await?;
+            }
+            GAUNTLET => {
+                sqlx::query!("DELETE FROM gauntlets WHERE gauntlet_id = $1", id)
                     .execute(&mut *tx)
                     .await?;
             }
@@ -298,6 +391,24 @@ impl Social {
             COMMENT => {
                 sqlx::query!(
                     "UPDATE comments SET state = $2 WHERE comment_id = $1",
+                    id,
+                    state
+                )
+                .execute(&mut *tx)
+                .await?;
+            }
+            GROUP => {
+                sqlx::query!(
+                    "UPDATE playgroups SET moderation = $2 WHERE group_id = $1",
+                    id,
+                    state
+                )
+                .execute(&mut *tx)
+                .await?;
+            }
+            GAUNTLET => {
+                sqlx::query!(
+                    "UPDATE gauntlets SET moderation = $2 WHERE gauntlet_id = $1",
                     id,
                     state
                 )
@@ -355,6 +466,11 @@ impl UserData for Social {
                 .execute(&mut *erasure)
                 .await?;
         }
-        Ok(db::delete_owned(erasure, &["likes", "profiles", "outbox"], user).await?)
+        Ok(db::delete_owned(
+            erasure,
+            &["likes", "profiles", "outbox", "idempotency_keys"],
+            user,
+        )
+        .await?)
     }
 }

@@ -1,0 +1,24 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT EXISTS (SELECT FROM staff WHERE store_id = $1 AND user_id = $2) AS \"staffed!\"",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "staffed!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "99d2ad13c0f634caffe12b383ee4d5cbfa0c4cf25b0f266d565897d8ef40df44"
+}

@@ -19,24 +19,29 @@ CREATE TABLE IF NOT EXISTS changes.spaces (
     forgotten bigint NOT NULL DEFAULT 0,
     -- The account that owned the space was erased; only this mark is kept, so a device
     -- that comes back is told.
-    erased boolean NOT NULL DEFAULT false
+    erased boolean NOT NULL DEFAULT false,
+    -- The bytes of the payloads the space's rows stand on, which the quota holds it to.
+    bytes bigint NOT NULL DEFAULT 0
 );
 REVOKE ALL ON changes.spaces FROM PUBLIC;
 
 -- Hold the acting space's sequence until the transaction ends, and say where it stands.
-CREATE OR REPLACE FUNCTION changes.hold(OUT number bigint, OUT forgotten bigint, OUT erased boolean)
+CREATE OR REPLACE FUNCTION changes.hold(OUT number bigint, OUT forgotten bigint, OUT erased boolean,
+    OUT bytes bigint)
 LANGUAGE sql VOLATILE SECURITY DEFINER SET search_path = changes, pg_temp
 AS $$
     INSERT INTO spaces (space_id) VALUES (kernel.acting_space())
     ON CONFLICT (space_id) DO UPDATE SET number = spaces.number
-    RETURNING number, forgotten, erased
+    RETURNING number, forgotten, erased, bytes
 $$;
 
 -- Where the acting space stands, without holding it.
-CREATE OR REPLACE FUNCTION changes.standing(OUT number bigint, OUT forgotten bigint, OUT erased boolean)
+CREATE OR REPLACE FUNCTION changes.standing(OUT number bigint, OUT forgotten bigint, OUT erased boolean,
+    OUT bytes bigint)
 LANGUAGE sql STABLE SECURITY DEFINER SET search_path = changes, pg_temp
 AS $$
-    SELECT coalesce(max(number), 0), coalesce(max(forgotten), 0), coalesce(bool_or(erased), false)
+    SELECT coalesce(max(number), 0), coalesce(max(forgotten), 0), coalesce(bool_or(erased), false),
+        coalesce(max(bytes), 0)
     FROM spaces WHERE space_id = kernel.acting_space()
 $$;
 
@@ -46,6 +51,17 @@ LANGUAGE sql VOLATILE SECURITY DEFINER SET search_path = changes, pg_temp
 AS $$
     UPDATE spaces SET number = number + 1 WHERE space_id = kernel.acting_space() RETURNING number
 $$;
+
+-- Count bytes the acting space's rows grew by, or, when negative, shrank by.
+CREATE OR REPLACE FUNCTION changes.store(grown bigint) RETURNS void
+LANGUAGE sql VOLATILE SECURITY DEFINER SET search_path = changes, pg_temp
+AS $$ UPDATE spaces SET bytes = bytes + grown WHERE space_id = kernel.acting_space() $$;
+
+-- Record that the acting space's changes up to a number are no longer kept, as when the plain
+-- copies of a set its owner stopped letting the service read are erased.
+CREATE OR REPLACE FUNCTION changes.let_go(upto bigint) RETURNS void
+LANGUAGE sql VOLATILE SECURITY DEFINER SET search_path = changes, pg_temp
+AS $$ UPDATE spaces SET forgotten = greatest(forgotten, upto) WHERE space_id = kernel.acting_space() $$;
 
 -- Whether the account that owned a space was erased, which anyone may ask of a space's id.
 CREATE OR REPLACE FUNCTION changes.erased(asked uuid) RETURNS boolean
@@ -65,15 +81,15 @@ CREATE OR REPLACE FUNCTION changes.forget(space uuid, upto bigint) RETURNS void
 LANGUAGE sql VOLATILE SECURITY DEFINER SET search_path = changes, pg_temp
 AS $$ UPDATE spaces SET forgotten = greatest(forgotten, upto) WHERE space_id = space $$;
 
-REVOKE ALL ON FUNCTION changes.hold(), changes.standing(), changes.advance(), changes.erased(uuid),
-    changes.erase(), changes.forget(uuid, bigint) FROM PUBLIC;
-GRANT EXECUTE ON FUNCTION changes.hold(), changes.standing(), changes.advance(), changes.erased(uuid)
-    TO PUBLIC;
+REVOKE ALL ON FUNCTION changes.hold(), changes.standing(), changes.advance(), changes.store(bigint),
+    changes.let_go(bigint), changes.erased(uuid), changes.erase(), changes.forget(uuid, bigint) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION changes.hold(), changes.standing(), changes.advance(), changes.store(bigint),
+    changes.let_go(bigint), changes.erased(uuid) TO PUBLIC;
 GRANT EXECUTE ON FUNCTION changes.erase() TO riffle_erasure;
 GRANT EXECUTE ON FUNCTION changes.forget(uuid, bigint) TO riffle_relay;
 
 -- Creates the change log of the area whose migration calls this, with the deletions it
--- keeps and the lots its changes used up.
+-- keeps, the lots its changes used up, and the rows whose plain copy was erased.
 CREATE OR REPLACE FUNCTION kernel.install_changes() RETURNS void
 LANGUAGE plpgsql
 AS $$
@@ -121,6 +137,19 @@ BEGIN
         PRIMARY KEY (space_id, holding_id)
     );
     PERFORM kernel.owned_by_space('consumed');
+
+    -- A row its owner stopped letting the service read, whose plain copy was erased: only its
+    -- place is kept, so the first change a device sends for it is taken as the row sealed
+    -- again, never as a change to a row that is gone.
+    CREATE TABLE unsealed (
+        space_id uuid NOT NULL,
+        entity text NOT NULL,
+        row_id text NOT NULL,
+        version integer NOT NULL,
+        number bigint NOT NULL,
+        PRIMARY KEY (space_id, entity, row_id)
+    );
+    PERFORM kernel.owned_by_space('unsealed');
 END
 $$;
 

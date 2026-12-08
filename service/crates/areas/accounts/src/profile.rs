@@ -2,7 +2,9 @@
 
 use axum::Json;
 use axum::extract::State;
+use axum::http::StatusCode;
 use axum::response::Response;
+use riffle_service_idempotency::{Key, once};
 use riffle_service_kernel::request::{Body, Client};
 use riffle_service_kernel::{Actor, Problem, Result, SpaceId, TrustLevel, UserId};
 use serde::{Deserialize, Serialize};
@@ -12,6 +14,7 @@ use utoipa::ToSchema;
 
 use crate::links::link_sent;
 use crate::sessions::ClientKind;
+use crate::staff::Closure;
 use crate::{Accounts, shape};
 
 /// The settings of a space.
@@ -33,24 +36,37 @@ pub struct SpaceSettings {
 /// The signed-in account.
 #[derive(Debug, Serialize, Deserialize, ToSchema)]
 pub struct Me {
+    /// The account's id.
     pub user_id: UserId,
+    /// The account's own space, which holds its private data.
     pub space_id: SpaceId,
+    /// The address sign-in links are sent to.
     pub email: String,
+    /// When the account was made.
     #[serde(with = "time::serde::rfc3339")]
     pub created_at: OffsetDateTime,
+    /// How far the account is trusted with text other people see.
     pub trust_level: TrustLevel,
+    /// Whether the account has supported Riffle, which changes nothing it can do.
     pub supporter: bool,
+    /// Whether the account is staff.
     pub staff: bool,
     /// Whether the account's keys have been made, which a device does once.
     pub has_keys: bool,
+    /// How many passkeys can sign the account in.
     pub passkeys: i64,
+    /// The settings of the account's space.
     pub space: SpaceSettings,
+    /// Set when staff closed the account: why, and until when its owner may export it.
+    pub closure: Option<Closure>,
 }
 
 /// A new address for the account.
 #[derive(Debug, Deserialize, ToSchema)]
 pub struct EmailChange {
+    /// The new address, which a link is sent to before anything changes.
     pub email: String,
+    /// Whether a browser or an app asks, which decides where the link's binder is kept.
     #[serde(default)]
     pub client: ClientKind,
 }
@@ -63,7 +79,8 @@ pub(crate) async fn me(State(accounts): State<Accounts>, actor: Actor) -> Result
         r#"SELECT u.email, u.created_at, u.trust_level, u.supporter, u.staff,
                   EXISTS (SELECT FROM account_keys k WHERE k.user_id = u.user_id) AS "has_keys!",
                   (SELECT count(*) FROM passkeys p WHERE p.user_id = u.user_id) AS "passkeys!",
-                  s.kind, s.home_currency, s.jurisdiction, s.cost_method, s.printing_rule
+                  s.kind, s.home_currency, s.jurisdiction, s.cost_method, s.printing_rule,
+                  u.closed_at, u.closed_reason, u.erase_after
            FROM users u JOIN spaces s ON s.owner_id = u.user_id
            WHERE u.user_id = $1"#,
         actor.user.0
@@ -87,6 +104,14 @@ pub(crate) async fn me(State(accounts): State<Accounts>, actor: Actor) -> Result
             cost_method: row.cost_method,
             printing_rule: row.printing_rule,
         },
+        closure: match (row.closed_at, row.closed_reason, row.erase_after) {
+            (Some(closed_at), Some(reason), Some(export_until)) => Some(Closure {
+                closed_at,
+                reason,
+                export_until,
+            }),
+            _ => None,
+        },
     }))
 }
 
@@ -94,7 +119,7 @@ fn code(name: &str, value: &str, length: usize) -> Result<()> {
     if value.len() == length && value.chars().all(|letter| letter.is_ascii_uppercase()) {
         Ok(())
     } else {
-        Err(shape::malformed(name))
+        Err(Problem::field_malformed(name))
     }
 }
 
@@ -103,41 +128,50 @@ fn code(name: &str, value: &str, length: usize) -> Result<()> {
     put,
     path = "/space",
     tag = "accounts",
+    params(Key),
     request_body = SpaceSettings,
     responses((status = 200, body = SpaceSettings))
 )]
 pub(crate) async fn update_space(
     State(accounts): State<Accounts>,
     actor: Actor,
+    key: Key,
     Body(body): Body<SpaceSettings>,
-) -> Result<Json<SpaceSettings>> {
+) -> Result<Response> {
     code("home_currency", &body.home_currency, 3)?;
     if let Some(jurisdiction) = &body.jurisdiction {
         code("jurisdiction", jurisdiction, 2)?;
     }
     if !matches!(body.kind.as_str(), "personal" | "business") {
-        return Err(shape::malformed("kind"));
+        return Err(Problem::field_malformed("kind"));
     }
     let cost_method = body
         .cost_method
         .as_deref()
         .map(|method| shape::label("cost_method", method))
         .transpose()?;
+    let space = actor.space;
     let mut tx = accounts.inner.db.acting_as(&actor).await?;
-    sqlx::query!(
-        "UPDATE spaces SET kind = $2, home_currency = $3, jurisdiction = $4, cost_method = $5, printing_rule = $6 \
-         WHERE space_id = $1",
-        actor.space.0,
-        body.kind,
-        body.home_currency,
-        body.jurisdiction,
-        cost_method,
-        body.printing_rule
-    )
-    .execute(&mut *tx)
+    let updated = once(&mut tx, &actor, &key, body, StatusCode::OK, move |tx, body| {
+        Box::pin(async move {
+            sqlx::query!(
+                "UPDATE spaces SET kind = $2, home_currency = $3, jurisdiction = $4, cost_method = $5, printing_rule = $6 \
+                 WHERE space_id = $1",
+                space.0,
+                body.kind,
+                body.home_currency,
+                body.jurisdiction,
+                cost_method,
+                body.printing_rule
+            )
+            .execute(&mut **tx)
+            .await?;
+            Ok(body)
+        })
+    })
     .await?;
     tx.commit().await?;
-    Ok(Json(body))
+    Ok(updated)
 }
 
 /// Ask to change the account's address. A link goes to the new address, and the address

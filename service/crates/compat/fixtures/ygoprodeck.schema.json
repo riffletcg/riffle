@@ -1,0 +1,263 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$comment": "YGOPRODeck's cardinfo, version 7: its cards, its page of num and offset, and its errors, as https://ygoprodeck.com/api-guide/ describes them (read 2026-12-07). Every documented field is allowed and nothing else.",
+  "$defs": {
+    "card_object": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "integer"
+        },
+        "name": {
+          "type": "string"
+        },
+        "type": {
+          "type": "string"
+        },
+        "humanReadableCardType": {
+          "type": "string"
+        },
+        "frameType": {
+          "type": "string"
+        },
+        "desc": {
+          "type": "string"
+        },
+        "atk": {
+          "type": "integer"
+        },
+        "def": {
+          "type": "integer"
+        },
+        "level": {
+          "type": "integer"
+        },
+        "race": {
+          "type": "string"
+        },
+        "attribute": {
+          "enum": [
+            "DARK",
+            "LIGHT",
+            "EARTH",
+            "WATER",
+            "FIRE",
+            "WIND",
+            "DIVINE"
+          ]
+        },
+        "archetype": {
+          "type": "string"
+        },
+        "scale": {
+          "type": "integer"
+        },
+        "linkval": {
+          "type": "integer"
+        },
+        "linkmarkers": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "Top",
+              "Bottom",
+              "Left",
+              "Right",
+              "Top-Left",
+              "Top-Right",
+              "Bottom-Left",
+              "Bottom-Right"
+            ]
+          }
+        },
+        "ygoprodeck_url": {
+          "type": "string"
+        },
+        "card_sets": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "set_name": {
+                "type": "string"
+              },
+              "set_code": {
+                "type": "string"
+              },
+              "set_rarity": {
+                "type": "string"
+              },
+              "set_rarity_code": {
+                "type": "string"
+              },
+              "set_price": {
+                "type": "string",
+                "pattern": "^\\d+(\\.\\d+)?$"
+              }
+            },
+            "additionalProperties": false,
+            "required": [
+              "set_name",
+              "set_code"
+            ]
+          }
+        },
+        "card_images": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "integer"
+              },
+              "image_url": {
+                "type": "string"
+              },
+              "image_url_small": {
+                "type": "string"
+              },
+              "image_url_cropped": {
+                "type": "string"
+              }
+            },
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "image_url"
+            ]
+          }
+        },
+        "card_prices": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "cardmarket_price": {
+                "type": "string",
+                "pattern": "^\\d+(\\.\\d+)?$"
+              },
+              "tcgplayer_price": {
+                "type": "string",
+                "pattern": "^\\d+(\\.\\d+)?$"
+              },
+              "ebay_price": {
+                "type": "string",
+                "pattern": "^\\d+(\\.\\d+)?$"
+              },
+              "amazon_price": {
+                "type": "string",
+                "pattern": "^\\d+(\\.\\d+)?$"
+              },
+              "coolstuffinc_price": {
+                "type": "string",
+                "pattern": "^\\d+(\\.\\d+)?$"
+              }
+            },
+            "additionalProperties": false,
+            "required": []
+          }
+        },
+        "banlist_info": {
+          "type": "object",
+          "properties": {
+            "ban_tcg": {
+              "enum": [
+                "Banned",
+                "Limited",
+                "Semi-Limited"
+              ]
+            },
+            "ban_ocg": {
+              "enum": [
+                "Banned",
+                "Limited",
+                "Semi-Limited"
+              ]
+            },
+            "ban_goat": {
+              "enum": [
+                "Banned",
+                "Limited",
+                "Semi-Limited"
+              ]
+            }
+          },
+          "additionalProperties": false,
+          "required": []
+        },
+        "misc_info": {
+          "type": "array"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "name",
+        "type",
+        "frameType",
+        "desc"
+      ]
+    },
+    "cards": {
+      "type": "object",
+      "properties": {
+        "data": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/card_object"
+          }
+        },
+        "meta": {
+          "type": "object",
+          "properties": {
+            "current_rows": {
+              "type": "integer"
+            },
+            "total_rows": {
+              "type": "integer"
+            },
+            "rows_remaining": {
+              "type": "integer"
+            },
+            "total_pages": {
+              "type": "integer"
+            },
+            "pages_remaining": {
+              "type": "integer"
+            },
+            "next_page": {
+              "type": "string"
+            },
+            "next_page_offset": {
+              "type": "integer"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "current_rows",
+            "total_rows",
+            "rows_remaining",
+            "total_pages",
+            "pages_remaining"
+          ]
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "data"
+      ]
+    },
+    "error": {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "error"
+      ]
+    }
+  }
+}

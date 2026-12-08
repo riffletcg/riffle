@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO retired_refresh_tokens (secret_sha256, session_id, user_id) VALUES ($1, $2, $3)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "adefc16db8b4abbfbfd5edbb9f2f71b9f1000f85fdc211b661d8e9e933af2edc"
+}

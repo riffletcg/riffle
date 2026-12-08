@@ -4,13 +4,17 @@
 //! the other areas, and its routes. This crate holds what they share and nothing that belongs
 //! to one of them: the ids, the acting user, the traits each area implements so that export,
 //! erasure, hiding, and visibility need no dependency between areas, the database as each
-//! role sees it, and the problem document every refusal is written as.
+//! role sees it, the problem document every refusal is written as, and what every request and
+//! response passes at the service's edge.
 
 #![forbid(unsafe_code)]
 
 pub mod actor;
 pub mod areas;
+pub mod contract;
 pub mod db;
+pub mod deprecation;
+pub mod edge;
 pub mod ids;
 pub mod page;
 pub mod problem;

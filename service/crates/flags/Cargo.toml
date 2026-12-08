@@ -8,4 +8,9 @@ license.workspace = true
 repository.workspace = true
 
 [dependencies]
+axum = { version = "0.8", default-features = false }
+riffle-service-kernel.workspace = true
 time = { version = "0.3", features = ["macros"] }
+
+[lints]
+workspace = true

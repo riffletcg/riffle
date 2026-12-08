@@ -2,10 +2,13 @@
 
 use axum::Json;
 use axum::extract::State;
+use axum::http::StatusCode;
+use axum::response::Response;
+use riffle_core_api::saturate;
+use riffle_service_idempotency::{Key, once};
 use riffle_service_kernel::page::MAX_PAGE_SIZE;
-use riffle_service_kernel::request::{Body, InPath, InQuery};
+use riffle_service_kernel::request::{Body, InPath, InQuery, bounded};
 use riffle_service_kernel::{Actor, Problem, Result, UserId, problem};
-use riffle_service_moderation::Verdict;
 use riffle_service_outbox::publish;
 use serde::{Deserialize, Serialize};
 use sqlx::PgConnection;
@@ -20,31 +23,63 @@ const AVATARS: &[&str] = &[
     "plain", "sun", "moon", "leaf", "wave", "flame", "stone", "star",
 ];
 
+/// The most letters a name shown on a profile has.
+const DISPLAY_NAME_MOST: usize = 60;
+
+/// The most letters a profile's words about its owner have.
+const BIO_MOST: usize = 1000;
+
 /// A profile as its owner writes it.
-#[derive(Debug, Deserialize, ToSchema)]
+#[derive(Debug, Serialize, Deserialize, ToSchema)]
 pub struct NewProfile {
     /// Three to thirty letters, digits, `_`, `-`, or `.`.
+    #[schema(min_length = 3, max_length = 30)]
     pub handle: String,
+    /// The name shown to others, up to sixty letters.
+    #[schema(min_length = 1, max_length = 60)]
     pub display_name: String,
+    /// What the owner says about themselves, up to a thousand letters.
     #[serde(default)]
+    #[schema(max_length = 1000)]
     pub bio: String,
+    /// One of the fixed set of pictures: `plain`, `sun`, `moon`, `leaf`, `wave`, `flame`,
+    /// `stone`, or `star`. The default is `plain`.
     pub avatar: Option<String>,
     /// Whether anyone may see the profile.
     #[serde(default)]
     pub public: bool,
+    /// Whether search engines may index the profile and the owner's public lists; false asks
+    /// them not to. The default is true.
+    #[serde(default = "indexed")]
+    pub search_indexing: bool,
 }
 
+fn indexed() -> bool {
+    true
+}
+
+/// A profile, as a reader may see it.
 #[derive(Debug, Serialize, Deserialize, ToSchema)]
 pub struct ProfileView {
+    /// The account the profile belongs to.
     pub user_id: UserId,
+    /// The handle, in the one form it is stored and compared in.
     pub handle: String,
+    /// The name shown to others.
     pub display_name: String,
+    /// What the owner says about themselves.
     pub bio: String,
+    /// The picture, from the fixed set.
     pub avatar: String,
+    /// Whether anyone may see the profile.
     pub public: bool,
+    /// Whether search engines may index the profile and the owner's public lists. A page
+    /// that shows it sends `noindex` when this is false.
+    pub search_indexing: bool,
     /// `shown`, `held` while the check looks at it, or `hidden` by a decision. Only the
     /// owner ever sees a profile that is not shown.
     pub state: String,
+    /// When the profile was made.
     #[serde(with = "time::serde::rfc3339")]
     pub created_at: OffsetDateTime,
 }
@@ -64,22 +99,6 @@ fn handle(written: &str) -> Result<String> {
             "A handle is 3 to 30 letters, digits, or _ - .",
         ))
     }
-}
-
-fn bounded(field: &str, value: &str, most: usize) -> Result<String> {
-    let value = value.trim();
-    if value.chars().count() > most
-        || value
-            .chars()
-            .any(|letter| letter.is_control() && letter != '\n')
-    {
-        return Err(Problem::invalid(
-            "request.field_malformed",
-            "A field is not in the form it must take.",
-        )
-        .with("field", field));
-    }
-    Ok(value.to_owned())
 }
 
 /// Tell whoever indexes public content what a profile now shows, or that it shows nothing.
@@ -102,36 +121,33 @@ pub(crate) async fn announce(tx: &mut PgConnection, user: UserId) -> Result<()> 
 }
 
 /// The profile with a handle, as a viewer may see it: public and shown, or their own, and
-/// not one they have blocked.
+/// not one they have blocked or whose account staff closed.
 pub(crate) async fn find(
     area: &Social,
     viewer: Option<&Actor>,
     written: &str,
 ) -> Result<Option<ProfileView>> {
     let handle = riffle_core_names::handle(written);
-    let mut tx = match viewer {
-        Some(viewer) => area.inner.db.acting_as(viewer).await?,
-        None => area.inner.db.begin().await?,
-    };
+    let mut tx = area.viewing(viewer).await?;
     let found = sqlx::query_as!(
         ProfileView,
-        "SELECT user_id, handle, display_name, bio, avatar, public, state, created_at FROM profiles \
+        "SELECT user_id, handle, display_name, bio, avatar, public, search_indexing, state, created_at FROM profiles \
          WHERE handle = $1",
         handle
     )
     .fetch_optional(&mut *tx)
     .await?;
-    match (found, viewer) {
-        (Some(profile), Some(viewer))
+    match found {
+        Some(profile)
             if area
                 .inner
                 .moderation
-                .has_blocked(viewer.user, profile.user_id)
+                .hides(viewer.map(|viewer| viewer.user), profile.user_id)
                 .await? =>
         {
             Ok(None)
         }
-        (found, _) => Ok(found),
+        found => Ok(found),
     }
 }
 
@@ -144,7 +160,7 @@ pub(crate) async fn read_own(
     let mut tx = area.inner.db.acting_as(&actor).await?;
     sqlx::query_as!(
         ProfileView,
-        "SELECT user_id, handle, display_name, bio, avatar, public, state, created_at FROM profiles \
+        "SELECT user_id, handle, display_name, bio, avatar, public, search_indexing, state, created_at FROM profiles \
          WHERE user_id = $1",
         actor.user.0
     )
@@ -160,72 +176,75 @@ pub(crate) async fn read_own(
     put,
     path = "/profile",
     tag = "social",
+    params(Key),
     request_body = NewProfile,
     responses((status = 200, body = ProfileView))
 )]
 pub(crate) async fn write_own(
     State(area): State<Social>,
     actor: Actor,
-    Body(body): Body<NewProfile>,
-) -> Result<Json<ProfileView>> {
-    let handle = handle(&body.handle)?;
-    let display_name = bounded("display_name", &body.display_name, 60)?;
-    let bio = bounded("bio", &body.bio, 1000)?;
-    let avatar = body.avatar.as_deref().unwrap_or(AVATARS[0]);
-    if display_name.is_empty() || !AVATARS.contains(&avatar) {
-        let field = if display_name.is_empty() {
-            "display_name"
-        } else {
-            "avatar"
-        };
-        return Err(Problem::invalid(
-            "request.field_malformed",
-            "A field is not in the form it must take.",
-        )
-        .with("field", field));
-    }
-    let text = format!("{display_name}\n{bio}");
-    let state = match area
-        .inner
-        .moderation
-        .check(actor.user, PROFILE, actor.user.0, &text)
-        .await?
-    {
-        Verdict::Shown => "shown",
-        Verdict::Held => "held",
+    key: Key,
+    Body(new): Body<NewProfile>,
+) -> Result<Response> {
+    let handle = handle(&new.handle)?;
+    let display_name = bounded("display_name", &new.display_name, DISPLAY_NAME_MOST)?.to_owned();
+    // A profile may say nothing about its owner.
+    let bio = match new.bio.trim() {
+        "" => String::new(),
+        bio => bounded("bio", bio, BIO_MOST)?.to_owned(),
     };
-    let mut tx = area.inner.db.acting_as(&actor).await?;
-    let written = sqlx::query_as!(
-        ProfileView,
-        "INSERT INTO profiles (user_id, handle, display_name, bio, avatar, public, state) \
-         VALUES ($1, $2, $3, $4, $5, $6, $7) \
-         ON CONFLICT (user_id) DO UPDATE SET handle = EXCLUDED.handle, display_name = EXCLUDED.display_name, \
-             bio = EXCLUDED.bio, avatar = EXCLUDED.avatar, public = EXCLUDED.public, \
-             state = CASE WHEN profiles.state = 'hidden' THEN 'hidden' ELSE EXCLUDED.state END \
-         RETURNING user_id, handle, display_name, bio, avatar, public, state, created_at",
-        actor.user.0,
-        handle,
-        display_name,
-        bio,
-        avatar,
-        body.public,
-        state
-    )
-    .fetch_one(&mut *tx)
-    .await;
-    if written.as_ref().is_err_and(problem::is_unique_violation) {
-        return Err(Problem::conflict(
-            "social.handle_taken",
-            "Someone has this handle.",
-        ));
+    let avatar = new.avatar.clone().unwrap_or_else(|| AVATARS[0].to_owned());
+    if !AVATARS.contains(&avatar.as_str()) {
+        return Err(Problem::field_malformed("avatar"));
     }
-    let written = written?;
-    announce(&mut tx, actor.user).await?;
+    let (user, moderation) = (actor.user, area.inner.moderation.clone());
+    let mut tx = area.inner.db.acting_as(&actor).await?;
+    let answer = once(&mut tx, &actor, &key, new, StatusCode::OK, move |tx, new| {
+        Box::pin(async move {
+            let text = format!("{display_name}\n{bio}");
+            let state = moderation
+                .gate(tx, user, PROFILE, user.0, &text)
+                .await?
+                .as_str();
+            let written = sqlx::query_as!(
+                ProfileView,
+                "INSERT INTO profiles (user_id, handle, display_name, bio, avatar, public, search_indexing, state) \
+                 VALUES ($1, $2, $3, $4, $5, $6, $7, $8) \
+                 ON CONFLICT (user_id) DO UPDATE SET handle = EXCLUDED.handle, display_name = EXCLUDED.display_name, \
+                     bio = EXCLUDED.bio, avatar = EXCLUDED.avatar, public = EXCLUDED.public, \
+                     search_indexing = EXCLUDED.search_indexing, \
+                     state = CASE WHEN profiles.state = 'hidden' THEN 'hidden' ELSE EXCLUDED.state END \
+                 RETURNING user_id, handle, display_name, bio, avatar, public, search_indexing, state, created_at",
+                user.0,
+                handle,
+                display_name,
+                bio,
+                avatar,
+                new.public,
+                new.search_indexing,
+                state
+            )
+            .fetch_one(&mut **tx)
+            .await;
+            if written.as_ref().is_err_and(problem::is_unique_violation) {
+                return Err(Problem::conflict(
+                    "social.handle_taken",
+                    "Someone has this handle.",
+                ));
+            }
+            let written = written?;
+            announce(tx, user).await?;
+            Ok(written)
+        })
+    })
+    .await?;
     tx.commit().await?;
-    Ok(Json(written))
+    Ok(answer)
 }
 
 /// A profile by its handle. It needs no account to read a public one.
+///
+/// Profiles are content people show each other, refused while that is off.
 #[utoipa::path(
     get,
     path = "/profiles/{handle}",
@@ -238,6 +257,7 @@ pub(crate) async fn read_profile(
     viewer: Option<Actor>,
     InPath(handle): InPath<String>,
 ) -> Result<Json<ProfileView>> {
+    area.inner.flags.public_content_on()?;
     find(&area, viewer.as_ref(), &handle)
         .await?
         .map(Json)
@@ -247,8 +267,11 @@ pub(crate) async fn read_profile(
 /// The name a person chose to show others.
 #[derive(Debug, Serialize, Deserialize, ToSchema)]
 pub struct Name {
+    /// The account the name belongs to.
     pub user_id: UserId,
+    /// The profile's handle.
     pub handle: String,
+    /// The name shown to others.
     pub display_name: String,
 }
 
@@ -264,7 +287,7 @@ pub struct Named {
 fn ids(named: &str) -> Result<Vec<Uuid>> {
     let ids: Option<Vec<Uuid>> = named.split(',').map(|id| id.trim().parse().ok()).collect();
     match ids {
-        Some(ids) if ids.len() as i64 <= MAX_PAGE_SIZE => Ok(ids),
+        Some(ids) if saturate::<usize, i64>(ids.len()) <= MAX_PAGE_SIZE => Ok(ids),
         _ => Err(Problem::invalid(
             "social.ids_malformed",
             "Account ids are named separated by commas, a hundred at most.",
@@ -273,7 +296,7 @@ fn ids(named: &str) -> Result<Vec<Uuid>> {
 }
 
 /// The names of people, each as the reader may see it: a profile that is public and shown,
-/// or the reader's own, and not of anyone the reader has blocked. Whoever has no such
+/// or the reader's own, and not of anyone the reader has blocked or staff closed. Whoever has no such
 /// profile is left out, so an account id alone never leads to anything about its owner.
 #[utoipa::path(
     get,
@@ -288,21 +311,14 @@ pub(crate) async fn read_names(
     InQuery(named): InQuery<Named>,
 ) -> Result<Json<Vec<Name>>> {
     let ids = ids(&named.ids)?;
-    let blocked: Vec<Uuid> = area
-        .inner
-        .moderation
-        .blocked_by(actor.user)
-        .await?
-        .into_iter()
-        .map(|user| user.0)
-        .collect();
+    let hidden = area.inner.moderation.hidden_from(Some(actor.user)).await?;
     let mut tx = area.inner.db.acting_as(&actor).await?;
     let names = sqlx::query_as!(
         Name,
         "SELECT user_id, handle, display_name FROM profiles \
          WHERE user_id = ANY ($1) AND user_id <> ALL ($2) ORDER BY user_id",
         &ids,
-        &blocked
+        &hidden
     )
     .fetch_all(&mut *tx)
     .await?;

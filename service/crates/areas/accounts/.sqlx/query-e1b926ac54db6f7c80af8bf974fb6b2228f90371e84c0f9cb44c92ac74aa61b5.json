@@ -1,0 +1,12 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "DELETE FROM retired_refresh_tokens WHERE retired_at < now() - interval '30 days'",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": []
+  },
+  "hash": "e1b926ac54db6f7c80af8bf974fb6b2228f90371e84c0f9cb44c92ac74aa61b5"
+}

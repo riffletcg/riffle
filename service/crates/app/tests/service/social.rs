@@ -6,6 +6,7 @@ use riffle_service_kernel::UserId;
 use serde_json::{Value, json};
 
 use crate::harness::{FLAGGED, HELD_WORD, Harness, Person, Reply, delete, get, post, put};
+use crate::moderation::{decide, notices, queued_where};
 
 /// A handle no other person in this run has.
 pub fn handle_of(person: &Person) -> String {
@@ -62,8 +63,13 @@ pub async fn comments_seen(
         .collect()
 }
 
+/// The people a page of follows names.
 fn ids(reply: &Reply) -> Vec<Value> {
-    reply.body.as_array().expect("a list").clone()
+    let items = reply.body["items"].as_array().expect("a page has items");
+    items
+        .iter()
+        .map(|follow| follow["user_id"].clone())
+        .collect()
 }
 
 #[tokio::test]
@@ -240,13 +246,8 @@ async fn following_a_public_profile_lists_both_sides_and_tells_the_followed() {
         .expect(StatusCode::OK);
     assert_eq!(ids(&followers), [json!(follower.user)]);
 
-    let notices = harness
-        .send(followed.signed(get("/v1/notifications")))
-        .await
-        .expect(StatusCode::OK);
-    let kinds: Vec<&str> = notices.body["items"]
-        .as_array()
-        .unwrap()
+    let told = notices(&harness, &followed).await;
+    let kinds: Vec<&str> = told
         .iter()
         .filter_map(|notice| notice["kind"].as_str())
         .collect();
@@ -265,6 +266,37 @@ async fn following_a_public_profile_lists_both_sides_and_tells_the_followed() {
         .await
         .expect(StatusCode::OK);
     assert!(ids(&following).is_empty());
+}
+
+#[tokio::test]
+async fn followers_are_read_a_page_at_a_time() {
+    let Some(harness) = Harness::start().await else {
+        return;
+    };
+    let followed = public_person(&harness).await;
+    let path = format!("/v1/social/follows/{}", followed.user.0);
+    let mut followers = Vec::new();
+    for _v in 0..3 {
+        let follower = harness.person().await;
+        harness
+            .send(follower.signed(put(&path, json!(null))))
+            .await
+            .expect(StatusCode::NO_CONTENT);
+        followers.push(json!(follower.user));
+    }
+    let first = harness
+        .send(followed.signed(get("/v1/social/followers?page_size=2")))
+        .await
+        .expect(StatusCode::OK);
+    let token = first.body["next_page_token"].as_str().unwrap();
+    let second = harness
+        .send(followed.signed(get(&format!(
+            "/v1/social/followers?page_size=2&page_token={token}"
+        ))))
+        .await
+        .expect(StatusCode::OK);
+    assert_eq!([ids(&first), ids(&second)].concat(), followers);
+    assert!(second.body.get("next_page_token").is_none());
 }
 
 #[tokio::test]
@@ -772,11 +804,7 @@ async fn a_group_is_refused_a_malformed_name_or_kind() {
     let owner = harness.person().await;
     for (name, kind, field) in [
         ("  ", "playgroup", "name"),
-        (
-            &format!("The {HELD_WORD} club") as &str,
-            "playgroup",
-            "name",
-        ),
+        (&"x".repeat(81) as &str, "playgroup", "name"),
         ("Fine", "book_club", "kind"),
     ] {
         let made = post(
@@ -799,6 +827,55 @@ async fn a_group_is_refused_a_malformed_name_or_kind() {
         .send(owner.anonymous(anonymous))
         .await
         .refused(StatusCode::UNAUTHORIZED, "request.sign_in_required");
+}
+
+#[tokio::test]
+async fn a_group_whose_name_is_held_is_its_owners_alone_until_staff_show_it() {
+    let Some(harness) = Harness::start().await else {
+        return;
+    };
+    let (owner, member, staff) = (
+        harness.person().await,
+        harness.person().await,
+        harness.staff().await,
+    );
+    let made = harness
+        .send(owner.signed(post(
+            "/v1/social/playgroups",
+            json!({ "name": format!("The {HELD_WORD} club"), "kind": "playgroup" }),
+        )))
+        .await
+        .expect(StatusCode::CREATED);
+    assert_eq!(made.body["moderation"], "held");
+    let group = made.body["group_id"].as_str().unwrap().to_owned();
+    let path = format!("/v1/social/playgroups/{group}");
+    harness
+        .send(owner.signed(put(
+            &format!("{path}/members/{}", member.user.0),
+            json!(null),
+        )))
+        .await
+        .expect(StatusCode::NO_CONTENT);
+    harness
+        .send(member.signed(get(&path)))
+        .await
+        .refused(StatusCode::NOT_FOUND, "request.not_found");
+    harness
+        .send(owner.signed(get(&path)))
+        .await
+        .expect(StatusCode::OK);
+
+    let entry = queued_where(&harness, &staff, |entry| {
+        entry["kind"] == "social.group" && entry["target_id"] == group.as_str()
+    })
+    .await
+    .expect("the name waits for a person");
+    decide(&harness, &staff, &entry, "approve").await;
+    let read = harness
+        .send(member.signed(get(&path)))
+        .await
+        .expect(StatusCode::OK);
+    assert_eq!(read.body["moderation"], "shown");
 }
 
 #[tokio::test]
@@ -829,7 +906,7 @@ async fn a_gauntlet_is_set_by_the_owner_and_read_by_members() {
         .expect(StatusCode::OK);
     assert_eq!(
         read.body,
-        json!([{ "format": "modern", "archetypes": archetypes }])
+        json!([{ "format": "modern", "archetypes": archetypes, "moderation": "shown" }])
     );
 
     let by_member = put(&format!("{path}/gauntlets/legacy"), json!([]));
@@ -837,11 +914,36 @@ async fn a_gauntlet_is_set_by_the_owner_and_read_by_members() {
         .send(member.signed(by_member))
         .await
         .refused(StatusCode::NOT_FOUND, "request.not_found");
-    let too_many = Value::Array(vec![json!({}); 101]);
-    let refused = harness
-        .send(owner.signed(put(&format!("{path}/gauntlets/modern"), too_many)))
-        .await;
-    refused.refused(StatusCode::UNPROCESSABLE_ENTITY, "request.field_malformed");
+    let too_many = Value::Array(vec![json!({ "name": "Burn" }); 101]);
+    let long_name = json!([{ "name": "x".repeat(81) }]);
+    for refused in [too_many, long_name] {
+        harness
+            .send(owner.signed(put(&format!("{path}/gauntlets/modern"), refused)))
+            .await
+            .refused(StatusCode::UNPROCESSABLE_ENTITY, "request.field_malformed");
+    }
+    let held = json!([{ "name": format!("{HELD_WORD} storm") }]);
+    harness
+        .send(owner.signed(put(&format!("{path}/gauntlets/legacy"), held)))
+        .await
+        .expect(StatusCode::NO_CONTENT);
+    let formats = |person: &Person| {
+        let call = person.signed(get(&format!("{path}/gauntlets")));
+        async {
+            let read = harness.send(call).await.expect(StatusCode::OK).body;
+            read.as_array()
+                .unwrap()
+                .iter()
+                .map(|gauntlet| gauntlet["format"].clone())
+                .collect::<Vec<_>>()
+        }
+    };
+    assert_eq!(
+        formats(&member).await,
+        [json!("modern")],
+        "a held gauntlet waits"
+    );
+    assert_eq!(formats(&owner).await, [json!("legacy"), json!("modern")]);
     let not_a_list = put(
         &format!("{path}/gauntlets/modern"),
         json!({ "name": "Burn" }),

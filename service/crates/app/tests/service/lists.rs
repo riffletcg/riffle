@@ -7,9 +7,9 @@ use riffle_service_kernel::SpaceId;
 use serde_json::{Value, json};
 
 use crate::catalog::loaded;
-use crate::harness::{HELD_WORD, Harness, Person, delete, get, post, put};
+use crate::harness::{Call, HELD_WORD, Harness, Person, delete, get, post, put};
 use crate::moderation::{decide, notices, queued_where};
-use crate::social::group_of;
+use crate::social::{group_of, handle_of};
 use crate::sync::{change, let_read, push};
 
 const TEXT: &str = "4 Lightning Bolt\n1 Black Lotus\n2 Not A Card\n";
@@ -88,7 +88,10 @@ async fn a_readable_version_is_kept_as_list_text_and_read_into_lines_matched_to_
         "the text is kept as it was written"
     );
     let read = lines(&list.body);
-    assert_eq!(read[0], (4, "Lightning Bolt".to_owned(), read[0].2.clone()));
+    assert_eq!(
+        read[0],
+        (4, "Lightning Bolt".to_owned(), json!("lightning-bolt"))
+    );
     assert_eq!(read[1], (1, "Black Lotus".to_owned(), json!("black-lotus")));
     assert_eq!(
         read[2],
@@ -118,27 +121,88 @@ async fn a_private_list_is_read_by_its_owner_alone() {
         .refused(StatusCode::CONFLICT, "lists.not_shareable");
 }
 
+/// The owners of the public lists on the page a call asks for.
+async fn public_owners(harness: &Harness, call: Call) -> Vec<Value> {
+    let listed = harness.send(call).await.expect(StatusCode::OK);
+    listed.body["items"]
+        .as_array()
+        .expect("a page")
+        .iter()
+        .map(|list| list["space_id"].clone())
+        .collect()
+}
+
 #[tokio::test]
-async fn a_public_list_is_read_and_listed_by_anyone() {
+async fn a_public_list_is_read_and_listed_by_anyone_but_someone_who_blocked_its_owner() {
     let Some(harness) = Harness::start().await else {
         return;
     };
     let owner = saved(&harness, "public").await;
+    let other = saved(&harness, "public").await;
     let read = harness
         .send(Person::stranger().anonymous(get(&path(&owner))))
         .await
         .expect(StatusCode::OK);
     assert_eq!(read.body["name"], "Burn");
-    let listed = harness
-        .send(Person::stranger().anonymous(get("/v1/lists/public?game=mtg&page_size=100")))
+    assert!(
+        read.body["shown_id"].is_string(),
+        "a list shown to others can be reported: {}",
+        read.body
+    );
+    let stranger = Person::stranger();
+    let listed = get("/v1/lists/public?game=mtg&page_size=100");
+    let owners = public_owners(&harness, stranger.anonymous(listed)).await;
+    assert!(owners.contains(&json!(owner.user.0)), "{owners:?}");
+    let theirs = get(&format!("/v1/lists/public?owner={}", owner.user.0));
+    assert_eq!(
+        public_owners(&harness, stranger.anonymous(theirs)).await,
+        [json!(owner.user.0)],
+        "one owner's lists alone"
+    );
+
+    let reader = harness.person().await;
+    let block = format!("/v1/moderation/blocks/{}", owner.user.0);
+    harness
+        .send(reader.signed(put(&block, json!(null))))
+        .await
+        .expect(StatusCode::NO_CONTENT);
+    let seen = public_owners(
+        &harness,
+        reader.signed(get("/v1/lists/public?page_size=100")),
+    )
+    .await;
+    assert!(!seen.contains(&json!(owner.user.0)), "{seen:?}");
+    assert!(seen.contains(&json!(other.user.0)), "{seen:?}");
+}
+
+#[tokio::test]
+async fn a_public_list_tells_the_website_whether_its_owner_lets_search_engines_index_it() {
+    let Some(harness) = Harness::start().await else {
+        return;
+    };
+    let owner = saved(&harness, "public").await;
+    let read = || Person::stranger().anonymous(get(&path(&owner)));
+    let indexed = harness.send(read()).await.expect(StatusCode::OK);
+    assert_eq!(
+        indexed.body["search_indexing"], true,
+        "with no profile, a list is indexed"
+    );
+
+    let profile = json!({ "handle": handle_of(&owner), "display_name": "Someone", "bio": "",
+                          "public": true, "search_indexing": false });
+    let written = harness
+        .send(owner.signed(put("/v1/social/profile", profile)))
         .await
         .expect(StatusCode::OK);
-    let mine = listed.body["items"]
-        .as_array()
-        .expect("a page")
-        .iter()
-        .any(|list| list["space_id"] == json!(owner.user.0) && list["list_id"] == "burn");
-    assert!(mine, "{}", listed.body);
+    assert_eq!(written.body["search_indexing"], false);
+    let unindexed = harness.send(read()).await.expect(StatusCode::OK);
+    assert_eq!(unindexed.body["search_indexing"], false);
+    let theirs = get(&format!("/v1/lists/public?owner={}", owner.user.0));
+    let listed = harness
+        .send(Person::stranger().anonymous(theirs))
+        .await
+        .expect(StatusCode::OK);
+    assert_eq!(listed.body["items"][0]["search_indexing"], false);
 }
 
 #[tokio::test]
@@ -158,6 +222,7 @@ async fn a_list_shared_by_link_is_read_with_the_link_until_its_links_are_removed
         .await
         .expect(StatusCode::OK);
     assert_eq!(read.body["version"]["text"], TEXT);
+    assert!(read.body["shown_id"].is_string(), "{}", read.body);
     harness
         .send(stranger.anonymous(get(&path(&owner))))
         .await
@@ -366,6 +431,26 @@ async fn a_collaborator_reads_the_list_and_saves_a_version_into_the_owners_space
         return;
     };
     let (owner, editor) = collaborating(&harness).await;
+    let collaborators = harness
+        .send(owner.signed(get("/v1/lists/own/burn/collaborators")))
+        .await
+        .expect(StatusCode::OK);
+    assert_eq!(collaborators.body[0]["user_id"], json!(editor.user.0));
+    assert_eq!(collaborators.body[0]["role"], "editor");
+    let theirs = harness
+        .send(editor.signed(get("/v1/lists/own/burn/collaborators")))
+        .await
+        .expect(StatusCode::OK);
+    assert_eq!(
+        theirs.body,
+        json!([]),
+        "one reads only one's own lists' editors"
+    );
+    harness
+        .send(Person::stranger().anonymous(get("/v1/lists/own/burn/collaborators")))
+        .await
+        .refused(StatusCode::UNAUTHORIZED, "request.sign_in_required");
+    harness.deliver().await;
     let kinds: Vec<Value> = notices(&harness, &editor)
         .await
         .iter()
@@ -460,6 +545,7 @@ async fn a_suggestion_reaches_the_owner_who_answers_it_and_others_see_only_their
         .await
         .expect(StatusCode::CREATED);
     assert_eq!(sent.body["moderation"], "shown");
+    harness.deliver().await;
     let kinds: Vec<Value> = notices(&harness, &owner)
         .await
         .iter()
@@ -498,10 +584,16 @@ async fn a_suggestion_reaches_the_owner_who_answers_it_and_others_see_only_their
             StatusCode::UNPROCESSABLE_ENTITY,
             "lists.suggestion_malformed",
         );
+    let long = json!({ "adds": [{ "count": 1, "name": "x".repeat(201) }] });
+    let refused = harness
+        .send(author.signed(post(&suggestions, long)))
+        .await
+        .refused(StatusCode::UNPROCESSABLE_ENTITY, "request.field_malformed");
+    assert_eq!(refused.body["params"]["field"], "name");
 }
 
 #[tokio::test]
-async fn shared_content_is_refused_while_its_flag_is_off() {
+async fn shared_content_is_refused_to_all_but_its_owner_while_its_flag_is_off() {
     let Some(harness) = Harness::with(|config| {
         config.flags = riffle_service_flags::Flags::on([riffle_service_social::COMMENTS.name]);
     })
@@ -518,4 +610,187 @@ async fn shared_content_is_refused_while_its_flag_is_off() {
         )))
         .await
         .refused(StatusCode::NOT_FOUND, "lists.public_content_off");
+    let link = harness
+        .send(owner.signed(post("/v1/lists/own/burn/links", json!(null))))
+        .await
+        .expect(StatusCode::CREATED);
+    let reads = [
+        path(&owner),
+        link.body["path"].as_str().expect("a path").to_owned(),
+        "/v1/lists/public".to_owned(),
+        "/v1/search/public?q=burn".to_owned(),
+        "/v1/social/profiles/someone".to_owned(),
+    ];
+    for read in reads {
+        harness
+            .send(Person::stranger().anonymous(get(&read)))
+            .await
+            .refused(StatusCode::NOT_FOUND, "lists.public_content_off");
+    }
+    let own = harness
+        .send(owner.signed(get(&path(&owner))))
+        .await
+        .expect(StatusCode::OK);
+    assert_eq!(own.body["list_id"], "burn", "its owner still reads it");
+}
+
+#[tokio::test]
+async fn a_public_custom_item_is_refused_and_an_item_read_by_its_owner_alone_while_public_content_is_off()
+ {
+    let Some(harness) = Harness::with(|config| {
+        config.flags = riffle_service_flags::Flags::on([riffle_service_social::COMMENTS.name]);
+    })
+    .await
+    else {
+        return;
+    };
+    let owner = harness.person().await;
+    let_read(&harness, &owner, "custom_items").await;
+    let item = |visibility: &str| {
+        json!({
+            "game_id": "mtg", "component": "card", "name": "Homebrew Bolt",
+            "faces": [{ "name": "Homebrew Bolt" }], "visibility": visibility,
+        })
+    };
+    let answers = push(
+        &harness,
+        &owner,
+        &[
+            change(
+                &owner,
+                "custom_items",
+                "brew-1",
+                "create",
+                Some(item("public")),
+            ),
+            change(
+                &owner,
+                "custom_items",
+                "brew-2",
+                "create",
+                Some(item("private")),
+            ),
+        ],
+    )
+    .await;
+    assert_eq!(
+        answers[0]["code"], "lists.public_content_off",
+        "{answers:?}"
+    );
+    assert_eq!(answers[1]["kind"], "accepted", "{answers:?}");
+    let path = format!(
+        "/v1/lists/spaces/{}/custom-items/brew-2",
+        SpaceId::from(owner.user)
+    );
+    let own = harness
+        .send(owner.signed(get(&path)))
+        .await
+        .expect(StatusCode::OK);
+    assert_eq!(own.body["item_id"], "brew-2", "its owner still reads it");
+    harness
+        .send(harness.person().await.signed(get(&path)))
+        .await
+        .refused(StatusCode::NOT_FOUND, "lists.public_content_off");
+}
+
+#[tokio::test]
+async fn a_readable_row_with_a_field_too_long_or_not_text_is_refused() {
+    let Some(harness) = Harness::start().await else {
+        return;
+    };
+    let owner = harness.person().await;
+    for entity in ["folders", "lists", "list_versions", "custom_items"] {
+        let_read(&harness, &owner, entity).await;
+    }
+    let long = |count: usize| "x".repeat(count);
+    let refused = [
+        change(
+            &owner,
+            "folders",
+            "f-1",
+            "create",
+            Some(json!({ "name": long(201) })),
+        ),
+        change(
+            &owner,
+            "lists",
+            "l-1",
+            "create",
+            Some(json!({ "name": long(201), "game": "mtg", "visibility": "private" })),
+        ),
+        change(
+            &owner,
+            "list_versions",
+            "v-1",
+            "new_version",
+            Some(json!({ "list_id": "l-1", "game": "mtg", "text": long(262_145) })),
+        ),
+        change(
+            &owner,
+            "list_versions",
+            "v-2",
+            "new_version",
+            Some(json!({ "list_id": "l-1", "game": 5, "text": TEXT })),
+        ),
+        change(
+            &owner,
+            "custom_items",
+            "c-1",
+            "create",
+            Some(json!({
+                "game_id": "mtg", "component": "card", "name": "Brew",
+                "faces": [{ "text": long(65_536) }], "visibility": "private",
+            })),
+        ),
+    ];
+    let answers = push(&harness, &owner, &refused).await;
+    assert!(
+        answers
+            .iter()
+            .all(|answer| answer["code"] == "sync.row_malformed"),
+        "{answers:?}"
+    );
+}
+
+#[tokio::test]
+async fn ones_own_lists_are_read_newest_first_with_their_lines_up_to_a_bound() {
+    let Some(harness) = Harness::start().await else {
+        return;
+    };
+    let owner = harness.person().await;
+    for entity in ["lists", "list_versions"] {
+        let_read(&harness, &owner, entity).await;
+    }
+    let most = usize::try_from(riffle_service_lists::MOST_OWN_LISTS).unwrap();
+    let changes: Vec<Value> = (0..=most)
+        .flat_map(|number| {
+            let list = format!("list-{number:02}");
+            let fields = json!({ "name": list, "game": "mtg", "visibility": "private" });
+            let version = json!({ "list_id": list, "game": "mtg", "text": format!("{} Lightning Bolt\n", number + 1) });
+            [
+                change(&owner, "lists", &list, "create", Some(fields)),
+                change(&owner, "list_versions", &format!("{list}-1"), "new_version", Some(version)),
+            ]
+        })
+        .collect();
+    let answers = push(&harness, &owner, &changes).await;
+    assert!(
+        answers.iter().all(|answer| answer["kind"] == "accepted"),
+        "{answers:?}"
+    );
+
+    let own = harness
+        .service
+        .lists
+        .own_lists(owner.user)
+        .await
+        .expect("one's own lists are read");
+    assert_eq!(own.len(), most, "the oldest list is left out");
+    assert_eq!(own[0].list_id, format!("list-{most:02}"));
+    assert_eq!(own[most - 1].list_id, "list-01");
+    for list in &own {
+        let version = list.version.as_ref().expect("each list has its version");
+        let number: i32 = list.list_id[5..].parse().unwrap();
+        assert_eq!(version.entries[0].count, number + 1, "{}", list.list_id);
+    }
 }

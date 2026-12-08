@@ -10,9 +10,11 @@ repository.workspace = true
 [dependencies]
 async-trait = "0.1"
 axum = { version = "0.8", default-features = false, features = ["json", "query", "tokio"] }
+riffle-core-lists.workspace = true
 riffle-engine.workspace = true
 riffle-service-changes.workspace = true
 riffle-service-consented.workspace = true
+riffle-service-idempotency.workspace = true
 riffle-service-kernel.workspace = true
 riffle-service-limits.workspace = true
 riffle-service-notifications.workspace = true
@@ -23,3 +25,6 @@ time = { version = "0.3", features = ["serde-well-known"] }
 utoipa = { version = "6", features = ["axum_extras", "time", "uuid"] }
 utoipa-axum = "0.3"
 uuid = { version = "1", features = ["serde", "v4", "v7"] }
+
+[lints]
+workspace = true
