@@ -3,9 +3,10 @@ import {afterEach, expect, test} from 'vitest';
 
 import {type Outside, start} from '../../testing/runtime.ts';
 
-const HEALTH = 'https://service.example.com/health';
+/** The health address prober/wrangler.jsonc names. */
+const HEALTH = 'https://api.riffle.gg/v1/health';
 const CHECK = 'https://monitor.example.com/ping/a-secret-id';
-const SET = {HEALTH_URL: HEALTH, CHECK_URL: CHECK, ANSWER_SECONDS: 0.2};
+const SET = {CHECK_URL: CHECK, ANSWER_SECONDS: 0.2};
 
 let worker: Miniflare;
 
@@ -38,6 +39,20 @@ test('a good answer from the service is told to the monitor, once', async () => 
   ]);
 });
 
+test('the service is asked as a client it accepts: named, with a contact, for JSON', async () => {
+  const sent: Record<string, Record<string, string>> = {};
+  await probe(SET, request => {
+    sent[request.url] = Object.fromEntries(request.headers);
+    return new Response('ok');
+  });
+  const agent = 'riffle-prober (+https://github.com/riffletcg/riffle)';
+  expect(sent[HEALTH]).toMatchObject({
+    accept: 'application/json',
+    'user-agent': agent,
+  });
+  expect(sent[CHECK]).toMatchObject({'user-agent': agent});
+});
+
 test('an answer that is not a good one is not told, so the monitor hears nothing', async () => {
   const unwell = () => new Response('down', {status: 503});
   expect(await probe(SET, unwell)).toEqual(['ok', [HEALTH]]);
@@ -54,13 +69,8 @@ test('a service that does not answer in time is not well', async () => {
   expect(await probe(SET, silent)).toEqual(['ok', [HEALTH]]);
 });
 
-test('with no health address or no check set, nothing is asked', async () => {
-  const good = () => new Response('ok');
-  expect(await probe({}, good)).toEqual(['ok', []]);
-  await worker.dispose();
-  expect(await probe({HEALTH_URL: HEALTH}, good)).toEqual(['ok', []]);
-  await worker.dispose();
-  expect(await probe({CHECK_URL: CHECK}, good)).toEqual(['ok', []]);
+test('with no check set, nothing is asked', async () => {
+  expect(await probe({}, () => new Response('ok'))).toEqual(['ok', []]);
 });
 
 test('a monitor that refuses the telling ends the run with an error', async () => {

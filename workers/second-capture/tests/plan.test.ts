@@ -56,6 +56,11 @@ test('a feed with no span between its slots is never asked', () => {
   expect(slot(feed({every_seconds: 0}), NOON)).toBeNull();
 });
 
+test('a feed whose times cannot be read has no slot, so it cannot stop the others', () => {
+  expect(slot(feed({due_by: 'not a time'}), NOON)).toBeNull();
+  expect(slot(feed({not_before: 'not a time'}), NOON)).toBeNull();
+});
+
 test('a time is written as the collector writes it, and compactly in a key', () => {
   expect(stamp(NOON)).toBe('2026-12-02T12:00:00Z');
   expect(stamp(new Date(NOON.getTime() + 250))).toBe(

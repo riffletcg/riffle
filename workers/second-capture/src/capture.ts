@@ -8,6 +8,8 @@
  * try has objects of its own, named by the tick it was made on.
  */
 
+import {why} from '../../shared/src/why.ts';
+
 import {
   type Feed,
   address,
@@ -66,10 +68,6 @@ class Missed extends Error {
   ) {
     super(message);
   }
-}
-
-function why(e: unknown): string {
-  return e instanceof Error ? e.message : String(e);
 }
 
 /**

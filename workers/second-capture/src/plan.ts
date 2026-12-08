@@ -57,7 +57,8 @@ export function heartbeat(text: string): Heartbeat {
 
 /**
  * Return the slot a missed feed is in now, by its first moment; null while the
- * collector has not missed the feed, or the source has asked to be left alone.
+ * collector has not missed the feed, while the source has asked to be left
+ * alone, or when the heartbeat gives a time that cannot be read.
  *
  * Slots follow one another from the moment the feed was missed, so a feed is
  * kept once in each for as long as the collector stays away.
@@ -65,7 +66,8 @@ export function heartbeat(text: string): Heartbeat {
 export function slot(feed: Feed, now: Date): Date | null {
   const due = Date.parse(feed.due_by);
   const waits = feed.not_before === null ? due : Date.parse(feed.not_before);
-  if (now.getTime() < Math.max(due, waits) || !(feed.every_seconds > 0)) {
+  // A time that cannot be read is NaN, which no comparison passes.
+  if (!(now.getTime() >= Math.max(due, waits) && feed.every_seconds > 0)) {
     return null;
   }
   const every = feed.every_seconds * 1000;
