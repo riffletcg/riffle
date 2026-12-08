@@ -5,6 +5,7 @@ use std::collections::BTreeMap;
 use std::sync::Arc;
 
 use crate::language::{self, Behaviour, Document, Status};
+use crate::state::Rules;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
@@ -219,6 +220,19 @@ impl Library {
             &text(&folder.join("manifest.json"))?,
             documents.iter().map(String::as_str),
         )
+    }
+
+    /// Whether a game can play every behaviour in the release: none names a zone the
+    /// game does not have. One that does is refused, with its item named.
+    pub fn played_by(&self, rules: &Rules) -> Result<(), String> {
+        let lacking = self.documents.values().find_map(|document| {
+            let zone = rules.lacks(&document.behaviour)?;
+            Some(format!(
+                "{} names the zone {zone}, which {} does not have",
+                document.item_id, rules.game
+            ))
+        });
+        lacking.map_or(Ok(()), Err)
     }
 
     /// The release with a document in place of the one for the same item, or added to it.

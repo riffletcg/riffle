@@ -1,7 +1,8 @@
 {
   "name": "draw-step",
   "rules": [
-    "504.1"
+    "504.1",
+    "703.4d"
   ],
   "about": "The active player draws a card as the draw step begins.",
   "setup": {

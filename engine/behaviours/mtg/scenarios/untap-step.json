@@ -1,7 +1,8 @@
 {
   "name": "untap-step",
   "rules": [
-    "502.3"
+    "502.3",
+    "703.4c"
   ],
   "about": "As the active player's turn begins, that player's permanents untap; another player's do not.",
   "setup": {

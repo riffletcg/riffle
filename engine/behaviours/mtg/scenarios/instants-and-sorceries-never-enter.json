@@ -1,0 +1,81 @@
+{
+  "name": "instants-and-sorceries-never-enter",
+  "rules": [
+    "304.4",
+    "307.4"
+  ],
+  "about": "An instant or a sorcery that an effect would put onto the battlefield stays where it is: here a Lightning Bolt and then a sorcery stay in the graveyard.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Plains",
+          "Plains",
+          "Plains",
+          "Plains"
+        ],
+        "hand": [
+          "Grave Recall",
+          "Grave Recall"
+        ],
+        "graveyard": [
+          "Lightning Bolt"
+        ]
+      },
+      {}
+    ]
+  },
+  "steps": [
+    {
+      "cast": {
+        "player": 0,
+        "card": "Grave Recall"
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "zones": [
+          {
+            "card": "Lightning Bolt",
+            "zone": "graveyard"
+          },
+          {
+            "card": "Grave Recall",
+            "zone": "graveyard"
+          }
+        ]
+      }
+    },
+    {
+      "cast": {
+        "player": 0,
+        "card": "Grave Recall",
+        "choose": [
+          {
+            "target": "Grave Recall"
+          }
+        ]
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "stack": [],
+        "zones": [
+          {
+            "card": "Lightning Bolt",
+            "zone": "graveyard"
+          }
+        ],
+        "absent": [
+          "Grave Recall"
+        ]
+      }
+    }
+  ]
+}

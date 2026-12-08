@@ -1,0 +1,77 @@
+{
+  "name": "hideaway",
+  "rules": [
+    "702.75a"
+  ],
+  "about": "As a permanent with hideaway 2 enters, its controller looks at the top two cards, exiles one face down, and puts the rest on the bottom; its other ability may later cast that card.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Forest",
+          "Forest",
+          "Forest"
+        ],
+        "hand": [
+          "Hideaway Tester"
+        ],
+        "library": [
+          "Grizzly Bears",
+          "Island"
+        ]
+      },
+      {}
+    ]
+  },
+  "steps": [
+    {
+      "cast": {
+        "player": 0,
+        "card": "Hideaway Tester"
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "resolve": {
+        "choose": [
+          {
+            "object": "Grizzly Bears"
+          }
+        ]
+      }
+    },
+    {
+      "expect": {
+        "zones": [
+          {
+            "card": "Grizzly Bears",
+            "zone": "exile"
+          }
+        ]
+      }
+    },
+    {
+      "activate": {
+        "player": 0,
+        "card": "Hideaway Tester"
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "battlefield": [
+          {
+            "name": "Grizzly Bears"
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -13,6 +13,10 @@ use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 
 pub const RECORD: &str = "ro-crate-metadata.json";
+/// The licence of every record the runner writes: CC BY 4.0, the datasets' licence, so a
+/// record keeps its terms when it enters a release. It covers Riffle's own contribution;
+/// the card names inside remain their publishers'.
+pub const LICENSE: &str = "https://creativecommons.org/licenses/by/4.0/";
 const RO_CRATE: &str = "https://w3id.org/ro/crate/1.3";
 const PROFILE: &str = "https://w3id.org/ro/wfrun/process/0.6";
 const TERMS: &str = "https://w3id.org/ro/terms/workflow-run/context";
@@ -27,12 +31,11 @@ pub fn sha256(bytes: &[u8]) -> String {
 }
 
 /// Write a JSON value in its canonical form: object keys sorted by their UTF-16 code
-/// units, no white space, and whole numbers only, since a record holds no other kind.
+/// units, no white space, and each number as ECMAScript writes it.
 pub fn canonical(value: &Value) -> Result<String, String> {
     Ok(match value {
         Value::Null | Value::Bool(_) | Value::String(_) => value.to_string(),
-        Value::Number(number) if number.is_i64() || number.is_u64() => number.to_string(),
-        Value::Number(number) => return Err(format!("{number} is not a whole number")),
+        Value::Number(number) => ecmascript(number),
         Value::Array(items) => {
             let items: Result<Vec<String>, String> = items.iter().map(canonical).collect();
             format!("[{}]", items?.join(","))
@@ -55,6 +58,54 @@ pub fn canonical(value: &Value) -> Result<String, String> {
     })
 }
 
+/// A number as ECMAScript writes it, which RFC 8785 asks for: the fewest digits that read
+/// back as the same double, written out from 1e-6 up to 1e21 and with an exponent outside
+/// that range. A whole number JSON holds exactly is written as it is.
+fn ecmascript(number: &serde_json::Number) -> String {
+    let value = number.as_f64().unwrap_or_default();
+    if number.is_i64() || number.is_u64() || value == 0.0 {
+        return if value == 0.0 {
+            "0".to_owned()
+        } else {
+            number.to_string()
+        };
+    }
+    // Rust finds the same shortest digits; only where the point goes differs.
+    let scientific = format!("{:e}", value.abs());
+    let (mantissa, exponent) = scientific.split_once('e').unwrap_or((&scientific, "0"));
+    let digits = mantissa.replace('.', "");
+    let count = i32::try_from(digits.len()).unwrap_or(i32::MAX);
+    // The value is 0.digits times ten to the power of `point`.
+    let point = exponent.parse::<i32>().unwrap_or_default() + 1;
+    let zeros = |count: i32| "0".repeat(usize::try_from(count).unwrap_or_default());
+    let written = if count <= point && point <= 21 {
+        format!("{digits}{}", zeros(point - count))
+    } else if 0 < point && point <= 21 {
+        let (whole, fraction) = digits.split_at(usize::try_from(point).unwrap_or_default());
+        format!("{whole}.{fraction}")
+    } else if -6 < point && point <= 0 {
+        format!("0.{}{digits}", zeros(-point))
+    } else {
+        let (first, rest) = digits.split_at(1);
+        let rest = if rest.is_empty() {
+            String::new()
+        } else {
+            format!(".{rest}")
+        };
+        let sign = if point > 0 { "+" } else { "-" };
+        format!("{first}{rest}e{sign}{}", (point - 1).abs())
+    };
+    let sign = if value < 0.0 { "-" } else { "" };
+    format!("{sign}{written}")
+}
+
+/// A file of JSON for people to read: indented, and ending in a new line.
+pub fn pretty<T: serde::Serialize>(value: &T) -> Result<String, String> {
+    let mut text = serde_json::to_string_pretty(value).map_err(|error| error.to_string())?;
+    text.push('\n');
+    Ok(text)
+}
+
 /// The SHA-256 of a value's canonical form.
 pub fn digest(value: &Value) -> Result<String, String> {
     canonical(value).map(|text| sha256(text.as_bytes()))
@@ -75,7 +126,6 @@ pub struct Input {
 pub struct Run {
     pub name: String,
     pub description: String,
-    pub license: String,
     pub software: String,
     pub software_version: String,
     pub commit: Option<String>,
@@ -89,6 +139,49 @@ pub struct Run {
     pub parameters: BTreeMap<String, Value>,
     pub seed: u64,
     pub generator: String,
+}
+
+/// When and how a run was made: what a record holds that the results do not.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Made {
+    /// Seconds since 1970, in UTC.
+    pub started: u64,
+    pub ended: u64,
+    pub threads: usize,
+}
+
+/// What a run was, as its definition or its caller states it.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Named<'a> {
+    pub name: &'a str,
+    pub description: &'a str,
+}
+
+impl Run {
+    /// A run of this runner, made on this platform as `made` says.
+    pub fn here(
+        named: &Named,
+        made: &Made,
+        inputs: Vec<Input>,
+        parameters: BTreeMap<String, Value>,
+        seed: u64,
+    ) -> Self {
+        Self {
+            name: named.name.to_owned(),
+            description: named.description.to_owned(),
+            software: env!("CARGO_PKG_NAME").to_owned(),
+            software_version: crate::VERSION.to_owned(),
+            commit: option_env!("RIFFLE_COMMIT").map(str::to_owned),
+            started: stamp(made.started),
+            ended: stamp(made.ended),
+            platform: format!("{} {}", std::env::consts::OS, std::env::consts::ARCH),
+            threads: made.threads as u64,
+            inputs,
+            parameters,
+            seed,
+            generator: crate::about::generator(),
+        }
+    }
 }
 
 /// Write a time, in seconds since 1970, as ISO 8601 in UTC.
@@ -221,7 +314,7 @@ pub fn record(run: &Run, outputs: &BTreeMap<String, String>) -> Value {
         "name": run.name,
         "description": run.description,
         "datePublished": run.ended.get(..10).unwrap_or(&run.ended),
-        "license": run.license,
+        "license": LICENSE,
         "conformsTo": {"@id": PROFILE},
         "hasPart": refs(&wrote),
         "mentions": {"@id": "#run"},
@@ -254,7 +347,12 @@ mod tests {
             canonical(&value).unwrap(),
             "{\"\u{1f600}\":2,\"\u{ff5e}\":1}"
         );
-        assert!(canonical(&json!({"half": 0.5})).is_err());
+        // Other numbers are written as ECMAScript writes them.
+        let numbers = json!([0.5, -0.25, 2.0, 123.456, 0.000001, 1e-7, 1e21, 1.5e300, 0.0]);
+        assert_eq!(
+            canonical(&numbers).unwrap(),
+            "[0.5,-0.25,2,123.456,0.000001,1e-7,1e+21,1.5e+300,0]"
+        );
     }
 
     #[test]
@@ -277,7 +375,6 @@ mod tests {
         let run = Run {
             name: "a run".to_owned(),
             description: "what it was".to_owned(),
-            license: "CC0-1.0".to_owned(),
             software: "runner".to_owned(),
             software_version: "0.1.0".to_owned(),
             commit: Some("abc123".to_owned()),
@@ -330,6 +427,7 @@ mod tests {
             json!([{"@id": "#commit"}])
         );
         assert_eq!(entity("./")["datePublished"], "2026-12-01");
+        assert_eq!(entity("./")["license"], LICENSE);
         assert_eq!(entity("./")["conformsTo"]["@id"], PROFILE);
         assert!(canonical(&made).is_ok());
     }

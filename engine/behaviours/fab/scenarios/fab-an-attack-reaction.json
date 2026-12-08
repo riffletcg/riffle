@@ -5,7 +5,8 @@
     "8.1.2a",
     "8.1.2b",
     "6.2.1",
-    "2.9.3"
+    "2.9.3",
+    "8.5.8"
   ],
   "about": "An attack reaction is played only in the Reaction Step, by the player who controls the attack: it gives the attack 2 more power and is cleared as it resolves, and the attack hits for 6.",
   "setup": {

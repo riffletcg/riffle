@@ -1,0 +1,80 @@
+{
+  "name": "epic",
+  "rules": [
+    "702.50a"
+  ],
+  "about": "A spell with epic bars its controller from casting spells for the rest of the game, and a copy of it is put on the stack at the beginning of each of their upkeeps.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Mountain",
+          "Mountain"
+        ],
+        "hand": [
+          "Epic Ember",
+          "Lightning Bolt"
+        ],
+        "library": [
+          "Forest",
+          "Forest"
+        ]
+      },
+      {
+        "library": [
+          "Forest"
+        ]
+      }
+    ]
+  },
+  "steps": [
+    {
+      "cast": {
+        "player": 0,
+        "card": "Epic Ember"
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "life": [
+          20,
+          19
+        ],
+        "cannot": [
+          {
+            "player": 0,
+            "cast": "Lightning Bolt"
+          }
+        ]
+      }
+    },
+    {
+      "turn": {
+        "player": 1
+      }
+    },
+    {
+      "turn": {
+        "player": 0,
+        "until": "draw"
+      }
+    },
+    {
+      "expect": {
+        "life": [
+          20,
+          18
+        ],
+        "cannot": [
+          {
+            "player": 0,
+            "cast": "Lightning Bolt"
+          }
+        ]
+      }
+    }
+  ]
+}

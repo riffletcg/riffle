@@ -1,19 +1,26 @@
-"""The cards and scenarios for every card type and zone: permanents, tokens, copies, and commanders."""
+"""The cards and scenarios for every card type and zone.
+
+They cover permanents, tokens, copies, and commanders.
+"""
 
 from helpers import (
     ANY_TARGET,
     CREATURE,
+    YOUR_CREATURES,
     activate,
     attack,
     begin,
     block,
     cast,
+    chapter,
     chosen,
+    creature,
     end_combat,
     expect,
     held,
     kw,
     may,
+    nth,
     resolve,
     scenario,
     seat,
@@ -49,12 +56,6 @@ def planeswalker(name, starting, *abilities):
     )
 
 
-def nth(step, number):
-    """Make a step that activates an ability take the one with this place among those open."""
-    step["activate"]["ability"] = number
-    return step
-
-
 PLANESWALKERS = [
     planeswalker(
         "Loyal Planeswalker",
@@ -62,16 +63,27 @@ PLANESWALKERS = [
         loyalty(1, [{"gain_life": {"amount": 2}}]),
         loyalty(-2, [{"damage": {"amount": 2, "to": {"target": 0}}}], ANY_TARGET),
     ),
-    planeswalker("Second Planeswalker", 2, loyalty(1, [{"lose_life": {"who": "opponents", "amount": 1}}])),
     planeswalker(
-        "Last Stand Planeswalker", 3, loyalty(-4, [{"lose_life": {"who": "opponents", "amount": 4}}])
+        "Second Planeswalker",
+        2,
+        loyalty(1, [{"lose_life": {"who": "opponents", "amount": 1}}]),
+    ),
+    planeswalker(
+        "Last Stand Planeswalker",
+        3,
+        loyalty(-4, [{"lose_life": {"who": "opponents", "amount": 4}}]),
     ),
     dict(
         name="Loyal Gift",
         type="Instant",
         cost="{G}",
         types=["instant"],
-        abilities=[spell([PLANESWALKER], [{"put_counters": {"what": {"target": 0}, "counter": "loyalty"}}])],
+        abilities=[
+            spell(
+                [PLANESWALKER],
+                [{"put_counters": {"what": {"target": 0}, "counter": "loyalty"}}],
+            )
+        ],
     ),
     dict(
         name="Loyalty Scales",
@@ -82,7 +94,12 @@ PLANESWALKERS = [
             static(
                 {
                     "replacement": {
-                        "event": {"counters": {"on": {"each": {"controller": "you"}}, "counter": "loyalty"}},
+                        "event": {
+                            "counters": {
+                                "on": {"each": {"controller": "you"}},
+                                "counter": "loyalty",
+                            }
+                        },
                         "with": {"plus": 1},
                     }
                 }
@@ -92,27 +109,10 @@ PLANESWALKERS = [
 ]
 
 BATTLES = [
-    dict(name="Plain Battle", type="Battle", cost="{1}{R}", types=["battle"], defense=3),
+    dict(
+        name="Plain Battle", type="Battle", cost="{1}{R}", types=["battle"], defense=3
+    ),
 ]
-
-
-def chapter(number, effects):
-    """Write a Saga's chapter ability: it triggers as the lore counters reach its number."""
-    reached = {"counters_put": {"what": "this", "counter": "lore", "reaching": number}}
-    return {"kind": "triggered", "when": reached, "effects": effects}
-
-
-def vanilla(name, cost, power, toughness):
-    """Write a creature with no abilities."""
-    return dict(
-        name=name,
-        type="Creature — Tester",
-        cost=cost,
-        types=["creature"],
-        subtypes=["tester"],
-        power=power,
-        toughness=toughness,
-    )
 
 
 def attached(card, host):
@@ -128,9 +128,9 @@ SAGAS = [
         types=["enchantment"],
         subtypes=["saga"],
         abilities=[
-            chapter(1, [{"gain_life": {"amount": 1}}]),
-            chapter(2, [{"lose_life": {"who": "opponents", "amount": 2}}]),
-            chapter(3, [{"gain_life": {"amount": 4}}]),
+            chapter(1, {"gain_life": {"amount": 1}}),
+            chapter(2, {"lose_life": {"who": "opponents", "amount": 2}}),
+            chapter(3, {"gain_life": {"amount": 4}}),
         ],
     ),
     dict(
@@ -141,14 +141,22 @@ SAGAS = [
         abilities=[
             spell(
                 [{"objects": {"subtypes": ["saga"]}}],
-                [{"put_counters": {"what": {"target": 0}, "counter": "lore", "count": 2}}],
+                [
+                    {
+                        "put_counters": {
+                            "what": {"target": 0},
+                            "counter": "lore",
+                            "count": 2,
+                        }
+                    }
+                ],
             )
         ],
     ),
 ]
 
 AURAS = [
-    vanilla("Permanent Ogre", "{2}{R}", 3, 3),
+    creature("Permanent Ogre", "{2}{R}", 3, 3),
     dict(
         name="Featherweight Charm",
         type="Enchantment — Aura",
@@ -156,8 +164,18 @@ AURAS = [
         types=["enchantment"],
         subtypes=["aura"],
         abilities=[
-            {"kind": "enchant", "target": {"objects": {"types": ["creature"], "power": {"at_most": 2}}}},
-            static({"continuous": {"affects": "attached", "modify": [{"gain": [kw("flying")]}]}}),
+            {
+                "kind": "enchant",
+                "target": {"objects": {"types": ["creature"], "power": {"at_most": 2}}},
+            },
+            static(
+                {
+                    "continuous": {
+                        "affects": "attached",
+                        "modify": [{"gain": [kw("flying")]}],
+                    }
+                }
+            ),
         ],
     ),
     dict(
@@ -192,7 +210,14 @@ EQUIPMENT = [
         types=["artifact"],
         subtypes=["equipment"],
         abilities=[
-            static({"continuous": {"affects": "attached", "modify": [{"add_power_toughness": [2, 1]}]}}),
+            static(
+                {
+                    "continuous": {
+                        "affects": "attached",
+                        "modify": [{"add_power_toughness": [2, 1]}],
+                    }
+                }
+            ),
             {"kind": "keyword", "keyword": "equip", "cost": {"mana": "{1}"}},
         ],
     ),
@@ -203,7 +228,14 @@ EQUIPMENT = [
         types=["artifact"],
         subtypes=["fortification"],
         abilities=[
-            static({"continuous": {"affects": "attached", "modify": [{"gain": [kw("indestructible")]}]}}),
+            static(
+                {
+                    "continuous": {
+                        "affects": "attached",
+                        "modify": [{"gain": [kw("indestructible")]}],
+                    }
+                }
+            ),
             {"kind": "keyword", "keyword": "fortify", "cost": {"mana": "{1}"}},
         ],
     ),
@@ -219,7 +251,10 @@ EQUIPMENT = [
                     {
                         "continuous": {
                             "affects": {"target": 0},
-                            "modify": [{"add_types": ["creature"]}, {"set_power_toughness": [2, 2]}],
+                            "modify": [
+                                {"add_types": ["creature"]},
+                                {"set_power_toughness": [2, 2]},
+                            ],
                         }
                     }
                 ],
@@ -234,12 +269,19 @@ def level(lowest, highest, modify):
     counted = {"of": "this", "counter": "level", "at_least": lowest}
     if highest:
         counted["at_most"] = highest
-    return static({"continuous": {"affects": "this", "modify": modify}}, condition={"counters": counted})
+    return static(
+        {"continuous": {"affects": "this", "modify": modify}},
+        condition={"counters": counted},
+    )
 
 
 def transforms(cost):
     """Write the ability "Cost: transform this permanent"."""
-    return {"kind": "activated", "cost": {"mana": cost}, "effects": [{"transform": {"what": "this"}}]}
+    return {
+        "kind": "activated",
+        "cost": {"mana": cost},
+        "effects": [{"transform": {"what": "this"}}],
+    }
 
 
 DOUBLE_FACED = [
@@ -267,7 +309,11 @@ DOUBLE_FACED = [
         type="Instant",
         cost="{G}",
         types=["instant"],
-        abilities=[spell([CREATURE], [{"gain_life": {"amount": {"mana_value": {"target": 0}}}}])],
+        abilities=[
+            spell(
+                [CREATURE], [{"gain_life": {"amount": {"mana_value": {"target": 0}}}}]
+            )
+        ],
     ),
     dict(
         name="Small Remembrance",
@@ -276,7 +322,15 @@ DOUBLE_FACED = [
         types=["sorcery"],
         abilities=[
             spell(
-                [{"objects": {"zone": "graveyard", "types": ["creature"], "power": {"at_most": 1}}}],
+                [
+                    {
+                        "objects": {
+                            "zone": "graveyard",
+                            "types": ["creature"],
+                            "power": {"at_most": 1},
+                        }
+                    }
+                ],
                 [{"return": {"what": {"target": 0}, "to": "hand"}}],
             )
         ],
@@ -318,7 +372,9 @@ TOKENS = [
         type="Instant",
         cost="{U}",
         types=["instant"],
-        abilities=[spell([CREATURE], [{"return": {"what": {"target": 0}, "to": "hand"}}])],
+        abilities=[
+            spell([CREATURE], [{"return": {"what": {"target": 0}, "to": "hand"}}])
+        ],
     ),
     dict(
         name="Twin Tester",
@@ -383,7 +439,12 @@ OTHER_FACES = [
         types=["instant"],
         abilities=[spell([], [{"gain_life": {"amount": 3}}])],
         back=dict(
-            name="Brook Giant", cost="{4}{G}", types=["creature"], subtypes=["giant"], power=5, toughness=5
+            name="Brook Giant",
+            cost="{4}{G}",
+            types=["creature"],
+            subtypes=["giant"],
+            power=5,
+            toughness=5,
         ),
         back_kind="modal",
     ),
@@ -396,10 +457,19 @@ OTHER_FACES = [
         power=1,
         toughness=1,
         abilities=[
-            {"kind": "activated", "cost": {"tap": True}, "effects": [{"flip_card": {"what": "this"}}]}
+            {
+                "kind": "activated",
+                "cost": {"tap": True},
+                "effects": [{"flip_card": {"what": "this"}}],
+            }
         ],
         back=dict(
-            name="Master Tester", cost="{1}{W}", types=["creature"], subtypes=["tester"], power=3, toughness=3
+            name="Master Tester",
+            cost="{1}{W}",
+            types=["creature"],
+            subtypes=["tester"],
+            power=3,
+            toughness=3,
         ),
         back_kind="flips",
     ),
@@ -432,8 +502,15 @@ OTHER_FACES = [
         type="Instant // Instant",
         cost="{1}{R}",
         types=["instant"],
-        abilities=[spell([ANY_TARGET], [{"damage": {"amount": 2, "to": {"target": 0}}}])],
-        back=dict(name="Ice Tester", cost="{1}{U}", types=["instant"], abilities=[spell([], [{"draw": {}}])]),
+        abilities=[
+            spell([ANY_TARGET], [{"damage": {"amount": 2, "to": {"target": 0}}}])
+        ],
+        back=dict(
+            name="Ice Tester",
+            cost="{1}{U}",
+            types=["instant"],
+            abilities=[spell([], [{"draw": {}}])],
+        ),
         back_kind="split",
     ),
     dict(
@@ -443,7 +520,15 @@ OTHER_FACES = [
         types=["sorcery"],
         abilities=[
             spell(
-                [{"objects": {"zone": "graveyard", "owner": "you", "mana_value": {"at_least": 4}}}],
+                [
+                    {
+                        "objects": {
+                            "zone": "graveyard",
+                            "owner": "you",
+                            "mana_value": {"at_least": 4},
+                        }
+                    }
+                ],
                 [{"return": {"what": {"target": 0}, "to": "hand"}}],
             )
         ],
@@ -457,24 +542,22 @@ OTHER_FACES = [
         power=1,
         toughness=1,
         abilities=[
-            {
-                "kind": "activated",
-                "cost": {"mana": "{1}"},
-                "sorcery": True,
-                "effects": [{"put_counters": {"what": "this", "counter": "level"}}],
-            },
+            {"kind": "keyword", "keyword": "level up", "cost": {"mana": "{1}"}},
             level(1, 2, [{"set_power_toughness": [2, 2]}]),
             level(3, None, [{"set_power_toughness": [4, 4]}, {"gain": [kw("flying")]}]),
         ],
     ),
 ]
 
-YOUR_CREATURES = {"each": {"types": ["creature"], "controller": "you"}}
-
 
 def class_level(level, cost):
     """Write a Class's class level ability: "Cost: Level N"."""
-    return {"kind": "keyword", "keyword": "class level", "amount": level, "cost": {"mana": cost}}
+    return {
+        "kind": "keyword",
+        "keyword": "class level",
+        "amount": level,
+        "cost": {"mana": cost},
+    }
 
 
 def from_level(level, modify):
@@ -503,7 +586,14 @@ OTHER_KINDS = [
         types=["enchantment"],
         subtypes=["class"],
         abilities=[
-            static({"continuous": {"affects": YOUR_CREATURES, "modify": [{"add_power_toughness": [1, 0]}]}}),
+            static(
+                {
+                    "continuous": {
+                        "affects": YOUR_CREATURES,
+                        "modify": [{"add_power_toughness": [1, 0]}],
+                    }
+                }
+            ),
             class_level(2, "{1}{W}"),
             {
                 "kind": "triggered",
@@ -524,7 +614,11 @@ OTHER_KINDS = [
         power=2,
         toughness=2,
         abilities=[
-            {"kind": "activated", "cost": {"mana": "{2}"}, "effects": [{"meld": {"with": "Pair Tester"}}]}
+            {
+                "kind": "activated",
+                "cost": {"mana": "{2}"},
+                "effects": [{"meld": {"with": "Pair Tester"}}],
+            }
         ],
         back=MELDED,
         back_kind="melds",
@@ -549,7 +643,12 @@ OTHER_KINDS = [
             spell(
                 [CREATURE],
                 [
-                    {"lose_life": {"who": "you", "amount": {"mana_value": {"target": 0}}}},
+                    {
+                        "lose_life": {
+                            "who": "you",
+                            "amount": {"mana_value": {"target": 0}},
+                        }
+                    },
                     {"destroy": {"what": {"target": 0}}},
                 ],
             )
@@ -609,21 +708,28 @@ PLANESWALKER_SCENARIOS = [
     scenario(
         "planeswalker-enters-with-loyalty",
         ["209", "306.5b", "606.4"],
-        "A planeswalker enters with as many loyalty counters as its printed loyalty. The cost of "
-        "a loyalty ability is paid as the ability is activated: the counters are gone before the "
-        "ability resolves. It may be activated the turn the planeswalker enters.",
+        "A planeswalker enters with as many loyalty counters as its printed loyalty. "
+        "The cost of a loyalty ability is paid as the ability is activated: the "
+        "counters are gone before the ability resolves. It may be activated the turn "
+        "the planeswalker enters.",
         [seat(["Plains", "Plains", "Plains"], ["Loyal Planeswalker"]), seat()],
         [
             cast(0, "Loyal Planeswalker"),
             resolve(),
             expect(
                 battlefield=[
-                    {"name": "Loyal Planeswalker", "types": ["planeswalker"], "counters": {"loyalty": 3}}
+                    {
+                        "name": "Loyal Planeswalker",
+                        "types": ["planeswalker"],
+                        "counters": {"loyalty": 3},
+                    }
                 ]
             ),
             nth(activate(0, "Loyal Planeswalker", target("player 1")), 1),
             expect(
-                battlefield=[{"name": "Loyal Planeswalker", "counters": {"loyalty": 1}}],
+                battlefield=[
+                    {"name": "Loyal Planeswalker", "counters": {"loyalty": 1}}
+                ],
                 stack=["ability of Loyal Planeswalker"],
                 life=[20, 20],
             ),
@@ -634,32 +740,53 @@ PLANESWALKER_SCENARIOS = [
     scenario(
         "printed-loyalty-is-put-on-as-it-enters",
         ["122.6", "306.5b", "614.1c"],
-        "The loyalty counters a planeswalker enters with for its printed loyalty are put on it as it "
-        "enters, so an effect that puts one more loyalty counter wherever loyalty counters are put "
-        "gives it one more.",
-        [seat(["Plains", "Plains", "Plains", "Loyalty Scales"], ["Loyal Planeswalker"]), seat()],
+        "The loyalty counters a planeswalker enters with for its printed loyalty are "
+        "put on it as it enters, so an effect that puts one more loyalty counter "
+        "wherever loyalty counters are put gives it one more.",
+        [
+            seat(
+                ["Plains", "Plains", "Plains", "Loyalty Scales"], ["Loyal Planeswalker"]
+            ),
+            seat(),
+        ],
         [
             cast(0, "Loyal Planeswalker"),
             resolve(),
-            expect(battlefield=[{"name": "Loyal Planeswalker", "counters": {"loyalty": 4}}]),
+            expect(
+                battlefield=[{"name": "Loyal Planeswalker", "counters": {"loyalty": 4}}]
+            ),
         ],
     ),
     scenario(
         "loyalty-ability-timing",
         ["606.3", "606.4"],
-        "A loyalty ability is activated only by the planeswalker's controller, in a main phase of "
-        "that player's turn, with the stack empty, and only if no loyalty ability of that "
-        "permanent has been activated this turn. A second planeswalker's ability is its own: it "
-        "may be activated once the stack is empty again.",
-        [seat(["Loyal Planeswalker", "Second Planeswalker"]), seat(["Last Stand Planeswalker"])],
+        "A loyalty ability is activated only by the planeswalker's controller, in a "
+        "main phase of that player's turn, with the stack empty, and only if no "
+        "loyalty ability of that permanent has been activated this turn. A second "
+        "planeswalker's ability is its own: it may be activated once the stack is "
+        "empty again.",
         [
-            expect(can=[may(0, activate="Loyal Planeswalker"), may(0, activate="Second Planeswalker")]),
+            seat(["Loyal Planeswalker", "Second Planeswalker"]),
+            seat(["Last Stand Planeswalker"]),
+        ],
+        [
+            expect(
+                can=[
+                    may(0, activate="Loyal Planeswalker"),
+                    may(0, activate="Second Planeswalker"),
+                ]
+            ),
             activate(0, "Loyal Planeswalker"),
             expect(
-                battlefield=[{"name": "Loyal Planeswalker", "counters": {"loyalty": 4}}],
+                battlefield=[
+                    {"name": "Loyal Planeswalker", "counters": {"loyalty": 4}}
+                ],
                 stack=["ability of Loyal Planeswalker"],
                 life=[20, 20],
-                cannot=[may(0, activate="Loyal Planeswalker"), may(0, activate="Second Planeswalker")],
+                cannot=[
+                    may(0, activate="Loyal Planeswalker"),
+                    may(0, activate="Second Planeswalker"),
+                ],
             ),
             resolve(),
             expect(
@@ -671,7 +798,9 @@ PLANESWALKER_SCENARIOS = [
             resolve(),
             expect(
                 life=[22, 19],
-                battlefield=[{"name": "Second Planeswalker", "counters": {"loyalty": 3}}],
+                battlefield=[
+                    {"name": "Second Planeswalker", "counters": {"loyalty": 3}}
+                ],
                 cannot=[may(0, activate="Second Planeswalker")],
             ),
         ],
@@ -679,8 +808,8 @@ PLANESWALKER_SCENARIOS = [
     scenario(
         "loyalty-ability-not-in-combat",
         ["606.3"],
-        "A loyalty ability may not be activated outside a main phase, though the stack is empty and "
-        "it is the controller's turn.",
+        "A loyalty ability may not be activated outside a main phase, though the stack "
+        "is empty and it is the controller's turn.",
         [seat(["Loyal Planeswalker"]), seat()],
         [
             expect(can=[may(0, activate="Loyal Planeswalker")]),
@@ -693,19 +822,28 @@ PLANESWALKER_SCENARIOS = [
     scenario(
         "loyalty-cost-must-be-payable",
         ["606", "704.5i", "113.7a"],
-        "An ability that costs four loyalty may not be activated with three counters. With a "
-        "fourth it may, though on another player's turn it still may not. Paying leaves the "
-        "planeswalker with no loyalty, so it is put into its owner's graveyard while its ability is "
-        "on the stack, and the ability resolves all the same.",
-        [seat(["Last Stand Planeswalker", "Forest"], ["Loyal Gift"]), seat(["Second Planeswalker"])],
+        "An ability that costs four loyalty may not be activated with three counters. "
+        "With a fourth it may, though on another player's turn it still may not. "
+        "Paying leaves the planeswalker with no loyalty, so it is put into its owner's "
+        "graveyard while its ability is on the stack, and the ability resolves all the "
+        "same.",
+        [
+            seat(["Last Stand Planeswalker", "Forest"], ["Loyal Gift"]),
+            seat(["Second Planeswalker"]),
+        ],
         [
             expect(
-                cannot=[may(0, activate="Last Stand Planeswalker"), may(1, activate="Second Planeswalker")]
+                cannot=[
+                    may(0, activate="Last Stand Planeswalker"),
+                    may(1, activate="Second Planeswalker"),
+                ]
             ),
             cast(0, "Loyal Gift", target("Last Stand Planeswalker")),
             resolve(),
             expect(
-                battlefield=[{"name": "Last Stand Planeswalker", "counters": {"loyalty": 4}}],
+                battlefield=[
+                    {"name": "Last Stand Planeswalker", "counters": {"loyalty": 4}}
+                ],
                 can=[may(0, activate="Last Stand Planeswalker")],
             ),
             activate(0, "Last Stand Planeswalker"),
@@ -722,13 +860,25 @@ PLANESWALKER_SCENARIOS = [
     scenario(
         "damage-to-planeswalker",
         ["120.3c", "306", "704.5i"],
-        "Damage dealt to a planeswalker removes that many loyalty counters from it and is not marked "
-        "on it. One with no loyalty counters is put into its owner's graveyard.",
-        [seat(["Loyal Planeswalker"]), seat(["Prodigal Pyromancer", "Mountain"], ["Lightning Bolt"])],
+        "Damage dealt to a planeswalker removes that many loyalty counters from it and "
+        "is not marked on it. One with no loyalty counters is put into its owner's "
+        "graveyard.",
+        [
+            seat(["Loyal Planeswalker"]),
+            seat(["Prodigal Pyromancer", "Mountain"], ["Lightning Bolt"]),
+        ],
         [
             activate(1, "Prodigal Pyromancer", target("Loyal Planeswalker")),
             resolve(),
-            expect(battlefield=[{"name": "Loyal Planeswalker", "counters": {"loyalty": 2}, "damage": 0}]),
+            expect(
+                battlefield=[
+                    {
+                        "name": "Loyal Planeswalker",
+                        "counters": {"loyalty": 2},
+                        "damage": 0,
+                    }
+                ]
+            ),
             cast(1, "Lightning Bolt", target("Loyal Planeswalker")),
             resolve(),
             expect(
@@ -742,10 +892,14 @@ PLANESWALKER_SCENARIOS = [
     scenario(
         "planeswalker-attacked",
         ["306", "508.1", "509.1", "510.1", "120.3c"],
-        "Creatures attack a planeswalker. Its controller is the defending player and may block "
-        "them. The attacker that is not blocked deals its combat damage to the planeswalker, which "
-        "loses that many loyalty counters; the player is dealt none.",
-        [seat(["Loyal Planeswalker", "Llanowar Elves"]), seat(["Grizzly Bears", "Raging Goblin"])],
+        "Creatures attack a planeswalker. Its controller is the defending player and "
+        "may block them. The attacker that is not blocked deals its combat damage to "
+        "the planeswalker, which loses that many loyalty counters; the player is dealt "
+        "none.",
+        [
+            seat(["Loyal Planeswalker", "Llanowar Elves"]),
+            seat(["Grizzly Bears", "Raging Goblin"]),
+        ],
         [
             begin(
                 "declare_attackers",
@@ -756,7 +910,9 @@ PLANESWALKER_SCENARIOS = [
             begin("combat_damage"),
             expect(
                 life=[20, 20],
-                battlefield=[{"name": "Loyal Planeswalker", "counters": {"loyalty": 1}}],
+                battlefield=[
+                    {"name": "Loyal Planeswalker", "counters": {"loyalty": 1}}
+                ],
                 absent=["Llanowar Elves", "Raging Goblin"],
             ),
         ],
@@ -768,38 +924,65 @@ BATTLE_SCENARIOS = [
     scenario(
         "battle-enters-with-defense",
         ["210", "310", "120.3", "704.5v"],
-        "A battle enters with as many defense counters as its printed defense. Damage dealt to it "
-        "removes that many, and a battle with none is put into its owner's graveyard.",
+        "A battle enters with as many defense counters as its printed defense. Damage "
+        "dealt to it removes that many, and a battle with none is put into its owner's "
+        "graveyard.",
         [
-            seat(["Mountain", "Mountain", "Mountain", "Mountain"], ["Plain Battle", "Lightning Bolt"]),
+            seat(
+                ["Mountain", "Mountain", "Mountain", "Mountain"],
+                ["Plain Battle", "Lightning Bolt"],
+            ),
             seat(["Prodigal Pyromancer"]),
         ],
         [
             cast(0, "Plain Battle"),
             resolve(),
-            expect(battlefield=[{"name": "Plain Battle", "types": ["battle"], "counters": {"defense": 3}}]),
+            expect(
+                battlefield=[
+                    {
+                        "name": "Plain Battle",
+                        "types": ["battle"],
+                        "counters": {"defense": 3},
+                    }
+                ]
+            ),
             activate(1, "Prodigal Pyromancer", target("Plain Battle")),
             resolve(),
-            expect(battlefield=[{"name": "Plain Battle", "counters": {"defense": 2}, "damage": 0}]),
+            expect(
+                battlefield=[
+                    {"name": "Plain Battle", "counters": {"defense": 2}, "damage": 0}
+                ]
+            ),
             cast(0, "Lightning Bolt", target("Plain Battle")),
             resolve(),
-            expect(absent=["Plain Battle"], zones=[{"card": "Plain Battle", "zone": "graveyard"}]),
+            expect(
+                absent=["Plain Battle"],
+                zones=[{"card": "Plain Battle", "zone": "graveyard"}],
+            ),
         ],
     ),
     scenario(
         "battle-attacked",
         ["310", "508.1", "509.1", "510.1", "120.3"],
-        "A battle's protector is an opponent of its controller, so the controller's creatures may "
-        "attack it, and the protector is the defending player who may block them. The attacker "
-        "that is not blocked removes defense counters from the battle, and no player is dealt damage.",
-        [seat(["Plain Battle", "Grizzly Bears", "Raging Goblin"]), seat(["Llanowar Elves"])],
+        "A battle's protector is an opponent of its controller, so the controller's "
+        "creatures may attack it, and the protector is the defending player who may "
+        "block them. The attacker that is not blocked removes defense counters from "
+        "the battle, and no player is dealt damage.",
+        [
+            seat(["Plain Battle", "Grizzly Bears", "Raging Goblin"]),
+            seat(["Llanowar Elves"]),
+        ],
         [
             begin(
                 "declare_attackers",
                 attack("Grizzly Bears", "Plain Battle"),
                 attack("Raging Goblin", "Plain Battle"),
             ),
-            expect(battlefield=[{"name": "Grizzly Bears", "attacking": True, "tapped": True}]),
+            expect(
+                battlefield=[
+                    {"name": "Grizzly Bears", "attacking": True, "tapped": True}
+                ]
+            ),
             begin("declare_blockers", block("Llanowar Elves", "Raging Goblin")),
             begin("combat_damage"),
             expect(
@@ -817,25 +1000,40 @@ SAGA_SCENARIOS = [
     scenario(
         "saga-chapters",
         ["715.2", "715.3", "715.4", "704.5s"],
-        "A Saga enters with a lore counter, which triggers its first chapter, and gets another as "
-        "each precombat main phase of its controller begins. Each chapter triggers once, as the "
-        "counters reach its number. With as many counters as it has chapters, the Saga is "
-        "sacrificed, but only once the last chapter's ability has left the stack.",
+        "A Saga enters with a lore counter, which triggers its first chapter, and gets "
+        "another as each precombat main phase of its controller begins. Each chapter "
+        "triggers once, as the counters reach its number. With as many counters as it "
+        "has chapters, the Saga is sacrificed, but only once the last chapter's "
+        "ability has left the stack.",
         [seat(["Forest", "Forest"], [SAGA]), seat()],
         [
             cast(0, SAGA),
             resolve(),
-            expect(battlefield=[{"name": SAGA, "counters": {"lore": 1}}], stack=["ability of " + SAGA]),
+            expect(
+                battlefield=[{"name": SAGA, "counters": {"lore": 1}}],
+                stack=["ability of " + SAGA],
+            ),
             resolve(),
             expect(life=[21, 20], stack=[]),
             begin("precombat_main"),
-            expect(battlefield=[{"name": SAGA, "counters": {"lore": 2}}], stack=["ability of " + SAGA]),
+            expect(
+                battlefield=[{"name": SAGA, "counters": {"lore": 2}}],
+                stack=["ability of " + SAGA],
+            ),
             resolve(),
             expect(life=[21, 18], stack=[]),
             begin("precombat_main"),
-            expect(battlefield=[{"name": SAGA, "counters": {"lore": 3}}], stack=["ability of " + SAGA]),
+            expect(
+                battlefield=[{"name": SAGA, "counters": {"lore": 3}}],
+                stack=["ability of " + SAGA],
+            ),
             resolve(),
-            expect(life=[25, 18], stack=[], absent=[SAGA], zones=[{"card": SAGA, "zone": "graveyard"}]),
+            expect(
+                life=[25, 18],
+                stack=[],
+                absent=[SAGA],
+                zones=[{"card": SAGA, "zone": "graveyard"}],
+            ),
         ],
     ),
     scenario(
@@ -845,16 +1043,21 @@ SAGA_SCENARIOS = [
         [seat([SAGA]), seat()],
         [
             begin("precombat_main"),
-            expect(battlefield=[{"name": SAGA, "counters": {"lore": 1}}], stack=[], life=[20, 20]),
+            expect(
+                battlefield=[{"name": SAGA, "counters": {"lore": 1}}],
+                stack=[],
+                life=[20, 20],
+            ),
         ],
         active=1,
     ),
     scenario(
         "saga-two-chapters-at-once",
         ["715.2", "715.4", "704.5s"],
-        "Two lore counters put at once on a Saga with one take it past its second chapter to its "
-        "third, so both trigger, and the first does not trigger again. The Saga has as many "
-        "counters as chapters from then on, and stays until both abilities have left the stack.",
+        "Two lore counters put at once on a Saga with one take it past its second "
+        "chapter to its third, so both trigger, and the first does not trigger again. "
+        "The Saga has as many counters as chapters from then on, and stays until both "
+        "abilities have left the stack.",
         [seat([SAGA, "Island"], ["Lore Lesson"]), seat()],
         [
             cast(0, "Lore Lesson"),
@@ -871,7 +1074,12 @@ SAGA_SCENARIOS = [
                 life=[24, 20],
             ),
             resolve(),
-            expect(life=[24, 18], stack=[], absent=[SAGA], zones=[{"card": SAGA, "zone": "graveyard"}]),
+            expect(
+                life=[24, 18],
+                stack=[],
+                absent=[SAGA],
+                zones=[{"card": SAGA, "zone": "graveyard"}],
+            ),
         ],
     ),
 ]
@@ -883,9 +1091,13 @@ AURA_SCENARIOS = [
     scenario(
         "enchant-restricts-the-target",
         ["303.4a", "702.5a", "601.2c"],
-        "An Aura spell targets what its enchant ability names. With no creature of power 2 or less "
-        "to target, the Aura may not be cast; once there is one, it may.",
-        [seat(["Plains", "Forest", "Forest"], [CHARM, "Grizzly Bears"]), seat(["Permanent Ogre"])],
+        "An Aura spell targets what its enchant ability names. With no creature of "
+        "power 2 or less to target, the Aura may not be cast; once there is one, it "
+        "may.",
+        [
+            seat(["Plains", "Forest", "Forest"], [CHARM, "Grizzly Bears"]),
+            seat(["Permanent Ogre"]),
+        ],
         [
             expect(cannot=[may(0, cast=CHARM)]),
             cast(0, "Grizzly Bears", {"tap": "Forest"}, {"tap": "Forest"}),
@@ -905,10 +1117,14 @@ AURA_SCENARIOS = [
     scenario(
         "aura-spell-with-illegal-target",
         ["608.2b", "303.4a", "702.5a"],
-        "The creature an Aura spell targets grows past what the Aura may enchant before the spell "
-        "resolves. The creature is still there, but it is no longer a legal target, so the spell "
-        "does not resolve and is put into its owner's graveyard.",
-        [seat(["Plains"], [CHARM]), seat(["Grizzly Bears", "Forest"], ["Giant Growth"])],
+        "The creature an Aura spell targets grows past what the Aura may enchant "
+        "before the spell resolves. The creature is still there, but it is no longer a "
+        "legal target, so the spell does not resolve and is put into its owner's "
+        "graveyard.",
+        [
+            seat(["Plains"], [CHARM]),
+            seat(["Grizzly Bears", "Forest"], ["Giant Growth"]),
+        ],
         [
             cast(0, CHARM),
             cast(1, "Giant Growth"),
@@ -926,10 +1142,13 @@ AURA_SCENARIOS = [
     scenario(
         "aura-on-what-it-may-no-longer-enchant",
         ["303.4c", "303.4e", "704.5m"],
-        "An Aura's controller and the enchanted creature's controller are different players. When "
-        "the creature grows past what the Aura may enchant, the Aura is put into its owner's "
-        "graveyard, and the creature loses what the Aura gave it.",
-        [seat(["Plains"], [CHARM]), seat(["Grizzly Bears", "Forest"], ["Giant Growth"])],
+        "An Aura's controller and the enchanted creature's controller are different "
+        "players. When the creature grows past what the Aura may enchant, the Aura is "
+        "put into its owner's graveyard, and the creature loses what the Aura gave it.",
+        [
+            seat(["Plains"], [CHARM]),
+            seat(["Grizzly Bears", "Forest"], ["Giant Growth"]),
+        ],
         [
             cast(0, CHARM),
             resolve(),
@@ -945,21 +1164,30 @@ AURA_SCENARIOS = [
                 absent=[CHARM],
                 zones=[{"card": CHARM, "zone": "graveyard"}],
                 hand=[0, 0],
-                battlefield=[{"name": "Grizzly Bears", "power": 5, "not_keywords": ["flying"]}],
+                battlefield=[
+                    {"name": "Grizzly Bears", "power": 5, "not_keywords": ["flying"]}
+                ],
             ),
         ],
     ),
     scenario(
         "aura-when-its-permanent-leaves",
         ["303.4c", "704.5m"],
-        "When the enchanted creature leaves the battlefield, the Aura is put into its owner's graveyard.",
-        [seat([attached(CHARM, "Grizzly Bears")]), seat(["Grizzly Bears", "Mountain"], ["Lightning Bolt"])],
+        "When the enchanted creature leaves the battlefield, the Aura is put into its "
+        "owner's graveyard.",
+        [
+            seat([attached(CHARM, "Grizzly Bears")]),
+            seat(["Grizzly Bears", "Mountain"], ["Lightning Bolt"]),
+        ],
         [
             cast(1, "Lightning Bolt", target("Grizzly Bears")),
             resolve(),
             expect(
                 absent=[CHARM, "Grizzly Bears"],
-                zones=[{"card": CHARM, "zone": "graveyard"}, {"card": "Grizzly Bears", "zone": "graveyard"}],
+                zones=[
+                    {"card": CHARM, "zone": "graveyard"},
+                    {"card": "Grizzly Bears", "zone": "graveyard"},
+                ],
             ),
         ],
         active=1,
@@ -967,16 +1195,19 @@ AURA_SCENARIOS = [
     scenario(
         "aura-enters-without-being-cast",
         ["303.4f", "702.11b", "115.1"],
-        "An Aura put onto the battlefield by an effect targets nothing: its controller chooses "
-        "what it enchants as it enters. So it may be put on an opponent's creature with hexproof or "
-        "shroud, neither of which the same Aura could target as a spell.",
+        "An Aura put onto the battlefield by an effect targets nothing: its controller "
+        "chooses what it enchants as it enters. So it may be put on an opponent's "
+        "creature with hexproof or shroud, neither of which the same Aura could target "
+        "as a spell.",
         [
             seat(["Plains", "Plains", "Plains"], [CHARM, "Aura Recall"], exile=[CHARM]),
             seat(["Dungrove Elder", "Veiled Tester", "Forest", "Forest"]),
         ],
         [
             expect(
-                battlefield=[{"name": "Dungrove Elder", "power": 2, "keywords": ["hexproof"]}],
+                battlefield=[
+                    {"name": "Dungrove Elder", "power": 2, "keywords": ["hexproof"]}
+                ],
                 cannot=[may(0, cast=CHARM)],
             ),
             cast(0, "Aura Recall"),
@@ -992,10 +1223,13 @@ AURA_SCENARIOS = [
     scenario(
         "aura-with-nothing-to-enchant-stays",
         ["303.4g"],
-        "An Aura that an effect would put onto the battlefield, with nothing there that it could "
-        "enchant, stays in the zone it is in: here exile, not the graveyard it would be put into "
-        "had it entered enchanting nothing.",
-        [seat(["Plains", "Plains"], ["Aura Recall"], exile=[CHARM]), seat(["Permanent Ogre"])],
+        "An Aura that an effect would put onto the battlefield, with nothing there "
+        "that it could enchant, stays in the zone it is in: here exile, not the "
+        "graveyard it would be put into had it entered enchanting nothing.",
+        [
+            seat(["Plains", "Plains"], ["Aura Recall"], exile=[CHARM]),
+            seat(["Permanent Ogre"]),
+        ],
         [
             cast(0, "Aura Recall"),
             resolve(),
@@ -1007,11 +1241,16 @@ AURA_SCENARIOS = [
 EQUIPMENT_SCENARIOS = [
     scenario(
         "equip-moves-the-equipment",
-        ["301.5", "702.6a"],
-        "Equip attaches the Equipment to a creature its controller controls, at the time a sorcery "
-        "could be cast. What the Equipment gives follows it: when it is moved to a second creature, "
-        "the first no longer has the bonus.",
-        [seat([SWORD, "Grizzly Bears", "Raging Goblin", "Forest", "Forest", "Forest"]), seat()],
+        ["301.5", "702.6a", "701.3a"],
+        "Equip attaches the Equipment to a creature its controller controls, at the "
+        "time a sorcery could be cast. What the Equipment gives follows it: when it is "
+        "moved to a second creature, the first no longer has the bonus.",
+        [
+            seat(
+                [SWORD, "Grizzly Bears", "Raging Goblin", "Forest", "Forest", "Forest"]
+            ),
+            seat(),
+        ],
         [
             activate(0, SWORD, target("Grizzly Bears")),
             expect(stack=["ability of " + SWORD], cannot=[may(0, activate=SWORD)]),
@@ -1040,23 +1279,27 @@ EQUIPMENT_SCENARIOS = [
     scenario(
         "equip-only-your-own-creature",
         ["702.6a"],
-        "Equip targets a creature the Equipment's controller controls. With only an opponent's "
-        "creature on the battlefield, it may not be activated.",
+        "Equip targets a creature the Equipment's controller controls. With only an "
+        "opponent's creature on the battlefield, it may not be activated.",
         [seat([SWORD, "Forest"]), seat(["Grizzly Bears"])],
         [expect(cannot=[may(0, activate=SWORD)])],
     ),
     scenario(
         "equipment-stays-when-its-creature-leaves",
         ["301.5", "704.5n"],
-        "When the equipped creature is destroyed, the Equipment stays on the battlefield, attached "
-        "to nothing and under the same player's control.",
-        [seat([attached(SWORD, "Grizzly Bears"), "Grizzly Bears"]), seat(["Mountain"], ["Lightning Bolt"])],
+        "When the equipped creature is destroyed, the Equipment stays on the "
+        "battlefield, attached to nothing and under the same player's control.",
+        [
+            seat([attached(SWORD, "Grizzly Bears"), "Grizzly Bears"]),
+            seat(["Mountain"], ["Lightning Bolt"]),
+        ],
         [
             expect(battlefield=[{"name": "Grizzly Bears", "power": 4, "toughness": 3}]),
             cast(1, "Lightning Bolt", target("Grizzly Bears")),
             resolve(),
             expect(
-                absent=["Grizzly Bears"], battlefield=[{"name": SWORD, "controller": 0, "attached_to": ""}]
+                absent=["Grizzly Bears"],
+                battlefield=[{"name": SWORD, "controller": 0, "attached_to": ""}],
             ),
         ],
         active=1,
@@ -1064,10 +1307,16 @@ EQUIPMENT_SCENARIOS = [
     scenario(
         "equipment-that-becomes-a-creature-comes-off",
         ["301.5c", "704.5n"],
-        "An Equipment that becomes a creature may not be attached to anything: it comes off the "
-        "creature it was on and stays on the battlefield. When it stops being a creature it is "
-        "still attached to nothing.",
-        [seat([attached(SWORD, "Grizzly Bears"), "Grizzly Bears", "Island"], ["Animate Tool"]), seat()],
+        "An Equipment that becomes a creature may not be attached to anything: it "
+        "comes off the creature it was on and stays on the battlefield. When it stops "
+        "being a creature it is still attached to nothing.",
+        [
+            seat(
+                [attached(SWORD, "Grizzly Bears"), "Grizzly Bears", "Island"],
+                ["Animate Tool"],
+            ),
+            seat(),
+        ],
         [
             cast(0, "Animate Tool"),
             resolve(),
@@ -1095,8 +1344,9 @@ EQUIPMENT_SCENARIOS = [
     scenario(
         "equipment-on-what-stops-being-a-creature",
         ["301.5", "704.5n"],
-        "An Equipment is attached to an artifact that is a creature only until the end of the "
-        "turn. When the artifact stops being a creature, the Equipment comes off it.",
+        "An Equipment is attached to an artifact that is a creature only until the end "
+        "of the turn. When the artifact stops being a creature, the Equipment comes "
+        "off it.",
         [seat([SWORD, "Lotus Petal", "Island", "Forest"], ["Animate Tool"]), seat()],
         [
             cast(0, "Animate Tool", target("Lotus Petal"), {"tap": "Island"}),
@@ -1121,8 +1371,8 @@ EQUIPMENT_SCENARIOS = [
     scenario(
         "fortify-a-land",
         ["301.6", "702.67a"],
-        "Fortify attaches a Fortification to a land its controller controls, as equip does an "
-        "Equipment to a creature. It may not be put on a creature.",
+        "Fortify attaches a Fortification to a land its controller controls, as equip "
+        "does an Equipment to a creature. It may not be put on a creature.",
         [seat(["Tester's Rampart", "Forest", "Grizzly Bears"]), seat()],
         [
             activate(0, "Tester's Rampart"),
@@ -1151,20 +1401,27 @@ DOUBLE_FACED_SCENARIOS = [
     scenario(
         "double-faced-card-transforms",
         ["712", "701.27"],
-        "A double-faced card is cast and enters with its front face up. Transformed, it has its back "
-        "face's name, colour, and power and toughness, but its mana value is still that of its front "
-        "face's mana cost, so the gift gains 2 life, not 0.",
+        "A double-faced card is cast and enters with its front face up. Transformed, "
+        "it has its back face's name, colour, and power and toughness, but its mana "
+        "value is still that of its front face's mana cost, so the gift gains 2 life, "
+        "not 0.",
         [seat(["Forest"] * 5, [DAY, "Measuring Gift"]), seat()],
         [
             cast(0, DAY),
             resolve(),
             expect(
-                battlefield=[{"name": DAY, "power": 1, "toughness": 1, "colours": ["green"]}], absent=[NIGHT]
+                battlefield=[
+                    {"name": DAY, "power": 1, "toughness": 1, "colours": ["green"]}
+                ],
+                absent=[NIGHT],
             ),
             activate(0, DAY),
             resolve(),
             expect(
-                battlefield=[{"name": NIGHT, "power": 3, "toughness": 3, "colours": ["green"]}], absent=[DAY]
+                battlefield=[
+                    {"name": NIGHT, "power": 3, "toughness": 3, "colours": ["green"]}
+                ],
+                absent=[DAY],
             ),
             cast(0, "Measuring Gift"),
             resolve(),
@@ -1174,10 +1431,14 @@ DOUBLE_FACED_SCENARIOS = [
     scenario(
         "copy-of-a-transformed-permanent",
         ["707.2", "712", "701.27"],
-        "A copy of a transformed permanent copies only the face that is up, and has no other face: "
-        "it has a mana value of 0, and it cannot transform. The original still can.",
+        "A copy of a transformed permanent copies only the face that is up, and has no "
+        "other face: it has a mana value of 0, and it cannot transform. The original "
+        "still can.",
         [
-            seat(["Island"] * 4 + ["Forest"] * 4, ["Clone", "Measuring Gift", "Measuring Gift"]),
+            seat(
+                ["Island"] * 4 + ["Forest"] * 4,
+                ["Clone", "Measuring Gift", "Measuring Gift"],
+            ),
             seat([DAY, "Forest", "Forest", "Forest", "Forest"]),
         ],
         [
@@ -1212,11 +1473,14 @@ DOUBLE_FACED_SCENARIOS = [
     scenario(
         "double-faced-card-in-a-graveyard",
         ["712", "400.7"],
-        "A transformed permanent that is put into a graveyard is a new object there with only its "
-        "front face's characteristics: a 1/1 that a spell for a creature card with power 1 or less "
-        "may target.",
+        "A transformed permanent that is put into a graveyard is a new object there "
+        "with only its front face's characteristics: a 1/1 that a spell for a creature "
+        "card with power 1 or less may target.",
         [
-            seat([DAY, "Forest", "Forest", "Mountain", "Swamp"], ["Lightning Bolt", "Small Remembrance"]),
+            seat(
+                [DAY, "Forest", "Forest", "Mountain", "Swamp"],
+                ["Lightning Bolt", "Small Remembrance"],
+            ),
             seat(),
         ],
         [
@@ -1241,9 +1505,9 @@ TOKEN_SCENARIOS = [
     scenario(
         "token-ceases-to-exist",
         ["111", "704.5d", "603.10a"],
-        "A token that dies is put into the graveyard, so an ability that watches creatures die "
-        "triggers, but it then ceases to exist and is in no graveyard. A token returned to a hand "
-        "ceases to exist the same way.",
+        "A token that dies is put into the graveyard, so an ability that watches "
+        "creatures die triggers, but it then ceases to exist and is in no graveyard. A "
+        "token returned to a hand ceases to exist the same way.",
         [
             seat(
                 ["Mourning Tester", "Plains", "Plains", "Mountain", "Island"],
@@ -1272,9 +1536,12 @@ TOKEN_SCENARIOS = [
     scenario(
         "exiled-token-does-not-return",
         ["111", "610.3"],
-        "A token exiled until another permanent leaves the battlefield ceases to exist in exile, so "
-        "it does not return when that permanent leaves.",
-        [seat(["Plains"] * 7, ["Raise the Alarm", "Oblivion Ring", "Disenchant"]), seat()],
+        "A token exiled until another permanent leaves the battlefield ceases to exist "
+        "in exile, so it does not return when that permanent leaves.",
+        [
+            seat(["Plains"] * 7, ["Raise the Alarm", "Oblivion Ring", "Disenchant"]),
+            seat(),
+        ],
         [
             cast(0, "Raise the Alarm"),
             resolve(),
@@ -1285,15 +1552,25 @@ TOKEN_SCENARIOS = [
             cast(0, "Disenchant"),
             resolve(),
             resolve(),
-            expect(battlefield=[{"name": "Soldier", "count": 1}], absent=["Oblivion Ring"], stack=[]),
+            expect(
+                battlefield=[{"name": "Soldier", "count": 1}],
+                absent=["Oblivion Ring"],
+                stack=[],
+            ),
         ],
     ),
     scenario(
         "token-that-is-a-copy",
         ["111", "707.2"],
-        "A token made as a copy of a creature has the creature's copiable values: its name, its "
-        "types, and its power and toughness. It is still a token.",
-        [seat(["Grizzly Bears", "Mourning Tester", "Island", "Island"], ["Mirror Tester"]), seat()],
+        "A token made as a copy of a creature has the creature's copiable values: its "
+        "name, its types, and its power and toughness. It is still a token.",
+        [
+            seat(
+                ["Grizzly Bears", "Mourning Tester", "Island", "Island"],
+                ["Mirror Tester"],
+            ),
+            seat(),
+        ],
         [
             cast(0, "Mirror Tester", target("Grizzly Bears")),
             resolve(),
@@ -1316,8 +1593,8 @@ TOKEN_SCENARIOS = [
     scenario(
         "copy-of-a-spell",
         ["707.10", "704.5e"],
-        "A copy of a spell is put on the stack, not cast, and resolves like the spell. Once it has "
-        "resolved it ceases to exist: it is put into no graveyard.",
+        "A copy of a spell is put on the stack, not cast, and resolves like the spell. "
+        "Once it has resolved it ceases to exist: it is put into no graveyard.",
         [seat(["Mountain", "Island"], ["Lightning Bolt", "Twin Tester"]), seat()],
         [
             cast(0, "Lightning Bolt", target("player 1")),
@@ -1336,10 +1613,10 @@ COMMANDER_SCENARIOS = [
     scenario(
         "commander-tax",
         ["903.7", "903.8", "408", "704.6d"],
-        "Each player in a Commander game starts at 40 life. A commander is cast from the command zone "
-        "for 2 more generic mana for each earlier time it was cast from there, and a commander put "
-        "into a graveyard goes back to the command zone. A cast from a hand costs no more and does "
-        "not count.",
+        "Each player in a Commander game starts at 40 life. A commander is cast from "
+        "the command zone for 2 more generic mana for each earlier time it was cast "
+        "from there, and a commander put into a graveyard goes back to the command "
+        "zone. A cast from a hand costs no more and does not count.",
         [
             seat(["Forest"] * 14, commander="Tester Commander"),
             seat(
@@ -1381,15 +1658,19 @@ COMMANDER_SCENARIOS = [
             cast(0, "Tester Commander"),
             resolve(),
             expect(
-                battlefield=[{"name": "Tester Commander"}, {"name": "Forest", "tapped": False, "count": 0}]
+                battlefield=[
+                    {"name": "Tester Commander"},
+                    {"name": "Forest", "tapped": False, "count": 0},
+                ]
             ),
         ],
     ),
     scenario(
         "commander-damage",
         ["903.10a", "704.6c"],
-        "A player dealt 21 or more combat damage by one commander over the game loses, whatever the "
-        "player's life. Combat damage from a creature that is not a commander does not count.",
+        "A player dealt 21 or more combat damage by one commander over the game loses, "
+        "whatever the player's life. Combat damage from a creature that is not a "
+        "commander does not count.",
         [
             seat(["Forest", "Towering Tester"], commander="Towering Commander"),
             seat(commander="Second Commander", life=60),
@@ -1397,12 +1678,20 @@ COMMANDER_SCENARIOS = [
         [
             cast(0, "Towering Commander"),
             resolve(),
-            begin("declare_attackers", attack("Towering Commander"), attack("Towering Tester")),
+            begin(
+                "declare_attackers",
+                attack("Towering Commander"),
+                attack("Towering Tester"),
+            ),
             begin("declare_blockers"),
             begin("combat_damage"),
             expect(life=[40, 44], lost=[False, False]),
             end_combat(),
-            begin("declare_attackers", attack("Towering Commander"), attack("Towering Tester")),
+            begin(
+                "declare_attackers",
+                attack("Towering Commander"),
+                attack("Towering Tester"),
+            ),
             begin("declare_blockers"),
             begin("combat_damage"),
             expect(life=[40, 28], lost=[False, False]),
@@ -1419,8 +1708,8 @@ OTHER_FACE_SCENARIOS = [
     scenario(
         "modal-double-faced-land",
         ["712", "305.1"],
-        "A modal double-faced card whose back face is a land may be played as that land, and it is "
-        "the land drop of the turn. It enters with that face up.",
+        "A modal double-faced card whose back face is a land may be played as that "
+        "land, and it is the land drop of the turn. It enters with that face up.",
         [seat([], ["Valley Lesson"]), seat()],
         [
             expect(can=[may(0, play="Valley Lesson")]),
@@ -1435,16 +1724,26 @@ OTHER_FACE_SCENARIOS = [
     scenario(
         "modal-double-faced-either-face",
         ["712", "601.2"],
-        "A modal double-faced card is cast as either face. Cast as its back face it is that face on "
-        "the stack and on the battlefield, with that face's mana value: the gift gains 5 life, not "
-        "the front face's 1.",
-        [seat(["Forest"] * 7, ["Brook Charm", "Brook Charm", "Measuring Gift"]), seat()],
+        "A modal double-faced card is cast as either face. Cast as its back face it is "
+        "that face on the stack and on the battlefield, with that face's mana value: "
+        "the gift gains 5 life, not the front face's 1.",
+        [
+            seat(["Forest"] * 7, ["Brook Charm", "Brook Charm", "Measuring Gift"]),
+            seat(),
+        ],
         [
             {"cast": {"player": 0, "card": "Brook Charm", "back": True}},
             expect(stack=["Brook Giant"]),
             resolve(),
             expect(
-                battlefield=[{"name": "Brook Giant", "types": ["creature"], "power": 5, "toughness": 5}],
+                battlefield=[
+                    {
+                        "name": "Brook Giant",
+                        "types": ["creature"],
+                        "power": 5,
+                        "toughness": 5,
+                    }
+                ],
                 absent=["Brook Charm"],
             ),
             cast(0, "Measuring Gift"),
@@ -1459,12 +1758,13 @@ OTHER_FACE_SCENARIOS = [
     scenario(
         "flip-card",
         ["710", "707.2", "701.27"],
-        "A flipped permanent has its flipped half's name and power and toughness, and keeps the "
-        "card's mana value. It is not double-faced, so it cannot transform, and a copy of it copies "
-        "the flipped half.",
+        "A flipped permanent has its flipped half's name and power and toughness, and "
+        "keeps the card's mana value. It is not double-faced, so it cannot transform, "
+        "and a copy of it copies the flipped half.",
         [
             seat(
-                ["Apprentice Tester", "Forest"] + ["Island"] * 5, ["Moonlit Turn", "Measuring Gift", "Clone"]
+                ["Apprentice Tester", "Forest"] + ["Island"] * 5,
+                ["Moonlit Turn", "Measuring Gift", "Clone"],
             ),
             seat(),
         ],
@@ -1487,7 +1787,9 @@ OTHER_FACE_SCENARIOS = [
             cast(0, "Clone"),
             resolve(chosen("Master Tester")),
             expect(
-                battlefield=[{"name": "Master Tester", "count": 2, "power": 3, "toughness": 3}],
+                battlefield=[
+                    {"name": "Master Tester", "count": 2, "power": 3, "toughness": 3}
+                ],
                 absent=["Apprentice Tester"],
             ),
         ],
@@ -1495,9 +1797,9 @@ OTHER_FACE_SCENARIOS = [
     scenario(
         "adventurer-card",
         ["716", "608.2"],
-        "An Adventurer card cast as its Adventure is only the Adventure on the stack. As it resolves "
-        "it is exiled, not put into the graveyard, and its owner may then cast it from exile as the "
-        "creature.",
+        "An Adventurer card cast as its Adventure is only the Adventure on the stack. "
+        "As it resolves it is exiled, not put into the graveyard, and its owner may "
+        "then cast it from exile as the creature.",
         [seat(["Forest"] * 4, ["Questing Tester"]), seat()],
         [
             {"cast": {"player": 0, "card": "Questing Tester", "back": True}},
@@ -1511,15 +1813,18 @@ OTHER_FACE_SCENARIOS = [
             ),
             cast(0, "Questing Tester"),
             resolve(),
-            expect(battlefield=[{"name": "Questing Tester", "power": 3, "toughness": 3}]),
+            expect(
+                battlefield=[{"name": "Questing Tester", "power": 3, "toughness": 3}]
+            ),
         ],
     ),
     scenario(
         "split-card",
         ["709", "202.3"],
-        "Either half of a split card may be cast, and on the stack the spell is only that half: its "
-        "mana value is 2, as the damage of an ability that counts it shows. In the graveyard the card "
-        "has both halves' mana costs together, a mana value of 4.",
+        "Either half of a split card may be cast, and on the stack the spell is only "
+        "that half: its mana value is 2, as the damage of an ability that counts it "
+        "shows. In the graveyard the card has both halves' mana costs together, a mana "
+        "value of 4.",
         [
             seat(
                 ["Mountain", "Island", "Island", "Swamp"],
@@ -1530,7 +1835,14 @@ OTHER_FACE_SCENARIOS = [
         ],
         [
             expect(cannot=[may(0, cast="Heavy Memory")]),
-            {"cast": {"player": 0, "card": "Fire Tester", "back": True, "choose": [target("player 0")]}},
+            {
+                "cast": {
+                    "player": 0,
+                    "card": "Fire Tester",
+                    "back": True,
+                    "choose": [target("player 0")],
+                }
+            },
             expect(stack=["ability of Kaervek the Merciless", "Ice Tester"]),
             resolve(),
             expect(life=[18, 20]),
@@ -1547,23 +1859,32 @@ OTHER_FACE_SCENARIOS = [
     ),
     scenario(
         "leveler-card",
-        ["711", "613.4b"],
-        "A leveler's level counters are put on at the time a sorcery could be cast, and each range of "
-        "levels sets its base power and toughness and gives its abilities while the counters are in "
-        "that range.",
+        ["711", "613.4b", "702.87a"],
+        "A leveler's level counters are put on at the time a sorcery could be cast, "
+        "and each range of levels sets its base power and toughness and gives its "
+        "abilities while the counters are in that range.",
         [seat(["Leveling Tester", "Plains", "Plains", "Plains"]), seat()],
         [
-            expect(battlefield=[{"name": "Leveling Tester", "power": 1, "toughness": 1}]),
+            expect(
+                battlefield=[{"name": "Leveling Tester", "power": 1, "toughness": 1}]
+            ),
             activate(0, "Leveling Tester"),
             resolve(),
             expect(
                 battlefield=[
-                    {"name": "Leveling Tester", "power": 2, "toughness": 2, "not_keywords": ["flying"]}
+                    {
+                        "name": "Leveling Tester",
+                        "power": 2,
+                        "toughness": 2,
+                        "not_keywords": ["flying"],
+                    }
                 ]
             ),
             activate(0, "Leveling Tester"),
             resolve(),
-            expect(battlefield=[{"name": "Leveling Tester", "power": 2, "toughness": 2}]),
+            expect(
+                battlefield=[{"name": "Leveling Tester", "power": 2, "toughness": 2}]
+            ),
             activate(0, "Leveling Tester"),
             resolve(),
             expect(
@@ -1587,14 +1908,33 @@ OTHER_KIND_SCENARIOS = [
     scenario(
         "class-levels",
         ["717.1", "717.2", "717.2a", "717.2d"],
-        "A Class enters at level 1 and has only the abilities of that level. Each class level ability "
-        "raises it one level, only when it is one level below and only as a sorcery, and the Class then "
-        "has the abilities of the new level too; an ability that triggers as it reaches a level does so.",
-        [seat(["Training Class", "Grizzly Bears", "Plains", "Plains", "Plains", "Plains", "Plains"]), seat()],
+        "A Class enters at level 1 and has only the abilities of that level. Each "
+        "class level ability raises it one level, only when it is one level below and "
+        "only as a sorcery, and the Class then has the abilities of the new level too; "
+        "an ability that triggers as it reaches a level does so.",
+        [
+            seat(
+                [
+                    "Training Class",
+                    "Grizzly Bears",
+                    "Plains",
+                    "Plains",
+                    "Plains",
+                    "Plains",
+                    "Plains",
+                ]
+            ),
+            seat(),
+        ],
         [
             expect(
                 battlefield=[
-                    {"name": "Grizzly Bears", "power": 3, "toughness": 2, "not_keywords": ["vigilance"]},
+                    {
+                        "name": "Grizzly Bears",
+                        "power": 3,
+                        "toughness": 2,
+                        "not_keywords": ["vigilance"],
+                    },
                     {"name": "Training Class", "level": 0},
                 ]
             ),
@@ -1627,18 +1967,29 @@ OTHER_KIND_SCENARIOS = [
     scenario(
         "meld",
         ["701.42a", "701.42b", "713.4", "713.5c", "713.8"],
-        "To meld a pair, both are exiled and return as one permanent showing the melded face, whose mana "
-        "value is the total of its two front faces'. When it leaves the battlefield, both cards go, so "
-        "two cards are put into the graveyard.",
+        "To meld a pair, both are exiled and return as one permanent showing the "
+        "melded face, whose mana value is the total of its two front faces'. When it "
+        "leaves the battlefield, both cards go, so two cards are put into the "
+        "graveyard.",
         [
-            seat(["Meld Tester", "Pair Tester", "Plains", "Plains", "Swamp"], ["Measured Ruin"]),
+            seat(
+                ["Meld Tester", "Pair Tester", "Plains", "Plains", "Swamp"],
+                ["Measured Ruin"],
+            ),
             seat(),
         ],
         [
             activate(0, "Meld Tester"),
             resolve(),
             expect(
-                battlefield=[{"name": "Twinned Colossus", "count": 1, "power": 9, "keywords": ["trample"]}],
+                battlefield=[
+                    {
+                        "name": "Twinned Colossus",
+                        "count": 1,
+                        "power": 9,
+                        "keywords": ["trample"],
+                    }
+                ],
                 absent=["Meld Tester", "Pair Tester"],
             ),
             cast(0, "Measured Ruin"),
@@ -1647,16 +1998,19 @@ OTHER_KIND_SCENARIOS = [
                 life=[15, 20],
                 absent=["Twinned Colossus"],
                 graveyard=[3, 0],
-                zones=[held("Meld Tester", "graveyard"), held("Pair Tester", "graveyard")],
+                zones=[
+                    held("Meld Tester", "graveyard"),
+                    held("Pair Tester", "graveyard"),
+                ],
             ),
         ],
     ),
     scenario(
         "siege-defeated",
         ["310.7", "310.12b", "118.9"],
-        "A Siege whose last defense counter is removed stays on the battlefield while its ability for "
-        "that counter waits to resolve. The ability exiles it, and its controller may then cast it "
-        "transformed without paying its mana cost.",
+        "A Siege whose last defense counter is removed stays on the battlefield while "
+        "its ability for that counter waits to resolve. The ability exiles it, and its "
+        "controller may then cast it transformed without paying its mana cost.",
         [seat(["Tester Siege", "Mountain"], ["Lightning Bolt"]), seat()],
         [
             cast(0, "Lightning Bolt", target("Tester Siege")),
@@ -1668,16 +2022,20 @@ OTHER_KIND_SCENARIOS = [
             resolve("yes"),
             expect(stack=["Siege Victor"], absent=["Tester Siege"]),
             resolve(),
-            expect(battlefield=[{"name": "Siege Victor", "power": 4, "controller": 0}], graveyard=[1, 0]),
+            expect(
+                battlefield=[{"name": "Siege Victor", "power": 4, "controller": 0}],
+                graveyard=[1, 0],
+            ),
         ],
     ),
     scenario(
         "day-and-night",
         ["732.1", "732.2a", "732.2b", "702.145a", "702.145c", "702.145d", "702.145f"],
-        "A daybound permanent makes it day when neither is. As a turn's untap step begins, day becomes "
-        "night if the previous turn's active player cast no spells in it, and night becomes day if they "
-        "cast two or more. A daybound permanent transforms at night, a nightbound one at day, and a "
-        "daybound card enters transformed at night.",
+        "A daybound permanent makes it day when neither is. As a turn's untap step "
+        "begins, day becomes night if the previous turn's active player cast no spells "
+        "in it, and night becomes day if they cast two or more. A daybound permanent "
+        "transforms at night, a nightbound one at day, and a daybound card enters "
+        "transformed at night.",
         [
             seat(
                 ["Forest", "Forest", "Forest", "Forest"],
@@ -1694,14 +2052,22 @@ OTHER_KIND_SCENARIOS = [
             turn(1),
             expect(time="day"),
             turn(0, until="precombat_main"),
-            expect(time="night", battlefield=[{"name": "Dusk Tester", "power": 4}], absent=["Dawn Tester"]),
+            expect(
+                time="night",
+                battlefield=[{"name": "Dusk Tester", "power": 4}],
+                absent=["Dawn Tester"],
+            ),
             cast(0, "Llanowar Elves"),
             resolve(),
             cast(0, "Dawn Tester"),
             resolve(),
             expect(battlefield=[{"name": "Dusk Tester", "count": 2}]),
             turn(1, until="upkeep"),
-            expect(time="day", battlefield=[{"name": "Dawn Tester", "count": 2}], absent=["Dusk Tester"]),
+            expect(
+                time="day",
+                battlefield=[{"name": "Dawn Tester", "count": 2}],
+                absent=["Dusk Tester"],
+            ),
         ],
     ),
 ]

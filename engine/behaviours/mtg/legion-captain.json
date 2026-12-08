@@ -1,5 +1,5 @@
 {
-  "language_version": "0.2.0",
+  "language_version": "0.5.0",
   "item_id": "legion-captain",
   "source": "hand-written",
   "status": "tested",
@@ -19,7 +19,6 @@
       "soldier"
     ],
     "power": 2,
-    "toughness": 2,
-    "abilities": []
+    "toughness": 2
   }
 }

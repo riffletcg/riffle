@@ -1,0 +1,59 @@
+{
+  "language_version": "0.5.0",
+  "item_id": "detaining-order",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "detain"
+  ],
+  "behaviour": {
+    "name": "Detaining Order",
+    "cost": "{W}",
+    "types": [
+      "sorcery"
+    ],
+    "abilities": [
+      {
+        "kind": "spell",
+        "targets": [
+          {
+            "objects": {
+              "types": [
+                "creature"
+              ],
+              "controller": "opponent"
+            }
+          }
+        ],
+        "effects": [
+          {
+            "continuous": {
+              "affects": {
+                "target": 0
+              },
+              "modify": [
+                {
+                  "gain": [
+                    {
+                      "kind": "keyword",
+                      "keyword": "can't attack"
+                    },
+                    {
+                      "kind": "keyword",
+                      "keyword": "can't block"
+                    },
+                    {
+                      "kind": "keyword",
+                      "keyword": "can't activate"
+                    }
+                  ]
+                }
+              ],
+              "duration": "until_your_next_turn"
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -1,0 +1,37 @@
+{
+  "language_version": "0.5.0",
+  "item_id": "beholding-study",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "behold"
+  ],
+  "behaviour": {
+    "name": "Beholding Study",
+    "cost": "{G}",
+    "types": [
+      "sorcery"
+    ],
+    "abilities": [
+      {
+        "kind": "spell",
+        "effects": [
+          {
+            "draw": {}
+          }
+        ]
+      },
+      {
+        "kind": "additional_cost",
+        "name": "behold",
+        "cost": {
+          "behold": {
+            "types": [
+              "creature"
+            ]
+          }
+        }
+      }
+    ]
+  }
+}

@@ -1,0 +1,43 @@
+{
+  "language_version": "0.5.0",
+  "item_id": "sword-drill-blue",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "fab-a-subtype-read-by-an-effect"
+  ],
+  "behaviour": {
+    "name": "Sword Drill",
+    "cost": "{0}",
+    "supertypes": [],
+    "types": [
+      "instant"
+    ],
+    "pitch": 3,
+    "abilities": [
+      {
+        "kind": "spell",
+        "targets": [
+          {
+            "objects": {
+              "subtypes": [
+                "sword"
+              ],
+              "controller": "you"
+            }
+          }
+        ],
+        "effects": [
+          {
+            "put_counters": {
+              "what": {
+                "target": 0
+              },
+              "counter": "+1 power"
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -1,0 +1,89 @@
+{
+  "language_version": "0.5.0",
+  "item_id": "sakashima-the-impostor",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "sakashima-copies-meet-the-legend-rule",
+    "sakashima-keeps-its-own-name"
+  ],
+  "behaviour": {
+    "name": "Sakashima the Impostor",
+    "cost": "{2}{U}{U}",
+    "supertypes": [
+      "legendary"
+    ],
+    "types": [
+      "creature"
+    ],
+    "subtypes": [
+      "human",
+      "rogue"
+    ],
+    "power": 3,
+    "toughness": 1,
+    "abilities": [
+      {
+        "kind": "static",
+        "effect": {
+          "replacement": {
+            "event": {
+              "move": {
+                "what": "this",
+                "to": "battlefield"
+              }
+            },
+            "with": {
+              "copy_of": {
+                "filter": {
+                  "types": [
+                    "creature"
+                  ]
+                },
+                "except": [
+                  {
+                    "name": "Sakashima the Impostor"
+                  },
+                  {
+                    "add_supertypes": [
+                      "legendary"
+                    ]
+                  },
+                  {
+                    "gain": [
+                      {
+                        "kind": "activated",
+                        "cost": {
+                          "mana": "{2}{U}{U}"
+                        },
+                        "effects": [
+                          {
+                            "delayed": {
+                              "when": {
+                                "begins": {
+                                  "step": "end"
+                                }
+                              },
+                              "effects": [
+                                {
+                                  "return": {
+                                    "what": "this",
+                                    "to": "hand"
+                                  }
+                                }
+                              ]
+                            }
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    ]
+  }
+}

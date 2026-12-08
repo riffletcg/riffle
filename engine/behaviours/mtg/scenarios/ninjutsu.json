@@ -1,0 +1,91 @@
+{
+  "name": "ninjutsu",
+  "rules": [
+    "702.49a",
+    "702.49c"
+  ],
+  "about": "Once blockers are declared, a player may pay a ninjutsu cost and return an unblocked attacker to the hand, putting the ninja onto the battlefield tapped and attacking.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Grizzly Bears",
+          "Island"
+        ],
+        "hand": [
+          "Ninja Tester"
+        ]
+      },
+      {}
+    ]
+  },
+  "steps": [
+    {
+      "begin": {
+        "step": "declare_attackers",
+        "choose": [
+          {
+            "attack": {
+              "creature": "Grizzly Bears",
+              "attacks": "player 1"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "expect": {
+        "cannot": [
+          {
+            "player": 0,
+            "activate": "Ninja Tester"
+          }
+        ]
+      }
+    },
+    {
+      "begin": {
+        "step": "declare_blockers"
+      }
+    },
+    {
+      "activate": {
+        "player": 0,
+        "card": "Ninja Tester"
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "battlefield": [
+          {
+            "name": "Ninja Tester",
+            "tapped": true,
+            "attacking": true
+          }
+        ],
+        "zones": [
+          {
+            "card": "Grizzly Bears",
+            "zone": "hand"
+          }
+        ]
+      }
+    },
+    {
+      "begin": {
+        "step": "combat_damage"
+      }
+    },
+    {
+      "expect": {
+        "life": [
+          20,
+          17
+        ]
+      }
+    }
+  ]
+}

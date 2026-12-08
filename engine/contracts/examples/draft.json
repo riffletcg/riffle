@@ -1,8 +1,7 @@
 {
-  "schema_version": "0.2.0",
+  "schema_version": "0.5.0",
   "name": "A draft of a pocket cube with one seat that wants creatures",
   "description": "Four seats draft three rounds of five-card packs from a cube of 64. Three seats pick at random; the last takes a creature whenever its pack has one, and otherwise a land. The run counts the creatures, the lands, and the red cards in one pack and in each seat's pool. The packs have exact values to be checked against; the pools have none, because one seat picks by what the cards are.",
-  "license": "CC0-1.0",
   "game": "mtg",
   "format": "pocket-cube",
   "list": "lists/pocket-cube.txt",

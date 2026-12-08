@@ -1,10 +1,14 @@
 {
-  "language_version": "0.2.0",
+  "language_version": "0.5.0",
   "item_id": "brisk-recruit",
   "source": "hand-written",
   "status": "tested",
   "tests": [
-    "fab-equipment-zones"
+    "fab-a-deck-of-the-hero-s-cards",
+    "fab-a-split-card",
+    "fab-equipment-zones",
+    "fab-legendary-and-specialization",
+    "fab-marked"
   ],
   "behaviour": {
     "name": "Brisk Recruit",

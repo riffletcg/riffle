@@ -4,7 +4,8 @@
     "603.6a",
     "607.2a",
     "603.10a",
-    "400.7"
+    "400.7",
+    "403.4"
   ],
   "about": "A permanent exiles another when it enters and returns the exiled card when it leaves. The second ability finds the card the first exiled. The card comes back as a new object, under its owner's control and without the counter it had.",
   "setup": {

@@ -1,0 +1,966 @@
+[
+ {
+  "name": "Lost Mine of Phandelver",
+  "types": [
+   "dungeon"
+  ],
+  "abilities": [
+   {
+    "kind": "triggered",
+    "zone": "command",
+    "when": {
+     "room": {
+      "room": 0,
+      "next": [
+       1,
+       2
+      ]
+     }
+    },
+    "effects": [
+     {
+      "scry": {
+       "count": 1
+      }
+     }
+    ]
+   },
+   {
+    "kind": "triggered",
+    "zone": "command",
+    "when": {
+     "room": {
+      "room": 1,
+      "next": [
+       3,
+       4
+      ]
+     }
+    },
+    "effects": [
+     {
+      "create_tokens": {
+       "token": {
+        "name": "Goblin",
+        "colours": [
+         "red"
+        ],
+        "types": [
+         "creature"
+        ],
+        "subtypes": [
+         "goblin"
+        ],
+        "power": 1,
+        "toughness": 1
+       }
+      }
+     }
+    ]
+   },
+   {
+    "kind": "triggered",
+    "zone": "command",
+    "when": {
+     "room": {
+      "room": 2,
+      "next": [
+       4,
+       5
+      ]
+     }
+    },
+    "effects": [
+     {
+      "create_tokens": {
+       "token": {
+        "name": "Treasure",
+        "types": [
+         "artifact"
+        ],
+        "subtypes": [
+         "treasure"
+        ],
+        "abilities": [
+         {
+          "kind": "activated",
+          "cost": {
+           "tap": true,
+           "sacrifice": "this"
+          },
+          "effects": [
+           {
+            "add_mana": {
+             "mana": "{any}"
+            }
+           }
+          ]
+         }
+        ]
+       }
+      }
+     }
+    ]
+   },
+   {
+    "kind": "triggered",
+    "zone": "command",
+    "when": {
+     "room": {
+      "room": 3,
+      "next": [
+       6
+      ]
+     }
+    },
+    "targets": [
+     {
+      "objects": {
+       "types": [
+        "creature"
+       ]
+      }
+     }
+    ],
+    "effects": [
+     {
+      "put_counters": {
+       "what": {
+        "target": 0
+       },
+       "counter": "+1/+1"
+      }
+     }
+    ]
+   },
+   {
+    "kind": "triggered",
+    "zone": "command",
+    "when": {
+     "room": {
+      "room": 4,
+      "next": [
+       6
+      ]
+     }
+    },
+    "effects": [
+     {
+      "lose_life": {
+       "who": "opponents",
+       "amount": 1
+      }
+     },
+     {
+      "gain_life": {
+       "amount": 1
+      }
+     }
+    ]
+   },
+   {
+    "kind": "triggered",
+    "zone": "command",
+    "when": {
+     "room": {
+      "room": 5,
+      "next": [
+       6
+      ]
+     }
+    },
+    "targets": [
+     {
+      "objects": {
+       "types": [
+        "creature"
+       ]
+      }
+     }
+    ],
+    "effects": [
+     {
+      "continuous": {
+       "affects": {
+        "target": 0
+       },
+       "modify": [
+        {
+         "add_power_toughness": [
+          -4,
+          0
+         ]
+        }
+       ],
+       "duration": "until_your_next_turn"
+      }
+     }
+    ]
+   },
+   {
+    "kind": "triggered",
+    "zone": "command",
+    "when": {
+     "room": {
+      "room": 6,
+      "next": []
+     }
+    },
+    "effects": [
+     {
+      "draw": {}
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "name": "Tomb of Annihilation",
+  "types": [
+   "dungeon"
+  ],
+  "abilities": [
+   {
+    "kind": "triggered",
+    "zone": "command",
+    "when": {
+     "room": {
+      "room": 0,
+      "next": [
+       1,
+       2
+      ]
+     }
+    },
+    "effects": [
+     {
+      "lose_life": {
+       "who": "players",
+       "amount": 1
+      }
+     }
+    ]
+   },
+   {
+    "kind": "triggered",
+    "zone": "command",
+    "when": {
+     "room": {
+      "room": 1,
+      "next": [
+       3
+      ]
+     }
+    },
+    "effects": [
+     {
+      "for_each": {
+       "what": "players",
+       "effects": [
+        {
+         "unless": {
+          "who": "it",
+          "cost": {
+           "discard": {}
+          },
+          "effects": [
+           {
+            "lose_life": {
+             "who": "it",
+             "amount": 2
+            }
+           }
+          ]
+         }
+        }
+       ]
+      }
+     }
+    ]
+   },
+   {
+    "kind": "triggered",
+    "zone": "command",
+    "when": {
+     "room": {
+      "room": 2,
+      "next": [
+       4
+      ]
+     }
+    },
+    "effects": [
+     {
+      "discard": {
+       "who": "you"
+      }
+     },
+     {
+      "sacrifice": {
+       "what": {
+        "types": [
+         "artifact"
+        ]
+       }
+      }
+     },
+     {
+      "sacrifice": {
+       "what": {
+        "types": [
+         "creature"
+        ]
+       }
+      }
+     },
+     {
+      "sacrifice": {
+       "what": {
+        "types": [
+         "land"
+        ]
+       }
+      }
+     }
+    ]
+   },
+   {
+    "kind": "triggered",
+    "zone": "command",
+    "when": {
+     "room": {
+      "room": 3,
+      "next": [
+       4
+      ]
+     }
+    },
+    "effects": [
+     {
+      "for_each": {
+       "what": "players",
+       "effects": [
+        {
+         "unless": {
+          "who": "it",
+          "cost": {
+           "sacrifice": {
+            "choose": {
+             "types": [
+              "artifact",
+              "creature",
+              "land"
+             ]
+            }
+           }
+          },
+          "effects": [
+           {
+            "lose_life": {
+             "who": "it",
+             "amount": 2
+            }
+           }
+          ]
+         }
+        }
+       ]
+      }
+     }
+    ]
+   },
+   {
+    "kind": "triggered",
+    "zone": "command",
+    "when": {
+     "room": {
+      "room": 4,
+      "next": []
+     }
+    },
+    "effects": [
+     {
+      "create_tokens": {
+       "token": {
+        "name": "God Horror",
+        "colours": [
+         "black"
+        ],
+        "types": [
+         "creature"
+        ],
+        "subtypes": [
+         "god",
+         "horror"
+        ],
+        "power": 4,
+        "toughness": 4,
+        "abilities": [
+         {
+          "kind": "keyword",
+          "keyword": "deathtouch"
+         }
+        ]
+       }
+      }
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "name": "Dungeon of the Mad Mage",
+  "types": [
+   "dungeon"
+  ],
+  "abilities": [
+   {
+    "kind": "triggered",
+    "zone": "command",
+    "when": {
+     "room": {
+      "room": 0,
+      "next": [
+       1
+      ]
+     }
+    },
+    "effects": [
+     {
+      "gain_life": {
+       "amount": 1
+      }
+     }
+    ]
+   },
+   {
+    "kind": "triggered",
+    "zone": "command",
+    "when": {
+     "room": {
+      "room": 1,
+      "next": [
+       2,
+       3
+      ]
+     }
+    },
+    "effects": [
+     {
+      "scry": {
+       "count": 1
+      }
+     }
+    ]
+   },
+   {
+    "kind": "triggered",
+    "zone": "command",
+    "when": {
+     "room": {
+      "room": 2,
+      "next": [
+       4
+      ]
+     }
+    },
+    "effects": [
+     {
+      "create_tokens": {
+       "token": {
+        "name": "Treasure",
+        "types": [
+         "artifact"
+        ],
+        "subtypes": [
+         "treasure"
+        ],
+        "abilities": [
+         {
+          "kind": "activated",
+          "cost": {
+           "tap": true,
+           "sacrifice": "this"
+          },
+          "effects": [
+           {
+            "add_mana": {
+             "mana": "{any}"
+            }
+           }
+          ]
+         }
+        ]
+       }
+      }
+     }
+    ]
+   },
+   {
+    "kind": "triggered",
+    "zone": "command",
+    "when": {
+     "room": {
+      "room": 3,
+      "next": [
+       4
+      ]
+     }
+    },
+    "targets": [
+     {
+      "objects": {
+       "types": [
+        "creature"
+       ]
+      }
+     }
+    ],
+    "effects": [
+     {
+      "continuous": {
+       "affects": {
+        "target": 0
+       },
+       "modify": [
+        {
+         "gain": [
+          {
+           "kind": "keyword",
+           "keyword": "can't attack"
+          }
+         ]
+        }
+       ],
+       "duration": "until_your_next_turn"
+      }
+     }
+    ]
+   },
+   {
+    "kind": "triggered",
+    "zone": "command",
+    "when": {
+     "room": {
+      "room": 4,
+      "next": [
+       5,
+       6
+      ]
+     }
+    },
+    "effects": [
+     {
+      "scry": {
+       "count": 2
+      }
+     }
+    ]
+   },
+   {
+    "kind": "triggered",
+    "zone": "command",
+    "when": {
+     "room": {
+      "room": 5,
+      "next": [
+       7
+      ]
+     }
+    },
+    "effects": [
+     {
+      "exile": {
+       "what": {
+        "top": "you"
+       }
+      }
+     },
+     {
+      "exile": {
+       "what": {
+        "top": "you"
+       }
+      }
+     }
+    ]
+   },
+   {
+    "kind": "triggered",
+    "zone": "command",
+    "when": {
+     "room": {
+      "room": 6,
+      "next": [
+       7
+      ]
+     }
+    },
+    "effects": [
+     {
+      "create_tokens": {
+       "token": {
+        "name": "Skeleton",
+        "colours": [
+         "black"
+        ],
+        "types": [
+         "creature"
+        ],
+        "subtypes": [
+         "skeleton"
+        ],
+        "power": 1,
+        "toughness": 1
+       },
+       "count": 2
+      }
+     }
+    ]
+   },
+   {
+    "kind": "triggered",
+    "zone": "command",
+    "when": {
+     "room": {
+      "room": 7,
+      "next": [
+       8
+      ]
+     }
+    },
+    "effects": [
+     {
+      "scry": {
+       "count": 3
+      }
+     }
+    ]
+   },
+   {
+    "kind": "triggered",
+    "zone": "command",
+    "when": {
+     "room": {
+      "room": 8,
+      "next": []
+     }
+    },
+    "effects": [
+     {
+      "draw": {
+       "count": 3
+      }
+     },
+     {
+      "may": {
+       "effects": [
+        {
+         "cast_free": {
+          "what": {
+           "choose": {
+            "zone": "hand",
+            "owner": "you",
+            "not_types": [
+             "land"
+            ]
+           }
+          }
+         }
+        }
+       ]
+      }
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "name": "Undercity",
+  "types": [
+   "dungeon"
+  ],
+  "abilities": [
+   {
+    "kind": "triggered",
+    "zone": "command",
+    "when": {
+     "room": {
+      "room": 0,
+      "next": [
+       1,
+       2
+      ]
+     }
+    },
+    "effects": [
+     {
+      "search": {
+       "filter": {
+        "supertypes": [
+         "basic"
+        ],
+        "types": [
+         "land"
+        ]
+       }
+      }
+     }
+    ]
+   },
+   {
+    "kind": "triggered",
+    "zone": "command",
+    "when": {
+     "room": {
+      "room": 1,
+      "next": [
+       3,
+       4
+      ]
+     }
+    },
+    "targets": [
+     {
+      "objects": {
+       "types": [
+        "creature"
+       ]
+      }
+     }
+    ],
+    "effects": [
+     {
+      "put_counters": {
+       "what": {
+        "target": 0
+       },
+       "counter": "+1/+1",
+       "count": 2
+      }
+     }
+    ]
+   },
+   {
+    "kind": "triggered",
+    "zone": "command",
+    "when": {
+     "room": {
+      "room": 2,
+      "next": [
+       4,
+       5
+      ]
+     }
+    },
+    "effects": [
+     {
+      "scry": {
+       "count": 2
+      }
+     }
+    ]
+   },
+   {
+    "kind": "triggered",
+    "zone": "command",
+    "when": {
+     "room": {
+      "room": 3,
+      "next": [
+       6
+      ]
+     }
+    },
+    "targets": [
+     {
+      "players": true
+     }
+    ],
+    "effects": [
+     {
+      "lose_life": {
+       "who": {
+        "target": 0
+       },
+       "amount": 5
+      }
+     }
+    ]
+   },
+   {
+    "kind": "triggered",
+    "zone": "command",
+    "when": {
+     "room": {
+      "room": 4,
+      "next": [
+       6,
+       7
+      ]
+     }
+    },
+    "targets": [
+     {
+      "objects": {
+       "types": [
+        "creature"
+       ]
+      }
+     }
+    ],
+    "effects": [
+     {
+      "goad": {
+       "what": {
+        "target": 0
+       }
+      }
+     }
+    ]
+   },
+   {
+    "kind": "triggered",
+    "zone": "command",
+    "when": {
+     "room": {
+      "room": 5,
+      "next": [
+       7
+      ]
+     }
+    },
+    "effects": [
+     {
+      "create_tokens": {
+       "token": {
+        "name": "Treasure",
+        "types": [
+         "artifact"
+        ],
+        "subtypes": [
+         "treasure"
+        ],
+        "abilities": [
+         {
+          "kind": "activated",
+          "cost": {
+           "tap": true,
+           "sacrifice": "this"
+          },
+          "effects": [
+           {
+            "add_mana": {
+             "mana": "{any}"
+            }
+           }
+          ]
+         }
+        ]
+       }
+      }
+     }
+    ]
+   },
+   {
+    "kind": "triggered",
+    "zone": "command",
+    "when": {
+     "room": {
+      "room": 6,
+      "next": [
+       8
+      ]
+     }
+    },
+    "effects": [
+     {
+      "draw": {}
+     }
+    ]
+   },
+   {
+    "kind": "triggered",
+    "zone": "command",
+    "when": {
+     "room": {
+      "room": 7,
+      "next": [
+       8
+      ]
+     }
+    },
+    "effects": [
+     {
+      "create_tokens": {
+       "token": {
+        "name": "Skeleton",
+        "colours": [
+         "black"
+        ],
+        "types": [
+         "creature"
+        ],
+        "subtypes": [
+         "skeleton"
+        ],
+        "power": 4,
+        "toughness": 1,
+        "abilities": [
+         {
+          "kind": "keyword",
+          "keyword": "menace"
+         }
+        ]
+       }
+      }
+     }
+    ]
+   },
+   {
+    "kind": "triggered",
+    "zone": "command",
+    "when": {
+     "room": {
+      "room": 8,
+      "next": []
+     }
+    },
+    "effects": [
+     {
+      "search": {
+       "filter": {
+        "types": [
+         "creature"
+        ]
+       },
+       "to": "battlefield",
+       "top": 10,
+       "counters": {
+        "+1/+1": 3
+       },
+       "then": [
+        {
+         "continuous": {
+          "affects": "it",
+          "modify": [
+           {
+            "gain": [
+             {
+              "kind": "keyword",
+              "keyword": "hexproof"
+             }
+            ]
+           }
+          ],
+          "duration": "until_your_next_turn"
+         }
+        }
+       ]
+      }
+     }
+    ]
+   }
+  ]
+ }
+]

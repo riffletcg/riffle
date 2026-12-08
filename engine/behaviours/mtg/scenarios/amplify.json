@@ -1,0 +1,46 @@
+{
+  "name": "amplify",
+  "rules": [
+    "702.38a"
+  ],
+  "about": "A creature with amplify 1 enters with a +1/+1 counter for each card revealed from the hand that shares a creature type with it.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Forest",
+          "Forest"
+        ],
+        "hand": [
+          "Amplify Tester",
+          "Giant Tester",
+          "Grizzly Bears"
+        ]
+      },
+      {}
+    ]
+  },
+  "steps": [
+    {
+      "cast": {
+        "player": 0,
+        "card": "Amplify Tester"
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "battlefield": [
+          {
+            "name": "Amplify Tester",
+            "counters": {
+              "+1/+1": 1
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

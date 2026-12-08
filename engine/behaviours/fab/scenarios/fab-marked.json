@@ -1,0 +1,117 @@
+{
+  "name": "fab-marked",
+  "rules": [
+    "9.3.1",
+    "9.3.2",
+    "9.3.2b",
+    "9.3.3",
+    "8.5.50",
+    "7.5.5"
+  ],
+  "about": "A marked hero stays marked when it is dealt damage that is not a hit, and is no longer marked once an opponent's attack hits it.",
+  "setup": {
+    "players": [
+      {
+        "hero": "aria-edge-of-dawn",
+        "hand": [
+          "hunter-s-mark-blue",
+          "flick-blue",
+          "ember-strike-red",
+          "ember-strike-blue"
+        ]
+      },
+      {
+        "hero": "brisk-recruit"
+      }
+    ]
+  },
+  "steps": [
+    {
+      "play": {
+        "player": 0,
+        "card": "hunter-s-mark-blue",
+        "choose": [
+          {
+            "target": "brisk-recruit"
+          }
+        ]
+      }
+    },
+    {
+      "pass": {}
+    },
+    {
+      "expect": {
+        "zones": [
+          {
+            "card": "brisk-recruit",
+            "zone": "arena",
+            "counters": {
+              "marked": 1
+            }
+          }
+        ]
+      }
+    },
+    {
+      "play": {
+        "player": 0,
+        "card": "flick-blue",
+        "choose": [
+          {
+            "target": "player 1"
+          },
+          {
+            "pitch": "ember-strike-blue"
+          }
+        ]
+      }
+    },
+    {
+      "pass": {}
+    },
+    {
+      "expect": {
+        "life": [
+          40,
+          19
+        ],
+        "zones": [
+          {
+            "card": "brisk-recruit",
+            "zone": "arena",
+            "counters": {
+              "marked": 1
+            }
+          }
+        ]
+      }
+    },
+    {
+      "play": {
+        "player": 0,
+        "card": "ember-strike-red"
+      }
+    },
+    {
+      "pass": {
+        "times": 4
+      }
+    },
+    {
+      "expect": {
+        "life": [
+          40,
+          15
+        ],
+        "zones": [
+          {
+            "card": "brisk-recruit",
+            "zone": "arena",
+            "counters": {}
+          }
+        ]
+      }
+    }
+  ]
+}

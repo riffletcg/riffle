@@ -2,8 +2,9 @@
 //! played.
 //!
 //! Each game of the run is one pod. It opens one pack from the full sheets and counts the
-//! cards of each group in it, then deals the pod, sealed or as a draft, and asks of each
-//! seat's pool whether it holds at least each number of cards of each group.
+//! cards of each group in it, then deals the pod, sealed or as a draft, a Rochester draft,
+//! or a Winston draft, and asks of each seat's pool whether it holds at least each number
+//! of cards of each group.
 //!
 //! # What has an exact value
 //!
@@ -21,7 +22,9 @@
 //!   sheet, and no voucher can be dealt. Seats that pick without looking deal the cards
 //!   out evenly, so each pool is a draw of its size from the sheet. A seat that picks by
 //!   what the cards are takes the cards it wants out of the packs the others see, and no
-//!   seat's pool is such a draw any longer.
+//!   seat's pool is such a draw any longer. A Rochester draft is the same: each seat
+//!   still takes a pack's worth of cards a round. A Winston pool has no exact value,
+//!   since a seat holds as many cards as the piles it took, which differ from pod to pod.
 //!
 //! No other count has an exact value here. A slot that chooses between sheets by weight
 //! gives a mixture of draws, cards of a group drawn from two sheets give a sum of two
@@ -30,12 +33,15 @@
 
 use riffle_core_api::Exact;
 use riffle_core_math::draw;
-use riffle_engine::draft::{FirstOfGroups, Pod, Recipe, Seat, random};
-use riffle_engine::rng::{Stream, Use};
-use riffle_engine::{Chooser, Problem, Random, Seats};
+use riffle_engine::draft::{
+    FirstOfGroups, PICKS, Pickers, Pod, Policy, Ratings, Recipe, Seat, random,
+};
+use riffle_engine::rng::Stream;
+use riffle_engine::{Chooser, Problem};
 use serde_json::json;
 
 use crate::definition::{self, Draft, Pick};
+use crate::groups::has;
 use crate::results::Row;
 use crate::run::core_refused;
 use crate::tally::count;
@@ -46,64 +52,77 @@ pub(crate) struct Plan<'a> {
     /// A pod of the definition's seats and packs, for each thread to copy.
     pod: Pod,
     /// Each seat's policy, in a draft; none in a sealed pod.
-    pickers: Vec<Picker>,
+    policies: Vec<Policy>,
+    /// How the pod drafts; none for a sealed pod.
+    deal: Option<Deal>,
     /// The groups' names, in name order.
     groups: Vec<String>,
     /// For each item of the cube, the groups it is in, as one bit to a group.
     items: Vec<u32>,
 }
 
-/// A seat's pick policy.
-#[derive(Clone)]
-enum Picker {
-    Random,
-    FirstOfGroups(FirstOfGroups),
-}
-
-impl Picker {
-    /// The policy a definition names, or why there is no such policy. `items` gives the
-    /// groups each item is in, one bit to a group in the order of `groups`.
-    fn named(pick: &Pick, groups: &[String], items: &[u32]) -> Result<Self, Problem> {
-        let (name, version) = (pick.name.as_str(), pick.version.as_str());
-        let members = |group: &String| -> Result<Vec<u32>, Problem> {
-            let bit = groups
-                .iter()
-                .position(|known| known == group)
-                .ok_or_else(|| Problem::new("run.group_undefined", &[("group", json!(group))]))?;
-            let numbered = (0..).zip(items);
-            Ok(numbered
-                .filter(|(_, groups)| **groups >> bit & 1 == 1)
-                .map(|(item, _)| item)
-                .collect())
-        };
-        match (name, version) {
-            (random::NAME, random::VERSION) if pick.groups.is_empty() => Ok(Self::Random),
-            (random::NAME, random::VERSION) => Err(Problem::new(
-                "run.policy_takes_no_groups",
-                &[("name", json!(name))],
-            )),
-            (FirstOfGroups::NAME, FirstOfGroups::VERSION) => {
-                let preferred: Result<Vec<Vec<u32>>, Problem> =
-                    pick.groups.iter().map(members).collect();
-                Ok(Self::FirstOfGroups(FirstOfGroups::new(&preferred?)))
-            }
-            _ => {
-                let params = [
-                    ("name", json!(name)),
-                    ("version", json!(version)),
-                    (
-                        "policies",
-                        json!([
-                            {"name": random::NAME, "version": random::VERSION},
-                            {"name": FirstOfGroups::NAME, "version": FirstOfGroups::VERSION},
-                        ]),
-                    ),
-                ];
-                Err(Problem::new("run.policy_unknown", &params))
-            }
+/// The policy a definition names, or why there is no such policy. `ids` names the items of
+/// the cube, and `items` gives the groups each is in, one bit to a group in the order of
+/// `groups`.
+fn policy(pick: &Pick, groups: &[String], ids: &[&str], items: &[u32]) -> Result<Policy, Problem> {
+    let (name, version) = (pick.name.as_str(), pick.version.as_str());
+    let members = |group: &String| -> Result<Vec<u32>, Problem> {
+        let bit = groups
+            .iter()
+            .position(|known| known == group)
+            .ok_or_else(|| Problem::new("run.group_undefined", &[("group", json!(group))]))?;
+        let numbered = (0..).zip(items);
+        Ok(numbered
+            .filter(|(_, groups)| has(**groups, bit))
+            .map(|(item, _)| item)
+            .collect())
+    };
+    let rated = |(id, rating): (&String, &serde_json::Number)| -> Result<(u32, f64), Problem> {
+        let item = (0..)
+            .zip(ids)
+            .find(|(_, known)| *known == id)
+            .map(|(item, _)| item);
+        let outside = || Problem::new("draft.item_outside_cube", &[("item_id", json!(id))]);
+        Ok((
+            item.ok_or_else(outside)?,
+            rating.as_f64().unwrap_or(f64::NAN),
+        ))
+    };
+    let policy = match (name, version) {
+        (random::NAME, random::VERSION) => Policy::Random,
+        (FirstOfGroups::NAME, FirstOfGroups::VERSION) => {
+            let preferred: Result<Vec<Vec<u32>>, Problem> =
+                pick.groups.iter().map(members).collect();
+            Policy::FirstOfGroups(FirstOfGroups::new(&preferred?))
         }
+        (Ratings::NAME, Ratings::VERSION) => {
+            let ratings: Result<Vec<(u32, f64)>, Problem> =
+                pick.ratings.iter().map(rated).collect();
+            Policy::Ratings(Ratings::new(&ratings?)?)
+        }
+        _ => {
+            let known = PICKS.map(|known| json!({"name": known.name, "version": known.version}));
+            let params = [
+                ("name", json!(name)),
+                ("version", json!(version)),
+                ("policies", json!(known)),
+            ];
+            return Err(Problem::new("run.policy_unknown", &params));
+        }
+    };
+    // A policy is given only what it takes.
+    let refused = |code| Err(Problem::new(code, &[("name", json!(name))]));
+    if !pick.groups.is_empty() && !matches!(policy, Policy::FirstOfGroups(_)) {
+        refused("run.policy_takes_no_groups")
+    } else if !pick.ratings.is_empty() && !matches!(policy, Policy::Ratings(_)) {
+        refused("run.policy_takes_no_ratings")
+    } else {
+        Ok(policy)
     }
 }
+
+/// A way of drafting a pod.
+type Deal = fn(&mut Pod, &mut Stream, &mut dyn Chooser<Seat>);
 
 /// A count that is a fixed number of cards and, beside them, the cards of a group among
 /// `draws` cards drawn from a sheet of `population` that holds `successes` of the group.
@@ -137,23 +156,32 @@ impl Closed {
 }
 
 impl<'a> Plan<'a> {
-    /// The plan of a definition for a cube: its recipe, and for each of its items the
-    /// groups the item is in, one bit to a group in the order of the groups' names. A pod
-    /// the recipe cannot be relied on to deal is refused, and so is a policy there is not.
-    pub fn new(draft: &'a Draft, recipe: Recipe, items: Vec<u32>) -> Result<Self, Problem> {
+    /// The plan of a definition for a cube: its recipe, its items by id, and for each of
+    /// them the groups the item is in, one bit to a group in the order of the groups'
+    /// names. A pod the recipe cannot be relied on to deal is refused, and so is a policy
+    /// there is not.
+    pub fn new(
+        draft: &'a Draft,
+        recipe: Recipe,
+        ids: &[&str],
+        items: Vec<u32>,
+    ) -> Result<Self, Problem> {
         let groups: Vec<String> = draft.groups.keys().cloned().collect();
-        let policies = match &draft.pod {
-            definition::Pod::Sealed { .. } => &[][..],
-            definition::Pod::Draft { policies, .. } => policies,
+        let policies = draft.pod.policies().iter();
+        let policies = policies.map(|pick| policy(pick, &groups, ids, &items));
+        let deal: Option<Deal> = match draft.pod {
+            definition::Pod::Sealed { .. } => None,
+            definition::Pod::Draft(_) => Some(Pod::draft),
+            definition::Pod::Rochester(_) => Some(Pod::rochester),
+            definition::Pod::Winston(_) => Some(Pod::winston),
         };
-        let pickers = policies.iter();
-        let pickers = pickers.map(|pick| Picker::named(pick, &groups, &items));
         Ok(Self {
             draft,
             pod: Pod::new(recipe, draft.pod.seats(), draft.pod.packs()).map_err(|reason| {
                 Problem::new("run.recipe_undealable", &[("reason", json!(reason))])
             })?,
-            pickers: pickers.collect::<Result<_, _>>()?,
+            policies: policies.collect::<Result<_, _>>()?,
+            deal,
             groups,
             items,
         })
@@ -161,8 +189,8 @@ impl<'a> Plan<'a> {
 
     /// How many of some cards are in a group.
     fn held(&self, cards: &[u32], group: usize) -> u32 {
-        let in_group = |card: &&u32| self.items[**card as usize] >> group & 1 == 1;
-        cards.iter().filter(in_group).count() as u32
+        let in_group = |card: &&u32| has(self.items[**card as usize], group);
+        riffle_engine::saturate(cards.iter().filter(in_group).count())
     }
 
     // The counters, in two blocks: for each group, each count of its cards in the lone
@@ -181,29 +209,19 @@ impl<'a> Plan<'a> {
     pub fn tally(&self, seed: u64, games: u64, threads: usize) -> Vec<u64> {
         let groups = self.groups.len();
         let player = || {
-            let (mut pod, mut pickers) = (self.pod.clone(), self.pickers.clone());
-            let mut randoms: Vec<Random> = Vec::new();
+            let mut pod = self.pod.clone();
+            let mut pickers = Pickers::new(self.policies.clone(), seed, 0);
             move |index: u64, counters: &mut [u64]| {
-                let mut stream = Stream::new(seed, Use::Games, index);
+                let mut stream = Stream::game(seed, index);
                 let pack = pod.pack(&mut stream);
                 for group in 0..groups {
                     counters[self.pack(group, self.held(pack, group))] += 1;
                 }
-                match self.draft.pod {
-                    definition::Pod::Sealed { .. } => pod.sealed(&mut stream),
-                    definition::Pod::Draft { .. } => {
-                        randoms.clear();
-                        randoms.extend(
-                            (0..)
-                                .zip(&pickers)
-                                .map(|(seat, _)| random::seat(seed, index, seat)),
-                        );
-                        let seats = pickers.iter_mut().zip(&mut randoms);
-                        let seats = seats.map(|(picker, random)| match picker {
-                            Picker::Random => random as &mut dyn Chooser<Seat>,
-                            Picker::FirstOfGroups(policy) => policy,
-                        });
-                        pod.draft(&mut stream, &mut Seats(seats.collect()));
+                match self.deal {
+                    None => pod.sealed(&mut stream),
+                    Some(deal) => {
+                        pickers.seat(seed, index);
+                        deal(&mut pod, &mut stream, &mut pickers);
                     }
                 }
                 for (seat, seated) in pod.seats().iter().enumerate() {
@@ -243,7 +261,7 @@ impl<'a> Plan<'a> {
     fn closed(&self, group: usize, packs: u32) -> Option<Closed> {
         let mut closed = Closed::default();
         for (sheet, taken) in self.pod.recipe().sheets.iter().zip(self.taken()?) {
-            let cards = sheet.cards.len() as u32;
+            let cards = riffle_engine::saturate(sheet.cards.len());
             let (held, drawn) = (self.held(&sheet.cards, group), packs * taken);
             if drawn > 0 && held == cards {
                 closed.fixed += drawn;
@@ -274,15 +292,15 @@ impl<'a> Plan<'a> {
         if dealt.clone().any(|sheet| sheet.cards.iter().any(voucher)) {
             return None;
         }
-        let blind = self
-            .pickers
-            .iter()
-            .all(|picker| matches!(picker, Picker::Random));
-        let drafted = matches!(self.draft.pod, definition::Pod::Draft { .. });
-        if drafted && (!blind || dealt.count() != 1) {
-            return None;
+        let blind = self.policies.iter().all(|policy| *policy == Policy::Random);
+        let one_sheet = dealt.count() == 1;
+        match self.draft.pod {
+            definition::Pod::Sealed { .. } => self.closed(group, self.pod.packs()),
+            definition::Pod::Draft(_) | definition::Pod::Rochester(_) if blind && one_sheet => {
+                self.closed(group, self.pod.packs())
+            }
+            _ => None,
         }
-        self.closed(group, self.pod.packs())
     }
 
     /// The estimates the counters give, each beside its exact value where it has one.
@@ -308,7 +326,11 @@ impl<'a> Plan<'a> {
                         .transpose()?;
                     let held = counters[self.pool(seat, group, asked)];
                     let row = Row::share("pool_at_least", name, held, games);
-                    rows.push(row.at(seat as u32).of(*count).against(exact.as_ref()));
+                    rows.push(
+                        row.at(riffle_engine::saturate(seat))
+                            .of(*count)
+                            .against(exact.as_ref()),
+                    );
                 }
             }
         }
@@ -318,26 +340,16 @@ impl<'a> Plan<'a> {
 
 #[cfg(test)]
 mod tests {
-    use riffle_engine::draft::{Sheet, Slot, Voucher, Weighted};
+    use riffle_engine::draft::{Sheet, Slot, Voucher};
 
     use super::*;
+    use crate::definition::Drafted;
     use crate::exact::{Checks, check};
 
     const GAMES: u64 = 200_000;
     const SEED: u64 = 20_261_202;
     /// The groups a seat that picks at random prefers.
     const RANDOM: &[&str] = &[];
-
-    fn slot(count: u32, sheets: &[(usize, u32)]) -> Slot {
-        let weighted = |(sheet, weight): &(usize, u32)| Weighted {
-            sheet: *sheet,
-            weight: *weight,
-        };
-        Slot {
-            count,
-            sheets: sheets.iter().map(weighted).collect(),
-        }
-    }
 
     /// A recipe whose sheets hold the items numbered from one bound to the next, each
     /// item once.
@@ -378,28 +390,55 @@ mod tests {
         definition(definition::Pod::Sealed { seats, packs })
     }
 
+    /// A seat's policy, given the groups and the ratings named.
+    fn pick(name: &str, version: &str, groups: &[&str], ratings: &[(&str, f64)]) -> Pick {
+        let rating = |rating: f64| serde_json::Number::from_f64(rating).expect("a finite rating");
+        Pick {
+            name: name.to_owned(),
+            version: version.to_owned(),
+            groups: groups.iter().map(|group| (*group).to_owned()).collect(),
+            ratings: (ratings.iter())
+                .map(|(id, value)| ((*id).to_owned(), rating(*value)))
+                .collect(),
+        }
+    }
+
+    /// A draft whose seats pick at random when they prefer no groups, and otherwise by
+    /// the groups they prefer.
     fn drafted(rounds: u32, policies: &[&[&str]]) -> Draft {
-        let pick = |groups: &&[&str]| Pick {
-            name: if groups.is_empty() {
+        let seat = |groups: &&[&str]| {
+            let name = if groups.is_empty() {
                 random::NAME
             } else {
                 FirstOfGroups::NAME
-            }
-            .to_owned(),
-            version: "1".to_owned(),
-            groups: groups.iter().map(|group| (*group).to_owned()).collect(),
+            };
+            pick(name, "1", groups, &[])
         };
-        definition(definition::Pod::Draft {
+        definition(definition::Pod::Draft(Drafted {
             rounds,
-            policies: policies.iter().map(pick).collect(),
-        })
+            policies: policies.iter().map(seat).collect(),
+        }))
+    }
+
+    /// The same draft, dealt the way `mode` names.
+    fn dealt_as(draft: &Draft, mode: fn(Drafted) -> definition::Pod) -> Draft {
+        let definition::Pod::Draft(drafted) = &draft.pod else {
+            unreachable!("a draft")
+        };
+        Draft {
+            pod: mode(drafted.clone()),
+            ..draft.clone()
+        }
     }
 
     /// A sheet of 12 lands and a sheet of 48 spells, in packs of a land and four spells.
     /// Group `a` is the lands, `b` is 18 of the spells, and `c` is the lands and 10 spells.
     fn lands_and_spells(spells_in_b: u32) -> (Recipe, Vec<u32>) {
         (
-            recipe(&[0, 12, 60], vec![slot(1, &[(0, 1)]), slot(4, &[(1, 1)])]),
+            recipe(
+                &[0, 12, 60],
+                vec![Slot::new(1, &[(0, 1)]), Slot::new(4, &[(1, 1)])],
+            ),
             items(60, [0..12, 12..12 + spells_in_b, 0..22]),
         )
     }
@@ -407,7 +446,7 @@ mod tests {
     /// One sheet of 40 cards in packs of five: 15 cards in `a`, 9 in `b`, and all in `c`.
     fn one_sheet(in_a: u32) -> (Recipe, Vec<u32>) {
         (
-            recipe(&[0, 40], vec![slot(5, &[(0, 1)])]),
+            recipe(&[0, 40], vec![Slot::new(5, &[(0, 1)])]),
             items(40, [0..in_a, 10..19, 0..40]),
         )
     }
@@ -429,11 +468,22 @@ mod tests {
     #[test]
     fn the_exact_values_lie_in_the_intervals_as_often_as_the_level_allows() {
         let (sealed, four_random) = (sealed(4, 2), drafted(2, &[RANDOM; 4]));
+        let rochester = dealt_as(&four_random, definition::Pod::Rochester);
         let (two_sheets, groups) = lands_and_spells(18);
         let (sheet, in_sheet) = one_sheet(15);
         let plans = [
-            ("sealed", Plan::new(&sealed, two_sheets, groups).unwrap()),
-            ("drafted", Plan::new(&four_random, sheet, in_sheet).unwrap()),
+            (
+                "sealed",
+                Plan::new(&sealed, two_sheets, &[], groups).unwrap(),
+            ),
+            (
+                "drafted",
+                Plan::new(&four_random, sheet.clone(), &[], in_sheet.clone()).unwrap(),
+            ),
+            (
+                "rochester",
+                Plan::new(&rochester, sheet, &[], in_sheet).unwrap(),
+            ),
         ];
         for (name, plan) in plans {
             let (rows, checks) = judged(&plan, &plan);
@@ -462,7 +512,7 @@ mod tests {
         // The same pods, set beside the exact values of a cube with three more cards in
         // one of its groups.
         let (sealed, four_random) = (sealed(4, 2), drafted(2, &[RANDOM; 4]));
-        let plan = |draft, (recipe, items)| Plan::new(draft, recipe, items).unwrap();
+        let plan = |draft, (recipe, items)| Plan::new(draft, recipe, &[], items).unwrap();
         let pairs = [
             (
                 plan(&sealed, lands_and_spells(18)),
@@ -486,7 +536,7 @@ mod tests {
     fn the_counters_do_not_depend_on_the_number_of_threads() {
         let draft = drafted(2, &[RANDOM, &["b", "a"], RANDOM, &["a"]]);
         let (recipe, items) = one_sheet(15);
-        let plan = Plan::new(&draft, recipe, items).unwrap();
+        let plan = Plan::new(&draft, recipe, &[], items).unwrap();
         let one = plan.tally(7, 3000, 1);
         assert_eq!(one, plan.tally(7, 3000, 3));
         assert_eq!(one, plan.tally(7, 3000, 16));
@@ -497,7 +547,7 @@ mod tests {
     fn a_count_fixed_by_the_recipe_is_certain() {
         let sealed = sealed(4, 2);
         let (recipe, items) = lands_and_spells(18);
-        let plan = Plan::new(&sealed, recipe, items).unwrap();
+        let plan = Plan::new(&sealed, recipe, &[], items).unwrap();
         let rows = plan.rows(&plan.tally(1, 100, 2), 100).unwrap();
         // A pack holds one land, and a pool of two packs holds two.
         let values = |statistic| -> Vec<(Option<u32>, Option<f64>, Option<f64>)> {
@@ -528,7 +578,7 @@ mod tests {
     #[test]
     fn only_a_count_with_a_closed_form_has_an_exact_value() {
         let has = |draft: &Draft, recipe: Recipe, items: Vec<u32>| {
-            let plan = Plan::new(draft, recipe, items).unwrap();
+            let plan = Plan::new(draft, recipe, &[], items).unwrap();
             let rows = plan.rows(&plan.tally(1, 10, 1), 10).unwrap();
             ["pack_exactly", "pool_at_least"].map(|statistic| {
                 ["a", "b", "c"].map(|group| !exact(&rows, statistic, group).is_empty())
@@ -544,6 +594,13 @@ mod tests {
             has(&four_random, sheet.clone(), in_sheet.clone()),
             [all, all]
         );
+
+        // A Rochester draft of seats that pick at random deals evenly too; a Winston draft
+        // does not.
+        let rochester = dealt_as(&four_random, definition::Pod::Rochester);
+        let winston = dealt_as(&drafted(2, &[RANDOM; 2]), definition::Pod::Winston);
+        assert_eq!(has(&rochester, sheet.clone(), in_sheet.clone()), [all, all]);
+        assert_eq!(has(&winston, sheet.clone(), in_sheet.clone()), [all, none]);
 
         // A seat that picks by what the cards are: no pool is a fair draw any longer.
         let one_wants_a = drafted(2, &[RANDOM, RANDOM, RANDOM, &["a"]]);
@@ -567,7 +624,7 @@ mod tests {
 
         // A slot that chooses between the sheets gives a mixture of draws.
         let mut weighted = two_sheets.clone();
-        weighted.slots = vec![slot(1, &[(0, 1), (1, 3)])];
+        weighted.slots = vec![Slot::new(1, &[(0, 1), (1, 3)])];
         assert_eq!(has(&sealed, weighted, groups.clone()), [none, none]);
 
         // A voucher in the packs is counted as itself in a pack and exchanged in a pool.
@@ -580,9 +637,9 @@ mod tests {
     fn a_seat_that_takes_a_group_first_leaves_the_others_less_of_it() {
         let draft = drafted(2, &[RANDOM, RANDOM, RANDOM, &["a"]]);
         let (recipe, items) = one_sheet(15);
-        let plan = Plan::new(&draft, recipe.clone(), items.clone()).unwrap();
+        let plan = Plan::new(&draft, recipe.clone(), &[], items.clone()).unwrap();
         let four_random = drafted(2, &[RANDOM; 4]);
-        let fair = Plan::new(&four_random, recipe, items).unwrap();
+        let fair = Plan::new(&four_random, recipe, &[], items).unwrap();
         // The pods of the seat that wants `a`, beside the exact values of a fair draw.
         let (rows, checks) = judged(&plan, &fair);
         assert!(!checks.passed, "{checks:?}");
@@ -612,7 +669,7 @@ mod tests {
         // packs in every pod would split the two lands the same way every time.
         let draft = drafted(1, &[RANDOM; 2]);
         let (recipe, items) = lands_and_spells(18);
-        let plan = Plan::new(&draft, recipe, items).unwrap();
+        let plan = Plan::new(&draft, recipe, &[], items).unwrap();
         let rows = plan.rows(&plan.tally(SEED, 2000, 2), 2000).unwrap();
         let lands = rows.iter().filter(|row| row.statistic == "pool_at_least");
         let lands = lands.filter(|row| row.subject == "a" && row.count == Some(1));
@@ -625,38 +682,60 @@ mod tests {
     }
 
     #[test]
-    fn a_policy_that_is_not_defined_is_refused() {
-        let refused = |name: &str, version: &str, groups: &[&str]| {
+    fn a_policy_there_is_not_or_given_what_it_does_not_take_is_refused() {
+        let refused = |pick: Pick| {
             let mut draft = drafted(2, &[RANDOM; 4]);
-            let definition::Pod::Draft { policies, .. } = &mut draft.pod else {
+            let definition::Pod::Draft(drafted) = &mut draft.pod else {
                 unreachable!()
             };
-            policies[0] = Pick {
-                name: name.to_owned(),
-                version: version.to_owned(),
-                groups: groups.iter().map(|group| (*group).to_owned()).collect(),
-            };
+            drafted.policies[0] = pick;
             let (recipe, items) = one_sheet(15);
-            Plan::new(&draft, recipe, items).err()
+            let ids: Vec<String> = (0..items.len())
+                .map(|item| format!("card-{item}"))
+                .collect();
+            let ids: Vec<&str> = ids.iter().map(String::as_str).collect();
+            Plan::new(&draft, recipe, &ids, items).err()
         };
-        let code =
-            |name, version, groups| refused(name, version, groups).map(|problem| problem.code);
-        assert_eq!(code("random", "1", &[]), None);
-        assert_eq!(code("first-of-groups", "1", &["c", "a"]), None);
-        let unknown = refused("rare-first", "1", &[]).expect("there is no such policy");
+        let code = |name, version, groups, ratings| {
+            refused(pick(name, version, groups, ratings)).map(|problem| problem.code)
+        };
+        assert_eq!(code("random", "1", &[], &[]), None);
+        assert_eq!(code("first-of-groups", "1", &["c", "a"], &[]), None);
+        let rated = [("card-3", 0.9), ("card-0", -2.0)];
+        assert_eq!(code("ratings", "1", &[], &rated), None);
+        assert_eq!(
+            code("ratings", "1", &[], &[]),
+            Some("draft.ratings_missing")
+        );
+        let unknown = refused(pick("rare-first", "1", &[], &[])).expect("there is no such policy");
         assert_eq!(
             (unknown.code, &unknown.params["name"]),
             ("run.policy_unknown", &json!("rare-first"))
         );
-        assert_eq!(code("random", "2", &[]), Some("run.policy_unknown"));
+        assert_eq!(code("random", "2", &[], &[]), Some("run.policy_unknown"));
         assert_eq!(
-            code("random", "1", &["a"]),
+            code("random", "1", &["a"], &[]),
             Some("run.policy_takes_no_groups")
         );
-        let undefined = refused("first-of-groups", "1", &["a", "d"]).expect("d is not a group");
+        assert_eq!(
+            code("ratings", "1", &["a"], &rated),
+            Some("run.policy_takes_no_groups")
+        );
+        assert_eq!(
+            code("first-of-groups", "1", &["a"], &rated),
+            Some("run.policy_takes_no_ratings")
+        );
+        let undefined =
+            refused(pick("first-of-groups", "1", &["a", "d"], &[])).expect("d is not a group");
         assert_eq!(
             (undefined.code, &undefined.params["group"]),
             ("run.group_undefined", &json!("d"))
+        );
+        let outside = refused(pick("ratings", "1", &[], &[("black-lotus", 1.0)]))
+            .expect("the cube has no black-lotus");
+        assert_eq!(
+            (outside.code, &outside.params["item_id"]),
+            ("draft.item_outside_cube", &json!("black-lotus"))
         );
     }
 }

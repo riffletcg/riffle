@@ -1,0 +1,66 @@
+{
+  "language_version": "0.5.0",
+  "item_id": "conniving-tester",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "connive"
+  ],
+  "behaviour": {
+    "name": "Conniving Tester",
+    "cost": "{1}{U}",
+    "types": [
+      "creature"
+    ],
+    "subtypes": [
+      "tester"
+    ],
+    "power": 1,
+    "toughness": 1,
+    "abilities": [
+      {
+        "kind": "triggered",
+        "when": {
+          "moves": {
+            "what": "this",
+            "to": "battlefield"
+          }
+        },
+        "effects": [
+          {
+            "draw": {}
+          },
+          {
+            "discard": {
+              "who": "you",
+              "then": [
+                {
+                  "if": {
+                    "condition": {
+                      "matches": {
+                        "what": "it",
+                        "filter": {
+                          "not_types": [
+                            "land"
+                          ]
+                        }
+                      }
+                    },
+                    "then": [
+                      {
+                        "put_counters": {
+                          "what": "this",
+                          "counter": "+1/+1"
+                        }
+                      }
+                    ]
+                  }
+                }
+              ]
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

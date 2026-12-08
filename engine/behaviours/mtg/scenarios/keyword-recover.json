@@ -1,0 +1,86 @@
+{
+  "name": "keyword-recover",
+  "rules": [
+    "702.59a"
+  ],
+  "about": "When a creature is put into its owner's graveyard from the battlefield, each card with recover in that graveyard triggers: its owner may pay the cost to return it to their hand, and otherwise it is exiled: here the second cannot be paid for, so it is exiled without its owner being asked.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Grizzly Bears",
+          "Swamp",
+          "Swamp"
+        ],
+        "graveyard": [
+          "Recover Lesson",
+          "Recover Lesson"
+        ]
+      },
+      {
+        "battlefield": [
+          "Mountain"
+        ],
+        "hand": [
+          "Lightning Bolt"
+        ]
+      }
+    ]
+  },
+  "steps": [
+    {
+      "cast": {
+        "player": 1,
+        "card": "Lightning Bolt",
+        "choose": [
+          {
+            "target": "Grizzly Bears"
+          }
+        ]
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "stack": [
+          "ability of Recover Lesson",
+          "ability of Recover Lesson"
+        ]
+      }
+    },
+    {
+      "resolve": {
+        "choose": [
+          "yes"
+        ]
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "stack": [],
+        "zones": [
+          {
+            "card": "Recover Lesson",
+            "zone": "hand"
+          },
+          {
+            "card": "Recover Lesson",
+            "zone": "exile"
+          }
+        ],
+        "battlefield": [
+          {
+            "name": "Swamp",
+            "count": 2,
+            "tapped": true
+          }
+        ]
+      }
+    }
+  ]
+}

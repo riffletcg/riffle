@@ -5,7 +5,8 @@
     "4.5.2a",
     "1.10.2a",
     "2.5.3e",
-    "2.5.3f"
+    "2.5.3f",
+    "4.0.1"
   ],
   "about": "A hit for more than the hero's life leaves it at 0, never below, and its player loses as a game state action, so the other player wins.",
   "setup": {

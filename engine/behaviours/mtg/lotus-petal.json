@@ -1,10 +1,11 @@
 {
-  "language_version": "0.2.0",
+  "language_version": "0.5.0",
   "item_id": "lotus-petal",
   "source": "hand-written",
   "status": "tested",
   "tests": [
     "equipment-on-what-stops-being-a-creature",
+    "illegal-cast-undone",
     "mana-ability-during-payment"
   ],
   "behaviour": {

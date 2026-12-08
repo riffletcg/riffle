@@ -10,6 +10,10 @@
 
 #![forbid(unsafe_code)]
 
+// First, so that every module can name a word with `word!`.
+#[macro_use]
+mod word;
+
 mod choice;
 mod derive;
 pub mod draft;
@@ -21,9 +25,13 @@ pub mod language;
 pub mod library;
 pub mod mana;
 mod play;
+mod played;
 pub mod policy;
 mod problem;
 pub mod rng;
+pub mod scenario;
+#[cfg(feature = "schema")]
+pub mod schema;
 mod state;
 mod view;
 
@@ -33,12 +41,23 @@ pub use eval::{Ctx, Look};
 pub use event::{Event, Move};
 pub use language::Zone;
 pub use play::{ACTION_LIMIT, GONE, Illegal, RESOLUTION_LIMIT};
-pub use problem::Problem;
-pub use state::{
-    About, Asks, Delayed, Floating, Game, Happened, Known, Object, ObjectId, Permit, Player,
-    PlayerId, Returning, Rules, Shield, Shielded, Spell, Target, Waiting, What, ZONES,
+pub use played::{
+    Cards, Commanded, Commanders, DealCommanders, Hand, Legality, Played, Role, Section,
 };
-pub use view::{Seen, SeenPlayer, View};
+pub use problem::Problem;
+pub use riffle_core_api::saturate;
+pub use state::{
+    About, Asks, Copied, Delayed, Extension, Floating, Game, Happened, Known, Object, ObjectId,
+    Permit, Player, PlayerId, Priority, Rare, Returning, Rules, Shield, Shielded, Spell, Target,
+    Waiting, What, Zones,
+};
+pub use view::{Seen, SeenPlayer, SeenZone, View};
+pub use word::{Word, Words};
 
 /// The engine's version, which every run record names.
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
+
+/// Whether a number is zero, as a field of a JSON document is left out when it is.
+pub fn is_zero<T: Default + PartialEq>(number: &T) -> bool {
+    *number == T::default()
+}

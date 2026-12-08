@@ -1,0 +1,61 @@
+{
+  "name": "a-spell-is-controlled-by-its-caster",
+  "rules": [
+    "112.2",
+    "117.1a"
+  ],
+  "about": "A spell's controller is the player who cast it, in any player's turn. A player casts an instant in the other player's turn: their own creature that watches them cast one triggers, and the other player's does not.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Guttersnipe"
+        ]
+      },
+      {
+        "battlefield": [
+          "Guttersnipe",
+          "Mountain"
+        ],
+        "hand": [
+          "Lightning Bolt"
+        ]
+      }
+    ]
+  },
+  "steps": [
+    {
+      "cast": {
+        "player": 1,
+        "card": "Lightning Bolt",
+        "choose": [
+          {
+            "target": "player 0"
+          }
+        ]
+      }
+    },
+    {
+      "expect": {
+        "stack": [
+          "ability of Guttersnipe",
+          "Lightning Bolt"
+        ]
+      }
+    },
+    {
+      "resolve": {
+        "times": 2
+      }
+    },
+    {
+      "expect": {
+        "life": [
+          15,
+          20
+        ],
+        "stack": []
+      }
+    }
+  ]
+}

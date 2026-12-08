@@ -1,0 +1,26 @@
+{
+  "language_version": "0.5.0",
+  "item_id": "time-halt",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "end-the-turn"
+  ],
+  "behaviour": {
+    "name": "Time Halt",
+    "cost": "{U}",
+    "types": [
+      "instant"
+    ],
+    "abilities": [
+      {
+        "kind": "spell",
+        "effects": [
+          {
+            "end_turn": {}
+          }
+        ]
+      }
+    ]
+  }
+}

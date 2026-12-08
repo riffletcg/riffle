@@ -1,0 +1,26 @@
+{
+  "language_version": "0.5.0",
+  "item_id": "shuffle-lesson",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "shuffle"
+  ],
+  "behaviour": {
+    "name": "Shuffle Lesson",
+    "cost": "{U}",
+    "types": [
+      "sorcery"
+    ],
+    "abilities": [
+      {
+        "kind": "spell",
+        "effects": [
+          {
+            "shuffle": {}
+          }
+        ]
+      }
+    ]
+  }
+}

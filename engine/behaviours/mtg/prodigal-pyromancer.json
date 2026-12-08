@@ -1,11 +1,12 @@
 {
-  "language_version": "0.2.0",
+  "language_version": "0.5.0",
   "item_id": "prodigal-pyromancer",
   "source": "hand-written",
   "status": "tested",
   "tests": [
     "battle-enters-with-defense",
     "damage-to-planeswalker",
+    "detain",
     "multiplayer-player-leaves-the-game",
     "split-second",
     "tap-cost-and-summoning-sickness"

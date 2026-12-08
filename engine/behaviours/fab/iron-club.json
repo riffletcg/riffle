@@ -1,0 +1,36 @@
+{
+  "language_version": "0.5.0",
+  "item_id": "iron-club",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "fab-a-subtype-read-by-an-effect"
+  ],
+  "behaviour": {
+    "name": "Iron Club",
+    "supertypes": [],
+    "types": [
+      "weapon"
+    ],
+    "subtypes": [
+      "club",
+      "1h"
+    ],
+    "power": 2,
+    "abilities": [
+      {
+        "kind": "activated",
+        "cost": {
+          "mana": "{1}"
+        },
+        "effects": [
+          {
+            "attack": {}
+          }
+        ],
+        "sorcery": true,
+        "once_per_turn": true
+      }
+    ]
+  }
+}

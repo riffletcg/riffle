@@ -14,10 +14,12 @@ use arrow::datatypes::{DataType, Field, Schema};
 use arrow::record_batch::RecordBatch;
 use parquet::arrow::ArrowWriter;
 
+use crate::about::Table;
 use crate::definition::{Experiment, Kind};
-use crate::record::{RECORD, Run, canonical, record, sha256};
+pub use crate::record::Made;
+use crate::record::{Named, RECORD, Run, canonical, pretty, record, sha256};
 use crate::results::{COLUMNS, Row};
-use crate::run::{Behaviours, Inputs, Results, Table, generator, parameters};
+use crate::run::{Behaviours, Inputs, Results, parameters};
 
 pub const ESTIMATES: &str = "estimates.parquet";
 pub const EXPERIMENT: &str = "experiment.json";
@@ -64,14 +66,18 @@ pub fn read(definition: &Path) -> Result<(Experiment, Inputs), String> {
             published,
         })
     };
-    let (format, opponent) = match &experiment.run {
-        Kind::Draft(draft) => (Some(text(&folder.join(&draft.recipe))?), None),
-        Kind::Matchup(matchup) => (None, Some(text(&folder.join(&matchup.opponent))?)),
-        Kind::Draws(_) | Kind::Goldfish(_) => (None, None),
+    let (format, opponents) = match &experiment.run {
+        Kind::Draft(draft) => (Some(text(&folder.join(&draft.recipe))?), Vec::new()),
+        Kind::Matchup(matchup) => {
+            let lists = matchup.opponent.lists().iter();
+            let read = lists.map(|list| text(&folder.join(list)));
+            (None, read.collect::<Result<_, _>>()?)
+        }
+        Kind::Draws(_) | Kind::Goldfish(_) => (None, Vec::new()),
     };
     let inputs = Inputs {
         format,
-        opponent,
+        opponents,
         list: text(&folder.join(&experiment.list))?,
         catalog: text(&folder.join(&experiment.releases.catalog.path))?,
         behaviours: experiment
@@ -191,15 +197,6 @@ pub fn parquet(rows: &[Row]) -> Result<Vec<u8>, String> {
     Ok(file)
 }
 
-/// When and how a run was made: what a record holds that the results do not.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct Made {
-    /// Seconds since 1970, in UTC.
-    pub started: u64,
-    pub ended: u64,
-    pub threads: usize,
-}
-
 /// Write a run's folder and return the run's id. The folder must be empty or not there.
 pub fn write(results: &Results, folder: &Path, made: &Made) -> Result<String, String> {
     let failed = |error: std::io::Error| format!("{}: {error}", folder.display());
@@ -216,29 +213,23 @@ pub fn write(results: &Results, folder: &Path, made: &Made) -> Result<String, St
         sha256: sha256(&estimates),
         rows: results.rows.len() as u64,
     };
-    let about = crate::run::About {
+    let about = crate::about::About {
         results: vec![table],
         ..results.about.clone()
     };
-    let mut experiment = serde_json::to_string_pretty(&about).map_err(|error| error.to_string())?;
-    experiment.push('\n');
+    let experiment = pretty(&about)?;
     let definition = &results.about.definition;
-    let run = Run {
-        name: definition.name.clone(),
-        description: definition.description.clone(),
-        license: definition.license.clone(),
-        software: env!("CARGO_PKG_NAME").to_owned(),
-        software_version: crate::VERSION.to_owned(),
-        commit: option_env!("RIFFLE_COMMIT").map(str::to_owned),
-        started: crate::record::stamp(made.started),
-        ended: crate::record::stamp(made.ended),
-        platform: format!("{} {}", std::env::consts::OS, std::env::consts::ARCH),
-        threads: made.threads as u64,
-        inputs: results.inputs.clone(),
-        parameters: parameters(definition)?,
-        seed: definition.seed,
-        generator: generator(),
+    let named = Named {
+        name: &definition.name,
+        description: &definition.description,
     };
+    let run = Run::here(
+        &named,
+        made,
+        results.inputs.clone(),
+        parameters(definition)?,
+        definition.seed,
+    );
     let outputs = BTreeMap::from([
         (ESTIMATES.to_owned(), sha256(&estimates)),
         (EXPERIMENT.to_owned(), sha256(experiment.as_bytes())),

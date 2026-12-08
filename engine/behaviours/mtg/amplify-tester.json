@@ -1,0 +1,27 @@
+{
+  "language_version": "0.5.0",
+  "item_id": "amplify-tester",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "amplify"
+  ],
+  "behaviour": {
+    "name": "Amplify Tester",
+    "cost": "{1}{G}",
+    "types": [
+      "creature"
+    ],
+    "subtypes": [
+      "tester"
+    ],
+    "power": 1,
+    "toughness": 1,
+    "abilities": [
+      {
+        "kind": "keyword",
+        "keyword": "amplify"
+      }
+    ]
+  }
+}

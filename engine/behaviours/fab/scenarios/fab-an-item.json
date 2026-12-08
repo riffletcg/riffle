@@ -1,0 +1,102 @@
+{
+  "name": "fab-an-item",
+  "rules": [
+    "8.2.5",
+    "8.2.5a",
+    "8.2.5b",
+    "2.10.6a",
+    "3.13.2"
+  ],
+  "about": "An item that resolves enters the arena as a permanent. One that defends from a hand never becomes a permanent, and goes to the graveyard when the combat chain closes.",
+  "setup": {
+    "players": [
+      {
+        "hero": "aria-edge-of-dawn",
+        "hand": [
+          "lucky-charm-blue",
+          "ember-strike-red",
+          "ember-strike-blue"
+        ]
+      },
+      {
+        "hero": "aria-edge-of-dawn",
+        "hand": [
+          "lucky-charm-blue"
+        ]
+      }
+    ]
+  },
+  "steps": [
+    {
+      "play": {
+        "player": 0,
+        "card": "lucky-charm-blue"
+      }
+    },
+    {
+      "pass": {}
+    },
+    {
+      "expect": {
+        "arena": [
+          2,
+          1
+        ],
+        "actions": [
+          1,
+          0
+        ]
+      }
+    },
+    {
+      "play": {
+        "player": 0,
+        "card": "ember-strike-red"
+      }
+    },
+    {
+      "pass": {}
+    },
+    {
+      "pass": {
+        "choose": [
+          {
+            "defend": "lucky-charm-blue"
+          }
+        ]
+      }
+    },
+    {
+      "pass": {
+        "times": 4
+      }
+    },
+    {
+      "expect": {
+        "step": "action",
+        "life": [
+          40,
+          38
+        ],
+        "arena": [
+          2,
+          1
+        ],
+        "graveyard": [
+          1,
+          1
+        ],
+        "zones": [
+          {
+            "card": "lucky-charm-blue",
+            "zone": "arena"
+          },
+          {
+            "card": "lucky-charm-blue",
+            "zone": "graveyard"
+          }
+        ]
+      }
+    }
+  ]
+}

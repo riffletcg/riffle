@@ -1,17 +1,18 @@
 {
-  "language_version": "0.2.0",
+  "language_version": "0.5.0",
   "item_id": "hone-blue",
   "source": "hand-written",
   "status": "tested",
   "tests": [
-    "fab-a-counter-changes-power"
+    "fab-a-counter-changes-power",
+    "fab-a-deck-of-the-hero-s-cards",
+    "fab-a-split-card",
+    "fab-legendary-and-specialization"
   ],
   "behaviour": {
     "name": "Hone",
     "cost": "{0}",
-    "supertypes": [
-      "generic"
-    ],
+    "supertypes": [],
     "types": [
       "action"
     ],

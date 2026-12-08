@@ -1,33 +1,48 @@
-//! Scenarios: a game of Flesh and Blood set up by hand, steps taken in it, and the state
-//! the rules say must follow. Cards are named by their item ids, since the cards of a
-//! pitch triplet share a name.
+//! Flesh and Blood's scenarios: how a scenario sets up a game, what each of its steps does,
+//! and a deck checked against a format with the problems the rules say it has. Cards are
+//! named by their item ids, since the cards of a pitch triplet share a name. What every
+//! game's scenarios share is in `riffle_engine::scenario`.
 
-use std::collections::{BTreeMap, VecDeque};
+use std::collections::BTreeMap;
 use std::sync::Arc;
 
 use riffle_engine::language::Behaviour;
 use riffle_engine::library::Library;
 use riffle_engine::mana::Mana;
-use riffle_engine::rng::{Stream, Use};
-use riffle_engine::{Asked, Choice, Chooser, Decision, Game, ObjectId, Target, Zone};
+use riffle_engine::rng::Stream;
+use riffle_engine::scenario::{self, Answers, Expectations, Script, counted, is_target};
+use riffle_engine::{Asked, Choice, Chooser, Decision, Game, Object, ObjectId, Zone};
 use serde::Deserialize;
 
-use crate::{PHASES, RULES, combat, end_phase, equipped, start, turn};
+use crate::deck::{LEGENDS, format, problems};
+use crate::rules::{controlled, life};
+use crate::{Deck, PHASES, RULES, combat, end_phase, equipped, start, turn};
+use riffle_engine::Word;
 
-#[derive(Clone, Debug, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct Scenario {
-    pub name: String,
-    /// The numbers of the comprehensive rules the scenario shows.
-    pub rules: Vec<String>,
-    pub about: String,
-    setup: Setup,
-    steps: Vec<Step>,
+/// Flesh and Blood's part of its scenarios.
+pub struct FleshAndBlood;
+
+/// A scenario of Flesh and Blood.
+pub type Scenario = scenario::Scenario<FleshAndBlood>;
+
+impl Script for FleshAndBlood {
+    type Setup = Setup;
+    type Step = Step;
+
+    fn set_up(setup: &Setup, library: &Library) -> Result<Game, String> {
+        setup.game(&Cards(library))
+    }
+
+    fn take(step: &Step, game: &mut Game, library: &Library) -> Vec<String> {
+        take(game, &Cards(library), step)
+    }
 }
 
+/// The game as a scenario begins: whose turn it is, the phase or step of combat, and
+/// each player's side.
 #[derive(Clone, Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
-struct Setup {
+pub struct Setup {
     #[serde(default)]
     active: usize,
     /// The phase or step of combat the game is in; the action phase unless said.
@@ -61,13 +76,16 @@ struct Seat {
     resources: u32,
 }
 
+/// One step of a scenario of Flesh and Blood.
 #[derive(Clone, Debug, Deserialize)]
 #[serde(rename_all = "snake_case", deny_unknown_fields)]
-enum Step {
-    /// Play a card from hand or arsenal.
+pub enum Step {
+    /// Play a card from hand or arsenal: a split-card as its second side when `back` says.
     Play {
         player: usize,
         card: String,
+        #[serde(default)]
+        back: bool,
         #[serde(default)]
         choose: Vec<Answer>,
     },
@@ -81,7 +99,7 @@ enum Step {
     /// Every player passes in a row: the top of the stack resolves, or with the stack
     /// empty the step of combat ends and the next begins.
     Pass {
-        #[serde(default = "once")]
+        #[serde(default = "scenario::once")]
         times: u32,
         #[serde(default)]
         choose: Vec<Answer>,
@@ -103,34 +121,56 @@ enum Step {
         choose: Vec<Answer>,
     },
     Expect(Box<Expect>),
+    /// Check a deck against a format's deck rules, and expect exactly these problems.
+    Deck(Box<DeckCheck>),
 }
 
-fn once() -> u32 {
-    1
+/// A deck checked against a format: the hero, the weapons and equipment, each card of the
+/// deck with its copies, and the codes of the problems the deck has, in any order.
+#[derive(Clone, Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct DeckCheck {
+    format: String,
+    hero: String,
+    #[serde(default)]
+    arena: Vec<String>,
+    cards: Vec<Copies>,
+    #[serde(default)]
+    problems: Vec<String>,
+}
+
+#[derive(Clone, Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Copies {
+    card: String,
+    copies: usize,
 }
 
 /// An answer to a question the rules put, given in the order the questions come. A
 /// question no answer is given for takes its first option.
 #[derive(Clone, Debug, Deserialize)]
 #[serde(rename_all = "snake_case", deny_unknown_fields)]
-enum Answer {
+pub enum Answer {
     Pitch(String),
     Defend(String),
     /// `player N` or a card.
     Target(String),
     Arsenal(String),
     Bottom(String),
-    /// What an attack attacks: `player N`.
+    /// What an attack attacks: `player N`, or an ally.
     Attack(String),
+    /// A card an effect has its player choose: to search for, to discard, or to choose.
+    Choose(String),
     /// The option `Yes`, wherever it is offered.
     Yes {},
     /// The option `No`, wherever it is offered.
     No {},
 }
 
+/// What must be true of the game. Only what is named is checked.
 #[derive(Clone, Debug, Default, Deserialize)]
 #[serde(default, deny_unknown_fields)]
-struct Expect {
+pub struct Expect {
     life: Option<Vec<i32>>,
     hand: Option<Vec<usize>>,
     deck: Option<Vec<usize>>,
@@ -153,6 +193,8 @@ struct Expect {
     step: Option<String>,
     can: Vec<Action>,
     cannot: Vec<Action>,
+    /// The top card of each player's deck, or nothing for an empty deck.
+    top: Option<Vec<Option<String>>>,
     /// The players who have lost.
     lost: Option<Vec<usize>>,
     drawn: Option<bool>,
@@ -165,7 +207,10 @@ struct Placed {
     zone: String,
     /// The counters it has there, when given.
     #[serde(default)]
-    counters: Option<BTreeMap<String, u32>>,
+    counters: Option<BTreeMap<Word, u32>>,
+    /// Its life total there, when given: a living-card's base life less its damage.
+    #[serde(default)]
+    life: Option<u32>,
 }
 
 #[derive(Clone, Debug, Deserialize)]
@@ -174,6 +219,9 @@ struct Action {
     player: usize,
     #[serde(default)]
     play: Option<String>,
+    /// Whether the card is played as a split-card's second side.
+    #[serde(default)]
+    back: bool,
     #[serde(default)]
     activate: Option<String>,
 }
@@ -182,6 +230,7 @@ struct Action {
 struct Cards<'a>(&'a Library);
 
 impl Cards<'_> {
+    /// The behaviour of an item.
     fn get(&self, item: &str) -> Result<Arc<Behaviour>, String> {
         let document = self.0.get(item).ok_or(format!("no behaviour for {item}"))?;
         Ok(Arc::clone(&document.behaviour))
@@ -203,116 +252,76 @@ impl Cards<'_> {
     }
 }
 
-/// Answers questions from a scenario's list, each when its question comes.
+/// Answers questions from a scenario's list, each when its question comes; a question no
+/// answer is given for takes its first option.
 struct Scripted<'a> {
     cards: &'a Cards<'a>,
-    answers: VecDeque<Answer>,
+    answers: Answers<Answer>,
+}
+
+impl Scripted<'_> {
+    /// What went wrong: what stopped the step, and the answers no question asked for.
+    fn finish(self, done: Result<(), String>) -> Vec<String> {
+        let stopped = done.err().into_iter();
+        stopped.chain(self.answers.problems()).collect()
+    }
 }
 
 impl Chooser for Scripted<'_> {
     fn choose(&mut self, game: &Game, decision: &Decision) -> usize {
-        let Some(answer) = self.answers.front() else {
+        let Some(answer) = self.answers.next() else {
             return 0;
         };
-        let object = |item: &str| {
-            decision.options.iter().position(
-                |option| matches!(option, Choice::Object(id) if self.cards.is(game, *id, item)),
-            )
-        };
+        let is = |id: ObjectId, item: &str| self.cards.is(game, id, item);
+        let mut options = decision.options.iter();
         let place = match (answer, &decision.asked) {
             (Answer::Pitch(item), Asked::Pitch)
             | (Answer::Defend(item), Asked::Defend(_))
             | (Answer::Arsenal(item), Asked::Arsenal)
-            | (Answer::Bottom(item), Asked::Bottom) => object(item),
-            (Answer::Target(named), Asked::Target { .. })
-            | (Answer::Attack(named), Asked::Attack(_)) => {
-                decision.options.iter().position(|option| match option {
-                    Choice::Target(Target::Player(player)) => *named == format!("player {player}"),
-                    Choice::Target(Target::Object(id)) => self.cards.is(game, *id, named),
-                    _ => false,
-                })
+            | (Answer::Bottom(item), Asked::Bottom)
+            | (Answer::Choose(item), Asked::Search | Asked::Choose | Asked::Discard) => {
+                options.position(|option| matches!(option, Choice::Object(id) if is(*id, item)))
             }
-            (Answer::Yes {}, _) => decision
-                .options
-                .iter()
-                .position(|option| *option == Choice::Yes),
-            (Answer::No {}, _) => decision
-                .options
-                .iter()
-                .position(|option| *option == Choice::No),
+            (Answer::Target(named), Asked::Target { .. })
+            | (Answer::Attack(named), Asked::Attack(_)) => options.position(
+                |option| matches!(option, Choice::Target(target) if is_target(target, named, is)),
+            ),
+            (Answer::Yes {}, _) => options.position(|option| *option == Choice::Yes),
+            (Answer::No {}, _) => options.position(|option| *option == Choice::No),
             _ => None,
         };
         if place.is_some() {
-            self.answers.pop_front();
+            self.answers.take();
         }
         place.unwrap_or(0)
     }
 }
 
-impl Scenario {
-    pub fn read(json: &str) -> Result<Self, String> {
-        serde_json::from_str(json).map_err(|error| error.to_string())
-    }
-
-    /// Every item the scenario names.
-    pub fn names(&self) -> Vec<String> {
-        let mut names = Vec::new();
-        for seat in &self.setup.players {
-            names.push(seat.hero.clone());
-            for list in [
-                &seat.arena,
-                &seat.hand,
-                &seat.deck,
-                &seat.arsenal,
-                &seat.graveyard,
-                &seat.pitch,
-            ] {
-                names.extend(list.iter().cloned());
-            }
-        }
-        names.sort();
-        names.dedup();
-        names
-    }
-
-    /// Play the scenario out with the behaviours of a release, and say what went wrong.
-    pub fn run(&self, library: &Library) -> Result<(), String> {
-        let cards = Cards(library);
-        let mut game = self.set_up(&cards)?;
-        for (number, step) in self.steps.iter().enumerate() {
-            let at = |problem: String| format!("step {}: {problem}", number + 1);
-            take(&mut game, &cards, step).map_err(at)?;
-            game.check().map_err(at)?;
-        }
-        Ok(())
-    }
-
-    fn set_up(&self, cards: &Cards) -> Result<Game, String> {
-        let setup = &self.setup;
-        let stream = Stream::new(0, Use::Games, 0);
-        let mut game = Game::new(&RULES, setup.players.len(), 0, stream);
-        game.active = setup.active;
-        game.turn = 1;
+impl Setup {
+    /// The game the setup gives, with the cards named.
+    fn game(&self, cards: &Cards) -> Result<Game, String> {
+        let mut game = Game::new(&RULES, self.players.len(), 0, Stream::game(0, 0));
+        game.set_turn(self.active, 1);
         game.step = PHASES
             .iter()
             .chain(&combat::STEPS)
-            .find(|step| **step == setup.step)
-            .ok_or(format!("no step is named {}", setup.step))?;
-        for (player, seat) in setup.players.iter().enumerate() {
+            .find(|step| **step == self.step)
+            .ok_or(format!("no step is named {}", self.step))?;
+        for (player, seat) in self.players.iter().enumerate() {
             let hero = cards.get(&seat.hero)?;
             let printed = i32::try_from(hero.life.unwrap_or(0)).unwrap_or(i32::MAX);
-            game.players[player].life = seat.life.unwrap_or(printed);
-            game.add_card(player, hero, Zone::Battlefield);
+            game.player_mut(player).life = seat.life.unwrap_or(printed);
+            game.add_card(player, hero, Zone::BATTLEFIELD);
             let arena: Result<Vec<_>, String> =
                 seat.arena.iter().map(|item| cards.get(item)).collect();
             for card in equipped(&arena?) {
-                game.add_card(player, card, Zone::Battlefield);
+                game.add_card(player, card, Zone::BATTLEFIELD);
             }
             let zones = [
-                (&seat.hand, Zone::Hand),
-                (&seat.arsenal, Zone::Arsenal),
-                (&seat.graveyard, Zone::Graveyard),
-                (&seat.pitch, Zone::Pitch),
+                (&seat.hand, Zone::HAND),
+                (&seat.arsenal, crate::arsenal()),
+                (&seat.graveyard, Zone::GRAVEYARD),
+                (&seat.pitch, crate::pitch()),
             ];
             for (listed, zone) in zones {
                 for item in listed {
@@ -320,11 +329,11 @@ impl Scenario {
                 }
             }
             for item in seat.deck.iter().rev() {
-                game.add_card(player, cards.get(item)?, Zone::Library);
+                game.add_card(player, cards.get(item)?, Zone::LIBRARY);
             }
-            let acting = player == setup.active && setup.step == "action";
-            game.players[player].actions = seat.actions.unwrap_or(u32::from(acting));
-            game.players[player]
+            let acting = player == self.active && self.step == "action";
+            game.player_mut(player).actions = seat.actions.unwrap_or(u32::from(acting));
+            game.player_mut(player)
                 .mana
                 .add(&Mana::colourless(seat.resources), false);
         }
@@ -340,90 +349,101 @@ fn find(game: &Game, cards: &Cards, player: usize, item: &str, zones: &[Zone]) -
     found.find(|id| cards.is(game, **id, item)).copied()
 }
 
-fn take(game: &mut Game, cards: &Cards, step: &Step) -> Result<(), String> {
+/// Take one step of a scenario and return what went wrong in it.
+fn take(game: &mut Game, cards: &Cards, step: &Step) -> Vec<String> {
     let script = |answers: &[Answer]| Scripted {
         cards,
-        answers: answers.iter().cloned().collect(),
-    };
-    let used = |chooser: Scripted| match chooser.answers.front() {
-        Some(answer) => Err(format!("{answer:?} was not asked for")),
-        None => Ok(()),
+        answers: Answers::new(answers),
     };
     match step {
         Step::Play {
             player,
             card,
+            back,
             choose,
         } => {
-            let id = find(game, cards, *player, card, &[Zone::Hand, Zone::Arsenal]).ok_or(
-                format!("{card} is not in the hand or arsenal of player {player}"),
-            )?;
+            let Some(id) = find(game, cards, *player, card, &[Zone::HAND, crate::arsenal()]) else {
+                return vec![format!(
+                    "{card} is not in the hand or arsenal of player {player}"
+                )];
+            };
             let wanted = Choice::Cast {
                 card: id,
                 alternative: None,
-                back: false,
+                back: *back,
                 fused: false,
             };
             if !game.actions(*player).contains(&wanted) {
-                return Err(format!("player {player} cannot play {card}"));
+                return vec![format!("player {player} cannot play {card}")];
             }
-            let mut chooser = script(choose);
-            game.act(*player, &wanted, &mut chooser)
-                .map_err(|_| format!("playing {card} was undone"))?;
-            game.settle(&mut chooser);
-            used(chooser)
+            act(
+                game,
+                *player,
+                &wanted,
+                script(choose),
+                &format!("playing {card}"),
+            )
         }
         Step::Activate {
             player,
             card,
             choose,
         } => {
-            let id = find(game, cards, *player, card, &[Zone::Battlefield])
-                .ok_or(format!("{card} is not in the arena"))?;
-            let wanted = game
-                .actions(*player)
-                .into_iter()
-                .find(|option| matches!(option, Choice::Activate { source, .. } if *source == id))
-                .ok_or(format!("player {player} cannot activate {card}"))?;
-            let mut chooser = script(choose);
-            game.act(*player, &wanted, &mut chooser)
-                .map_err(|_| format!("activating {card} was undone"))?;
-            game.settle(&mut chooser);
-            used(chooser)
+            let id = find(game, cards, *player, card, &[Zone::BATTLEFIELD]);
+            let activates = |option: &Choice| matches!(option, Choice::Activate { source, .. } if Some(*source) == id);
+            let Some(wanted) = game.actions(*player).into_iter().find(activates) else {
+                return vec![format!("player {player} cannot activate {card}")];
+            };
+            act(
+                game,
+                *player,
+                &wanted,
+                script(choose),
+                &format!("activating {card}"),
+            )
         }
         Step::Pass { times, choose } => {
             let mut chooser = script(choose);
-            for _ in 0..*times {
-                pass(game, &mut chooser)?;
-            }
-            used(chooser)
+            let done = (0..*times).try_for_each(|_| pass(game, &mut chooser));
+            chooser.finish(done)
         }
         Step::EndTurn { choose } => {
             let mut chooser = script(choose);
-            while game.step != "action" || !game.chain.is_empty() || !game.stack.is_empty() {
-                pass(game, &mut chooser)?;
-            }
-            end_phase(game, &mut chooser);
-            game.active = game.next_player(game.active);
-            used(chooser)
+            let done = end_turn(game, &mut chooser);
+            chooser.finish(done)
         }
         Step::Start { choose } => {
             let mut chooser = script(choose);
             start(game, &mut chooser);
-            used(chooser)
+            chooser.finish(Ok(()))
         }
         Step::Turns { count, choose } => {
             let mut chooser = script(choose);
             for _ in 0..*count {
                 if !game.over() {
                     turn(game, &mut chooser);
-                    game.active = game.next_player(game.active);
+                    game.set_turn(game.next_player(game.active), game.turn);
                 }
             }
-            used(chooser)
+            chooser.finish(Ok(()))
         }
-        Step::Expect(expect) => check(game, cards, expect),
+        Step::Expect(expect) => expect.check(game, cards),
+        Step::Deck(deck) => deck.check(cards),
     }
+}
+
+/// Take an action, settle the game, and say what went wrong: that it was undone, and the
+/// answers no question asked for.
+fn act(
+    game: &mut Game,
+    player: usize,
+    action: &Choice,
+    mut chooser: Scripted,
+    what: &str,
+) -> Vec<String> {
+    let done = game.act(player, action, &mut chooser);
+    game.settle(&mut chooser);
+    chooser.finish(done.map_err(|_| format!("{what} was undone")))
 }
 
 /// Every player passes in a row once.
@@ -431,7 +451,7 @@ fn pass(game: &mut Game, chooser: &mut dyn Chooser) -> Result<(), String> {
     if game.over() {
         return Err("the game is over".to_owned());
     }
-    if game.stack.is_empty() {
+    if game.stack().is_empty() {
         if !combat::advance(game, chooser) {
             return Err("the action phase would end: take the end of the turn".to_owned());
         }
@@ -442,189 +462,177 @@ fn pass(game: &mut Game, chooser: &mut dyn Chooser) -> Result<(), String> {
     Ok(())
 }
 
-fn zone_name(zone: Zone) -> &'static str {
-    match zone {
-        Zone::Library => "deck",
-        Zone::Hand => "hand",
-        Zone::Battlefield => "arena",
-        Zone::Graveyard => "graveyard",
-        Zone::Stack => "stack",
-        Zone::Exile => "banished",
-        Zone::Command => "command",
-        Zone::Pitch => "pitch",
-        Zone::Arsenal => "arsenal",
-        Zone::Sideboard => "inventory",
+/// The action phase ends, every player passing, the end phase is played, and the next
+/// player's turn begins.
+fn end_turn(game: &mut Game, chooser: &mut dyn Chooser) -> Result<(), String> {
+    while game.step != "action" || !game.chain().is_empty() || !game.stack().is_empty() {
+        pass(game, chooser)?;
+    }
+    end_phase(game, chooser);
+    game.set_turn(game.next_player(game.active), game.turn);
+    Ok(())
+}
+
+impl DeckCheck {
+    /// Check the deck against its format, and compare the problems found with those
+    /// expected.
+    fn check(&self, cards: &Cards) -> Vec<String> {
+        let built = || -> Result<Vec<&str>, String> {
+            let format =
+                format(&self.format).ok_or(format!("no format is named {}", self.format))?;
+            let listed: Result<Vec<_>, String> =
+                self.arena.iter().map(|item| cards.get(item)).collect();
+            let mut deck = Deck {
+                hero: cards.get(&self.hero)?,
+                arena: listed?,
+                cards: Vec::new(),
+            };
+            for listed in &self.cards {
+                deck.cards
+                    .extend(std::iter::repeat_n(cards.get(&listed.card)?, listed.copies));
+            }
+            let mut found: Vec<&str> = problems(format, &deck, LEGENDS)
+                .iter()
+                .map(|problem| problem.code)
+                .collect();
+            found.sort_unstable();
+            Ok(found)
+        };
+        let found = match built() {
+            Ok(found) => found,
+            Err(problem) => return vec![problem],
+        };
+        let mut wanted: Vec<&str> = self.problems.iter().map(String::as_str).collect();
+        wanted.sort_unstable();
+        let mut differs = Expectations::default();
+        differs.compare("the deck's problems", Some(&wanted), || found);
+        differs.found()
     }
 }
 
-fn counts(game: &Game, zone: impl Fn(&riffle_engine::Player) -> usize) -> Vec<usize> {
-    game.players.iter().map(zone).collect()
-}
-
-fn check(game: &Game, cards: &Cards, expect: &Expect) -> Result<(), String> {
-    let mut wrong = Vec::new();
-    let mut compare = |what: &str, got: String, wanted: Option<String>| {
-        if let Some(wanted) = wanted
-            && got != wanted
-        {
-            wrong.push(format!("{what} is {got}, not {wanted}"));
+impl Expect {
+    /// Every way the game differs from what is expected.
+    fn check(&self, game: &Game, cards: &Cards) -> Vec<String> {
+        let mut found = Expectations::default();
+        let players = 0..game.players().len();
+        found.life(game, self.life.as_ref());
+        let sizes = [
+            (Zone::HAND, &self.hand),
+            (Zone::LIBRARY, &self.deck),
+            (Zone::GRAVEYARD, &self.graveyard),
+            (crate::pitch(), &self.pitch),
+            (crate::arsenal(), &self.arsenal),
+        ];
+        for (zone, expected) in sizes {
+            found.sizes(game, zone, expected.as_ref());
         }
-    };
-    let shown = |value: &dyn std::fmt::Debug| format!("{value:?}");
-    let life: Vec<i32> = game.players.iter().map(|player| player.life).collect();
-    compare("life", shown(&life), expect.life.as_ref().map(|v| shown(v)));
-    let zones = [
-        (
-            "hand",
-            &expect.hand,
-            counts(game, |player| player.hand.len()),
-        ),
-        (
-            "deck",
-            &expect.deck,
-            counts(game, |player| player.library.len()),
-        ),
-        (
-            "graveyard",
-            &expect.graveyard,
-            counts(game, |player| player.graveyard.len()),
-        ),
-        (
-            "pitch",
-            &expect.pitch,
-            counts(game, |player| player.pitch.len()),
-        ),
-        (
-            "arsenal",
-            &expect.arsenal,
-            counts(game, |player| player.arsenal.len()),
-        ),
-    ];
-    let arena = (0..game.players.len()).map(|player| crate::rules::controlled(game, player).len());
-    let zones = zones
-        .into_iter()
-        .chain([("arena", &expect.arena, arena.collect())]);
-    for (name, wanted, got) in zones {
-        compare(name, shown(&got), wanted.as_ref().map(|v| shown(v)));
+        found.compare("the objects in each arena", self.arena.as_ref(), || {
+            let held = players.clone().map(|player| controlled(game, player).len());
+            held.collect()
+        });
+        found.compare("the action points", self.actions.as_ref(), || {
+            game.players().iter().map(|player| player.actions).collect()
+        });
+        found.pool(game, "the resource points", self.resources.as_ref());
+        let named = |ids: &[ObjectId]| -> Vec<String> {
+            let names = ids
+                .iter()
+                .filter_map(|id| cards.item(game, *id).or_else(|| game.name(*id)));
+            names.collect()
+        };
+        found.compare("the combat chain", self.chain.as_ref(), || {
+            named(game.chain())
+        });
+        found.compare("the defending cards", self.defending.as_ref(), || {
+            let defending = combat::attack(game).map(|attack| combat::defending(game, attack));
+            named(&defending.unwrap_or_default())
+        });
+        found.compare("the stack", self.stack.as_ref(), || named(game.stack()));
+        found.compare("the step", self.step.as_ref(), || game.step.to_owned());
+        found.compare("the players who have lost", self.lost.as_ref(), || {
+            players
+                .clone()
+                .filter(|seat| game.player(*seat).lost)
+                .collect()
+        });
+        found.drawn(game, self.drawn);
+        found.compare("the top card of each deck", self.top.as_ref(), || {
+            let tops = players
+                .clone()
+                .map(|seat| game.zone(Zone::LIBRARY, seat).last().copied());
+            tops.map(|top| top.and_then(|id| cards.item(game, id)))
+                .collect()
+        });
+        for placed in &self.zones {
+            placed.check(game, cards, &mut found);
+        }
+        for (actions, able) in [(&self.can, true), (&self.cannot, false)] {
+            for action in actions {
+                action.check(game, cards, able, &mut found);
+            }
+        }
+        found.found()
     }
-    let actions: Vec<u32> = game.players.iter().map(|player| player.actions).collect();
-    compare(
-        "actions",
-        shown(&actions),
-        expect.actions.as_ref().map(|v| shown(v)),
-    );
-    let resources: Vec<u32> = game
-        .players
-        .iter()
-        .map(|player| player.mana.total())
-        .collect();
-    compare(
-        "resources",
-        shown(&resources),
-        expect.resources.as_ref().map(|v| shown(v)),
-    );
-    let named = |ids: &[ObjectId]| -> Vec<String> {
-        ids.iter()
-            .filter_map(|id| cards.item(game, *id).or_else(|| game.name(*id)))
-            .collect()
-    };
-    let chain: Vec<ObjectId> = game
-        .chain
-        .iter()
-        .copied()
-        .filter(|id| game.object(*id).is_some())
-        .collect();
-    compare(
-        "the chain",
-        shown(&named(&chain)),
-        expect.chain.as_ref().map(|v| shown(v)),
-    );
-    let defending = combat::attack(game).map(|attack| combat::defending(game, attack));
-    let defending = named(&defending.unwrap_or_default());
-    compare(
-        "defending",
-        shown(&defending),
-        expect.defending.as_ref().map(|v| shown(v)),
-    );
-    compare(
-        "the stack",
-        shown(&named(&game.stack)),
-        expect.stack.as_ref().map(|v| shown(v)),
-    );
-    compare("the step", game.step.to_owned(), expect.step.clone());
-    let lost: Vec<usize> = (0..game.players.len())
-        .filter(|seat| game.players[*seat].lost)
-        .collect();
-    compare(
-        "who lost",
-        shown(&lost),
-        expect.lost.as_ref().map(|v| shown(v)),
-    );
-    compare(
-        "drawn",
-        game.drawn.to_string(),
-        expect.drawn.map(|drawn| drawn.to_string()),
-    );
-    for placed in &expect.zones {
-        let found = game
+}
+
+impl Placed {
+    /// Whether the card is in the zone named, with the counters and life given.
+    fn check(&self, game: &Game, cards: &Cards, found: &mut Expectations) {
+        let at = |zone: &str, counters: Option<&BTreeMap<Word, u32>>, life: Option<String>| {
+            let counters = counters.map(|counters| format!(" with counters {counters:?}"));
+            let life = life.map(|life| format!(" with life {life}"));
+            format!(
+                "in the {zone}{}{}",
+                counters.unwrap_or_default(),
+                life.unwrap_or_default()
+            )
+        };
+        let expected = at(
+            &self.zone,
+            self.counters.as_ref(),
+            self.life.map(|life| life.to_string()),
+        );
+        let objects = game
             .objects()
-            .filter(|object| cards.is(game, object.id, &placed.card))
-            .any(|object| {
-                let held = object.counters.iter().filter(|(_, count)| **count > 0);
-                let held: BTreeMap<String, u32> =
-                    held.map(|(kind, count)| (kind.clone(), *count)).collect();
-                zone_name(object.zone) == placed.zone
-                    && placed
-                        .counters
-                        .as_ref()
-                        .is_none_or(|wanted| *wanted == held)
-            });
-        if !found {
-            let with = placed
-                .counters
-                .as_ref()
-                .map(|counters| format!(" with counters {counters:?}"));
-            wrong.push(format!(
-                "{} is not in the {}{}",
-                placed.card,
-                placed.zone,
-                with.unwrap_or_default()
-            ));
-        }
+            .filter(|object| cards.is(game, object.id, &self.card));
+        let held: Vec<String> = objects
+            .map(|object: &Object| {
+                let counters = counted(&object.counters);
+                let counters = self.counters.as_ref().map(|_| &counters);
+                let left = life(game, object.id).map_or("none".to_owned(), |life| life.to_string());
+                at(
+                    game.rules.zones.called(object.zone),
+                    counters,
+                    self.life.map(|_| left),
+                )
+            })
+            .collect();
+        let got = if held.contains(&expected) {
+            expected.clone()
+        } else {
+            format!("{held:?}")
+        };
+        found.differs(&self.card, expected, got);
     }
-    for (action, allowed) in expect
-        .can
-        .iter()
-        .map(|action| (action, true))
-        .chain(expect.cannot.iter().map(|action| (action, false)))
-    {
-        let offered = game
-            .actions(action.player)
-            .iter()
-            .any(|option| match option {
-                Choice::Cast { card, .. } => action
-                    .play
-                    .as_ref()
-                    .is_some_and(|item| cards.is(game, *card, item)),
-                Choice::Activate { source, .. } => action
-                    .activate
-                    .as_ref()
-                    .is_some_and(|item| cards.is(game, *source, item)),
-                _ => false,
-            });
-        if offered != allowed {
-            let what = action.play.as_ref().or(action.activate.as_ref());
-            let can = if allowed { "cannot" } else { "can" };
-            wrong.push(format!(
-                "player {} {can} play {}",
-                action.player,
-                what.map_or("", String::as_str)
-            ));
-        }
-    }
-    if wrong.is_empty() {
-        Ok(())
-    } else {
-        Err(wrong.join("; "))
+}
+
+impl Action {
+    /// Whether the player may play or activate the card, as expected.
+    fn check(&self, game: &Game, cards: &Cards, able: bool, found: &mut Expectations) {
+        let is = |id: &ObjectId, item: &Option<String>| {
+            item.as_ref().is_some_and(|item| cards.is(game, *id, item))
+        };
+        let offered = game.actions(self.player).iter().any(|option| match option {
+            Choice::Cast { card, back, .. } => *back == self.back && is(card, &self.play),
+            Choice::Activate { source, .. } => is(source, &self.activate),
+            _ => false,
+        });
+        let what = self.play.as_ref().or(self.activate.as_ref());
+        let what = format!(
+            "whether player {} may play {}",
+            self.player,
+            what.map_or("", String::as_str)
+        );
+        found.differs(what, able, offered);
     }
 }

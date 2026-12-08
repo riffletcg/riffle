@@ -1,6 +1,10 @@
 //! The goldfish pilot: a simple, fixed way of playing a deck out with no one to answer.
 
-use riffle_engine::{Asked, Choice, Chooser, Decision, Game, ObjectId, Target};
+use riffle_engine::goldfish::{best, target_score};
+use riffle_engine::policy::{Known, Params, Policy, read};
+use riffle_engine::{Asked, Choice, Chooser, Decision, Game, ObjectId, Target, saturate};
+use serde::Deserialize;
+use serde_json::json;
 
 /// Plays lands and spells on curve.
 ///
@@ -21,16 +25,36 @@ use riffle_engine::{Asked, Choice, Chooser, Decision, Game, ObjectId, Target};
 ///   from colourless first, what an effect lets it do done, and a card looked at left on
 ///   top of the library.
 ///
-/// Among equals it takes the first, so it never draws a random number.
-#[derive(Clone, Debug, PartialEq, Eq)]
+/// Among equals it takes the first, so it never draws a random number, and it keeps
+/// nothing from one decision to the next.
+#[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct Curve {
     /// For each look at an opening hand, the fewest and the most lands a kept hand holds.
+    /// A look past the end of the table keeps any hand, so with no table every hand is kept.
+    #[serde(default)]
     pub keep: Vec<(u32, u32)>,
 }
 
 impl Curve {
     pub const NAME: &'static str = "curve";
     pub const VERSION: &'static str = "2";
+    /// It takes its table of opening hands, `keep`; given none, it keeps by its default
+    /// table, and given an empty one, it keeps every hand.
+    pub const KNOWN: Known = Known {
+        name: Self::NAME,
+        version: Self::VERSION,
+        about: "Magic's pilot, which plays its lands and the spells it can cast, the most \
+                expensive first, and keeps opening hands by its table: for each look, the fewest \
+                and the most lands a kept hand holds. Left out, the table is its default, as the \
+                engine's version() lists it; empty, every hand is kept.",
+        params: &["keep"],
+        defaults: || {
+            let keep = Self::default().keep;
+            Params::from_iter([("keep".to_owned(), json!(keep))])
+        },
+        build: |params, _| Some(Box::new(read::<Self>(params)?)),
+    };
 }
 
 impl Default for Curve {
@@ -52,27 +76,16 @@ fn mana_value(game: &Game, id: ObjectId) -> u32 {
     game.chars(id).map_or(0, |chars| chars.mana_value())
 }
 
-/// The first option with the highest score among those that have one.
-fn best(options: &[Choice], score: impl Fn(&Choice) -> Option<u32>) -> Option<usize> {
-    let scored = options
-        .iter()
-        .enumerate()
-        .filter_map(|(place, option)| Some((score(option)?, place)));
-    scored
-        .max_by_key(|(score, place)| (*score, std::cmp::Reverse(*place)))
-        .map(|(_, place)| place)
-}
-
 impl Chooser for Curve {
     fn choose(&mut self, game: &Game, decision: &Decision) -> usize {
         let me = decision.player;
         let options = &decision.options;
         let place = |wanted: Choice| options.iter().position(|option| *option == wanted);
-        let hand = &game.players[me].hand;
-        let lands = hand.iter().filter(|id| is_land(game, **id)).count() as u32;
+        let hand = &game.player(me).hand;
+        let lands = saturate(hand.iter().filter(|id| is_land(game, **id)).count());
         let chosen = match &decision.asked {
             Asked::Mulligan => {
-                let look = game.players[me].mulligans as usize;
+                let look = game.player(me).mulligans as usize;
                 let (fewest, most) = self.keep.get(look).copied().unwrap_or((0, u32::MAX));
                 place(if (fewest..=most).contains(&lands) {
                     Choice::Keep
@@ -89,7 +102,7 @@ impl Chooser for Curve {
             }),
             Asked::Priority => {
                 let mine =
-                    game.active == me && game.stack.is_empty() && (game.rules.main_phase)(game);
+                    game.active == me && game.stack().is_empty() && (game.rules.main_phase)(game);
                 let land = options
                     .iter()
                     .position(|option| matches!(option, Choice::PlayLand { .. }));
@@ -99,14 +112,7 @@ impl Chooser for Curve {
                 });
                 land.or(spell).filter(|_| mine)
             }
-            Asked::Target { .. } => best(options, |option| match option {
-                Choice::Target(Target::Player(player)) => Some(if *player == me { 0 } else { 2 }),
-                Choice::Target(Target::Object(id)) => {
-                    let theirs = game.chars(*id).is_some_and(|chars| chars.controller != me);
-                    Some(u32::from(theirs))
-                }
-                _ => None,
-            }),
+            Asked::Target { .. } => best(options, |option| target_score(game, me, option)),
             Asked::Cost(_) => place(Choice::No),
             Asked::Attack(_) => options
                 .iter()
@@ -115,4 +121,12 @@ impl Chooser for Curve {
         };
         chosen.unwrap_or(0)
     }
+}
+
+impl Policy for Curve {
+    fn named(&self) -> (&'static str, &'static str) {
+        (Self::NAME, Self::VERSION)
+    }
+
+    fn told(&mut self, _: &Game, _: &Decision, _: usize) {}
 }

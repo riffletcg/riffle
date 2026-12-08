@@ -9,10 +9,14 @@
 //! names the winner as `Ai(1)` or `Ai(2)`, the seats of the decks in the order given, and a
 //! drawn game's line says it ended in a draw. That form is Forge's own and may change with
 //! its version; a log with no result line in it is refused rather than read as no games.
+//!
+//! A comparison is kept in the run's record: Forge's version, its log by digest, the games
+//! each seat won there, and the interval of the difference with its verdict.
 
 use serde::Serialize;
 
-use crate::statistics::{Estimate, wilson};
+use crate::record::sha256;
+use crate::statistics::{Estimate, LEVEL, wilson};
 
 /// A list's main section as a Forge deck file.
 pub fn deck(game: &str, name: &str, list: &str) -> String {
@@ -20,7 +24,7 @@ pub fn deck(game: &str, name: &str, list: &str) -> String {
     let main = read
         .entries
         .iter()
-        .filter(|entry| crate::run::main(&entry.section));
+        .filter(|entry| crate::list::main(&entry.section));
     let lines: Vec<String> = main
         .map(|entry| format!("{} {}", entry.count, entry.name))
         .collect();
@@ -73,7 +77,9 @@ pub fn tally(log: &str) -> Result<Tally, String> {
 pub struct Comparison {
     pub riffle: Estimate,
     pub forge: Estimate,
-    /// The 95 % interval of the engine's share less Forge's.
+    /// The level of the interval of the difference.
+    pub level: f64,
+    /// The interval of the engine's share less Forge's.
     pub low: f64,
     pub high: f64,
     /// Whether the interval holds no difference at all, so that chance does not explain it.
@@ -105,9 +111,34 @@ pub fn compare(riffle: (u64, u64), forge: (u64, u64)) -> Result<Comparison, Stri
     Ok(Comparison {
         riffle: ours,
         forge: theirs,
+        level: LEVEL,
         low,
         high,
         finding: low > 0.0 || high < 0.0,
+    })
+}
+
+/// A matchup's games compared with Forge's, as the run's record keeps it.
+#[derive(Clone, Debug, PartialEq, Serialize)]
+pub struct Compared {
+    /// Forge's version, as the person who ran it gives it: its log does not say.
+    pub forge_version: String,
+    /// The SHA-256 of Forge's log, which the record names among what the run read.
+    pub log_sha256: String,
+    /// The games of Forge's log, by the seat that won them.
+    pub forge_games: Tally,
+    pub comparison: Comparison,
+}
+
+/// Compare the games the list's deck won here, out of all played, with a Forge log of the
+/// same matchup.
+pub fn compared(won: (u64, u64), log: &str, forge_version: &str) -> Result<Compared, String> {
+    let forge_games = tally(log)?;
+    Ok(Compared {
+        forge_version: forge_version.to_owned(),
+        log_sha256: sha256(log.as_bytes()),
+        comparison: compare(won, (forge_games.won[0], forge_games.games()))?,
+        forge_games,
     })
 }
 
@@ -158,5 +189,15 @@ Game Result: Game 4 ended in 2990 ms. Ai(1)-red-green has won!
         assert!(worked.finding);
         assert!(!compare((50, 100), (55, 100)).unwrap().finding);
         assert!(compare((0, 0), (5, 10)).is_err());
+    }
+
+    #[test]
+    fn a_comparison_names_forge_s_version_and_its_log_by_digest() {
+        let kept = compared((30, 40), LOG, "2.0.03").unwrap();
+        assert_eq!(kept.forge_version, "2.0.03");
+        assert_eq!(kept.log_sha256, sha256(LOG.as_bytes()));
+        assert_eq!(kept.forge_games.games(), 4);
+        assert_eq!(kept.comparison, compare((30, 40), (2, 4)).unwrap());
+        assert!(compared((30, 40), "", "2.0.03").is_err());
     }
 }

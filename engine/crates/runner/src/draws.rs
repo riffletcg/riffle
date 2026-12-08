@@ -6,11 +6,12 @@
 //! every row carries the core's exact value.
 
 use riffle_core_math::{cards_seen, draw, draw_table, mulligans};
-use riffle_engine::rng::{Stream, Use};
+use riffle_engine::rng::Stream;
 
 use riffle_engine::Problem;
 
 use crate::definition::Draws;
+use crate::groups::held;
 use crate::results::Row;
 use crate::run::core_refused;
 use crate::tally::count;
@@ -18,6 +19,8 @@ use crate::tally::count;
 /// What is counted, worked out from the definition and the list.
 pub(crate) struct Plan<'a> {
     pub draws: &'a Draws,
+    /// The cards of an opening hand: the definition's, or the game's own.
+    pub hand: u32,
     /// Each group's name and how many of the deck's cards are in it, in name order.
     pub groups: Vec<(String, u32)>,
     /// For each card of the deck, the groups it is in, as one bit to a group.
@@ -28,11 +31,16 @@ pub(crate) struct Plan<'a> {
 
 impl Plan<'_> {
     fn population(&self) -> u32 {
-        self.cards.len() as u32
+        riffle_engine::saturate(self.cards.len())
+    }
+
+    /// The turns looked at after the opening hand.
+    fn turns(&self) -> u32 {
+        self.draws.turns.unwrap_or(0)
     }
 
     fn seen(&self, turn: u32) -> u32 {
-        cards_seen(self.draws.hand, turn, self.draws.on_the_play).min(self.population())
+        cards_seen(self.hand, turn, self.draws.on_the_play).min(self.population())
     }
 
     fn looks(&self) -> &[riffle_core_api::Look] {
@@ -43,11 +51,11 @@ impl Plan<'_> {
     // each group, each turn and each count from 1 to the turn's number; and for each look,
     // whether it was reached and whether it was kept.
     fn opening(&self, group: usize, count: u32) -> usize {
-        group * (self.draws.hand as usize + 1) + count as usize
+        group * (self.hand as usize + 1) + count as usize
     }
 
     fn by_turn(&self, group: usize, turn: u32, count: u32) -> usize {
-        let turns = self.draws.turns as usize;
+        let turns = self.turns() as usize;
         let before = (turn as usize - 1) * turn as usize / 2;
         self.opening(self.groups.len(), 0)
             + group * (turns * (turns + 1) / 2)
@@ -62,20 +70,17 @@ impl Plan<'_> {
 
     /// Play the games and return the counters.
     pub fn tally(&self, seed: u64, games: u64, threads: usize) -> Vec<u64> {
-        let hand = self.draws.hand.min(self.population()) as usize;
-        let deepest = self.seen(self.draws.turns) as usize;
-        let held = |cards: &[u32], group: usize| {
-            cards.iter().filter(|card| **card >> group & 1 == 1).count() as u32
-        };
+        let hand = self.hand.min(self.population()) as usize;
+        let deepest = self.seen(self.turns()) as usize;
         let player = || {
             let mut deck = self.cards.clone();
             move |index: u64, counters: &mut [u64]| {
-                let mut stream = Stream::new(seed, Use::Games, index);
+                let mut stream = Stream::game(seed, index);
                 deck.copy_from_slice(&self.cards);
                 stream.shuffle_first(&mut deck, deepest.max(hand));
                 for group in 0..self.groups.len() {
                     counters[self.opening(group, held(&deck[..hand], group))] += 1;
-                    for turn in 1..=self.draws.turns {
+                    for turn in 1..=self.turns() {
                         let seen = held(&deck[..self.seen(turn) as usize], group);
                         for count in 1..=seen.min(turn) {
                             counters[self.by_turn(group, turn, count)] += 1;
@@ -110,14 +115,14 @@ impl Plan<'_> {
             |statistic, subject: &str, successes| Row::share(statistic, subject, successes, games);
         let mut rows = Vec::new();
         for (group, (name, size)) in self.groups.iter().enumerate() {
-            let hand = self.draws.hand.min(population);
+            let hand = self.hand.min(population);
             let table = draw_table(population, *size, hand);
             refused(&table.problems)?;
             for (count, exact) in (0..).zip(&table.chances) {
                 let row = share("opening_hand", name, counters[self.opening(group, count)]);
                 rows.push(row.of(count).against(Some(exact)));
             }
-            for turn in 1..=self.draws.turns {
+            for turn in 1..=self.turns() {
                 let seen = self.seen(turn);
                 for count in 1..=turn.min(*size).min(seen) {
                     let odds = draw(population, *size, seen, count);
@@ -147,7 +152,7 @@ impl Plan<'_> {
                     ("mulligan_kept", kept, &exact.kept),
                     ("mulligan_kept_by_now", kept_by_now, &exact.kept_by_now),
                 ];
-                let look = number as u32 + 1;
+                let look = riffle_engine::saturate(number + 1);
                 rows.extend(parts.map(|(statistic, successes, exact)| {
                     share(statistic, name, successes)
                         .at(look)
@@ -185,8 +190,8 @@ mod tests {
             keep_at_most,
         };
         Draws {
-            hand: 7,
-            turns: 6,
+            hand: Some(7),
+            turns: Some(6),
             on_the_play: true,
             groups: BTreeMap::new(),
             mulligan: Some(Mulligan {
@@ -199,6 +204,7 @@ mod tests {
     fn plan(draws: &Draws, lands: u32) -> Plan<'_> {
         Plan {
             draws,
+            hand: 7,
             groups: vec![("lands".to_owned(), lands), ("pair".to_owned(), 8)],
             cards: deck(),
             mulligan: Some(0),
@@ -263,6 +269,7 @@ mod tests {
         };
         let plan = Plan {
             draws: &draws,
+            hand: 7,
             groups: vec![("all".to_owned(), 40)],
             cards: vec![1; 40],
             mulligan: None,

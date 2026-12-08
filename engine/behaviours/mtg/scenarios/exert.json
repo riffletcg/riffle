@@ -1,0 +1,103 @@
+{
+  "name": "exert",
+  "rules": [
+    "701.43a",
+    "701.43b"
+  ],
+  "about": "A creature exerted as it attacks does not untap during its controller's next untap step, and untaps as usual in the one after.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Exert Tester"
+        ],
+        "library": [
+          "Forest",
+          "Forest",
+          "Forest"
+        ]
+      },
+      {
+        "library": [
+          "Forest",
+          "Forest"
+        ]
+      }
+    ]
+  },
+  "steps": [
+    {
+      "begin": {
+        "step": "declare_attackers",
+        "choose": [
+          {
+            "attack": {
+              "creature": "Exert Tester",
+              "attacks": "player 1"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "resolve": {
+        "choose": [
+          "yes"
+        ]
+      }
+    },
+    {
+      "expect": {
+        "battlefield": [
+          {
+            "name": "Exert Tester",
+            "power": 5,
+            "tapped": true
+          }
+        ]
+      }
+    },
+    {
+      "turn": {
+        "player": 1
+      }
+    },
+    {
+      "turn": {
+        "player": 0,
+        "until": "upkeep"
+      }
+    },
+    {
+      "expect": {
+        "battlefield": [
+          {
+            "name": "Exert Tester",
+            "tapped": true
+          }
+        ]
+      }
+    },
+    {
+      "turn": {
+        "player": 1
+      }
+    },
+    {
+      "turn": {
+        "player": 0,
+        "until": "upkeep"
+      }
+    },
+    {
+      "expect": {
+        "battlefield": [
+          {
+            "name": "Exert Tester",
+            "tapped": false
+          }
+        ]
+      }
+    }
+  ]
+}

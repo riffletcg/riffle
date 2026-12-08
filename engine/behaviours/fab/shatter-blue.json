@@ -1,0 +1,41 @@
+{
+  "language_version": "0.5.0",
+  "item_id": "shatter-blue",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "fab-destroy"
+  ],
+  "behaviour": {
+    "name": "Shatter",
+    "cost": "{0}",
+    "supertypes": [],
+    "types": [
+      "instant"
+    ],
+    "pitch": 3,
+    "abilities": [
+      {
+        "kind": "spell",
+        "targets": [
+          {
+            "objects": {
+              "types": [
+                "equipment"
+              ]
+            }
+          }
+        ],
+        "effects": [
+          {
+            "destroy": {
+              "what": {
+                "target": 0
+              }
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -2,9 +2,9 @@
 //!
 //! This crate is the part of the rules that is Flesh and Blood's own: the start of the
 //! game, the start, action, and end phases, the combat chain, action points, go again, the
-//! hero's life and intellect, the arsenal, equipment and weapons, and the formats' deck
-//! rules. Pitching for resources, priority, the stack, and what a card does are the
-//! engine's, as they are for every game.
+//! hero's life and intellect, allies, the marked condition, flip-cards and split-cards, the
+//! arsenal, equipment and weapons, and the formats' deck rules. Pitching for resources,
+//! priority, the stack, and what a card does are the engine's, as they are for every game.
 //!
 //! The engine's names are Magic's where the two games share a thing: the deck is the
 //! library, the arena is the battlefield, a hero's life is its player's, the banished zone
@@ -23,14 +23,18 @@ mod goldfish;
 mod pilot;
 mod rules;
 pub mod scenario;
+mod state;
 mod turn;
 
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
+use riffle_engine::environment::{Encoding, Places};
 use riffle_engine::language::{Behaviour, Source, Zone};
+use riffle_engine::mana::{GivenUp, Resources};
 use riffle_engine::rng::Stream;
-use riffle_engine::{Asks, Game, ObjectId, PlayerId, Rules};
+use riffle_engine::zone;
+use riffle_engine::{Asks, Game, Hand, ObjectId, Played, PlayerId, Role, Rules, Section, Zones};
 
 pub use goldfish::{goldfish, goldfish_game, play_out};
 pub use pilot::Strike;
@@ -40,6 +44,31 @@ pub use turn::{PHASES, end_phase, play, resolve_all, resumable, resume, start, t
 pub const GAME: &str = "fab";
 /// Where Flesh and Blood's behaviours come from: no parser reads its rules text yet.
 pub const BEHAVIOURS: Source = Source::HandWritten;
+
+/// Flesh and Blood's zones by their names in a behaviour, each with what the game calls it:
+/// the engine's own, and the pitch and the arsenal, which it declares.
+const ZONES: [(&str, &str); 10] = [
+    ("library", "deck"),
+    ("hand", "hand"),
+    ("battlefield", "arena"),
+    ("graveyard", "graveyard"),
+    ("stack", "stack"),
+    ("exile", "banished"),
+    ("command", "command"),
+    ("pitch", "pitch"),
+    ("arsenal", "arsenal"),
+    ("sideboard", "inventory"),
+];
+
+/// The zone a card pitched for resources goes to until its owner's turn ends.
+pub fn pitch() -> Zone {
+    zone!("pitch")
+}
+
+/// The hidden zone of one card that its owner may play from.
+pub fn arsenal() -> Zone {
+    zone!("arsenal")
+}
 
 /// What the engine needs from Flesh and Blood's rules.
 pub static RULES: Rules = Rules {
@@ -59,18 +88,76 @@ pub static RULES: Rules = Rules {
     actions: rules::actions,
     allows: |_, asks| !matches!(asks, Asks::Attach { .. }),
     damage: rules::damage,
-    defending: |_, attacked| attacked.player(),
+    defending: combat::attacked,
     enters: |_, _| {},
     permanent: rules::permanent,
     resolve: combat::resolve,
-    hands: &[Zone::Hand, Zone::Arsenal],
-    land_types: &[],
     resumable,
     resume,
     // Nothing is played face down in Flesh and Blood: a card banished face down is only
     // hidden, and shows its own values to whoever may see it.
     face_down: |_| Arc::default(),
     designation: |_| None,
+    // A card is played from the hand or the arsenal, and only its owner sees the arsenal.
+    zones: Zones::new(&ZONES, &["hand", "arsenal"], &["arsenal"]),
+    // Resource points are colourless mana, made by pitching a card, which goes to the
+    // pitch zone.
+    resources: Resources {
+        kinds: &['C'],
+        given_up: Some(GivenUp {
+            kind: 'C',
+            zone: "pitch",
+        }),
+    },
+    extension: state::Combat::dealt,
+};
+
+/// Flesh and Blood as everything beside its rules reads it.
+pub static PLAYED: Played = Played {
+    rules: &RULES,
+    pilots: &[Strike::KNOWN],
+    sections: &[
+        Section {
+            name: "hero",
+            role: Role::Hero,
+        },
+        Section {
+            name: "weapons",
+            role: Role::Beside,
+        },
+        Section {
+            name: "equipment",
+            role: Role::Beside,
+        },
+        Section {
+            name: "inventory",
+            role: Role::Outside,
+        },
+    ],
+    outcomes: &["damage", "cast"],
+    hand: Hand::Intellect,
+    mulligan: false,
+    encoding: Some(&ENCODING),
+    legal: Some(deck::legality),
+};
+
+/// How a learner observes a seat of Flesh and Blood: the phases of a turn, then the steps
+/// of combat. The places kept for each zone hold what a four-player game commonly reaches,
+/// and the actions are more than a decision commonly offers.
+pub const ENCODING: Encoding = Encoding {
+    game: GAME,
+    version: "1.0.0",
+    steps: &[&PHASES, &combat::STEPS],
+    places: Places {
+        hand: 16,
+        graveyard: 48,
+        pitch: 8,
+        arsenal: 2,
+        battlefield: 32,
+        stack: 16,
+        exile: 32,
+    },
+    actions: 64,
 };
 
 /// What a player brings to a game: a hero, the weapons and equipment the hero starts with,
@@ -135,14 +222,14 @@ fn seat(
 ) {
     if let Some(hero) = hero {
         let life = hero.life.unwrap_or(0);
-        game.players[player].life = i32::try_from(life).unwrap_or(i32::MAX);
-        game.add_card(player, Arc::clone(hero), Zone::Battlefield);
+        game.player_mut(player).life = i32::try_from(life).unwrap_or(i32::MAX);
+        game.add_card(player, Arc::clone(hero), Zone::BATTLEFIELD);
     }
     for card in equipped(arena) {
-        game.add_card(player, card, Zone::Battlefield);
+        game.add_card(player, card, Zone::BATTLEFIELD);
     }
     for card in cards.iter().rev() {
-        game.add_card(player, Arc::clone(card), Zone::Library);
+        game.add_card(player, Arc::clone(card), Zone::LIBRARY);
     }
 }
 
@@ -200,7 +287,7 @@ pub fn hero(game: &Game, player: PlayerId) -> Option<ObjectId> {
             object.owner == player && object.printed.types.iter().any(|kind| kind == "hero")
         })
     };
-    game.battlefield.iter().find(theirs).copied()
+    game.battlefield().iter().find(theirs).copied()
 }
 
 /// The number of cards a player's hand is drawn up to: the hero's intellect.

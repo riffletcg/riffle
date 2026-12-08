@@ -1,9 +1,11 @@
 {
-  "language_version": "0.2.0",
+  "language_version": "0.5.0",
   "item_id": "scholar-s-rite-blue",
   "source": "hand-written",
-  "status": "executes",
-  "tests": [],
+  "status": "tested",
+  "tests": [
+    "fab-a-deck-of-the-hero-s-cards"
+  ],
   "behaviour": {
     "name": "Scholar's Rite",
     "cost": "{0}",

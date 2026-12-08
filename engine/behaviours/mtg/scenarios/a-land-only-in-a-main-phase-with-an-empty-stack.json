@@ -1,0 +1,73 @@
+{
+  "name": "a-land-only-in-a-main-phase-with-an-empty-stack",
+  "rules": [
+    "505.6b",
+    "116.2a"
+  ],
+  "about": "The active player may play a land only in a main phase, with priority, while the stack is empty: not while their instant waits on the stack, and not in the beginning of combat step.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Mountain"
+        ],
+        "hand": [
+          "Forest",
+          "Lightning Bolt"
+        ]
+      },
+      {}
+    ]
+  },
+  "steps": [
+    {
+      "expect": {
+        "can": [
+          {
+            "player": 0,
+            "play": "Forest"
+          }
+        ]
+      }
+    },
+    {
+      "cast": {
+        "player": 0,
+        "card": "Lightning Bolt",
+        "choose": [
+          {
+            "target": "player 1"
+          }
+        ]
+      }
+    },
+    {
+      "expect": {
+        "cannot": [
+          {
+            "player": 0,
+            "play": "Forest"
+          }
+        ]
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "begin": {
+        "step": "beginning_of_combat"
+      }
+    },
+    {
+      "expect": {
+        "cannot": [
+          {
+            "player": 0,
+            "play": "Forest"
+          }
+        ]
+      }
+    }
+  ]
+}

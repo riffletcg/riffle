@@ -1,7 +1,10 @@
-"""Write each game's behaviours, scenarios, catalog fixture, and README coverage table from the tables.
+"""Write each game's behaviours, scenarios, catalog fixture, and README coverage table.
 
-Run it from the repository's root: `python3 engine/scripts/write.py`. Every file it wrote before is
-replaced, so a card or a scenario taken out of a table is taken out of the repository.
+All of them are written from the tables.
+
+Run it from the repository's root: `python3 engine/scripts/write.py`. Every file it
+wrote before is replaced, so a card or a scenario taken out of a table is taken out of
+the repository.
 """
 
 import hashlib
@@ -9,22 +12,36 @@ import json
 import pathlib
 import re
 
+import basics
 import casting
 import combat
 import coverage
 import fab
+import hardest
 import keywords
 import language
 import multiplayer
 import permanents
+import primitives
 import proof
 
-TABLES = [proof, language, combat, permanents, keywords, multiplayer, casting]
+TABLES = [
+    proof,
+    language,
+    combat,
+    permanents,
+    keywords,
+    multiplayer,
+    casting,
+    basics,
+    primitives,
+    hardest,
+]
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 README = ROOT / "engine/README.md"
 MARKS = ("<!-- coverage: start -->", "<!-- coverage: end -->")
 FAB_MARKS = ("<!-- fab coverage: start -->", "<!-- fab coverage: end -->")
-LANGUAGE = "0.2.0"
+LANGUAGE = "0.5.0"
 CATALOG = {"dataset": "catalog", "version": "fixture.2"}
 COLOURS = "WUBRG"
 VALUES = [
@@ -94,11 +111,14 @@ def names_in(value):
     return found
 
 
-def write_game(game, cards, scenarios, item, fields, named, qualifier=lambda card: None):
+def write_game(
+    game, cards, scenarios, item, fields, named, qualifier=lambda card: None
+):
     """Write one game's catalog fixture, behaviours, manifest, and scenarios.
 
-    `item` makes a card's item id, `fields` its row of the catalog fixture, `named` what a scenario
-    calls it, and `qualifier` the word a list tells it from other cards of its name by, if any.
+    `item` makes a card's item id, `fields` its row of the catalog fixture, `named` what
+    a scenario calls it, and `qualifier` the word a list tells it from other cards of
+    its name by, if any.
     """
     behaviours = ROOT / f"engine/behaviours/{game}"
     fixture = ROOT / f"engine/contracts/fixtures/{game}.json"
@@ -109,7 +129,10 @@ def write_game(game, cards, scenarios, item, fields, named, qualifier=lambda car
         twice = sorted({name for name in listed if listed.count(name) > 1})
         if twice:
             raise SystemExit(f"more than one {kind} is named {twice}")
-    uses = {one["name"]: names_in(one["setup"]) | names_in(one["steps"]) for one in scenarios}
+    uses = {
+        one["name"]: names_in(one["setup"]) | names_in(one["steps"])
+        for one in scenarios
+    }
 
     rows = [{"id": item(card), "fields": fields(card)} for card in cards]
     names = [{"item_id": item(card), "name": card["name"]} for card in cards]
@@ -119,7 +142,9 @@ def write_game(game, cards, scenarios, item, fields, named, qualifier=lambda car
     dump(fixture, {"names": names, "products": [], "rows": rows})
     catalog_sha = hashlib.sha256(fixture.read_bytes()).hexdigest()
 
-    for old in list(behaviours.glob("*.json")) + list((behaviours / "scenarios").glob("*.json")):
+    for old in list(behaviours.glob("*.json")) + list(
+        (behaviours / "scenarios").glob("*.json")
+    ):
         old.unlink()
     items = {}
     for card in cards:
@@ -144,11 +169,18 @@ def write_game(game, cards, scenarios, item, fields, named, qualifier=lambda car
     dump(behaviours / "manifest.json", manifest)
     for one in scenarios:
         dump(behaviours / "scenarios" / f"{one['name']}.json", one)
-    print(game, len(cards), "behaviours,", len(scenarios), "scenarios, catalog", catalog_sha)
+    print(
+        game,
+        len(cards),
+        "behaviours,",
+        len(scenarios),
+        "scenarios, catalog",
+        catalog_sha,
+    )
 
 
 def magic_fields(card):
-    """A Magic card's row of the catalog fixture."""
+    """Make a Magic card's row of the catalog fixture."""
     cost = card.get("cost")
     colours = [colour for colour in COLOURS if colour in (cost or "")]
     return {
@@ -163,8 +195,13 @@ def magic_fields(card):
 
 
 def fab_fields(card):
-    """A Flesh and Blood card's row of the catalog fixture."""
-    found = {"name": card["name"], "type": card["type"], "component": "card", "lang": "en"}
+    """Make a Flesh and Blood card's row of the catalog fixture."""
+    found = {
+        "name": card["name"],
+        "type": card["type"],
+        "component": "card",
+        "lang": "en",
+    }
     if "pitch" in card:
         found["pitch"] = card["pitch"]
     return found
@@ -182,11 +219,20 @@ def main():
     cards = [card for table in TABLES for card in table.CARDS]
     scenarios = [scenario for table in TABLES for scenario in table.SCENARIOS]
     write_game(
-        "mtg", cards, scenarios, lambda card: slug(card["name"]), magic_fields, lambda card: card["name"]
+        "mtg",
+        cards,
+        scenarios,
+        lambda card: slug(card["name"]),
+        magic_fields,
+        lambda card: card["name"],
     )
-    write_game("fab", fab.CARDS, fab.SCENARIOS, fab.item, fab_fields, fab.item, fab.qualifier)
+    write_game(
+        "fab", fab.CARDS, fab.SCENARIOS, fab.item, fab_fields, fab.item, fab.qualifier
+    )
     readme = README.read_text()
-    readme = splice(readme, MARKS, coverage.table(scenarios))
+    readme = splice(
+        readme, MARKS, f"{coverage.table(scenarios)}\n\n{hardest.table(scenarios)}"
+    )
     readme = splice(readme, FAB_MARKS, coverage.fab_table(fab.SCENARIOS))
     README.write_text(readme)
 

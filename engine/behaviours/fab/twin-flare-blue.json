@@ -1,17 +1,18 @@
 {
-  "language_version": "0.2.0",
+  "language_version": "0.5.0",
   "item_id": "twin-flare-blue",
   "source": "hand-written",
   "status": "tested",
   "tests": [
-    "fab-both-heroes-at-zero-draw"
+    "fab-a-deck-of-the-hero-s-cards",
+    "fab-a-split-card",
+    "fab-both-heroes-at-zero-draw",
+    "fab-legendary-and-specialization"
   ],
   "behaviour": {
     "name": "Twin Flare",
     "cost": "{1}",
-    "supertypes": [
-      "generic"
-    ],
+    "supertypes": [],
     "types": [
       "instant"
     ],

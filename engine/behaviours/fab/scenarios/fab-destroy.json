@@ -1,0 +1,53 @@
+{
+  "name": "fab-destroy",
+  "rules": [
+    "8.5.4",
+    "3.8.2"
+  ],
+  "about": "An instant that destroys an equipment puts it into its owner's graveyard.",
+  "setup": {
+    "players": [
+      {
+        "hero": "aria-edge-of-dawn",
+        "hand": [
+          "shatter-blue"
+        ]
+      },
+      {
+        "hero": "aria-edge-of-dawn",
+        "arena": [
+          "plated-gauntlet"
+        ]
+      }
+    ]
+  },
+  "steps": [
+    {
+      "play": {
+        "player": 0,
+        "card": "shatter-blue"
+      }
+    },
+    {
+      "pass": {}
+    },
+    {
+      "expect": {
+        "arena": [
+          1,
+          1
+        ],
+        "graveyard": [
+          1,
+          1
+        ],
+        "zones": [
+          {
+            "card": "plated-gauntlet",
+            "zone": "graveyard"
+          }
+        ]
+      }
+    }
+  ]
+}

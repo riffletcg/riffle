@@ -1,0 +1,78 @@
+{
+  "name": "fab-an-ally-s-life-is-reset",
+  "rules": [
+    "8.2.8b",
+    "4.4.3a",
+    "2.5.3a",
+    "2.5.3b"
+  ],
+  "about": "An ally dealt 2 damage has 1 life left, and as the end phase resets its life total it has 3 again.",
+  "setup": {
+    "players": [
+      {
+        "hero": "aria-edge-of-dawn",
+        "hand": [
+          "follow-through-red",
+          "ember-strike-blue"
+        ]
+      },
+      {
+        "hero": "aria-edge-of-dawn",
+        "arena": [
+          "shieldbearer-blue"
+        ]
+      }
+    ]
+  },
+  "steps": [
+    {
+      "play": {
+        "player": 0,
+        "card": "follow-through-red"
+      }
+    },
+    {
+      "pass": {
+        "choose": [
+          {
+            "attack": "shieldbearer-blue"
+          }
+        ]
+      }
+    },
+    {
+      "pass": {
+        "times": 4
+      }
+    },
+    {
+      "expect": {
+        "life": [
+          40,
+          40
+        ],
+        "zones": [
+          {
+            "card": "shieldbearer-blue",
+            "zone": "arena",
+            "life": 1
+          }
+        ]
+      }
+    },
+    {
+      "end_turn": {}
+    },
+    {
+      "expect": {
+        "zones": [
+          {
+            "card": "shieldbearer-blue",
+            "zone": "arena",
+            "life": 3
+          }
+        ]
+      }
+    }
+  ]
+}

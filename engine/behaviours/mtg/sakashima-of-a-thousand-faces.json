@@ -1,0 +1,74 @@
+{
+  "language_version": "0.5.0",
+  "item_id": "sakashima-of-a-thousand-faces",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "sakashima-of-a-thousand-faces-copy-keeps-partner",
+    "sakashima-of-a-thousand-faces-turns-off-the-legend-rule"
+  ],
+  "behaviour": {
+    "name": "Sakashima of a Thousand Faces",
+    "cost": "{3}{U}",
+    "supertypes": [
+      "legendary"
+    ],
+    "types": [
+      "creature"
+    ],
+    "subtypes": [
+      "human",
+      "rogue"
+    ],
+    "power": 3,
+    "toughness": 1,
+    "abilities": [
+      {
+        "kind": "static",
+        "effect": {
+          "replacement": {
+            "event": {
+              "move": {
+                "what": "this",
+                "to": "battlefield"
+              }
+            },
+            "with": {
+              "copy_of": {
+                "filter": {
+                  "types": [
+                    "creature"
+                  ],
+                  "controller": "you",
+                  "other": true
+                },
+                "except": [
+                  {
+                    "gain": [
+                      {
+                        "kind": "keyword",
+                        "keyword": "legend rule doesn't apply"
+                      },
+                      {
+                        "kind": "keyword",
+                        "keyword": "partner"
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          }
+        }
+      },
+      {
+        "kind": "keyword",
+        "keyword": "legend rule doesn't apply"
+      },
+      {
+        "kind": "keyword",
+        "keyword": "partner"
+      }
+    ]
+  }
+}

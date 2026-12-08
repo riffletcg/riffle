@@ -104,6 +104,11 @@ pub fn bootstrap_mean(counts: &[u64], seed: u64, first_stream: u64, threads: usi
     let quantile = |q: f64| {
         // On the line between the two nearest replicates.
         let at = q * (sums.len() - 1) as f64;
+        #[allow(
+            clippy::cast_possible_truncation,
+            clippy::cast_sign_loss,
+            reason = "the place is between zero and the last replicate's, and its whole part is wanted"
+        )]
         let below = at as usize;
         let above = (below + 1).min(sums.len() - 1);
         mean(sums[below]) + (mean(sums[above]) - mean(sums[below])) * (at - below as f64)

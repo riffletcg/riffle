@@ -1,0 +1,36 @@
+{
+  "language_version": "0.5.0",
+  "item_id": "food",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "keyword-forage"
+  ],
+  "behaviour": {
+    "name": "Food",
+    "cost": "{1}",
+    "types": [
+      "artifact"
+    ],
+    "subtypes": [
+      "food"
+    ],
+    "abilities": [
+      {
+        "kind": "activated",
+        "cost": {
+          "mana": "{2}",
+          "tap": true,
+          "sacrifice": "this"
+        },
+        "effects": [
+          {
+            "gain_life": {
+              "amount": 3
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

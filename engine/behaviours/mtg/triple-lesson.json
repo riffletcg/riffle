@@ -1,0 +1,56 @@
+{
+  "language_version": "0.5.0",
+  "item_id": "triple-lesson",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "keyword-triple"
+  ],
+  "behaviour": {
+    "name": "Triple Lesson",
+    "cost": "{R}",
+    "types": [
+      "instant"
+    ],
+    "abilities": [
+      {
+        "kind": "spell",
+        "targets": [
+          {
+            "objects": {
+              "types": [
+                "creature"
+              ]
+            }
+          }
+        ],
+        "effects": [
+          {
+            "continuous": {
+              "affects": {
+                "target": 0
+              },
+              "modify": [
+                {
+                  "add_power_toughness": [
+                    {
+                      "times": [
+                        {
+                          "power": {
+                            "target": 0
+                          }
+                        },
+                        2
+                      ]
+                    },
+                    0
+                  ]
+                }
+              ]
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

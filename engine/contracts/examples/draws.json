@@ -1,8 +1,7 @@
 {
-  "schema_version": "0.2.0",
+  "schema_version": "0.5.0",
   "name": "Lands and one-drops in a red-green deck",
   "description": "Opening hands, draws by turn, and a mulligan rule over lands, for a 60-card deck with 24 lands. Every estimate has an exact value to be checked against.",
-  "license": "CC0-1.0",
   "game": "mtg",
   "list": "lists/red-green.txt",
   "releases": {

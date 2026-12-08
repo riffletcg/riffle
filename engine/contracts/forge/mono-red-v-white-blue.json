@@ -1,8 +1,7 @@
 {
-  "schema_version": "0.2.0",
+  "schema_version": "0.5.0",
   "name": "A red deck against a white-blue deck, compared with Forge",
   "description": "The share of games the mono-red deck wins against the white-blue deck when a search plays each seat, for comparison with the same matchup between Forge's computer players.",
-  "license": "CC0-1.0",
   "game": "mtg",
   "list": "../examples/lists/mono-red.txt",
   "releases": {

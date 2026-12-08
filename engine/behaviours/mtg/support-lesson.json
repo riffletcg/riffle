@@ -1,0 +1,59 @@
+{
+  "language_version": "0.5.0",
+  "item_id": "support-lesson",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "keyword-support"
+  ],
+  "behaviour": {
+    "name": "Support Lesson",
+    "cost": "{G}",
+    "types": [
+      "instant"
+    ],
+    "abilities": [
+      {
+        "kind": "spell",
+        "targets": [
+          {
+            "objects": {
+              "types": [
+                "creature"
+              ]
+            },
+            "optional": true
+          },
+          {
+            "objects": {
+              "types": [
+                "creature"
+              ]
+            },
+            "optional": true
+          }
+        ],
+        "effects": [
+          {
+            "put_counters": {
+              "what": {
+                "target": 0
+              },
+              "counter": "+1/+1",
+              "count": 1
+            }
+          },
+          {
+            "put_counters": {
+              "what": {
+                "target": 1
+              },
+              "counter": "+1/+1",
+              "count": 1
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

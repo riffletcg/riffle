@@ -1,7 +1,10 @@
 //! Day and night (732): a designation of the game's, which a permanent with daybound or
 //! nightbound brings in and which the active player's spells change from turn to turn.
 
-use riffle_engine::Game;
+use riffle_engine::word;
+use riffle_engine::{Extension, Game, What};
+
+use crate::state::State;
 
 /// Whether the game is as day and night require, after making it so: with neither, a
 /// daybound permanent makes it day, and a nightbound one, when no daybound one is on the
@@ -9,21 +12,25 @@ use riffle_engine::Game;
 /// or a nightbound one at day, transforms (702.145c, 702.145f). Returns whether anything
 /// changed.
 pub(crate) fn check(game: &mut Game) -> bool {
-    let bound = |game: &Game, word: &str| {
-        let objects = &game.derived().objects;
-        game.battlefield
-            .iter()
-            .any(|id| objects[id].has_keyword(word))
-    };
     let mut changed = false;
-    if game.day.is_none() {
-        let begins = if bound(game, "daybound") {
+    if State::of(game).day().is_none() {
+        let objects = &game.derived().objects;
+        let abilities = game
+            .battlefield()
+            .iter()
+            .flat_map(|id| objects[id].abilities.iter());
+        let (mut day, mut night) = (false, false);
+        for keyword in abilities.filter_map(|ability| ability.keyword()) {
+            day |= keyword == word!("daybound");
+            night |= keyword == word!("nightbound");
+        }
+        let begins = if day {
             Some(true)
         } else {
-            bound(game, "nightbound").then_some(false)
+            night.then_some(false)
         };
         if begins.is_some() {
-            game.set_day(begins);
+            State::of_mut(game).set_time(begins);
             changed = true;
         }
     }
@@ -32,12 +39,16 @@ pub(crate) fn check(game: &mut Game) -> bool {
 
 /// Transform each permanent that shows the face the time of day does not allow.
 fn turn(game: &mut Game) -> bool {
-    let Some(day) = game.day else {
+    let Some(day) = State::of(game).day() else {
         return false;
     };
-    let wrong = if day { "nightbound" } else { "daybound" };
+    let wrong = if day {
+        word!("nightbound")
+    } else {
+        word!("daybound")
+    };
     let turning: Vec<_> = game
-        .battlefield
+        .battlefield()
         .iter()
         .copied()
         .filter(|id| game.derived().objects[id].has_keyword(wrong))
@@ -51,26 +62,29 @@ fn turn(game: &mut Game) -> bool {
 }
 
 /// The check of the untap step (732.2): day becomes night when the previous turn's active
-/// player cast no spells in it, and night becomes day when they cast two or more.
+/// player cast no spells in it, and night becomes day when they cast two or more. The
+/// previous turn is the last one to begin before this one, whoever took it.
 pub(crate) fn untap(game: &mut Game) {
-    let Some(day) = game.day else {
+    let Some(day) = State::of(game).day() else {
         return;
     };
-    // The player whose turn came before is the one whose turn began most recently but
-    // for the active player's.
-    let others = (0..game.players.len()).filter(|seat| *seat != game.active);
-    let Some(previous) = others.max_by_key(|seat| game.players[*seat].turn_began) else {
+    let mut began =
+        game.history.iter().rev().filter(|happened| {
+            happened.what == What::TurnBegan && happened.turn < game.turns_played
+        });
+    let Some(previous) = began
+        .next()
+        .map(|happened| (happened.turn, happened.player))
+    else {
         return;
     };
     let cast = game.history.iter().filter(|happened| {
-        happened.turn + 1 == game.turn
-            && happened.player == previous
-            && matches!(happened.what, riffle_engine::What::Cast(_))
+        (happened.turn, happened.player) == previous && matches!(happened.what, What::Cast(_))
     });
     let spells = cast.count();
     let now = if day { spells > 0 } else { spells >= 2 };
     if now != day {
-        game.set_day(Some(now));
+        State::of_mut(game).set_time(Some(now));
         turn(game);
     }
 }

@@ -1,0 +1,56 @@
+{
+  "name": "connive",
+  "rules": [
+    "701.50a",
+    "701.50c"
+  ],
+  "about": "To connive is to draw a card, then discard a card; if a nonland card is discarded, the creature that connived gets a +1/+1 counter.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Island",
+          "Island"
+        ],
+        "hand": [
+          "Conniving Tester"
+        ],
+        "library": [
+          "Lightning Bolt"
+        ]
+      },
+      {}
+    ]
+  },
+  "steps": [
+    {
+      "cast": {
+        "player": 0,
+        "card": "Conniving Tester"
+      }
+    },
+    {
+      "resolve": {
+        "times": 2
+      }
+    },
+    {
+      "expect": {
+        "battlefield": [
+          {
+            "name": "Conniving Tester",
+            "counters": {
+              "+1/+1": 1
+            }
+          }
+        ],
+        "zones": [
+          {
+            "card": "Lightning Bolt",
+            "zone": "graveyard"
+          }
+        ]
+      }
+    }
+  ]
+}

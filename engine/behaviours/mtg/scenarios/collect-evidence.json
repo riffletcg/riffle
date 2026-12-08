@@ -1,0 +1,55 @@
+{
+  "name": "collect-evidence",
+  "rules": [
+    "701.59a"
+  ],
+  "about": "To collect evidence 4 is to exile cards from one's graveyard with a total mana value of 4 or more; a spell that did so does more.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Swamp"
+        ],
+        "hand": [
+          "Evidence Study"
+        ],
+        "graveyard": [
+          "Giant Tester"
+        ],
+        "library": [
+          "Forest",
+          "Forest"
+        ]
+      },
+      {}
+    ]
+  },
+  "steps": [
+    {
+      "cast": {
+        "player": 0,
+        "card": "Evidence Study",
+        "choose": [
+          "yes"
+        ]
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "zones": [
+          {
+            "card": "Giant Tester",
+            "zone": "exile"
+          }
+        ],
+        "hand": [
+          2,
+          0
+        ]
+      }
+    }
+  ]
+}

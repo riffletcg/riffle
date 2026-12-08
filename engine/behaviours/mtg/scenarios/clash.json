@@ -1,0 +1,64 @@
+{
+  "name": "clash",
+  "rules": [
+    "701.30a",
+    "701.30b",
+    "701.30c"
+  ],
+  "about": "To clash, a player and an opponent each reveal the top card of their library and may put it on the bottom; the player wins if their card's mana value is higher.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Island"
+        ],
+        "hand": [
+          "Clashing Study"
+        ],
+        "library": [
+          "Giant Tester",
+          "Forest"
+        ]
+      },
+      {
+        "library": [
+          "Grizzly Bears",
+          "Forest"
+        ]
+      }
+    ]
+  },
+  "steps": [
+    {
+      "cast": {
+        "player": 0,
+        "card": "Clashing Study"
+      }
+    },
+    {
+      "resolve": {
+        "choose": [
+          "no",
+          "no"
+        ]
+      }
+    },
+    {
+      "expect": {
+        "hand": [
+          1,
+          0
+        ],
+        "zones": [
+          {
+            "card": "Giant Tester",
+            "zone": "hand"
+          }
+        ],
+        "revealed": [
+          "Grizzly Bears"
+        ]
+      }
+    }
+  ]
+}

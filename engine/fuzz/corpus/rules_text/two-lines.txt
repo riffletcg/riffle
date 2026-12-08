@@ -1,0 +1,8 @@
+Guttersnipe
+{2}{R}
+Creature — Goblin Shaman
+2
+2
+
+Whenever you cast an instant or sorcery spell, Guttersnipe deals 2 damage to each opponent.
+Whenever you cast an instant or sorcery spell, Guttersnipe deals 2 damage to each opponent.

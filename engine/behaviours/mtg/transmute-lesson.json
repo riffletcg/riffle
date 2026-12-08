@@ -1,0 +1,33 @@
+{
+  "language_version": "0.5.0",
+  "item_id": "transmute-lesson",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "keyword-transmute"
+  ],
+  "behaviour": {
+    "name": "Transmute Lesson",
+    "cost": "{1}{U}",
+    "types": [
+      "instant"
+    ],
+    "abilities": [
+      {
+        "kind": "spell",
+        "effects": [
+          {
+            "draw": {}
+          }
+        ]
+      },
+      {
+        "kind": "keyword",
+        "keyword": "transmute",
+        "cost": {
+          "mana": "{1}{U}{U}"
+        }
+      }
+    ]
+  }
+}

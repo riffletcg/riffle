@@ -1,0 +1,7 @@
+Raging Goblin
+{R}
+Creature — Goblin Berserker
+1
+1
+
+Haste (This creature can attack and {T} as soon as it comes under your control.)

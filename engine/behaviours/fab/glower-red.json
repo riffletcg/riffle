@@ -1,17 +1,18 @@
 {
-  "language_version": "0.2.0",
+  "language_version": "0.5.0",
   "item_id": "glower-red",
   "source": "hand-written",
   "status": "tested",
   "tests": [
-    "fab-intimidate"
+    "fab-a-deck-of-the-hero-s-cards",
+    "fab-a-split-card",
+    "fab-intimidate",
+    "fab-legendary-and-specialization"
   ],
   "behaviour": {
     "name": "Glower",
     "cost": "{1}",
-    "supertypes": [
-      "generic"
-    ],
+    "supertypes": [],
     "types": [
       "action"
     ],

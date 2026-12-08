@@ -35,26 +35,48 @@
 //! each card of the pack, in the pack's order. The last card of a pack is taken without
 //! asking. When a pack holds an item twice and it is chosen, the first card of it leaves.
 //!
+//! Two other formats are dealt from the same packs:
+//!
+//! - **Rochester.** Each round every seat in turn opens one pack face up, and the seats
+//!   take from it one card at a time, starting with the seat that opened it. The turn goes
+//!   round the table and back, the seat at the end taking two cards in a row: to the left
+//!   from the opener in the first round and every second round after it, and to the right
+//!   in the others. The seats open their packs in the same direction, the first seat first.
+//!   Over a round each seat takes as many cards as a pack holds. A pick is put as in a
+//!   draft, its number counting the picks of the round.
+//! - **Winston.** Every pack the pod opens, each seat's in turn, is put in one stack, and
+//!   the stack's last three cards start three piles. The seats take turns, the first seat
+//!   first. On its turn a seat looks at each pile that holds a card, in order, and takes it
+//!   or leaves it; a pile left gets the stack's next card, and a pile taken is started again
+//!   with one. A seat that leaves every pile takes the stack's next card unseen. A seat
+//!   takes a pile without being asked when leaving it would leave it no card to take. The
+//!   draft ends when the stack and the piles are empty. Whether to take a pile is put as
+//!   [`Asked::May`], with the options [`Choice::Yes`] and [`Choice::No`].
+//!
 //! # What a seat is shown
 //!
-//! The table a pick is asked at is the [`Seat`]: the seat's own pool and the pack in its
-//! hand. The round and the pick are in the question. A seat's chooser is handed nothing
-//! else, and a `Seat` leads nowhere else, so a policy cannot look at another seat's pool or
-//! pack, at the sheets, or at a pack it has passed on.
+//! The table a pick is asked at is the [`Seat`]: the seat's own pool and the cards it may
+//! take, which are the pack in its hand, the open pack of a Rochester draft, or the Winston
+//! pile it looks at. The round and the pick are in the question. A seat's chooser is handed
+//! nothing else, and a `Seat` leads nowhere else, so a policy cannot look at another seat's
+//! pool or pack, at the sheets, or at a pack it has passed on.
 //!
 //! # Random numbers
 //!
 //! Opening packs and exchanging vouchers draw from the stream the caller gives, which is
-//! the game's own. A seat that picks at random draws from a stream of its own
-//! ([`random::seat`]), so the cards dealt do not depend on how the seats pick.
+//! the game's own ([`Stream::game`]). A seat that picks at random draws from a stream of
+//! its own ([`random::seat`]), so the cards dealt do not depend on how the seats pick.
+//! [`Pickers`] seats a pod's policies for one game this way, and every seeded deal, the
+//! runner's and the service's alike, is dealt through it.
 
 use std::mem;
 
+use riffle_core_lists::format;
 use serde_json::json;
 
 use crate::choice::{Asked, Choice, Chooser, Decision, Random, ask};
 use crate::problem::Problem;
-use crate::rng::{Stream, Use};
+use crate::rng::Stream;
 
 /// How packs are made.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
@@ -96,6 +118,19 @@ pub struct Voucher {
 }
 
 impl Slot {
+    /// A slot of `count` cards from the sheets given, each as its place in the recipe and
+    /// its weight.
+    pub fn new(count: u32, sheets: &[(usize, u32)]) -> Self {
+        let weighted = |(sheet, weight): &(usize, u32)| Weighted {
+            sheet: *sheet,
+            weight: *weight,
+        };
+        Self {
+            count,
+            sheets: sheets.iter().map(weighted).collect(),
+        }
+    }
+
     /// The sheets the slot can choose.
     fn weighted(&self) -> impl Iterator<Item = &Weighted> {
         self.sheets.iter().filter(|weighted| weighted.weight > 0)
@@ -120,6 +155,100 @@ impl Slot {
 }
 
 impl Recipe {
+    /// The recipe the `packs` part of a format document gives a cube.
+    ///
+    /// `cube` is the cube's items, each with its copies, in the order of their numbers. A
+    /// sheet holds the cube's cards whose items it lists, and those its search matches:
+    /// for a sheet with a `where` expression, `searched` is given the sheet's name and the
+    /// expression and answers, for each item of the cube, whether it matches. A card is on
+    /// one sheet at most, since a single card cannot be dealt from two; a card on no sheet
+    /// is never dealt. A name no sheet has, and an item the cube does not hold, are refused.
+    pub fn read(
+        packs: &format::Packs,
+        cube: &[(&str, u32)],
+        mut searched: impl FnMut(&str, &str) -> Result<Vec<bool>, Problem>,
+    ) -> Result<Self, Problem> {
+        let number = |item: &str| (0..).zip(cube).find(|(_, (known, _))| *known == item);
+        let place = |sheet: &str| {
+            let found = packs.sheets.iter().position(|known| known.name == sheet);
+            found.ok_or_else(|| Problem::new("draft.sheet_unknown", &[("sheet", json!(sheet))]))
+        };
+        let mut on: Vec<Option<&str>> = vec![None; cube.len()];
+        let mut sheets = Vec::new();
+        for (at, sheet) in packs.sheets.iter().enumerate() {
+            let name = sheet.name.as_str();
+            if packs.sheets[..at].iter().any(|other| other.name == name) {
+                return Err(Problem::new("draft.sheet_twice", &[("sheet", json!(name))]));
+            }
+            if let Some(stray) = sheet.items.iter().find(|id| number(id).is_none()) {
+                let params = [("sheet", json!(name)), ("item_id", json!(stray))];
+                return Err(Problem::new("draft.item_outside_cube", &params));
+            }
+            let matched = match &sheet.filter {
+                Some(expression) => searched(name, expression)?,
+                None => vec![false; cube.len()],
+            };
+            let mut cards = Vec::new();
+            for (((number, (item, copies)), on), matched) in
+                (0..).zip(cube).zip(&mut on).zip(matched)
+            {
+                if matched || sheet.items.iter().any(|id| id == item) {
+                    if let Some(other) = on.replace(name) {
+                        let params = [("item_id", json!(item)), ("sheets", json!([other, name]))];
+                        return Err(Problem::new("draft.item_on_two_sheets", &params));
+                    }
+                    cards.extend(std::iter::repeat_n(number, *copies as usize));
+                }
+            }
+            sheets.push(Sheet {
+                name: name.to_owned(),
+                cards,
+            });
+        }
+        let slot = |slot: &format::Slot| {
+            let weighted = slot.sheets.iter().map(|weighted| {
+                Ok(Weighted {
+                    sheet: place(&weighted.sheet)?,
+                    weight: weighted.weight,
+                })
+            });
+            Ok(Slot {
+                count: slot.count,
+                sheets: weighted.collect::<Result<_, Problem>>()?,
+            })
+        };
+        let voucher = |voucher: &format::Voucher| {
+            let item = voucher.item.as_str();
+            let outside = || Problem::new("draft.item_outside_cube", &[("item_id", json!(item))]);
+            Ok(Voucher {
+                item: number(item).ok_or_else(outside)?.0,
+                opens: place(&voucher.opens)?,
+            })
+        };
+        Ok(Self {
+            sheets,
+            slots: packs
+                .slots
+                .iter()
+                .map(slot)
+                .collect::<Result<_, Problem>>()?,
+            vouchers: (packs.vouchers.iter().map(voucher)).collect::<Result<_, Problem>>()?,
+        })
+    }
+
+    /// A cube's recipe with nothing more to it: one sheet of the items numbered below
+    /// `cards`, each once, and packs of `pack_size` cards drawn from it.
+    pub fn cube(cards: u32, pack_size: u32) -> Self {
+        Self {
+            sheets: vec![Sheet {
+                name: "cube".to_owned(),
+                cards: (0..cards).collect(),
+            }],
+            slots: vec![Slot::new(pack_size, &[(0, 1)])],
+            vouchers: Vec::new(),
+        }
+    }
+
     /// The number of cards in a pack.
     pub fn pack_size(&self) -> u32 {
         self.slots
@@ -147,7 +276,7 @@ impl Recipe {
         };
         let drawn = self.slots.iter().enumerate();
         for (number, slot) in drawn.filter(|(_, slot)| slot.count > 0) {
-            let number = u32::try_from(number).unwrap_or(u32::MAX);
+            let number = crate::saturate(number);
             for weighted in &slot.sheets {
                 known(weighted.sheet, "draft.slot_sheet_unknown", ("slot", number))?;
             }
@@ -343,20 +472,124 @@ impl Pod {
             }
             for pick in 0..picks {
                 for player in 0..self.seats.len() {
-                    let seat = &self.seats[player];
-                    let options = seat.pack.iter().map(|item| Choice::Item(*item)).collect();
-                    let asked = Asked::Pick { round, pick };
-                    let taken = ask(seat, choosers, player, asked, options);
-                    if let Some(Choice::Item(item)) = taken {
-                        let Seat { pool, pack } = &mut self.seats[player];
-                        if let Some(place) = pack.iter().position(|card| *card == item) {
-                            pack.remove(place);
-                        }
-                        pool.push(self.stock.join(item, stream));
-                    }
+                    self.pick(player, Asked::Pick { round, pick }, stream, choosers);
                 }
                 self.pass(round % 2 == 0);
             }
+        }
+    }
+
+    /// Deal a Rochester draft, putting each pick to `choosers` as the seat that makes it.
+    pub fn rochester(&mut self, stream: &mut Stream, choosers: &mut dyn Chooser<Seat>) {
+        self.reset();
+        let (seats, size) = (self.seats.len(), self.stock.recipe.pack_size());
+        let mut open = Vec::new();
+        for round in 0..self.packs {
+            let left = round % 2 == 0;
+            // The seat `offset` places on from `from`, in the round's direction.
+            let on = |from: usize, offset: usize| {
+                let offset = if left { offset } else { seats - offset };
+                (from + offset) % seats
+            };
+            let mut pick = 0;
+            for turn in 0..seats {
+                let opener = on(0, turn);
+                self.stock.open(stream, &mut open);
+                for taken in 0..size as usize {
+                    // Round the table and back: each lap after the first starts where the
+                    // last one ended.
+                    let (lap, place) = (taken / seats, taken % seats);
+                    let offset = if lap % 2 == 0 {
+                        place
+                    } else {
+                        seats - 1 - place
+                    };
+                    let player = on(opener, offset);
+                    // The open pack is put in the hand of the seat that picks from it.
+                    mem::swap(&mut open, &mut self.seats[player].pack);
+                    self.pick(player, Asked::Pick { round, pick }, stream, choosers);
+                    mem::swap(&mut open, &mut self.seats[player].pack);
+                    pick += 1;
+                }
+            }
+        }
+    }
+
+    /// Deal a Winston draft, putting each pile a seat looks at to `choosers`.
+    pub fn winston(&mut self, stream: &mut Stream, choosers: &mut dyn Chooser<Seat>) {
+        self.reset();
+        let seats = self.seats.len();
+        let mut stack = Vec::new();
+        for _ in 0..seats * self.packs as usize {
+            self.stock.open(stream, &mut stack);
+        }
+        let mut piles: [Vec<u32>; 3] = Default::default();
+        for pile in &mut piles {
+            pile.extend(stack.pop());
+        }
+        let mut player = 0;
+        while piles.iter().any(|pile| !pile.is_empty()) {
+            self.look(player, &mut piles, &mut stack, stream, choosers);
+            player = (player + 1) % seats;
+        }
+    }
+
+    /// One seat's turn of a Winston draft: take a pile, or the stack's next card.
+    fn look(
+        &mut self,
+        player: usize,
+        piles: &mut [Vec<u32>; 3],
+        stack: &mut Vec<u32>,
+        stream: &mut Stream,
+        choosers: &mut dyn Chooser<Seat>,
+    ) {
+        for place in 0..piles.len() {
+            if !piles[place].is_empty() {
+                // Leaving the last pile with cards takes a card for it and one in its stead.
+                let last = piles[place + 1..].iter().all(Vec::is_empty);
+                let taken = (last && stack.len() < 2) || {
+                    mem::swap(&mut piles[place], &mut self.seats[player].pack);
+                    let options = vec![Choice::Yes, Choice::No];
+                    let seat = &self.seats[player];
+                    let answer = ask(seat, choosers, player, Asked::May, options);
+                    mem::swap(&mut piles[place], &mut self.seats[player].pack);
+                    answer == Some(Choice::Yes)
+                };
+                let pile = &mut piles[place];
+                if taken {
+                    for card in mem::take(pile) {
+                        let joined = self.stock.join(card, stream);
+                        self.seats[player].pool.push(joined);
+                    }
+                    pile.extend(stack.pop());
+                    return;
+                }
+                pile.extend(stack.pop());
+            }
+        }
+        if let Some(card) = stack.pop() {
+            let joined = self.stock.join(card, stream);
+            self.seats[player].pool.push(joined);
+        }
+    }
+
+    /// Put a pick from the cards in a seat's hand to it, and move the card it takes into
+    /// its pool.
+    fn pick(
+        &mut self,
+        player: usize,
+        asked: Asked,
+        stream: &mut Stream,
+        choosers: &mut dyn Chooser<Seat>,
+    ) {
+        let seat = &self.seats[player];
+        let options = seat.pack.iter().map(|item| Choice::Item(*item)).collect();
+        if let Some(Choice::Item(item)) = ask(seat, choosers, player, asked, options) {
+            let Seat { pool, pack } = &mut self.seats[player];
+            if let Some(place) = pack.iter().position(|card| *card == item) {
+                pack.remove(place);
+            }
+            pool.push(self.stock.join(item, stream));
         }
     }
 
@@ -373,31 +606,137 @@ impl Pod {
     }
 }
 
+/// A seat's pick policy.
+#[derive(Clone, Debug, PartialEq)]
+pub enum Policy {
+    /// [`random`]: any card, from the seat's own stream.
+    Random,
+    FirstOfGroups(FirstOfGroups),
+    Ratings(Ratings),
+}
+
+/// The seats of a pod, each picking by its policy, seated for one game of a run: a seat
+/// that picks at random draws from its own stream for that game ([`random::seat`]).
+#[derive(Clone, Debug)]
+pub struct Pickers {
+    policies: Vec<Policy>,
+    /// Each seat's own stream, drawn from only by a seat that picks at random.
+    own: Vec<Random>,
+}
+
+impl Pickers {
+    /// The policies given, one to a seat, seated for the numbered game of a run.
+    pub fn new(policies: Vec<Policy>, seed: u64, game: u64) -> Self {
+        let mut pickers = Self {
+            policies,
+            own: Vec::new(),
+        };
+        pickers.seat(seed, game);
+        pickers
+    }
+
+    /// Seat the same policies for another game.
+    pub fn seat(&mut self, seed: u64, game: u64) {
+        let seats = (0..).zip(&self.policies);
+        self.own = seats
+            .map(|(seat, _)| random::seat(seed, game, seat))
+            .collect();
+    }
+}
+
+impl Chooser<Seat> for Pickers {
+    fn choose(&mut self, seat: &Seat, decision: &Decision) -> usize {
+        let player = decision.player;
+        match &self.policies[player] {
+            Policy::Random => self.own[player].choose(seat, decision),
+            Policy::FirstOfGroups(policy) => best(seat, decision, |item| policy.score(item)),
+            Policy::Ratings(policy) => best(seat, decision, |item| policy.score(item)),
+        }
+    }
+}
+
+/// The choice of a policy that scores the items it knows, a higher score preferred.
+///
+/// Of a pack it takes the card of the highest score, the first in the pack's order of
+/// several, and the first card when it knows none. It takes a Winston pile that holds a
+/// card it knows, and leaves one that does not.
+fn best(seat: &Seat, decision: &Decision, score: impl Fn(u32) -> Option<f64>) -> usize {
+    let place_of = |wanted: &Choice| decision.options.iter().position(|option| option == wanted);
+    if decision.asked == Asked::May {
+        let known = seat.pack.iter().any(|item| score(*item).is_some());
+        let answer = if known { Choice::Yes } else { Choice::No };
+        return place_of(&answer).unwrap_or(0);
+    }
+    let scored = |option: &Choice| match option {
+        Choice::Item(item) => score(*item).unwrap_or(f64::NEG_INFINITY),
+        _ => f64::NEG_INFINITY,
+    };
+    let mut chosen = (0, f64::NEG_INFINITY);
+    for (place, option) in decision.options.iter().enumerate() {
+        let here = scored(option);
+        if place == 0 || here > chosen.1 {
+            chosen = (place, here);
+        }
+    }
+    chosen.0
+}
+
+/// A pick policy a seat of a pod can be given, by name and version.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct KnownPick {
+    pub name: &'static str,
+    pub version: &'static str,
+    /// What it does, in a sentence, as the experiment schema describes it.
+    pub about: &'static str,
+    /// The parameter it takes, if any, and whether it must be given.
+    pub takes: Option<(&'static str, bool)>,
+}
+
+/// Every pick policy, in the order a refusal lists them.
+pub const PICKS: [KnownPick; 3] = [
+    KnownPick {
+        name: random::NAME,
+        version: random::VERSION,
+        about: "Takes any card of the pack, each equally likely, and in a Winston draft a pile \
+                one time in two.",
+        takes: None,
+    },
+    KnownPick {
+        name: FirstOfGroups::NAME,
+        version: FirstOfGroups::VERSION,
+        about: "Takes the first card of the first of its groups that the pack has a card of, \
+                and otherwise the first card of the pack. In a Winston draft it takes a pile \
+                that holds a card of one of its groups.",
+        takes: Some(("groups", false)),
+    },
+    KnownPick {
+        name: Ratings::NAME,
+        version: Ratings::VERSION,
+        about: "Takes the card rated highest, the first of them if several are; a rated card \
+                before any unrated one, and the first card of the pack if none is rated. In a \
+                Winston draft it takes a pile that holds a rated card.",
+        takes: Some(("ratings", true)),
+    },
+];
+
 /// The pick policy `random`.
 ///
 /// It takes any card of the pack, each equally likely, whatever the cards are: it is the
 /// engine's [`Random`] chooser. For each pick put to it, it draws one number below the
-/// number of cards in the pack.
+/// number of options, and so it takes a Winston pile one time in two.
 ///
-/// Each seat draws from a stream of its own, found from the run's seed, the game's
-/// number, and the seat's number: the stream for games at the index
-/// `(seat + 1) * 2^32 + game`. A game's own stream is at the index `game`, and a run's
-/// games are numbered below 2^32, so no seat shares a stream with a game or with another
-/// seat.
+/// Each seat draws from a stream of its own, found from the run's seed, the game's number,
+/// and the seat's number ([`Stream::picks`]), so no seat shares a stream with a game or
+/// with another seat.
 pub mod random {
-    use super::{Random, Stream, Use};
+    use super::{Random, Stream};
 
     pub const NAME: &str = "random";
     pub const VERSION: &str = "1";
 
     /// The policy for one seat of one game.
     pub fn seat(seed: u64, game: u64, seat: u32) -> Random {
-        debug_assert!(game < 1 << 32, "a run's games are numbered below 2^32");
-        Random(Stream::new(
-            seed,
-            Use::Games,
-            ((u64::from(seat) + 1) << 32) | game,
-        ))
+        Random(Stream::picks(seed, game, seat))
     }
 }
 
@@ -406,7 +745,8 @@ pub mod random {
 /// It is given groups of items in an order of preference. It takes a card of the first
 /// group that the pack has a card of; a pack with no card of any group gives up its first
 /// card. Among the cards of that group it takes the first in the pack's order. A card in
-/// several groups counts as a card of the earliest. It draws no random number.
+/// several groups counts as a card of the earliest. It takes a Winston pile that holds a
+/// card of any group. It draws no random number.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct FirstOfGroups {
     /// For each item, by its number, the place of the earliest group it is in.
@@ -432,327 +772,58 @@ impl FirstOfGroups {
         Self { rank }
     }
 
-    fn rank(&self, option: &Choice) -> u32 {
-        let of = |item: &u32| self.rank.get(*item as usize).copied();
-        match option {
-            Choice::Item(item) => of(item).unwrap_or(u32::MAX),
-            _ => u32::MAX,
-        }
+    /// How much the policy wants an item: the earlier its group, the more.
+    fn score(&self, item: u32) -> Option<f64> {
+        let place = self.rank.get(item as usize).copied();
+        place
+            .filter(|place| *place != u32::MAX)
+            .map(|place| -f64::from(place))
     }
 }
 
-impl Chooser<Seat> for FirstOfGroups {
-    fn choose(&mut self, _: &Seat, decision: &Decision) -> usize {
-        let ranked = decision.options.iter().enumerate();
-        // Of several least, `min_by_key` gives the first.
-        ranked
-            .min_by_key(|(_, option)| self.rank(option))
-            .map_or(0, |(place, _)| place)
+/// The pick policy `ratings`.
+///
+/// It is given a rating for some items, such as a card's win rate when drawn, and takes
+/// the card of the pack rated highest; of several rated alike, the first in the pack's
+/// order. A card with no rating comes below every rated one, and a pack with none rated
+/// gives up its first card. It takes a Winston pile that holds a rated card. It draws no
+/// random number.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Ratings {
+    /// For each item, by its number, its rating, if it has one.
+    rating: Vec<Option<f64>>,
+}
+
+impl Ratings {
+    pub const NAME: &'static str = "ratings";
+    pub const VERSION: &'static str = "1";
+
+    /// The policy that rates the items given. No ratings at all are refused, since the
+    /// policy would only take each pack's first card; so is a rating that is not a finite
+    /// number, and an item rated twice.
+    pub fn new(ratings: &[(u32, f64)]) -> Result<Self, Problem> {
+        if ratings.is_empty() {
+            return Err(Problem::new("draft.ratings_missing", &[]));
+        }
+        let mut rating = Vec::new();
+        for (item, value) in ratings {
+            let at = *item as usize;
+            if rating.len() <= at {
+                rating.resize(at + 1, None);
+            }
+            if !value.is_finite() || rating[at].is_some() {
+                let params = [("item", json!(item)), ("rating", json!(value.to_string()))];
+                return Err(Problem::new("draft.rating_invalid", &params));
+            }
+            rating[at] = Some(*value);
+        }
+        Ok(Self { rating })
+    }
+
+    fn score(&self, item: u32) -> Option<f64> {
+        self.rating.get(item as usize).copied().flatten()
     }
 }
 
 #[cfg(test)]
-mod tests {
-    use proptest::prelude::*;
-
-    use super::*;
-    use crate::choice::{First, Seats};
-
-    fn sheet(name: &str, cards: impl IntoIterator<Item = u32>) -> Sheet {
-        Sheet {
-            name: name.to_owned(),
-            cards: cards.into_iter().collect(),
-        }
-    }
-
-    fn slot(count: u32, sheets: &[(usize, u32)]) -> Slot {
-        Slot {
-            count,
-            sheets: sheets
-                .iter()
-                .map(|(sheet, weight)| Weighted {
-                    sheet: *sheet,
-                    weight: *weight,
-                })
-                .collect(),
-        }
-    }
-
-    /// A cube of `cards` cards, each its own item, in packs of `size`.
-    fn cube(cards: u32, size: u32) -> Recipe {
-        Recipe {
-            sheets: vec![sheet("cube", 0..cards)],
-            slots: vec![slot(size, &[(0, 1)])],
-            vouchers: Vec::new(),
-        }
-    }
-
-    /// Two sheets of thirty, with three vouchers on the first that open the second: a pack
-    /// is two cards of the first sheet, then one of either, the second three times in four.
-    fn two_sheets() -> Recipe {
-        Recipe {
-            sheets: vec![sheet("main", 0..30), sheet("rare", 100..130)],
-            slots: vec![slot(2, &[(0, 1)]), slot(1, &[(0, 1), (1, 3)])],
-            vouchers: vec![
-                Voucher { item: 0, opens: 1 },
-                Voucher { item: 1, opens: 1 },
-                Voucher { item: 2, opens: 1 },
-            ],
-        }
-    }
-
-    fn stream(seed: u64) -> Stream {
-        Stream::new(seed, Use::Games, 0)
-    }
-
-    fn drafted(pod: &mut Pod, seed: u64) -> Vec<Vec<u32>> {
-        let mut seats: Vec<Random> = (0..pod.seats().len() as u32)
-            .map(|seat| random::seat(seed, 0, seat))
-            .collect();
-        let choosers = seats.iter_mut().map(|seat| seat as &mut dyn Chooser<Seat>);
-        pod.draft(&mut stream(seed), &mut Seats(choosers.collect()));
-        pod.seats().iter().map(|seat| seat.pool.clone()).collect()
-    }
-
-    fn sorted(mut cards: Vec<u32>) -> Vec<u32> {
-        cards.sort_unstable();
-        cards
-    }
-
-    #[test]
-    fn a_pack_holds_each_slots_cards_from_the_sheet_its_weights_choose() {
-        let mut pod = Pod::new(two_sheets(), 1, 1).unwrap();
-        let mut stream = stream(11);
-        let mut rare = 0;
-        for _ in 0..4000 {
-            let pack = pod.pack(&mut stream).to_vec();
-            assert_eq!(pack.len(), 3);
-            assert!(pack[..2].iter().all(|card| *card < 30), "{pack:?}");
-            assert!(pack[0] != pack[1] && pack[1] != pack[2] && pack[0] != pack[2]);
-            rare += u32::from(pack[2] >= 100);
-        }
-        // Three packs in four: 3,000, and six standard deviations is about 165.
-        assert!((2835..=3165).contains(&rare), "{rare}");
-    }
-
-    #[test]
-    fn a_seeded_draft_never_changes() {
-        let mut pod = Pod::new(cube(12, 3), 2, 2).unwrap();
-        assert_eq!(drafted(&mut pod, 3), PINNED_POOLS);
-    }
-
-    const PINNED_POOLS: [[u32; 6]; 2] = [[10, 6, 4, 1, 5, 9], [7, 8, 3, 11, 2, 0]];
-
-    #[test]
-    fn packs_go_left_in_the_first_round_and_right_in_the_second() {
-        struct Watch(Vec<(usize, Asked, Vec<u32>)>);
-        impl Chooser<Seat> for Watch {
-            fn choose(&mut self, seat: &Seat, decision: &Decision) -> usize {
-                self.0
-                    .push((decision.player, decision.asked.clone(), seat.pack.clone()));
-                0
-            }
-        }
-        let mut pod = Pod::new(cube(24, 3), 4, 2).unwrap();
-        let mut watch = Watch(Vec::new());
-        pod.draft(&mut stream(3), &mut watch);
-        let pack = |player: usize, round: u32, pick: u32| {
-            let asked = Asked::Pick { round, pick };
-            let seen = watch
-                .0
-                .iter()
-                .find(|seen| seen.0 == player && seen.1 == asked);
-            &seen.expect("the pick was put").2
-        };
-        for player in 0..4 {
-            let (right, left) = ((player + 3) % 4, (player + 1) % 4);
-            // The first seat takes the first card, so what it passes on is the rest.
-            assert_eq!(pack(player, 0, 1), &pack(right, 0, 0)[1..]);
-            assert_eq!(pack(player, 1, 1), &pack(left, 1, 0)[1..]);
-        }
-    }
-
-    #[test]
-    fn a_seat_is_shown_its_own_pool_and_the_pack_in_its_hand_and_nothing_else() {
-        struct Watch(Vec<(usize, Vec<u32>, u32)>);
-        impl Chooser<Seat> for Watch {
-            fn choose(&mut self, seat: &Seat, decision: &Decision) -> usize {
-                // Naming every part of a seat keeps this test from compiling when a seat
-                // is given another part to show.
-                let Seat { pool, pack } = seat;
-                let offered: Vec<Choice> = pack.iter().map(|item| Choice::Item(*item)).collect();
-                assert_eq!(offered, decision.options);
-                self.0.push((decision.player, pool.clone(), pack[1]));
-                1
-            }
-        }
-        let mut pod = Pod::new(cube(40, 5), 4, 2).unwrap();
-        let mut watch = Watch(Vec::new());
-        pod.draft(&mut stream(5), &mut watch);
-        // Four picks of each pack of five are put; the last card is taken without asking.
-        assert_eq!(watch.0.len(), 4 * 2 * 4);
-        for (player, shown, took) in &watch.0 {
-            let pool = &pod.seats()[*player].pool;
-            assert_eq!(
-                shown,
-                &pool[..shown.len()],
-                "seat {player} sees its own picks"
-            );
-            assert_eq!(*took, pool[shown.len()]);
-        }
-        let seen = |player: usize| watch.0.iter().filter(move |seen| seen.0 == player);
-        for player in 0..4 {
-            let sizes: Vec<usize> = seen(player).map(|seen| seen.1.len()).collect();
-            assert_eq!(sizes, [0, 1, 2, 3, 5, 6, 7, 8]);
-        }
-    }
-
-    #[test]
-    fn a_voucher_is_exchanged_for_a_card_of_the_sheet_it_opens() {
-        for sealed in [true, false] {
-            let mut pod = Pod::new(two_sheets(), 5, 2).unwrap();
-            let mut stream = stream(8);
-            let mut exchanged = 0;
-            for _ in 0..200 {
-                if sealed {
-                    pod.sealed(&mut stream);
-                } else {
-                    pod.draft(&mut stream, &mut First);
-                }
-                let pools = pod.seats().iter().flat_map(|seat| &seat.pool);
-                let pools: Vec<u32> = pools.copied().collect();
-                assert_eq!(pools.len(), 30, "a card joins a pool for each card dealt");
-                assert!(
-                    pools.iter().all(|card| *card >= 3),
-                    "no voucher is in a pool"
-                );
-                // Each card is in a pool, still on its sheet, or a voucher set aside.
-                let left = &pod.stock.left;
-                let aside: Vec<u32> = (0..3).filter(|item| !left[0].contains(item)).collect();
-                let everywhere = [&pools, &left[0], &left[1], &aside];
-                let everywhere: Vec<u32> = everywhere.into_iter().flatten().copied().collect();
-                assert_eq!(
-                    sorted(everywhere),
-                    (0..30).chain(100..130).collect::<Vec<u32>>()
-                );
-                exchanged += aside.len();
-            }
-            assert!(exchanged > 0, "some voucher was drawn");
-        }
-    }
-
-    #[test]
-    fn a_recipe_that_cannot_always_be_dealt_is_refused() {
-        let refused =
-            |recipe: Recipe, seats, packs| Pod::new(recipe, seats, packs).unwrap_err().to_string();
-        assert!(Pod::new(cube(24, 3), 4, 2).is_ok());
-        let short = refused(cube(23, 3), 4, 2);
-        assert_eq!(
-            short,
-            r#"draft.sheet_short holds=23 needed=24 packs=8 sheet="cube""#
-        );
-
-        // A slot that may fall on either sheet may fall on the same one every time.
-        let either = |rare| Recipe {
-            sheets: vec![sheet("main", 0..10), sheet("rare", 0..rare)],
-            slots: vec![slot(1, &[(0, 9), (1, 1)])],
-            vouchers: Vec::new(),
-        };
-        assert!(Pod::new(either(10), 5, 2).is_ok());
-        assert!(refused(either(9), 5, 2).contains(r#"needed=10 packs=10 sheet="rare""#));
-
-        // Every voucher may be drawn, and each then takes a card of the sheet it opens.
-        let mut vouchers = two_sheets();
-        assert!(Pod::new(vouchers.clone(), 10, 1).is_ok());
-        vouchers.sheets[1].cards.truncate(12);
-        assert!(refused(vouchers.clone(), 10, 1).contains(r#"needed=13 packs=10 sheet="rare""#));
-        vouchers.vouchers.push(Voucher { item: 0, opens: 0 });
-        assert_eq!(refused(vouchers, 1, 1), "draft.voucher_repeated item=0");
-
-        let mut unweighted = cube(24, 3);
-        unweighted.slots[0].sheets[0].weight = 0;
-        assert!(refused(unweighted, 1, 1).contains("draft.slot_weights_invalid"));
-        let mut nowhere = cube(24, 3);
-        nowhere.slots[0].sheets[0].sheet = 1;
-        assert_eq!(
-            refused(nowhere, 1, 1),
-            "draft.slot_sheet_unknown sheet=1 sheets=1 slot=0"
-        );
-        assert_eq!(refused(cube(24, 0), 1, 1), "draft.pack_empty");
-        assert!(refused(cube(24, 3), 0, 2).contains("seats=0"));
-        assert!(refused(cube(24, 3), 2, 0).contains("packs=0"));
-    }
-
-    #[test]
-    fn first_of_groups_takes_the_first_card_of_the_earliest_group_in_the_pack() {
-        let mut policy = FirstOfGroups::new(&[vec![7, 8], vec![1, 8, 2]]);
-        let mut pick = |pack: &[u32]| {
-            let decision = Decision {
-                player: 0,
-                asked: Asked::Pick { round: 0, pick: 0 },
-                options: pack.iter().map(|item| Choice::Item(*item)).collect(),
-            };
-            pack[policy.choose(&Seat::default(), &decision)]
-        };
-        assert_eq!(pick(&[5, 2, 8, 7]), 8, "the first card of the first group");
-        assert_eq!(
-            pick(&[5, 2, 1, 40]),
-            2,
-            "the first card of the second group"
-        );
-        assert_eq!(
-            pick(&[5, 40, 6]),
-            5,
-            "the first card when no group is offered"
-        );
-    }
-
-    #[test]
-    fn a_seat_that_picks_at_random_has_a_stream_of_its_own() {
-        let first = |mut policy: Random| policy.0.word();
-        let seat = first(random::seat(1, 5, 0));
-        assert_eq!(seat, first(random::seat(1, 5, 0)));
-        assert_ne!(seat, first(random::seat(1, 5, 1)));
-        assert_ne!(seat, first(random::seat(1, 6, 0)));
-        assert_ne!(seat, first(random::seat(2, 5, 0)));
-        assert_ne!(seat, stream(1).word());
-        assert_ne!(seat, Stream::new(1, Use::Games, 5).word());
-    }
-
-    proptest! {
-        #![proptest_config(ProptestConfig { failure_persistence: None, ..ProptestConfig::with_cases(96) })]
-
-        #[test]
-        fn every_card_dealt_ends_in_exactly_one_pool(
-            seed in any::<u64>(),
-            seats in 1u32..7,
-            packs in 1u32..4,
-            size in 1u32..6,
-            spare in 0u32..5,
-        ) {
-            let dealt = seats * packs * size;
-            let mut pod = Pod::new(cube(dealt + spare, size), seats, packs).unwrap();
-            let mut sealed = stream(seed);
-            pod.sealed(&mut sealed);
-            let opened: Vec<Vec<u32>> = pod.seats().iter().map(|seat| seat.pool.clone()).collect();
-            for pools in [opened, drafted(&mut pod, seed)] {
-                prop_assert!(pools.iter().all(|pool| pool.len() == (packs * size) as usize));
-                let mut cards = sorted(pools.concat());
-                prop_assert!(cards.iter().all(|card| *card < dealt + spare));
-                cards.dedup();
-                prop_assert_eq!(cards.len(), dealt as usize);
-            }
-            prop_assert!(pod.seats().iter().all(|seat| seat.pack.is_empty()));
-        }
-
-        #[test]
-        fn a_seeded_draft_replays_identically(seed in any::<u64>(), seats in 1u32..7) {
-            let mut pod = Pod::new(cube(seats * 8 + 3, 4), seats, 2).unwrap();
-            let first = drafted(&mut pod, seed);
-            prop_assert_eq!(&first, &drafted(&mut pod, seed));
-            let mut fresh = Pod::new(cube(seats * 8 + 3, 4), seats, 2).unwrap();
-            prop_assert_eq!(&first, &drafted(&mut fresh, seed));
-            prop_assert_ne!(&first, &drafted(&mut pod, seed ^ 1));
-        }
-    }
-}
+mod tests;

@@ -7,9 +7,14 @@ rust-version.workspace = true
 license.workspace = true
 repository.workspace = true
 
+# Only the Criterion benchmark runs under `cargo bench`, so that its options reach it alone.
+[lib]
+bench = false
+
 [[bin]]
 name = "riffle-experiment"
 path = "src/main.rs"
+bench = false
 
 [dependencies]
 riffle-core-api.workspace = true
@@ -19,6 +24,8 @@ riffle-core-query.workspace = true
 riffle-engine.workspace = true
 riffle-engine-mtg.workspace = true
 riffle-engine-fab.workspace = true
+# Only the build that writes the experiment schema from the definition's types needs this.
+schemars = { version = "1", optional = true }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 sha2 = "0.11"
@@ -29,5 +36,18 @@ sha2 = "0.11"
 arrow = { version = "60.2.0", default-features = false }
 parquet = { version = "60.2.0", default-features = false, features = ["arrow"] }
 
+[features]
+schema = ["dep:schemars", "riffle-core-api/schema", "riffle-engine/schema"]
+
 [dev-dependencies]
+# The schema test writes every contract's schema from the types, so the tests build with them.
+riffle-engine-runner = { path = ".", features = ["schema"] }
+criterion = { version = "0.8.2", default-features = false, features = ["cargo_bench_support"] }
 jsonschema = { version = "0.64", default-features = false }
+
+[[bench]]
+name = "games"
+harness = false
+
+[lints]
+workspace = true

@@ -1,0 +1,39 @@
+{
+  "schema_version": "0.5.0",
+  "name": "A Rochester draft of a pocket cube with one seat that rates the red cards",
+  "description": "Four seats Rochester-draft three rounds of five-card packs from a cube of 64: in each round the seats open their packs one at a time, and the table takes from the open pack one card at a time, round from the seat that opened it and back. Three seats pick at random; the last takes the red card it rates highest whenever the pack has one. The run counts the creatures, the lands, and the red cards in one pack and in each seat's pool. The packs have exact values to be checked against; the pools have none, because one seat picks by what the cards are.",
+  "game": "mtg",
+  "format": "pocket-cube",
+  "list": "lists/pocket-cube.txt",
+  "releases": {
+    "catalog": {"path": "../fixtures/mtg.json", "dataset": "catalog", "version": "fixture.2"}
+  },
+  "seed": 20261207,
+  "games": 20000,
+  "run": {
+    "kind": "draft",
+    "recipe": "formats/pocket-cube.json",
+    "pod": {
+      "mode": "rochester",
+      "rounds": 3,
+      "policies": [
+        {"name": "random", "version": "1"},
+        {"name": "random", "version": "1"},
+        {"name": "random", "version": "1"},
+        {
+          "name": "ratings",
+          "version": "1",
+          "ratings": {
+            "lightning-bolt": 0.9,
+            "kaervek-the-merciless": 0.8,
+            "prodigal-pyromancer": 0.7,
+            "sudden-shock": 0.6,
+            "guttersnipe": 0.5
+          }
+        }
+      ]
+    },
+    "groups": {"creatures": "t:creature", "lands": "t:land", "red": "c:r"},
+    "at_least": [2, 4, 6]
+  }
+}

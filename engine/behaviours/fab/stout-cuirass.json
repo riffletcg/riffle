@@ -1,5 +1,5 @@
 {
-  "language_version": "0.2.0",
+  "language_version": "0.5.0",
   "item_id": "stout-cuirass",
   "source": "hand-written",
   "status": "tested",
@@ -9,9 +9,7 @@
   ],
   "behaviour": {
     "name": "Stout Cuirass",
-    "supertypes": [
-      "generic"
-    ],
+    "supertypes": [],
     "types": [
       "equipment"
     ],

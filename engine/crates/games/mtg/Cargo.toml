@@ -14,7 +14,7 @@ serde_json = "1"
 
 [dev-dependencies]
 jsonschema = { version = "0.64", default-features = false }
-proptest = "1.12.0"
-# The schema test writes the behaviour schema from the language's types.
-riffle-engine = { workspace = true, features = ["schema"] }
-schemars = "1"
+riffle-engine-testing = { path = "../../testing" }
+
+[lints]
+workspace = true

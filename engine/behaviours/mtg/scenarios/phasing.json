@@ -1,0 +1,98 @@
+{
+  "name": "phasing",
+  "rules": [
+    "702.26a",
+    "702.26b",
+    "702.26d",
+    "702.26e"
+  ],
+  "about": "As its controller's untap step begins, a permanent with phasing phases out, and one that phased out phases in. While phased out it is treated as though it does not exist: damage to each creature passes it by. An effect may phase a creature out too.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Phasing Tester",
+          "Island"
+        ],
+        "hand": [
+          "Phase Step"
+        ],
+        "library": [
+          "Forest",
+          "Forest"
+        ]
+      },
+      {
+        "battlefield": [
+          "Mountain",
+          "Mountain",
+          "Mountain",
+          "Grizzly Bears"
+        ],
+        "hand": [
+          "Sweep Lesson"
+        ],
+        "library": [
+          "Forest"
+        ]
+      }
+    ]
+  },
+  "steps": [
+    {
+      "cast": {
+        "player": 0,
+        "card": "Phase Step",
+        "choose": [
+          {
+            "target": "Grizzly Bears"
+          }
+        ]
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "absent": [
+          "Grizzly Bears"
+        ],
+        "phased_out": [
+          "Grizzly Bears"
+        ]
+      }
+    },
+    {
+      "turn": {
+        "player": 1,
+        "until": "precombat_main"
+      }
+    },
+    {
+      "expect": {
+        "battlefield": [
+          {
+            "name": "Grizzly Bears"
+          }
+        ]
+      }
+    },
+    {
+      "turn": {
+        "player": 0,
+        "until": "upkeep"
+      }
+    },
+    {
+      "expect": {
+        "absent": [
+          "Phasing Tester"
+        ],
+        "phased_out": [
+          "Phasing Tester"
+        ]
+      }
+    }
+  ]
+}

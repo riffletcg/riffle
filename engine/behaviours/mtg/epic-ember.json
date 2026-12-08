@@ -1,0 +1,32 @@
+{
+  "language_version": "0.5.0",
+  "item_id": "epic-ember",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "epic"
+  ],
+  "behaviour": {
+    "name": "Epic Ember",
+    "cost": "{R}",
+    "types": [
+      "sorcery"
+    ],
+    "abilities": [
+      {
+        "kind": "spell",
+        "effects": [
+          {
+            "damage": {
+              "amount": 1,
+              "to": "opponents"
+            }
+          },
+          {
+            "epic": {}
+          }
+        ]
+      }
+    ]
+  }
+}

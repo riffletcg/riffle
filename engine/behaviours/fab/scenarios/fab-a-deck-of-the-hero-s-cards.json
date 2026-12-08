@@ -1,0 +1,512 @@
+{
+  "name": "fab-a-deck-of-the-hero-s-cards",
+  "rules": [
+    "1.1.3",
+    "1.3.2d",
+    "1.3.4",
+    "2.7.1",
+    "2.11.1",
+    "2.11.3",
+    "2.14.1",
+    "2.14.1a",
+    "2.15.1",
+    "8.1.5b"
+  ],
+  "about": "A deck holds only cards whose supertypes are among the hero's, a generic card having none; no equipment and no hero; and copies counted by name and pitch, so two of each Ember Strike are legal in Blitz and a third red one is not.",
+  "setup": {
+    "players": [
+      {
+        "hero": "aria-edge-of-dawn"
+      },
+      {
+        "hero": "aria-edge-of-dawn"
+      }
+    ]
+  },
+  "steps": [
+    {
+      "deck": {
+        "format": "blitz",
+        "hero": "brisk-recruit",
+        "arena": [
+          "training-blade",
+          "plated-gauntlet"
+        ],
+        "cards": [
+          {
+            "card": "ember-strike-red",
+            "copies": 2
+          },
+          {
+            "card": "ember-strike-yellow",
+            "copies": 2
+          },
+          {
+            "card": "ember-strike-blue",
+            "copies": 2
+          },
+          {
+            "card": "gilded-wing-yellow",
+            "copies": 2
+          },
+          {
+            "card": "overreach-blue",
+            "copies": 2
+          },
+          {
+            "card": "quick-jab-red",
+            "copies": 2
+          },
+          {
+            "card": "heavy-blow-red",
+            "copies": 2
+          },
+          {
+            "card": "steady-guard-blue",
+            "copies": 2
+          },
+          {
+            "card": "sharpen-yellow",
+            "copies": 2
+          },
+          {
+            "card": "second-wind-blue",
+            "copies": 2
+          },
+          {
+            "card": "flick-blue",
+            "copies": 2
+          },
+          {
+            "card": "twin-flare-blue",
+            "copies": 2
+          },
+          {
+            "card": "kindle-yellow",
+            "copies": 2
+          },
+          {
+            "card": "hone-blue",
+            "copies": 2
+          },
+          {
+            "card": "glower-red",
+            "copies": 2
+          },
+          {
+            "card": "bull-rush-red",
+            "copies": 2
+          },
+          {
+            "card": "lance-thrust-red",
+            "copies": 2
+          },
+          {
+            "card": "follow-through-red",
+            "copies": 2
+          },
+          {
+            "card": "sudden-strike-red",
+            "copies": 2
+          },
+          {
+            "card": "dawn-ward-blue",
+            "copies": 2
+          }
+        ]
+      }
+    },
+    {
+      "deck": {
+        "format": "blitz",
+        "hero": "brisk-recruit",
+        "arena": [
+          "training-blade",
+          "plated-gauntlet"
+        ],
+        "cards": [
+          {
+            "card": "scholar-s-rite-blue",
+            "copies": 1
+          },
+          {
+            "card": "ember-strike-red",
+            "copies": 1
+          },
+          {
+            "card": "ember-strike-yellow",
+            "copies": 2
+          },
+          {
+            "card": "ember-strike-blue",
+            "copies": 2
+          },
+          {
+            "card": "gilded-wing-yellow",
+            "copies": 2
+          },
+          {
+            "card": "overreach-blue",
+            "copies": 2
+          },
+          {
+            "card": "quick-jab-red",
+            "copies": 2
+          },
+          {
+            "card": "heavy-blow-red",
+            "copies": 2
+          },
+          {
+            "card": "steady-guard-blue",
+            "copies": 2
+          },
+          {
+            "card": "sharpen-yellow",
+            "copies": 2
+          },
+          {
+            "card": "second-wind-blue",
+            "copies": 2
+          },
+          {
+            "card": "flick-blue",
+            "copies": 2
+          },
+          {
+            "card": "twin-flare-blue",
+            "copies": 2
+          },
+          {
+            "card": "kindle-yellow",
+            "copies": 2
+          },
+          {
+            "card": "hone-blue",
+            "copies": 2
+          },
+          {
+            "card": "glower-red",
+            "copies": 2
+          },
+          {
+            "card": "bull-rush-red",
+            "copies": 2
+          },
+          {
+            "card": "lance-thrust-red",
+            "copies": 2
+          },
+          {
+            "card": "follow-through-red",
+            "copies": 2
+          },
+          {
+            "card": "sudden-strike-red",
+            "copies": 2
+          },
+          {
+            "card": "dawn-ward-blue",
+            "copies": 2
+          }
+        ],
+        "problems": [
+          "fab.not_hero_card"
+        ]
+      }
+    },
+    {
+      "deck": {
+        "format": "blitz",
+        "hero": "brisk-recruit",
+        "arena": [
+          "training-blade",
+          "plated-gauntlet"
+        ],
+        "cards": [
+          {
+            "card": "plated-gauntlet",
+            "copies": 1
+          },
+          {
+            "card": "ember-strike-red",
+            "copies": 1
+          },
+          {
+            "card": "ember-strike-yellow",
+            "copies": 2
+          },
+          {
+            "card": "ember-strike-blue",
+            "copies": 2
+          },
+          {
+            "card": "gilded-wing-yellow",
+            "copies": 2
+          },
+          {
+            "card": "overreach-blue",
+            "copies": 2
+          },
+          {
+            "card": "quick-jab-red",
+            "copies": 2
+          },
+          {
+            "card": "heavy-blow-red",
+            "copies": 2
+          },
+          {
+            "card": "steady-guard-blue",
+            "copies": 2
+          },
+          {
+            "card": "sharpen-yellow",
+            "copies": 2
+          },
+          {
+            "card": "second-wind-blue",
+            "copies": 2
+          },
+          {
+            "card": "flick-blue",
+            "copies": 2
+          },
+          {
+            "card": "twin-flare-blue",
+            "copies": 2
+          },
+          {
+            "card": "kindle-yellow",
+            "copies": 2
+          },
+          {
+            "card": "hone-blue",
+            "copies": 2
+          },
+          {
+            "card": "glower-red",
+            "copies": 2
+          },
+          {
+            "card": "bull-rush-red",
+            "copies": 2
+          },
+          {
+            "card": "lance-thrust-red",
+            "copies": 2
+          },
+          {
+            "card": "follow-through-red",
+            "copies": 2
+          },
+          {
+            "card": "sudden-strike-red",
+            "copies": 2
+          },
+          {
+            "card": "dawn-ward-blue",
+            "copies": 2
+          }
+        ],
+        "problems": [
+          "fab.arena_in_deck"
+        ]
+      }
+    },
+    {
+      "deck": {
+        "format": "blitz",
+        "hero": "brisk-recruit",
+        "arena": [
+          "training-blade",
+          "plated-gauntlet"
+        ],
+        "cards": [
+          {
+            "card": "aria-edge-of-dawn",
+            "copies": 1
+          },
+          {
+            "card": "ember-strike-red",
+            "copies": 1
+          },
+          {
+            "card": "ember-strike-yellow",
+            "copies": 2
+          },
+          {
+            "card": "ember-strike-blue",
+            "copies": 2
+          },
+          {
+            "card": "gilded-wing-yellow",
+            "copies": 2
+          },
+          {
+            "card": "overreach-blue",
+            "copies": 2
+          },
+          {
+            "card": "quick-jab-red",
+            "copies": 2
+          },
+          {
+            "card": "heavy-blow-red",
+            "copies": 2
+          },
+          {
+            "card": "steady-guard-blue",
+            "copies": 2
+          },
+          {
+            "card": "sharpen-yellow",
+            "copies": 2
+          },
+          {
+            "card": "second-wind-blue",
+            "copies": 2
+          },
+          {
+            "card": "flick-blue",
+            "copies": 2
+          },
+          {
+            "card": "twin-flare-blue",
+            "copies": 2
+          },
+          {
+            "card": "kindle-yellow",
+            "copies": 2
+          },
+          {
+            "card": "hone-blue",
+            "copies": 2
+          },
+          {
+            "card": "glower-red",
+            "copies": 2
+          },
+          {
+            "card": "bull-rush-red",
+            "copies": 2
+          },
+          {
+            "card": "lance-thrust-red",
+            "copies": 2
+          },
+          {
+            "card": "follow-through-red",
+            "copies": 2
+          },
+          {
+            "card": "sudden-strike-red",
+            "copies": 2
+          },
+          {
+            "card": "dawn-ward-blue",
+            "copies": 2
+          }
+        ],
+        "problems": [
+          "fab.arena_in_deck"
+        ]
+      }
+    },
+    {
+      "deck": {
+        "format": "blitz",
+        "hero": "brisk-recruit",
+        "arena": [
+          "training-blade",
+          "plated-gauntlet"
+        ],
+        "cards": [
+          {
+            "card": "ember-strike-red",
+            "copies": 3
+          },
+          {
+            "card": "ember-strike-blue",
+            "copies": 1
+          },
+          {
+            "card": "ember-strike-yellow",
+            "copies": 2
+          },
+          {
+            "card": "gilded-wing-yellow",
+            "copies": 2
+          },
+          {
+            "card": "overreach-blue",
+            "copies": 2
+          },
+          {
+            "card": "quick-jab-red",
+            "copies": 2
+          },
+          {
+            "card": "heavy-blow-red",
+            "copies": 2
+          },
+          {
+            "card": "steady-guard-blue",
+            "copies": 2
+          },
+          {
+            "card": "sharpen-yellow",
+            "copies": 2
+          },
+          {
+            "card": "second-wind-blue",
+            "copies": 2
+          },
+          {
+            "card": "flick-blue",
+            "copies": 2
+          },
+          {
+            "card": "twin-flare-blue",
+            "copies": 2
+          },
+          {
+            "card": "kindle-yellow",
+            "copies": 2
+          },
+          {
+            "card": "hone-blue",
+            "copies": 2
+          },
+          {
+            "card": "glower-red",
+            "copies": 2
+          },
+          {
+            "card": "bull-rush-red",
+            "copies": 2
+          },
+          {
+            "card": "lance-thrust-red",
+            "copies": 2
+          },
+          {
+            "card": "follow-through-red",
+            "copies": 2
+          },
+          {
+            "card": "sudden-strike-red",
+            "copies": 2
+          },
+          {
+            "card": "dawn-ward-blue",
+            "copies": 2
+          }
+        ],
+        "problems": [
+          "fab.copies"
+        ]
+      }
+    }
+  ]
+}

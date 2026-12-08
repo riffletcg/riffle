@@ -1,0 +1,28 @@
+{
+  "language_version": "0.5.0",
+  "item_id": "frenzy-tester",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "frenzy"
+  ],
+  "behaviour": {
+    "name": "Frenzy Tester",
+    "cost": "{R}",
+    "types": [
+      "creature"
+    ],
+    "subtypes": [
+      "tester"
+    ],
+    "power": 1,
+    "toughness": 1,
+    "abilities": [
+      {
+        "kind": "keyword",
+        "keyword": "frenzy",
+        "amount": 2
+      }
+    ]
+  }
+}

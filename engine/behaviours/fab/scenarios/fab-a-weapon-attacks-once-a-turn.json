@@ -6,7 +6,11 @@
     "7.2.2b",
     "5.2.1a",
     "8.1.9",
-    "1.4.3"
+    "1.4.3",
+    "1.2.1",
+    "1.6.2b",
+    "1.7.3a",
+    "2.2.3"
   ],
   "about": "A weapon's attack ability is an attack of its own: as it resolves the weapon becomes the attack of a chain link, and stays in the arena when the chain closes. Its ability may be activated once a turn, even with an action point and resources to spare.",
   "setup": {

@@ -1,0 +1,74 @@
+{
+  "name": "end-the-turn",
+  "rules": [
+    "725.1",
+    "725.2",
+    "725.3"
+  ],
+  "about": "Ending the turn exiles every object on the stack, the spell that ended it among them, and goes on to the cleanup step. The next turn is played in full.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Forest",
+          "Forest",
+          "Island"
+        ],
+        "hand": [
+          "Grizzly Bears",
+          "Time Halt"
+        ]
+      },
+      {
+        "library": [
+          "Forest"
+        ]
+      }
+    ]
+  },
+  "steps": [
+    {
+      "cast": {
+        "player": 0,
+        "card": "Grizzly Bears"
+      }
+    },
+    {
+      "cast": {
+        "player": 0,
+        "card": "Time Halt"
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "stack": [],
+        "zones": [
+          {
+            "card": "Grizzly Bears",
+            "zone": "exile"
+          },
+          {
+            "card": "Time Halt",
+            "zone": "exile"
+          }
+        ]
+      }
+    },
+    {
+      "turn": {
+        "player": 1
+      }
+    },
+    {
+      "expect": {
+        "hand": [
+          0,
+          1
+        ]
+      }
+    }
+  ]
+}

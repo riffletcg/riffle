@@ -1,17 +1,18 @@
 {
-  "language_version": "0.2.0",
+  "language_version": "0.5.0",
   "item_id": "lance-thrust-red",
   "source": "hand-written",
   "status": "tested",
   "tests": [
+    "fab-a-deck-of-the-hero-s-cards",
+    "fab-a-split-card",
+    "fab-legendary-and-specialization",
     "fab-piercing"
   ],
   "behaviour": {
     "name": "Lance Thrust",
     "cost": "{1}",
-    "supertypes": [
-      "generic"
-    ],
+    "supertypes": [],
     "types": [
       "action"
     ],

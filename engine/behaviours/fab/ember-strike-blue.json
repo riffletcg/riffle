@@ -1,5 +1,5 @@
 {
-  "language_version": "0.2.0",
+  "language_version": "0.5.0",
   "item_id": "ember-strike-blue",
   "source": "hand-written",
   "status": "tested",
@@ -8,13 +8,21 @@
     "fab-a-card-into-the-arsenal",
     "fab-a-chain-link-from-attack-to-close",
     "fab-a-counter-changes-power",
+    "fab-a-deck-of-the-hero-s-cards",
     "fab-a-defense-reaction",
+    "fab-a-flip-card",
     "fab-a-hero-with-no-life-loses",
+    "fab-a-replacement-effect",
+    "fab-a-split-card",
+    "fab-a-static-ability",
     "fab-a-weapon-attacks-once-a-turn",
     "fab-an-action-costs-an-action-point",
+    "fab-an-ally-is-attacked",
+    "fab-an-ally-s-life-is-reset",
     "fab-an-attack-played-as-an-instant",
     "fab-an-attack-reaction",
     "fab-an-instant-at-any-priority",
+    "fab-an-item",
     "fab-arcane-barrier",
     "fab-battleworn-and-temper",
     "fab-blade-break",
@@ -23,6 +31,8 @@
     "fab-go-again-on-an-action",
     "fab-go-again-on-an-attack",
     "fab-intimidate",
+    "fab-legendary-and-specialization",
+    "fab-marked",
     "fab-modified-defense",
     "fab-nothing-is-pitched-that-is-not-needed",
     "fab-overpower",
@@ -36,9 +46,7 @@
   "behaviour": {
     "name": "Ember Strike",
     "cost": "{1}",
-    "supertypes": [
-      "generic"
-    ],
+    "supertypes": [],
     "types": [
       "action"
     ],

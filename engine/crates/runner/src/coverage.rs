@@ -1,26 +1,14 @@
 //! What a list needs that the engine lacks: each card of the list with the status of its
 //! behaviour, read from a behaviours release's manifest, so that what the engine cannot
-//! play is known before anything is played.
+//! play is known before anything is played; and what a run would refuse the list for.
 
-use riffle_core_api::{NameRow, ProductRow};
 use riffle_engine::Problem;
 use riffle_engine::language::Status;
-use riffle_engine_mtg::{Built, Manifest};
-use serde::{Deserialize, Serialize};
-use serde_json::json;
+use riffle_engine::library::Manifest;
+use serde::Serialize;
 
-/// A catalog release, by its name, version, and manifest's digest, with the tables a list
-/// is matched against.
-#[derive(Clone, Debug, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct Catalog {
-    pub dataset: String,
-    pub version: String,
-    pub manifest_sha256: String,
-    pub names: Vec<NameRow>,
-    #[serde(default)]
-    pub products: Vec<ProductRow>,
-}
+use crate::catalog::{Catalog, built_from};
+use crate::list::{heroes, list_empty};
 
 /// Each card of a list, with how far its behaviour is trusted.
 #[derive(Clone, Debug, PartialEq, Serialize)]
@@ -28,12 +16,18 @@ pub struct Coverage {
     pub cards: Vec<Card>,
     /// The lowest status of any card: none when a card has no behaviour or matched no item.
     pub lowest: Option<Status>,
-    /// Whether every card has a behaviour, so that a game can be played with the list.
+    /// Whether a game can be played with the list: every card has a behaviour, and no run
+    /// would refuse its deck.
     pub playable: bool,
     /// What the core found wrong with the list's lines, by its codes.
-    pub problems: Vec<riffle_core_api::Problem>,
+    pub list_problems: Vec<riffle_core_api::Problem>,
+    /// What a run would refuse the list's deck for, whatever its cards' behaviours: that it
+    /// has no main deck, or, in a game with a hero such as Flesh and Blood, not exactly
+    /// one hero.
+    pub refusals: Vec<Problem>,
 }
 
+/// One line of a list, with its item and its behaviour's status.
 #[derive(Clone, Debug, PartialEq, Serialize)]
 pub struct Card {
     pub line: u32,
@@ -46,27 +40,11 @@ pub struct Card {
     pub status: Option<Status>,
 }
 
-/// The coverage of a list from a behaviours release's manifest, which must have been built
-/// from the catalog release given.
-pub fn coverage(
-    game: &str,
-    list: &str,
-    catalog: &Catalog,
-    manifest: &Manifest,
-) -> Result<Coverage, Problem> {
-    let release = Built {
-        dataset: catalog.dataset.clone(),
-        version: catalog.version.clone(),
-        manifest_sha256: catalog.manifest_sha256.clone(),
-    };
-    if manifest.built_from != release || manifest.game != game {
-        let params = [
-            ("built_from", json!(manifest.built_from)),
-            ("catalog", json!(release)),
-            ("game", json!(game)),
-        ];
-        return Err(Problem::new("engine.release_mismatch", &params));
-    }
+/// The coverage of a list of the manifest's game from a behaviours release's manifest,
+/// which must have been built from the catalog release the catalog names.
+pub fn coverage(list: &str, catalog: &Catalog, manifest: &Manifest) -> Result<Coverage, Problem> {
+    built_from(manifest, &catalog.release()?)?;
+    let game = manifest.game.as_str();
     let read = riffle_core_lists::parse(game, list);
     let resolved = riffle_core_lists::resolve(&read, &catalog.names, &catalog.products, None);
     let cards: Vec<Card> = (resolved.entries.into_iter())
@@ -79,11 +57,17 @@ pub fn coverage(
             item_id: found.item_id,
         })
         .collect();
-    let lowest = cards.iter().map(|card| card.status).min().flatten();
+    let sections = || cards.iter().map(|card| (card.section.as_str(), card.count));
+    let led = crate::played(game).and_then(|played| heroes(&played, sections()));
+    let refusals: Vec<Problem> = [list_empty(sections()), led]
+        .into_iter()
+        .flatten()
+        .collect();
     Ok(Coverage {
-        playable: !cards.is_empty() && cards.iter().all(|card| card.status.is_some()),
-        lowest,
+        playable: refusals.is_empty() && cards.iter().all(|card| card.status.is_some()),
+        lowest: cards.iter().map(|card| card.status).min().flatten(),
         cards,
-        problems: resolved.problems,
+        list_problems: resolved.problems,
+        refusals,
     })
 }

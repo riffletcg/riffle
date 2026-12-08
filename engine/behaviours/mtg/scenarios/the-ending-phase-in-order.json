@@ -1,0 +1,72 @@
+{
+  "name": "the-ending-phase-in-order",
+  "rules": [
+    "512.1",
+    "513.1",
+    "514.2"
+  ],
+  "about": "The ending phase is the end step, then the cleanup step. An ability that triggers at the beginning of the end step sees a creature still given +3/+3 until end of turn; the cleanup step then ends the effect.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Twilight Ledger",
+          "Grizzly Bears",
+          "Forest"
+        ],
+        "hand": [
+          "Giant Growth"
+        ]
+      },
+      {}
+    ]
+  },
+  "steps": [
+    {
+      "cast": {
+        "player": 0,
+        "card": "Giant Growth"
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "begin": {
+        "step": "end"
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "life": [
+          21,
+          20
+        ],
+        "battlefield": [
+          {
+            "name": "Grizzly Bears",
+            "power": 5,
+            "toughness": 5
+          }
+        ]
+      }
+    },
+    {
+      "end_turn": {}
+    },
+    {
+      "expect": {
+        "battlefield": [
+          {
+            "name": "Grizzly Bears",
+            "power": 2,
+            "toughness": 2
+          }
+        ]
+      }
+    }
+  ]
+}

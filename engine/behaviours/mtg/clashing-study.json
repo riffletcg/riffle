@@ -1,0 +1,32 @@
+{
+  "language_version": "0.5.0",
+  "item_id": "clashing-study",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "clash"
+  ],
+  "behaviour": {
+    "name": "Clashing Study",
+    "cost": "{U}",
+    "types": [
+      "sorcery"
+    ],
+    "abilities": [
+      {
+        "kind": "spell",
+        "effects": [
+          {
+            "clash": {
+              "won": [
+                {
+                  "draw": {}
+                }
+              ]
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

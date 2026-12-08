@@ -91,7 +91,9 @@ CARDS = [
         type="Instant",
         cost="{R}",
         types=["instant"],
-        abilities=[spell([ANY_TARGET], [{"damage": {"amount": 3, "to": {"target": 0}}}])],
+        abilities=[
+            spell([ANY_TARGET], [{"damage": {"amount": 3, "to": {"target": 0}}}])
+        ],
     ),
     dict(
         name="Giant Growth",
@@ -101,7 +103,14 @@ CARDS = [
         abilities=[
             spell(
                 [CREATURE],
-                [{"continuous": {"affects": {"target": 0}, "modify": [{"add_power_toughness": [3, 3]}]}}],
+                [
+                    {
+                        "continuous": {
+                            "affects": {"target": 0},
+                            "modify": [{"add_power_toughness": [3, 3]}],
+                        }
+                    }
+                ],
             )
         ],
     ),
@@ -112,7 +121,8 @@ CARDS = [
         types=["instant"],
         abilities=[
             spell(
-                [{"objects": {"types": ["artifact", "enchantment"]}}], [{"destroy": {"what": {"target": 0}}}]
+                [{"objects": {"types": ["artifact", "enchantment"]}}],
+                [{"destroy": {"what": {"target": 0}}}],
             )
         ],
     ),
@@ -122,7 +132,10 @@ CARDS = [
         cost="{B}",
         types=["instant"],
         abilities=[
-            spell([{"objects": {"zone": "graveyard"}}], [{"exile": {"what": {"target": 0}}}, {"draw": {}}])
+            spell(
+                [{"objects": {"zone": "graveyard"}}],
+                [{"exile": {"what": {"target": 0}}}, {"draw": {}}],
+            )
         ],
     ),
     dict(
@@ -157,7 +170,14 @@ CARDS = [
         cost="{3}{G}",
         types=["enchantment"],
         abilities=[
-            static({"replacement": {"event": {"tokens": {"controller": "you"}}, "with": {"times": 2}}})
+            static(
+                {
+                    "replacement": {
+                        "event": {"tokens": {"controller": "you"}},
+                        "with": {"times": 2},
+                    }
+                }
+            )
         ],
     ),
     dict(
@@ -165,7 +185,9 @@ CARDS = [
         type="Enchantment",
         cost="{1}{R}{R}{R}",
         types=["enchantment"],
-        abilities=[static({"replacement": {"event": {"damage": {}}, "with": {"times": 2}}})],
+        abilities=[
+            static({"replacement": {"event": {"damage": {}}, "with": {"times": 2}}})
+        ],
     ),
     dict(
         name="Benevolent Unicorn",
@@ -177,7 +199,12 @@ CARDS = [
         toughness=2,
         abilities=[
             static(
-                {"replacement": {"event": {"damage": {"source": {"zone": "stack"}}}, "with": {"plus": -1}}}
+                {
+                    "replacement": {
+                        "event": {"damage": {"source": {"zone": "stack"}}},
+                        "with": {"plus": -1},
+                    }
+                }
             )
         ],
     ),
@@ -190,7 +217,9 @@ CARDS = [
             static(
                 {
                     "continuous": {
-                        "affects": {"each": {"types": ["land"], "not_supertypes": ["basic"]}},
+                        "affects": {
+                            "each": {"types": ["land"], "not_supertypes": ["basic"]}
+                        },
                         "modify": [{"set_land_types": ["mountain"]}],
                     }
                 }
@@ -250,7 +279,9 @@ CARDS = [
             {
                 "kind": "triggered",
                 "when": {"moves": {"what": "this", "from": "battlefield"}},
-                "effects": [{"return": {"what": {"linked": "ring"}, "to": "battlefield"}}],
+                "effects": [
+                    {"return": {"what": {"linked": "ring"}, "to": "battlefield"}}
+                ],
             },
         ],
     ),
@@ -265,9 +296,21 @@ CARDS = [
         abilities=[
             {
                 "kind": "triggered",
-                "when": {"moves": {"what": "this", "from": "battlefield", "to": "graveyard"}},
-                "condition": {"counters": {"of": "this", "counter": "+1/+1", "at_most": 0}},
-                "effects": [{"return": {"what": "this", "to": "battlefield", "counters": {"+1/+1": 1}}}],
+                "when": {
+                    "moves": {"what": "this", "from": "battlefield", "to": "graveyard"}
+                },
+                "condition": {
+                    "counters": {"of": "this", "counter": "+1/+1", "at_most": 0}
+                },
+                "effects": [
+                    {
+                        "return": {
+                            "what": "this",
+                            "to": "battlefield",
+                            "counters": {"+1/+1": 1},
+                        }
+                    }
+                ],
             }
         ],
     ),
@@ -292,7 +335,9 @@ CARDS = [
         abilities=[
             {
                 "kind": "triggered",
-                "when": {"casts": {"who": "you", "what": {"types": ["instant", "sorcery"]}}},
+                "when": {
+                    "casts": {"who": "you", "what": {"types": ["instant", "sorcery"]}}
+                },
                 "effects": [{"damage": {"amount": 2, "to": "opponents"}}],
             }
         ],
@@ -322,7 +367,9 @@ CARDS = [
         subtypes=["aura"],
         abilities=[
             {"kind": "enchant", "target": CREATURE},
-            static({"continuous": {"affects": "attached", "modify": [{"control": "you"}]}}),
+            static(
+                {"continuous": {"affects": "attached", "modify": [{"control": "you"}]}}
+            ),
         ],
     ),
     dict(
@@ -356,7 +403,10 @@ CARDS = [
                 "name": "sacrifice",
                 "cost": {"sacrifice": {"choose": {"not_types": ["land"]}}},
             },
-            spell([{"objects": {"not_types": ["land"]}}], [{"exile": {"what": {"target": 0}}}]),
+            spell(
+                [{"objects": {"not_types": ["land"]}}],
+                [{"exile": {"what": {"target": 0}}}],
+            ),
             {
                 "kind": "alternative_cost",
                 "name": "flashback",
@@ -396,7 +446,14 @@ CARDS = [
                 "kind": "triggered",
                 "when": {"casts": {"who": "opponent"}},
                 "targets": [ANY_TARGET],
-                "effects": [{"damage": {"amount": {"mana_value": "event_object"}, "to": {"target": 0}}}],
+                "effects": [
+                    {
+                        "damage": {
+                            "amount": {"mana_value": "event_object"},
+                            "to": {"target": 0},
+                        }
+                    }
+                ],
             }
         ],
     ),
@@ -408,9 +465,15 @@ SCENARIOS = [
     scenario(
         "two-damage-doublers",
         ["614.5", "616.1"],
-        "Two effects each double damage. Each applies once to the event, so 3 damage becomes 12: "
-        "neither is asked again about the damage the other has already doubled.",
-        [seat(["Mountain", "Furnace of Rath", "Furnace of Rath"], ["Lightning Bolt"]), seat()],
+        "Two effects each double damage. Each applies once to the event, so 3 damage "
+        "becomes 12: neither is asked again about the damage the other has already "
+        "doubled.",
+        [
+            seat(
+                ["Mountain", "Furnace of Rath", "Furnace of Rath"], ["Lightning Bolt"]
+            ),
+            seat(),
+        ],
         [
             cast(0, "Lightning Bolt", target("player 1")),
             resolve(chosen("Furnace of Rath")),
@@ -420,11 +483,15 @@ SCENARIOS = [
     scenario(
         "replacement-modifies-replacement",
         ["616.1", "616.1e", "616.1f"],
-        "One effect doubles damage and another takes 1 from a spell's damage. The player being "
-        "dealt the damage chooses which applies first, and the other then applies to what the first "
-        "made of it: 3 damage becomes 4 when 1 is taken off first, and 5 when it is doubled first.",
+        "One effect doubles damage and another takes 1 from a spell's damage. The "
+        "player being dealt the damage chooses which applies first, and the other then "
+        "applies to what the first made of it: 3 damage becomes 4 when 1 is taken off "
+        "first, and 5 when it is doubled first.",
         [
-            seat(["Mountain", "Mountain", "Furnace of Rath"], ["Lightning Bolt", "Lightning Bolt"]),
+            seat(
+                ["Mountain", "Mountain", "Furnace of Rath"],
+                ["Lightning Bolt", "Lightning Bolt"],
+            ),
             seat(["Benevolent Unicorn"]),
         ],
         [
@@ -439,26 +506,49 @@ SCENARIOS = [
     scenario(
         "two-token-doublers",
         ["614.5", "616.1"],
-        "Two effects each double the tokens a player would create, so two tokens become eight.",
-        [seat(["Plains", "Plains", "Parallel Lives", "Parallel Lives"], ["Raise the Alarm"]), seat()],
+        "Two effects each double the tokens a player would create, so two tokens "
+        "become eight.",
+        [
+            seat(
+                ["Plains", "Plains", "Parallel Lives", "Parallel Lives"],
+                ["Raise the Alarm"],
+            ),
+            seat(),
+        ],
         [
             cast(0, "Raise the Alarm"),
             resolve(chosen("Parallel Lives")),
             expect(
-                battlefield=[{"name": "Soldier", "count": 8, "controller": 0, "power": 1, "toughness": 1}]
+                battlefield=[
+                    {
+                        "name": "Soldier",
+                        "count": 8,
+                        "controller": 0,
+                        "power": 1,
+                        "toughness": 1,
+                    }
+                ]
             ),
         ],
     ),
     scenario(
         "layer-dependency",
         ["613.1d", "613.8a", "613.8b", "305.7"],
-        "One effect makes every land a Swamp as well; a newer one makes nonbasic lands Mountains. "
-        "Both change types, and by age the older would apply first. But the newer effect takes away "
-        "the ability that makes the older one, so the older depends on it and waits: the land that "
-        "made every land a Swamp is a Mountain with one mana ability, and no land is a Swamp.",
+        "One effect makes every land a Swamp as well; a newer one makes nonbasic lands "
+        "Mountains. Both change types, and by age the older would apply first. But the "
+        "newer effect takes away the ability that makes the older one, so the older "
+        "depends on it and waits: the land that made every land a Swamp is a Mountain "
+        "with one mana ability, and no land is a Swamp.",
         [
             seat(
-                ["Urborg, Tomb of Yawgmoth", "Forest", "Crystal Vein", "Mountain", "Mountain", "Mountain"],
+                [
+                    "Urborg, Tomb of Yawgmoth",
+                    "Forest",
+                    "Crystal Vein",
+                    "Mountain",
+                    "Mountain",
+                    "Mountain",
+                ],
                 ["Blood Moon"],
             ),
             seat(["Island"]),
@@ -466,20 +556,38 @@ SCENARIOS = [
         [
             expect(
                 battlefield=[
-                    {"name": "Urborg, Tomb of Yawgmoth", "subtypes": ["swamp"], "abilities": 2},
+                    {
+                        "name": "Urborg, Tomb of Yawgmoth",
+                        "subtypes": ["swamp"],
+                        "abilities": 2,
+                    },
                     {"name": "Forest", "subtypes": ["forest", "swamp"], "abilities": 2},
                     {"name": "Crystal Vein", "subtypes": ["swamp"], "abilities": 3},
-                    {"name": "Island", "controller": 1, "subtypes": ["island", "swamp"], "abilities": 2},
+                    {
+                        "name": "Island",
+                        "controller": 1,
+                        "subtypes": ["island", "swamp"],
+                        "abilities": 2,
+                    },
                 ]
             ),
             cast(0, "Blood Moon"),
             resolve(),
             expect(
                 battlefield=[
-                    {"name": "Urborg, Tomb of Yawgmoth", "subtypes": ["mountain"], "abilities": 1},
+                    {
+                        "name": "Urborg, Tomb of Yawgmoth",
+                        "subtypes": ["mountain"],
+                        "abilities": 1,
+                    },
                     {"name": "Forest", "subtypes": ["forest"], "abilities": 1},
                     {"name": "Crystal Vein", "subtypes": ["mountain"], "abilities": 1},
-                    {"name": "Island", "controller": 1, "subtypes": ["island"], "abilities": 1},
+                    {
+                        "name": "Island",
+                        "controller": 1,
+                        "subtypes": ["island"],
+                        "abilities": 1,
+                    },
                 ]
             ),
         ],
@@ -487,43 +595,81 @@ SCENARIOS = [
     scenario(
         "layer-dependency-newer-first",
         ["613.8a", "613.8b", "305.7"],
-        "The same two effects with their ages the other way round come to the same game: the land "
-        "that would make every land a Swamp enters as a Mountain without that ability.",
-        [seat(["Blood Moon", "Forest"], ["Urborg, Tomb of Yawgmoth"]), seat(["Island"])],
+        "The same two effects with their ages the other way round come to the same "
+        "game: the land that would make every land a Swamp enters as a Mountain "
+        "without that ability.",
+        [
+            seat(["Blood Moon", "Forest"], ["Urborg, Tomb of Yawgmoth"]),
+            seat(["Island"]),
+        ],
         [
             play(0, "Urborg, Tomb of Yawgmoth"),
             expect(
                 battlefield=[
-                    {"name": "Urborg, Tomb of Yawgmoth", "subtypes": ["mountain"], "abilities": 1},
+                    {
+                        "name": "Urborg, Tomb of Yawgmoth",
+                        "subtypes": ["mountain"],
+                        "abilities": 1,
+                    },
                     {"name": "Forest", "subtypes": ["forest"], "abilities": 1},
-                    {"name": "Island", "controller": 1, "subtypes": ["island"], "abilities": 1},
+                    {
+                        "name": "Island",
+                        "controller": 1,
+                        "subtypes": ["island"],
+                        "abilities": 1,
+                    },
                 ]
             ),
         ],
     ),
     scenario(
         "copy-with-characteristic-defining-ability",
-        ["707.2", "604.3", "613.4a", "702.11b"],
-        "A creature enters as a copy of a creature whose power and toughness are the number of "
-        "Forests its controller controls. The copy has the ability, counted for its own controller: "
-        "2/2 with two Forests. The counter on the original and the effect that made it larger are "
-        "not copied. The original has hexproof, which stops an opponent's spell from targeting it "
-        "and does not stop a copy, which targets nothing.",
+        ["707.2", "604.3", "613.4a", "702.11b", "208.2a"],
+        "A creature enters as a copy of a creature whose power and toughness are the "
+        "number of Forests its controller controls. The copy has the ability, counted "
+        "for its own controller: 2/2 with two Forests. The counter on the original and "
+        "the effect that made it larger are not copied. The original has hexproof, "
+        "which stops an opponent's spell from targeting it and does not stop a copy, "
+        "which targets nothing.",
         [
-            seat(["Island", "Island", "Island", "Island", "Forest", "Forest"], ["Clone", "Giant Growth"]),
             seat(
-                [{"card": "Dungrove Elder", "counters": {"+1/+1": 1}}, "Forest", "Forest", "Forest"],
+                ["Island", "Island", "Island", "Island", "Forest", "Forest"],
+                ["Clone", "Giant Growth"],
+            ),
+            seat(
+                [
+                    {"card": "Dungrove Elder", "counters": {"+1/+1": 1}},
+                    "Forest",
+                    "Forest",
+                    "Forest",
+                ],
                 ["Giant Growth"],
             ),
         ],
         [
             expect(
-                battlefield=[{"name": "Dungrove Elder", "controller": 1, "power": 4, "toughness": 4}],
+                battlefield=[
+                    {
+                        "name": "Dungrove Elder",
+                        "controller": 1,
+                        "power": 4,
+                        "toughness": 4,
+                    }
+                ],
                 cannot=[may(0, cast="Giant Growth")],
             ),
             cast(1, "Giant Growth"),
             resolve(),
-            expect(battlefield=[{"name": "Dungrove Elder", "controller": 1, "power": 7, "toughness": 7}]),
+            expect(
+                battlefield=[
+                    {
+                        "name": "Dungrove Elder",
+                        "controller": 1,
+                        "power": 7,
+                        "toughness": 7,
+                    }
+                ]
+            ),
             cast(0, "Clone"),
             resolve(chosen("Dungrove Elder")),
             expect(
@@ -554,10 +700,11 @@ SCENARIOS = [
     ),
     scenario(
         "exile-until-it-leaves",
-        ["603.6a", "607.2a", "603.10a", "400.7"],
-        "A permanent exiles another when it enters and returns the exiled card when it leaves. The "
-        "second ability finds the card the first exiled. The card comes back as a new object, under "
-        "its owner's control and without the counter it had.",
+        ["603.6a", "607.2a", "603.10a", "400.7", "403.4"],
+        "A permanent exiles another when it enters and returns the exiled card when it "
+        "leaves. The second ability finds the card the first exiled. The card comes "
+        "back as a new object, under its owner's control and without the counter it "
+        "had.",
         [
             seat(["Plains", "Plains", "Plains"], ["Oblivion Ring"]),
             seat([BEARS_WITH_COUNTER, "Plains", "Plains"], ["Disenchant"]),
@@ -567,16 +714,26 @@ SCENARIOS = [
             resolve(),
             expect(stack=["ability of Oblivion Ring"]),
             resolve(),
-            expect(zones=[{"card": "Grizzly Bears", "zone": "exile"}], absent=["Grizzly Bears"]),
+            expect(
+                zones=[{"card": "Grizzly Bears", "zone": "exile"}],
+                absent=["Grizzly Bears"],
+            ),
             cast(1, "Disenchant"),
             resolve(),
             expect(
-                stack=["ability of Oblivion Ring"], zones=[{"card": "Oblivion Ring", "zone": "graveyard"}]
+                stack=["ability of Oblivion Ring"],
+                zones=[{"card": "Oblivion Ring", "zone": "graveyard"}],
             ),
             resolve(),
             expect(
                 battlefield=[
-                    {"name": "Grizzly Bears", "controller": 1, "power": 2, "toughness": 2, "counters": {}}
+                    {
+                        "name": "Grizzly Bears",
+                        "controller": 1,
+                        "power": 2,
+                        "toughness": 2,
+                        "counters": {},
+                    }
                 ],
                 stack=[],
             ),
@@ -585,9 +742,10 @@ SCENARIOS = [
     scenario(
         "exile-source-removed-in-response",
         ["603.3b", "405.5", "607.2a"],
-        "The same permanent is destroyed while its first ability is still on the stack. Its second "
-        "ability goes on the stack above the first, resolves first, and returns nothing, since "
-        "nothing has been exiled yet. The first then exiles its target, and nothing will return it.",
+        "The same permanent is destroyed while its first ability is still on the "
+        "stack. Its second ability goes on the stack above the first, resolves first, "
+        "and returns nothing, since nothing has been exiled yet. The first then exiles "
+        "its target, and nothing will return it.",
         [
             seat(["Plains", "Plains", "Plains"], ["Oblivion Ring"]),
             seat(["Grizzly Bears", "Plains", "Plains"], ["Disenchant"]),
@@ -604,20 +762,31 @@ SCENARIOS = [
             resolve(),
             expect(battlefield=[{"name": "Grizzly Bears", "count": 1}]),
             resolve(),
-            expect(zones=[{"card": "Grizzly Bears", "zone": "exile"}], absent=["Grizzly Bears"], stack=[]),
+            expect(
+                zones=[{"card": "Grizzly Bears", "zone": "exile"}],
+                absent=["Grizzly Bears"],
+                stack=[],
+            ),
         ],
     ),
     scenario(
         "undying",
         ["702.93a", "603.4", "603.10a", "400.7"],
-        "A creature that dies with no +1/+1 counter on it returns with one. The ability looks at "
-        "the creature as it last was on the battlefield. The creature that returns is a new object: "
-        "it has a counter now, so when it dies again it does not return.",
-        [seat(["Young Wolf"]), seat(["Mountain", "Mountain"], ["Lightning Bolt", "Lightning Bolt"])],
+        "A creature that dies with no +1/+1 counter on it returns with one. The "
+        "ability looks at the creature as it last was on the battlefield. The creature "
+        "that returns is a new object: it has a counter now, so when it dies again it "
+        "does not return.",
+        [
+            seat(["Young Wolf"]),
+            seat(["Mountain", "Mountain"], ["Lightning Bolt", "Lightning Bolt"]),
+        ],
         [
             cast(1, "Lightning Bolt", target("Young Wolf")),
             resolve(),
-            expect(stack=["ability of Young Wolf"], zones=[{"card": "Young Wolf", "zone": "graveyard"}]),
+            expect(
+                stack=["ability of Young Wolf"],
+                zones=[{"card": "Young Wolf", "zone": "graveyard"}],
+            ),
             resolve(),
             expect(
                 battlefield=[
@@ -632,18 +801,25 @@ SCENARIOS = [
             ),
             cast(1, "Lightning Bolt", target("Young Wolf")),
             resolve(),
-            expect(stack=[], zones=[{"card": "Young Wolf", "zone": "graveyard"}], absent=["Young Wolf"]),
+            expect(
+                stack=[],
+                zones=[{"card": "Young Wolf", "zone": "graveyard"}],
+                absent=["Young Wolf"],
+            ),
         ],
         active=1,
     ),
     scenario(
         "undying-card-moved-in-response",
         ["400.7", "702.93a"],
-        "The card is exiled from the graveyard while the ability that would return it is on the "
-        "stack. In exile it is a new object the ability does not know, so it stays there.",
+        "The card is exiled from the graveyard while the ability that would return it "
+        "is on the stack. In exile it is a new object the ability does not know, so it "
+        "stays there.",
         [
             seat(["Young Wolf"]),
-            seat(["Mountain", "Swamp"], ["Lightning Bolt", "Cremate"], library=["Forest"]),
+            seat(
+                ["Mountain", "Swamp"], ["Lightning Bolt", "Cremate"], library=["Forest"]
+            ),
         ],
         [
             cast(1, "Lightning Bolt", target("Young Wolf")),
@@ -653,20 +829,30 @@ SCENARIOS = [
             resolve(),
             expect(zones=[{"card": "Young Wolf", "zone": "exile"}]),
             resolve(),
-            expect(zones=[{"card": "Young Wolf", "zone": "exile"}], absent=["Young Wolf"], stack=[]),
+            expect(
+                zones=[{"card": "Young Wolf", "zone": "exile"}],
+                absent=["Young Wolf"],
+                stack=[],
+            ),
         ],
         active=1,
     ),
     scenario(
         "mana-ability-during-payment",
         ["601.2g", "601.2h", "605.3a", "605.3b"],
-        "A player with no mana in the pool casts a spell and, while paying for it, activates two "
-        "mana abilities, one of them by sacrificing its source. Mana abilities do not use the "
-        "stack: the spell is the only thing on it.",
+        "A player with no mana in the pool casts a spell and, while paying for it, "
+        "activates two mana abilities, one of them by sacrificing its source. Mana "
+        "abilities do not use the stack: the spell is the only thing on it.",
         [seat(["Llanowar Elves", "Lotus Petal"], ["Grizzly Bears"]), seat()],
         [
             expect(can=[may(0, cast="Grizzly Bears")], pool=[0, 0]),
-            cast(0, "Grizzly Bears", {"tap": "Llanowar Elves"}, {"tap": "Lotus Petal"}, {"colour": "R"}),
+            cast(
+                0,
+                "Grizzly Bears",
+                {"tap": "Llanowar Elves"},
+                {"tap": "Lotus Petal"},
+                {"colour": "R"},
+            ),
             expect(
                 stack=["Grizzly Bears"],
                 pool=[0, 0],
@@ -679,19 +865,28 @@ SCENARIOS = [
     scenario(
         "split-second",
         ["702.61a", "702.61b"],
-        "While a spell with split second is on the stack, no player may cast a spell or activate an "
-        "ability that is not a mana ability. Mana abilities may still be activated, and an ability "
-        "that triggers still goes on the stack, above the spell.",
+        "While a spell with split second is on the stack, no player may cast a spell "
+        "or activate an ability that is not a mana ability. Mana abilities may still "
+        "be activated, and an ability that triggers still goes on the stack, above the "
+        "spell.",
         [
             seat(["Mountain", "Mountain", "Guttersnipe"], ["Sudden Shock"]),
             seat(["Forest", "Llanowar Elves", "Prodigal Pyromancer"], ["Giant Growth"]),
         ],
         [
-            expect(can=[may(1, cast="Giant Growth"), may(1, activate="Prodigal Pyromancer")]),
+            expect(
+                can=[
+                    may(1, cast="Giant Growth"),
+                    may(1, activate="Prodigal Pyromancer"),
+                ]
+            ),
             cast(0, "Sudden Shock", target("Prodigal Pyromancer")),
             expect(
                 stack=["ability of Guttersnipe", "Sudden Shock"],
-                cannot=[may(1, cast="Giant Growth"), may(1, activate="Prodigal Pyromancer")],
+                cannot=[
+                    may(1, cast="Giant Growth"),
+                    may(1, activate="Prodigal Pyromancer"),
+                ],
                 can=[may(1, activate="Llanowar Elves"), may(1, activate="Forest")],
             ),
             activate(1, "Llanowar Elves"),
@@ -700,18 +895,25 @@ SCENARIOS = [
             expect(
                 life=[20, 18],
                 stack=["Sudden Shock"],
-                cannot=[may(1, cast="Giant Growth"), may(1, activate="Prodigal Pyromancer")],
+                cannot=[
+                    may(1, cast="Giant Growth"),
+                    may(1, activate="Prodigal Pyromancer"),
+                ],
             ),
             resolve(),
-            expect(stack=[], absent=["Prodigal Pyromancer"], can=[may(1, cast="Giant Growth")]),
+            expect(
+                stack=[],
+                absent=["Prodigal Pyromancer"],
+                can=[may(1, cast="Giant Growth")],
+            ),
         ],
     ),
     scenario(
         "control-by-timestamp",
         ["613.1b", "613.7"],
-        "Two players each put an effect on one creature that gives them control of it. The newer "
-        "effect applies last and wins. When it ends the older applies again, and when both have "
-        "ended the creature's owner controls it.",
+        "Two players each put an effect on one creature that gives them control of it. "
+        "The newer effect applies last and wins. When it ends the older applies again, "
+        "and when both have ended the creature's owner controls it.",
         [
             seat([{"card": "Control Magic", "attached_to": "Grizzly Bears"}]),
             seat(
@@ -749,15 +951,19 @@ SCENARIOS = [
             ),
             cast(1, "Disenchant"),
             resolve(),
-            expect(battlefield=[{"name": "Grizzly Bears", "controller": 1}], absent=["Control Magic"]),
+            expect(
+                battlefield=[{"name": "Grizzly Bears", "controller": 1}],
+                absent=["Control Magic"],
+            ),
         ],
         active=1,
     ),
     scenario(
         "control-until-end-of-turn",
         ["613.1b", "613.1f", "514.2"],
-        "A spell untaps a creature, gives its caster control of it, and gives it haste, until the "
-        "end of the turn. In the cleanup step the effect ends and the creature goes back.",
+        "A spell untaps a creature, gives its caster control of it, and gives it "
+        "haste, until the end of the turn. In the cleanup step the effect ends and the "
+        "creature goes back.",
         [
             seat(["Mountain", "Mountain", "Mountain"], ["Threaten"]),
             seat([{"card": "Grizzly Bears", "tapped": True}]),
@@ -765,22 +971,48 @@ SCENARIOS = [
         [
             cast(0, "Threaten"),
             resolve(),
-            expect(battlefield=[{"name": "Grizzly Bears", "controller": 0, "tapped": False, "abilities": 1}]),
+            expect(
+                battlefield=[
+                    {
+                        "name": "Grizzly Bears",
+                        "controller": 0,
+                        "tapped": False,
+                        "abilities": 1,
+                    }
+                ]
+            ),
             {"end_turn": {}},
-            expect(battlefield=[{"name": "Grizzly Bears", "controller": 1, "tapped": False, "abilities": 0}]),
+            expect(
+                battlefield=[
+                    {
+                        "name": "Grizzly Bears",
+                        "controller": 1,
+                        "tapped": False,
+                        "abilities": 0,
+                    }
+                ]
+            ),
         ],
     ),
     scenario(
         "alternative-cost-with-additional-costs",
         ["118.8", "118.9c", "118.9d", "601.2f", "702.34a"],
-        "A spell is cast from the graveyard for its flashback cost of four mana. Its additional "
-        "cost, a sacrifice, is still paid, and an effect that makes spells cost one more adds to "
-        "the flashback cost: five mana in all, which four lands cannot pay. The spell's mana value "
-        "is still the two of its mana cost, which an ability that deals damage equal to it shows. "
-        "Having been cast with flashback, the spell is exiled when it leaves the stack.",
+        "A spell is cast from the graveyard for its flashback cost of four mana. Its "
+        "additional cost, a sacrifice, is still paid, and an effect that makes spells "
+        "cost one more adds to the flashback cost: five mana in all, which four lands "
+        "cannot pay. The spell's mana value is still the two of its mana cost, which "
+        "an ability that deals damage equal to it shows. Having been cast with "
+        "flashback, the spell is exiled when it leaves the stack.",
         [
             seat(
-                ["Plains", "Plains", "Swamp", "Swamp", "Grizzly Bears", "Raging Goblin"],
+                [
+                    "Plains",
+                    "Plains",
+                    "Swamp",
+                    "Swamp",
+                    "Grizzly Bears",
+                    "Raging Goblin",
+                ],
                 ["Forest"],
                 ["Rite of Oblivion"],
             ),
@@ -825,9 +1057,9 @@ SCENARIOS = [
     scenario(
         "last-in-first-out",
         ["405.5", "704.5g", "514.2"],
-        "A spell cast in response resolves first. A creature dealt 3 damage survives because the "
-        "spell that makes it larger, cast second, has resolved by then. The damage stays on it for "
-        "the turn, so 3 more destroys it.",
+        "A spell cast in response resolves first. A creature dealt 3 damage survives "
+        "because the spell that makes it larger, cast second, has resolved by then. "
+        "The damage stays on it for the turn, so 3 more destroys it.",
         [
             seat(["Mountain", "Mountain"], ["Lightning Bolt", "Lightning Bolt"]),
             seat(["Forest", "Grizzly Bears"], ["Giant Growth"]),
@@ -838,28 +1070,42 @@ SCENARIOS = [
             expect(stack=["Giant Growth", "Lightning Bolt"]),
             resolve(),
             expect(
-                stack=["Lightning Bolt"], battlefield=[{"name": "Grizzly Bears", "power": 5, "toughness": 5}]
+                stack=["Lightning Bolt"],
+                battlefield=[{"name": "Grizzly Bears", "power": 5, "toughness": 5}],
             ),
             resolve(),
-            expect(stack=[], battlefield=[{"name": "Grizzly Bears", "power": 5, "toughness": 5}]),
+            expect(
+                stack=[],
+                battlefield=[{"name": "Grizzly Bears", "power": 5, "toughness": 5}],
+            ),
             cast(0, "Lightning Bolt", target("Grizzly Bears")),
             resolve(),
-            expect(absent=["Grizzly Bears"], zones=[{"card": "Grizzly Bears", "zone": "graveyard"}]),
+            expect(
+                absent=["Grizzly Bears"],
+                zones=[{"card": "Grizzly Bears", "zone": "graveyard"}],
+            ),
         ],
     ),
     scenario(
         "target-gone-on-resolution",
         ["608.2b"],
-        "A spell whose only target has left the battlefield by the time it resolves does nothing "
-        "and is put into its owner's graveyard.",
-        [seat(["Forest", "Grizzly Bears"], ["Giant Growth"]), seat(["Mountain"], ["Lightning Bolt"])],
+        "A spell whose only target has left the battlefield by the time it resolves "
+        "does nothing and is put into its owner's graveyard.",
+        [
+            seat(["Forest", "Grizzly Bears"], ["Giant Growth"]),
+            seat(["Mountain"], ["Lightning Bolt"]),
+        ],
         [
             cast(0, "Giant Growth"),
             cast(1, "Lightning Bolt", target("Grizzly Bears")),
             resolve(),
             expect(absent=["Grizzly Bears"], stack=["Giant Growth"]),
             resolve(),
-            expect(stack=[], zones=[{"card": "Giant Growth", "zone": "graveyard"}], life=[20, 20]),
+            expect(
+                stack=[],
+                zones=[{"card": "Giant Growth", "zone": "graveyard"}],
+                life=[20, 20],
+            ),
         ],
     ),
 ]

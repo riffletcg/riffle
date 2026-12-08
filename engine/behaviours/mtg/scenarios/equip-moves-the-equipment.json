@@ -2,7 +2,8 @@
   "name": "equip-moves-the-equipment",
   "rules": [
     "301.5",
-    "702.6a"
+    "702.6a",
+    "701.3a"
   ],
   "about": "Equip attaches the Equipment to a creature its controller controls, at the time a sorcery could be cast. What the Equipment gives follows it: when it is moved to a second creature, the first no longer has the bonus.",
   "setup": {

@@ -1,5 +1,5 @@
 {
-  "language_version": "0.2.0",
+  "language_version": "0.5.0",
   "item_id": "guard-adept",
   "source": "hand-written",
   "status": "tested",
@@ -17,7 +17,6 @@
       "adept"
     ],
     "power": 0,
-    "toughness": 3,
-    "abilities": []
+    "toughness": 3
   }
 }

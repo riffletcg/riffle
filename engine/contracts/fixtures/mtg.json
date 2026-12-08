@@ -1137,6 +1137,86 @@
       "name": "Rerun Lesson"
     },
     {
+      "item_id": "changeling-adept",
+      "name": "Changeling Adept"
+    },
+    {
+      "item_id": "spirit-banner",
+      "name": "Spirit Banner"
+    },
+    {
+      "item_id": "devoid-adept",
+      "name": "Devoid Adept"
+    },
+    {
+      "item_id": "soulshift-adept",
+      "name": "Soulshift Adept"
+    },
+    {
+      "item_id": "spirit-adept",
+      "name": "Spirit Adept"
+    },
+    {
+      "item_id": "high-spirit",
+      "name": "High Spirit"
+    },
+    {
+      "item_id": "transmute-lesson",
+      "name": "Transmute Lesson"
+    },
+    {
+      "item_id": "transfigure-adept",
+      "name": "Transfigure Adept"
+    },
+    {
+      "item_id": "recover-lesson",
+      "name": "Recover Lesson"
+    },
+    {
+      "item_id": "reinforce-adept",
+      "name": "Reinforce Adept"
+    },
+    {
+      "item_id": "absorb-adept",
+      "name": "Absorb Adept"
+    },
+    {
+      "item_id": "conspire-lesson",
+      "name": "Conspire Lesson"
+    },
+    {
+      "item_id": "champion-adept",
+      "name": "Champion Adept"
+    },
+    {
+      "item_id": "support-adept",
+      "name": "Support Adept"
+    },
+    {
+      "item_id": "support-lesson",
+      "name": "Support Lesson"
+    },
+    {
+      "item_id": "triple-lesson",
+      "name": "Triple Lesson"
+    },
+    {
+      "item_id": "converting-adept",
+      "name": "Converting Adept"
+    },
+    {
+      "item_id": "suspect-lesson",
+      "name": "Suspect Lesson"
+    },
+    {
+      "item_id": "forage-adept",
+      "name": "Forage Adept"
+    },
+    {
+      "item_id": "food",
+      "name": "Food"
+    },
+    {
       "item_id": "upkeep-tithe",
       "name": "Upkeep Tithe"
     },
@@ -1299,6 +1379,270 @@
     {
       "item_id": "verdant-chorus",
       "name": "Verdant Chorus"
+    },
+    {
+      "item_id": "grave-recall",
+      "name": "Grave Recall"
+    },
+    {
+      "item_id": "black-bane",
+      "name": "Black Bane"
+    },
+    {
+      "item_id": "goblin-bane",
+      "name": "Goblin Bane"
+    },
+    {
+      "item_id": "bottom-lesson",
+      "name": "Bottom Lesson"
+    },
+    {
+      "item_id": "shuffle-lesson",
+      "name": "Shuffle Lesson"
+    },
+    {
+      "item_id": "coin-lesson",
+      "name": "Coin Lesson"
+    },
+    {
+      "item_id": "kindred-bolt",
+      "name": "Kindred Bolt"
+    },
+    {
+      "item_id": "goblin-herald",
+      "name": "Goblin Herald"
+    },
+    {
+      "item_id": "morning-ledger",
+      "name": "Morning Ledger"
+    },
+    {
+      "item_id": "battle-herald",
+      "name": "Battle Herald"
+    },
+    {
+      "item_id": "twilight-ledger",
+      "name": "Twilight Ledger"
+    },
+    {
+      "item_id": "telling-glimpse",
+      "name": "Telling Glimpse"
+    },
+    {
+      "item_id": "life-trade",
+      "name": "Life Trade"
+    },
+    {
+      "item_id": "switched-loyalty",
+      "name": "Switched Loyalty"
+    },
+    {
+      "item_id": "time-halt",
+      "name": "Time Halt"
+    },
+    {
+      "item_id": "council-ballot",
+      "name": "Council Ballot"
+    },
+    {
+      "item_id": "phasing-tester",
+      "name": "Phasing Tester"
+    },
+    {
+      "item_id": "phase-step",
+      "name": "Phase Step"
+    },
+    {
+      "item_id": "provoke-tester",
+      "name": "Provoke Tester"
+    },
+    {
+      "item_id": "epic-ember",
+      "name": "Epic Ember"
+    },
+    {
+      "item_id": "arcane-spark",
+      "name": "Arcane Spark"
+    },
+    {
+      "item_id": "spliced-insight",
+      "name": "Spliced Insight"
+    },
+    {
+      "item_id": "haunt-tester",
+      "name": "Haunt Tester"
+    },
+    {
+      "item_id": "banding-tester",
+      "name": "Banding Tester"
+    },
+    {
+      "item_id": "giant-tester",
+      "name": "Giant Tester"
+    },
+    {
+      "item_id": "beholding-study",
+      "name": "Beholding Study"
+    },
+    {
+      "item_id": "fateseal-glance",
+      "name": "Fateseal Glance"
+    },
+    {
+      "item_id": "clashing-study",
+      "name": "Clashing Study"
+    },
+    {
+      "item_id": "detaining-order",
+      "name": "Detaining Order"
+    },
+    {
+      "item_id": "monstrous-tester",
+      "name": "Monstrous Tester"
+    },
+    {
+      "item_id": "exert-tester",
+      "name": "Exert Tester"
+    },
+    {
+      "item_id": "study-session",
+      "name": "Study Session"
+    },
+    {
+      "item_id": "lesson-card",
+      "name": "Lesson Card"
+    },
+    {
+      "item_id": "conniving-tester",
+      "name": "Conniving Tester"
+    },
+    {
+      "item_id": "incubation-rite",
+      "name": "Incubation Rite"
+    },
+    {
+      "item_id": "evidence-study",
+      "name": "Evidence Study"
+    },
+    {
+      "item_id": "enduring-tester",
+      "name": "Enduring Tester"
+    },
+    {
+      "item_id": "amplify-tester",
+      "name": "Amplify Tester"
+    },
+    {
+      "item_id": "forecast-tester",
+      "name": "Forecast Tester"
+    },
+    {
+      "item_id": "ripple-tester",
+      "name": "Ripple Tester"
+    },
+    {
+      "item_id": "swapping-aura",
+      "name": "Swapping Aura"
+    },
+    {
+      "item_id": "hideaway-tester",
+      "name": "Hideaway Tester"
+    },
+    {
+      "item_id": "ninja-tester",
+      "name": "Ninja Tester"
+    },
+    {
+      "item_id": "frenzy-tester",
+      "name": "Frenzy Tester"
+    },
+    {
+      "item_id": "gravestorm-tester",
+      "name": "Gravestorm Tester"
+    },
+    {
+      "item_id": "echo-tester",
+      "name": "Echo Tester"
+    },
+    {
+      "item_id": "dash-tester",
+      "name": "Dash Tester"
+    },
+    {
+      "item_id": "blitz-tester",
+      "name": "Blitz Tester"
+    },
+    {
+      "item_id": "called-coin",
+      "name": "Called Coin"
+    },
+    {
+      "item_id": "flip-watcher",
+      "name": "Flip Watcher"
+    },
+    {
+      "item_id": "naming-ward",
+      "name": "Naming Ward"
+    },
+    {
+      "item_id": "split-recall",
+      "name": "Split Recall"
+    },
+    {
+      "item_id": "half-recall",
+      "name": "Half Recall"
+    },
+    {
+      "item_id": "humility",
+      "name": "Humility"
+    },
+    {
+      "item_id": "opalescence",
+      "name": "Opalescence"
+    },
+    {
+      "item_id": "worldgorger-dragon",
+      "name": "Worldgorger Dragon"
+    },
+    {
+      "item_id": "mindslaver",
+      "name": "Mindslaver"
+    },
+    {
+      "item_id": "panglacial-wurm",
+      "name": "Panglacial Wurm"
+    },
+    {
+      "item_id": "animate-dead",
+      "name": "Animate Dead"
+    },
+    {
+      "item_id": "teferi-s-protection",
+      "name": "Teferi's Protection"
+    },
+    {
+      "item_id": "curse-of-death-s-hold",
+      "name": "Curse of Death's Hold"
+    },
+    {
+      "item_id": "karn-liberated",
+      "name": "Karn Liberated"
+    },
+    {
+      "item_id": "sakashima-the-impostor",
+      "name": "Sakashima the Impostor"
+    },
+    {
+      "item_id": "sakashima-of-a-thousand-faces",
+      "name": "Sakashima of a Thousand Faces"
+    },
+    {
+      "item_id": "rograkh-son-of-rohgahh",
+      "name": "Rograkh, Son of Rohgahh"
+    },
+    {
+      "item_id": "painter-s-servant",
+      "name": "Painter's Servant"
     }
   ],
   "products": [],
@@ -5688,6 +6032,322 @@
       }
     },
     {
+      "id": "changeling-adept",
+      "fields": {
+        "name": "Changeling Adept",
+        "type": "Creature — Shapeshifter",
+        "mana_value": 2,
+        "colors": [
+          "U"
+        ],
+        "color_identity": [
+          "U"
+        ],
+        "component": "card",
+        "lang": "en"
+      }
+    },
+    {
+      "id": "spirit-banner",
+      "fields": {
+        "name": "Spirit Banner",
+        "type": "Enchantment",
+        "mana_value": 2,
+        "colors": [
+          "W"
+        ],
+        "color_identity": [
+          "W"
+        ],
+        "component": "card",
+        "lang": "en"
+      }
+    },
+    {
+      "id": "devoid-adept",
+      "fields": {
+        "name": "Devoid Adept",
+        "type": "Creature — Eldrazi",
+        "mana_value": 2,
+        "colors": [
+          "B"
+        ],
+        "color_identity": [
+          "B"
+        ],
+        "component": "card",
+        "lang": "en"
+      }
+    },
+    {
+      "id": "soulshift-adept",
+      "fields": {
+        "name": "Soulshift Adept",
+        "type": "Creature — Spirit",
+        "mana_value": 4,
+        "colors": [
+          "B"
+        ],
+        "color_identity": [
+          "B"
+        ],
+        "component": "card",
+        "lang": "en"
+      }
+    },
+    {
+      "id": "spirit-adept",
+      "fields": {
+        "name": "Spirit Adept",
+        "type": "Creature — Spirit",
+        "mana_value": 2,
+        "colors": [
+          "B"
+        ],
+        "color_identity": [
+          "B"
+        ],
+        "component": "card",
+        "lang": "en"
+      }
+    },
+    {
+      "id": "high-spirit",
+      "fields": {
+        "name": "High Spirit",
+        "type": "Creature — Spirit",
+        "mana_value": 5,
+        "colors": [
+          "B"
+        ],
+        "color_identity": [
+          "B"
+        ],
+        "component": "card",
+        "lang": "en"
+      }
+    },
+    {
+      "id": "transmute-lesson",
+      "fields": {
+        "name": "Transmute Lesson",
+        "type": "Instant",
+        "mana_value": 2,
+        "colors": [
+          "U"
+        ],
+        "color_identity": [
+          "U"
+        ],
+        "component": "card",
+        "lang": "en"
+      }
+    },
+    {
+      "id": "transfigure-adept",
+      "fields": {
+        "name": "Transfigure Adept",
+        "type": "Creature — Adept",
+        "mana_value": 3,
+        "colors": [
+          "B"
+        ],
+        "color_identity": [
+          "B"
+        ],
+        "component": "card",
+        "lang": "en"
+      }
+    },
+    {
+      "id": "recover-lesson",
+      "fields": {
+        "name": "Recover Lesson",
+        "type": "Sorcery",
+        "mana_value": 2,
+        "colors": [
+          "B"
+        ],
+        "color_identity": [
+          "B"
+        ],
+        "component": "card",
+        "lang": "en"
+      }
+    },
+    {
+      "id": "reinforce-adept",
+      "fields": {
+        "name": "Reinforce Adept",
+        "type": "Creature — Adept",
+        "mana_value": 3,
+        "colors": [
+          "W"
+        ],
+        "color_identity": [
+          "W"
+        ],
+        "component": "card",
+        "lang": "en"
+      }
+    },
+    {
+      "id": "absorb-adept",
+      "fields": {
+        "name": "Absorb Adept",
+        "type": "Creature — Adept",
+        "mana_value": 3,
+        "colors": [
+          "W"
+        ],
+        "color_identity": [
+          "W"
+        ],
+        "component": "card",
+        "lang": "en"
+      }
+    },
+    {
+      "id": "conspire-lesson",
+      "fields": {
+        "name": "Conspire Lesson",
+        "type": "Sorcery",
+        "mana_value": 2,
+        "colors": [
+          "R"
+        ],
+        "color_identity": [
+          "R"
+        ],
+        "component": "card",
+        "lang": "en"
+      }
+    },
+    {
+      "id": "champion-adept",
+      "fields": {
+        "name": "Champion Adept",
+        "type": "Creature — Adept",
+        "mana_value": 3,
+        "colors": [
+          "W"
+        ],
+        "color_identity": [
+          "W"
+        ],
+        "component": "card",
+        "lang": "en"
+      }
+    },
+    {
+      "id": "support-adept",
+      "fields": {
+        "name": "Support Adept",
+        "type": "Creature — Adept",
+        "mana_value": 3,
+        "colors": [
+          "W"
+        ],
+        "color_identity": [
+          "W"
+        ],
+        "component": "card",
+        "lang": "en"
+      }
+    },
+    {
+      "id": "support-lesson",
+      "fields": {
+        "name": "Support Lesson",
+        "type": "Instant",
+        "mana_value": 1,
+        "colors": [
+          "G"
+        ],
+        "color_identity": [
+          "G"
+        ],
+        "component": "card",
+        "lang": "en"
+      }
+    },
+    {
+      "id": "triple-lesson",
+      "fields": {
+        "name": "Triple Lesson",
+        "type": "Instant",
+        "mana_value": 1,
+        "colors": [
+          "R"
+        ],
+        "color_identity": [
+          "R"
+        ],
+        "component": "card",
+        "lang": "en"
+      }
+    },
+    {
+      "id": "converting-adept",
+      "fields": {
+        "name": "Converting Adept",
+        "type": "Artifact Creature — Robot",
+        "mana_value": 3,
+        "colors": [
+          "R"
+        ],
+        "color_identity": [
+          "R"
+        ],
+        "component": "card",
+        "lang": "en"
+      }
+    },
+    {
+      "id": "suspect-lesson",
+      "fields": {
+        "name": "Suspect Lesson",
+        "type": "Sorcery",
+        "mana_value": 2,
+        "colors": [
+          "B"
+        ],
+        "color_identity": [
+          "B"
+        ],
+        "component": "card",
+        "lang": "en"
+      }
+    },
+    {
+      "id": "forage-adept",
+      "fields": {
+        "name": "Forage Adept",
+        "type": "Creature — Adept",
+        "mana_value": 2,
+        "colors": [
+          "G"
+        ],
+        "color_identity": [
+          "G"
+        ],
+        "component": "card",
+        "lang": "en"
+      }
+    },
+    {
+      "id": "food",
+      "fields": {
+        "name": "Food",
+        "type": "Artifact — Food",
+        "mana_value": 1,
+        "colors": [],
+        "color_identity": [],
+        "component": "card",
+        "lang": "en"
+      }
+    },
+    {
       "id": "upkeep-tithe",
       "fields": {
         "name": "Upkeep Tithe",
@@ -6303,6 +6963,1042 @@
         "color_identity": [
           "G"
         ],
+        "component": "card",
+        "lang": "en"
+      }
+    },
+    {
+      "id": "grave-recall",
+      "fields": {
+        "name": "Grave Recall",
+        "type": "Sorcery",
+        "mana_value": 2,
+        "colors": [
+          "W"
+        ],
+        "color_identity": [
+          "W"
+        ],
+        "component": "card",
+        "lang": "en"
+      }
+    },
+    {
+      "id": "black-bane",
+      "fields": {
+        "name": "Black Bane",
+        "type": "Instant",
+        "mana_value": 2,
+        "colors": [
+          "W"
+        ],
+        "color_identity": [
+          "W"
+        ],
+        "component": "card",
+        "lang": "en"
+      }
+    },
+    {
+      "id": "goblin-bane",
+      "fields": {
+        "name": "Goblin Bane",
+        "type": "Instant",
+        "mana_value": 1,
+        "colors": [
+          "B"
+        ],
+        "color_identity": [
+          "B"
+        ],
+        "component": "card",
+        "lang": "en"
+      }
+    },
+    {
+      "id": "bottom-lesson",
+      "fields": {
+        "name": "Bottom Lesson",
+        "type": "Instant",
+        "mana_value": 1,
+        "colors": [
+          "U"
+        ],
+        "color_identity": [
+          "U"
+        ],
+        "component": "card",
+        "lang": "en"
+      }
+    },
+    {
+      "id": "shuffle-lesson",
+      "fields": {
+        "name": "Shuffle Lesson",
+        "type": "Sorcery",
+        "mana_value": 1,
+        "colors": [
+          "U"
+        ],
+        "color_identity": [
+          "U"
+        ],
+        "component": "card",
+        "lang": "en"
+      }
+    },
+    {
+      "id": "coin-lesson",
+      "fields": {
+        "name": "Coin Lesson",
+        "type": "Sorcery",
+        "mana_value": 1,
+        "colors": [
+          "R"
+        ],
+        "color_identity": [
+          "R"
+        ],
+        "component": "card",
+        "lang": "en"
+      }
+    },
+    {
+      "id": "kindred-bolt",
+      "fields": {
+        "name": "Kindred Bolt",
+        "type": "Kindred Instant — Goblin",
+        "mana_value": 1,
+        "colors": [
+          "R"
+        ],
+        "color_identity": [
+          "R"
+        ],
+        "component": "card",
+        "lang": "en"
+      }
+    },
+    {
+      "id": "goblin-herald",
+      "fields": {
+        "name": "Goblin Herald",
+        "type": "Creature — Goblin",
+        "mana_value": 2,
+        "colors": [
+          "R"
+        ],
+        "color_identity": [
+          "R"
+        ],
+        "component": "card",
+        "lang": "en"
+      }
+    },
+    {
+      "id": "morning-ledger",
+      "fields": {
+        "name": "Morning Ledger",
+        "type": "Enchantment",
+        "mana_value": 1,
+        "colors": [
+          "W"
+        ],
+        "color_identity": [
+          "W"
+        ],
+        "component": "card",
+        "lang": "en"
+      }
+    },
+    {
+      "id": "battle-herald",
+      "fields": {
+        "name": "Battle Herald",
+        "type": "Enchantment",
+        "mana_value": 1,
+        "colors": [
+          "W"
+        ],
+        "color_identity": [
+          "W"
+        ],
+        "component": "card",
+        "lang": "en"
+      }
+    },
+    {
+      "id": "twilight-ledger",
+      "fields": {
+        "name": "Twilight Ledger",
+        "type": "Enchantment",
+        "mana_value": 1,
+        "colors": [
+          "W"
+        ],
+        "color_identity": [
+          "W"
+        ],
+        "component": "card",
+        "lang": "en"
+      }
+    },
+    {
+      "id": "telling-glimpse",
+      "fields": {
+        "name": "Telling Glimpse",
+        "type": "Sorcery",
+        "mana_value": 1,
+        "colors": [
+          "U"
+        ],
+        "color_identity": [
+          "U"
+        ],
+        "component": "card",
+        "lang": "en"
+      }
+    },
+    {
+      "id": "life-trade",
+      "fields": {
+        "name": "Life Trade",
+        "type": "Sorcery",
+        "mana_value": 1,
+        "colors": [
+          "W"
+        ],
+        "color_identity": [
+          "W"
+        ],
+        "component": "card",
+        "lang": "en"
+      }
+    },
+    {
+      "id": "switched-loyalty",
+      "fields": {
+        "name": "Switched Loyalty",
+        "type": "Sorcery",
+        "mana_value": 1,
+        "colors": [
+          "U"
+        ],
+        "color_identity": [
+          "U"
+        ],
+        "component": "card",
+        "lang": "en"
+      }
+    },
+    {
+      "id": "time-halt",
+      "fields": {
+        "name": "Time Halt",
+        "type": "Instant",
+        "mana_value": 1,
+        "colors": [
+          "U"
+        ],
+        "color_identity": [
+          "U"
+        ],
+        "component": "card",
+        "lang": "en"
+      }
+    },
+    {
+      "id": "council-ballot",
+      "fields": {
+        "name": "Council Ballot",
+        "type": "Sorcery",
+        "mana_value": 1,
+        "colors": [
+          "W"
+        ],
+        "color_identity": [
+          "W"
+        ],
+        "component": "card",
+        "lang": "en"
+      }
+    },
+    {
+      "id": "phasing-tester",
+      "fields": {
+        "name": "Phasing Tester",
+        "type": "Creature — Tester",
+        "mana_value": 2,
+        "colors": [
+          "U"
+        ],
+        "color_identity": [
+          "U"
+        ],
+        "component": "card",
+        "lang": "en"
+      }
+    },
+    {
+      "id": "phase-step",
+      "fields": {
+        "name": "Phase Step",
+        "type": "Instant",
+        "mana_value": 1,
+        "colors": [
+          "U"
+        ],
+        "color_identity": [
+          "U"
+        ],
+        "component": "card",
+        "lang": "en"
+      }
+    },
+    {
+      "id": "provoke-tester",
+      "fields": {
+        "name": "Provoke Tester",
+        "type": "Creature — Tester",
+        "mana_value": 2,
+        "colors": [
+          "R"
+        ],
+        "color_identity": [
+          "R"
+        ],
+        "component": "card",
+        "lang": "en"
+      }
+    },
+    {
+      "id": "epic-ember",
+      "fields": {
+        "name": "Epic Ember",
+        "type": "Sorcery",
+        "mana_value": 1,
+        "colors": [
+          "R"
+        ],
+        "color_identity": [
+          "R"
+        ],
+        "component": "card",
+        "lang": "en"
+      }
+    },
+    {
+      "id": "arcane-spark",
+      "fields": {
+        "name": "Arcane Spark",
+        "type": "Instant — Arcane",
+        "mana_value": 1,
+        "colors": [
+          "R"
+        ],
+        "color_identity": [
+          "R"
+        ],
+        "component": "card",
+        "lang": "en"
+      }
+    },
+    {
+      "id": "spliced-insight",
+      "fields": {
+        "name": "Spliced Insight",
+        "type": "Instant — Arcane",
+        "mana_value": 2,
+        "colors": [
+          "U"
+        ],
+        "color_identity": [
+          "U"
+        ],
+        "component": "card",
+        "lang": "en"
+      }
+    },
+    {
+      "id": "haunt-tester",
+      "fields": {
+        "name": "Haunt Tester",
+        "type": "Creature — Tester",
+        "mana_value": 2,
+        "colors": [
+          "B"
+        ],
+        "color_identity": [
+          "B"
+        ],
+        "component": "card",
+        "lang": "en"
+      }
+    },
+    {
+      "id": "banding-tester",
+      "fields": {
+        "name": "Banding Tester",
+        "type": "Creature — Tester",
+        "mana_value": 1,
+        "colors": [
+          "W"
+        ],
+        "color_identity": [
+          "W"
+        ],
+        "component": "card",
+        "lang": "en"
+      }
+    },
+    {
+      "id": "giant-tester",
+      "fields": {
+        "name": "Giant Tester",
+        "type": "Creature — Tester",
+        "mana_value": 4,
+        "colors": [
+          "G"
+        ],
+        "color_identity": [
+          "G"
+        ],
+        "component": "card",
+        "lang": "en"
+      }
+    },
+    {
+      "id": "beholding-study",
+      "fields": {
+        "name": "Beholding Study",
+        "type": "Sorcery",
+        "mana_value": 1,
+        "colors": [
+          "G"
+        ],
+        "color_identity": [
+          "G"
+        ],
+        "component": "card",
+        "lang": "en"
+      }
+    },
+    {
+      "id": "fateseal-glance",
+      "fields": {
+        "name": "Fateseal Glance",
+        "type": "Sorcery",
+        "mana_value": 1,
+        "colors": [
+          "U"
+        ],
+        "color_identity": [
+          "U"
+        ],
+        "component": "card",
+        "lang": "en"
+      }
+    },
+    {
+      "id": "clashing-study",
+      "fields": {
+        "name": "Clashing Study",
+        "type": "Sorcery",
+        "mana_value": 1,
+        "colors": [
+          "U"
+        ],
+        "color_identity": [
+          "U"
+        ],
+        "component": "card",
+        "lang": "en"
+      }
+    },
+    {
+      "id": "detaining-order",
+      "fields": {
+        "name": "Detaining Order",
+        "type": "Sorcery",
+        "mana_value": 1,
+        "colors": [
+          "W"
+        ],
+        "color_identity": [
+          "W"
+        ],
+        "component": "card",
+        "lang": "en"
+      }
+    },
+    {
+      "id": "monstrous-tester",
+      "fields": {
+        "name": "Monstrous Tester",
+        "type": "Creature — Tester",
+        "mana_value": 2,
+        "colors": [
+          "G"
+        ],
+        "color_identity": [
+          "G"
+        ],
+        "component": "card",
+        "lang": "en"
+      }
+    },
+    {
+      "id": "exert-tester",
+      "fields": {
+        "name": "Exert Tester",
+        "type": "Creature — Tester",
+        "mana_value": 3,
+        "colors": [
+          "R"
+        ],
+        "color_identity": [
+          "R"
+        ],
+        "component": "card",
+        "lang": "en"
+      }
+    },
+    {
+      "id": "study-session",
+      "fields": {
+        "name": "Study Session",
+        "type": "Sorcery",
+        "mana_value": 1,
+        "colors": [
+          "U"
+        ],
+        "color_identity": [
+          "U"
+        ],
+        "component": "card",
+        "lang": "en"
+      }
+    },
+    {
+      "id": "lesson-card",
+      "fields": {
+        "name": "Lesson Card",
+        "type": "Sorcery — Lesson",
+        "mana_value": 1,
+        "colors": [
+          "U"
+        ],
+        "color_identity": [
+          "U"
+        ],
+        "component": "card",
+        "lang": "en"
+      }
+    },
+    {
+      "id": "conniving-tester",
+      "fields": {
+        "name": "Conniving Tester",
+        "type": "Creature — Tester",
+        "mana_value": 2,
+        "colors": [
+          "U"
+        ],
+        "color_identity": [
+          "U"
+        ],
+        "component": "card",
+        "lang": "en"
+      }
+    },
+    {
+      "id": "incubation-rite",
+      "fields": {
+        "name": "Incubation Rite",
+        "type": "Sorcery",
+        "mana_value": 1,
+        "colors": [
+          "G"
+        ],
+        "color_identity": [
+          "G"
+        ],
+        "component": "card",
+        "lang": "en"
+      }
+    },
+    {
+      "id": "evidence-study",
+      "fields": {
+        "name": "Evidence Study",
+        "type": "Sorcery",
+        "mana_value": 1,
+        "colors": [
+          "B"
+        ],
+        "color_identity": [
+          "B"
+        ],
+        "component": "card",
+        "lang": "en"
+      }
+    },
+    {
+      "id": "enduring-tester",
+      "fields": {
+        "name": "Enduring Tester",
+        "type": "Creature — Tester",
+        "mana_value": 2,
+        "colors": [
+          "W"
+        ],
+        "color_identity": [
+          "W"
+        ],
+        "component": "card",
+        "lang": "en"
+      }
+    },
+    {
+      "id": "amplify-tester",
+      "fields": {
+        "name": "Amplify Tester",
+        "type": "Creature — Tester",
+        "mana_value": 2,
+        "colors": [
+          "G"
+        ],
+        "color_identity": [
+          "G"
+        ],
+        "component": "card",
+        "lang": "en"
+      }
+    },
+    {
+      "id": "forecast-tester",
+      "fields": {
+        "name": "Forecast Tester",
+        "type": "Sorcery",
+        "mana_value": 3,
+        "colors": [
+          "W"
+        ],
+        "color_identity": [
+          "W"
+        ],
+        "component": "card",
+        "lang": "en"
+      }
+    },
+    {
+      "id": "ripple-tester",
+      "fields": {
+        "name": "Ripple Tester",
+        "type": "Sorcery",
+        "mana_value": 1,
+        "colors": [
+          "R"
+        ],
+        "color_identity": [
+          "R"
+        ],
+        "component": "card",
+        "lang": "en"
+      }
+    },
+    {
+      "id": "swapping-aura",
+      "fields": {
+        "name": "Swapping Aura",
+        "type": "Enchantment — Aura",
+        "mana_value": 1,
+        "colors": [
+          "W"
+        ],
+        "color_identity": [
+          "W"
+        ],
+        "component": "card",
+        "lang": "en"
+      }
+    },
+    {
+      "id": "hideaway-tester",
+      "fields": {
+        "name": "Hideaway Tester",
+        "type": "Creature — Tester",
+        "mana_value": 2,
+        "colors": [
+          "G"
+        ],
+        "color_identity": [
+          "G"
+        ],
+        "component": "card",
+        "lang": "en"
+      }
+    },
+    {
+      "id": "ninja-tester",
+      "fields": {
+        "name": "Ninja Tester",
+        "type": "Creature — Tester",
+        "mana_value": 3,
+        "colors": [
+          "U"
+        ],
+        "color_identity": [
+          "U"
+        ],
+        "component": "card",
+        "lang": "en"
+      }
+    },
+    {
+      "id": "frenzy-tester",
+      "fields": {
+        "name": "Frenzy Tester",
+        "type": "Creature — Tester",
+        "mana_value": 1,
+        "colors": [
+          "R"
+        ],
+        "color_identity": [
+          "R"
+        ],
+        "component": "card",
+        "lang": "en"
+      }
+    },
+    {
+      "id": "gravestorm-tester",
+      "fields": {
+        "name": "Gravestorm Tester",
+        "type": "Sorcery",
+        "mana_value": 1,
+        "colors": [
+          "B"
+        ],
+        "color_identity": [
+          "B"
+        ],
+        "component": "card",
+        "lang": "en"
+      }
+    },
+    {
+      "id": "echo-tester",
+      "fields": {
+        "name": "Echo Tester",
+        "type": "Creature — Tester",
+        "mana_value": 2,
+        "colors": [
+          "G"
+        ],
+        "color_identity": [
+          "G"
+        ],
+        "component": "card",
+        "lang": "en"
+      }
+    },
+    {
+      "id": "dash-tester",
+      "fields": {
+        "name": "Dash Tester",
+        "type": "Creature — Tester",
+        "mana_value": 3,
+        "colors": [
+          "R"
+        ],
+        "color_identity": [
+          "R"
+        ],
+        "component": "card",
+        "lang": "en"
+      }
+    },
+    {
+      "id": "blitz-tester",
+      "fields": {
+        "name": "Blitz Tester",
+        "type": "Creature — Tester",
+        "mana_value": 3,
+        "colors": [
+          "B"
+        ],
+        "color_identity": [
+          "B"
+        ],
+        "component": "card",
+        "lang": "en"
+      }
+    },
+    {
+      "id": "called-coin",
+      "fields": {
+        "name": "Called Coin",
+        "type": "Sorcery",
+        "mana_value": 1,
+        "colors": [
+          "R"
+        ],
+        "color_identity": [
+          "R"
+        ],
+        "component": "card",
+        "lang": "en"
+      }
+    },
+    {
+      "id": "flip-watcher",
+      "fields": {
+        "name": "Flip Watcher",
+        "type": "Creature — Tester",
+        "mana_value": 2,
+        "colors": [
+          "R"
+        ],
+        "color_identity": [
+          "R"
+        ],
+        "component": "card",
+        "lang": "en"
+      }
+    },
+    {
+      "id": "naming-ward",
+      "fields": {
+        "name": "Naming Ward",
+        "type": "Artifact",
+        "mana_value": 2,
+        "colors": [],
+        "color_identity": [],
+        "component": "card",
+        "lang": "en"
+      }
+    },
+    {
+      "id": "split-recall",
+      "fields": {
+        "name": "Split Recall",
+        "type": "Sorcery",
+        "mana_value": 1,
+        "colors": [
+          "B"
+        ],
+        "color_identity": [
+          "B"
+        ],
+        "component": "card",
+        "lang": "en"
+      }
+    },
+    {
+      "id": "half-recall",
+      "fields": {
+        "name": "Half Recall",
+        "type": "Sorcery",
+        "mana_value": 1,
+        "colors": [
+          "B"
+        ],
+        "color_identity": [
+          "B"
+        ],
+        "component": "card",
+        "lang": "en"
+      }
+    },
+    {
+      "id": "humility",
+      "fields": {
+        "name": "Humility",
+        "type": "Enchantment",
+        "mana_value": 4,
+        "colors": [
+          "W"
+        ],
+        "color_identity": [
+          "W"
+        ],
+        "component": "card",
+        "lang": "en"
+      }
+    },
+    {
+      "id": "opalescence",
+      "fields": {
+        "name": "Opalescence",
+        "type": "Enchantment",
+        "mana_value": 4,
+        "colors": [
+          "W"
+        ],
+        "color_identity": [
+          "W"
+        ],
+        "component": "card",
+        "lang": "en"
+      }
+    },
+    {
+      "id": "worldgorger-dragon",
+      "fields": {
+        "name": "Worldgorger Dragon",
+        "type": "Creature — Nightmare Dragon",
+        "mana_value": 6,
+        "colors": [
+          "R"
+        ],
+        "color_identity": [
+          "R"
+        ],
+        "component": "card",
+        "lang": "en"
+      }
+    },
+    {
+      "id": "mindslaver",
+      "fields": {
+        "name": "Mindslaver",
+        "type": "Legendary Artifact",
+        "mana_value": 6,
+        "colors": [],
+        "color_identity": [],
+        "component": "card",
+        "lang": "en"
+      }
+    },
+    {
+      "id": "panglacial-wurm",
+      "fields": {
+        "name": "Panglacial Wurm",
+        "type": "Creature — Wurm",
+        "mana_value": 7,
+        "colors": [
+          "G"
+        ],
+        "color_identity": [
+          "G"
+        ],
+        "component": "card",
+        "lang": "en"
+      }
+    },
+    {
+      "id": "animate-dead",
+      "fields": {
+        "name": "Animate Dead",
+        "type": "Enchantment — Aura",
+        "mana_value": 2,
+        "colors": [
+          "B"
+        ],
+        "color_identity": [
+          "B"
+        ],
+        "component": "card",
+        "lang": "en"
+      }
+    },
+    {
+      "id": "teferi-s-protection",
+      "fields": {
+        "name": "Teferi's Protection",
+        "type": "Instant",
+        "mana_value": 3,
+        "colors": [
+          "W"
+        ],
+        "color_identity": [
+          "W"
+        ],
+        "component": "card",
+        "lang": "en"
+      }
+    },
+    {
+      "id": "curse-of-death-s-hold",
+      "fields": {
+        "name": "Curse of Death's Hold",
+        "type": "Enchantment — Aura Curse",
+        "mana_value": 5,
+        "colors": [
+          "B"
+        ],
+        "color_identity": [
+          "B"
+        ],
+        "component": "card",
+        "lang": "en"
+      }
+    },
+    {
+      "id": "karn-liberated",
+      "fields": {
+        "name": "Karn Liberated",
+        "type": "Legendary Planeswalker — Karn",
+        "mana_value": 7,
+        "colors": [],
+        "color_identity": [],
+        "component": "card",
+        "lang": "en"
+      }
+    },
+    {
+      "id": "sakashima-the-impostor",
+      "fields": {
+        "name": "Sakashima the Impostor",
+        "type": "Legendary Creature — Human Rogue",
+        "mana_value": 4,
+        "colors": [
+          "U"
+        ],
+        "color_identity": [
+          "U"
+        ],
+        "component": "card",
+        "lang": "en"
+      }
+    },
+    {
+      "id": "sakashima-of-a-thousand-faces",
+      "fields": {
+        "name": "Sakashima of a Thousand Faces",
+        "type": "Legendary Creature — Human Rogue",
+        "mana_value": 4,
+        "colors": [
+          "U"
+        ],
+        "color_identity": [
+          "U"
+        ],
+        "component": "card",
+        "lang": "en"
+      }
+    },
+    {
+      "id": "rograkh-son-of-rohgahh",
+      "fields": {
+        "name": "Rograkh, Son of Rohgahh",
+        "type": "Legendary Creature — Dwarf Berserker",
+        "mana_value": 0,
+        "colors": [],
+        "color_identity": [],
+        "component": "card",
+        "lang": "en"
+      }
+    },
+    {
+      "id": "painter-s-servant",
+      "fields": {
+        "name": "Painter's Servant",
+        "type": "Artifact Creature — Scarecrow",
+        "mana_value": 2,
+        "colors": [],
+        "color_identity": [],
         "component": "card",
         "lang": "en"
       }

@@ -1,0 +1,139 @@
+{
+  "name": "keyword-champion",
+  "rules": [
+    "702.72a",
+    "702.72b",
+    "607.2a"
+  ],
+  "about": "When a creature with champion enters, its controller sacrifices it unless they exile another creature they control. When the champion leaves the battlefield, the exiled card returns.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Grizzly Bears",
+          "Plains",
+          "Plains",
+          "Plains",
+          "Plains",
+          "Plains",
+          "Plains"
+        ],
+        "hand": [
+          "Champion Adept",
+          "Champion Adept"
+        ]
+      },
+      {
+        "battlefield": [
+          "Swamp",
+          "Swamp"
+        ],
+        "hand": [
+          "Destroy Lesson"
+        ]
+      }
+    ]
+  },
+  "steps": [
+    {
+      "cast": {
+        "player": 0,
+        "card": "Champion Adept"
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "resolve": {
+        "choose": [
+          "no"
+        ]
+      }
+    },
+    {
+      "expect": {
+        "absent": [
+          "Champion Adept"
+        ],
+        "stack": [
+          "ability of Champion Adept"
+        ]
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "stack": [],
+        "battlefield": [
+          {
+            "name": "Grizzly Bears"
+          }
+        ]
+      }
+    },
+    {
+      "cast": {
+        "player": 0,
+        "card": "Champion Adept"
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "resolve": {
+        "choose": [
+          "yes"
+        ]
+      }
+    },
+    {
+      "expect": {
+        "absent": [
+          "Grizzly Bears"
+        ],
+        "zones": [
+          {
+            "card": "Grizzly Bears",
+            "zone": "exile"
+          }
+        ]
+      }
+    },
+    {
+      "cast": {
+        "player": 1,
+        "card": "Destroy Lesson"
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "stack": [
+          "ability of Champion Adept"
+        ]
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "absent": [
+          "Champion Adept"
+        ],
+        "battlefield": [
+          {
+            "name": "Grizzly Bears",
+            "controller": 0
+          }
+        ]
+      }
+    }
+  ]
+}

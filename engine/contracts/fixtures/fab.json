@@ -159,6 +159,85 @@
       "qualifier": "red"
     },
     {
+      "item_id": "iron-club",
+      "name": "Iron Club"
+    },
+    {
+      "item_id": "sword-drill-blue",
+      "name": "Sword Drill",
+      "qualifier": "blue"
+    },
+    {
+      "item_id": "cinder-shard-blue",
+      "name": "Cinder Shard",
+      "qualifier": "blue"
+    },
+    {
+      "item_id": "rally-banner-blue",
+      "name": "Rally Banner",
+      "qualifier": "blue"
+    },
+    {
+      "item_id": "sift-blue",
+      "name": "Sift",
+      "qualifier": "blue"
+    },
+    {
+      "item_id": "scour-blue",
+      "name": "Scour",
+      "qualifier": "blue"
+    },
+    {
+      "item_id": "shatter-blue",
+      "name": "Shatter",
+      "qualifier": "blue"
+    },
+    {
+      "item_id": "seek-the-edge-blue",
+      "name": "Seek the Edge",
+      "qualifier": "blue"
+    },
+    {
+      "item_id": "bulwark-sigil-blue",
+      "name": "Bulwark Sigil",
+      "qualifier": "blue"
+    },
+    {
+      "item_id": "lucky-charm-blue",
+      "name": "Lucky Charm",
+      "qualifier": "blue"
+    },
+    {
+      "item_id": "hunter-s-mark-blue",
+      "name": "Hunter's Mark",
+      "qualifier": "blue"
+    },
+    {
+      "item_id": "shieldbearer-blue",
+      "name": "Shieldbearer",
+      "qualifier": "blue"
+    },
+    {
+      "item_id": "invoke-ember-drake-blue",
+      "name": "Invoke Ember Drake",
+      "qualifier": "blue"
+    },
+    {
+      "item_id": "heave-red",
+      "name": "Heave",
+      "qualifier": "red"
+    },
+    {
+      "item_id": "dawn-s-vow-yellow",
+      "name": "Dawn's Vow",
+      "qualifier": "yellow"
+    },
+    {
+      "item_id": "aria-s-radiance-red",
+      "name": "Aria's Radiance",
+      "qualifier": "red"
+    },
+    {
       "item_id": "dawn-ward-blue",
       "name": "Dawn Ward",
       "qualifier": "blue"
@@ -489,6 +568,165 @@
       "fields": {
         "name": "Sudden Strike",
         "type": "Generic Action Attack",
+        "component": "card",
+        "lang": "en",
+        "pitch": 1
+      }
+    },
+    {
+      "id": "iron-club",
+      "fields": {
+        "name": "Iron Club",
+        "type": "Generic Weapon Club 1H",
+        "component": "card",
+        "lang": "en"
+      }
+    },
+    {
+      "id": "sword-drill-blue",
+      "fields": {
+        "name": "Sword Drill",
+        "type": "Generic Instant",
+        "component": "card",
+        "lang": "en",
+        "pitch": 3
+      }
+    },
+    {
+      "id": "cinder-shard-blue",
+      "fields": {
+        "name": "Cinder Shard",
+        "type": "Generic Resource",
+        "component": "card",
+        "lang": "en",
+        "pitch": 3
+      }
+    },
+    {
+      "id": "rally-banner-blue",
+      "fields": {
+        "name": "Rally Banner",
+        "type": "Generic Action Aura",
+        "component": "card",
+        "lang": "en",
+        "pitch": 3
+      }
+    },
+    {
+      "id": "sift-blue",
+      "fields": {
+        "name": "Sift",
+        "type": "Generic Action",
+        "component": "card",
+        "lang": "en",
+        "pitch": 3
+      }
+    },
+    {
+      "id": "scour-blue",
+      "fields": {
+        "name": "Scour",
+        "type": "Generic Instant",
+        "component": "card",
+        "lang": "en",
+        "pitch": 3
+      }
+    },
+    {
+      "id": "shatter-blue",
+      "fields": {
+        "name": "Shatter",
+        "type": "Generic Instant",
+        "component": "card",
+        "lang": "en",
+        "pitch": 3
+      }
+    },
+    {
+      "id": "seek-the-edge-blue",
+      "fields": {
+        "name": "Seek the Edge",
+        "type": "Generic Action",
+        "component": "card",
+        "lang": "en",
+        "pitch": 3
+      }
+    },
+    {
+      "id": "bulwark-sigil-blue",
+      "fields": {
+        "name": "Bulwark Sigil",
+        "type": "Generic Action Aura",
+        "component": "card",
+        "lang": "en",
+        "pitch": 3
+      }
+    },
+    {
+      "id": "lucky-charm-blue",
+      "fields": {
+        "name": "Lucky Charm",
+        "type": "Generic Action Item",
+        "component": "card",
+        "lang": "en",
+        "pitch": 3
+      }
+    },
+    {
+      "id": "hunter-s-mark-blue",
+      "fields": {
+        "name": "Hunter's Mark",
+        "type": "Generic Instant",
+        "component": "card",
+        "lang": "en",
+        "pitch": 3
+      }
+    },
+    {
+      "id": "shieldbearer-blue",
+      "fields": {
+        "name": "Shieldbearer",
+        "type": "Generic Action Ally",
+        "component": "card",
+        "lang": "en",
+        "pitch": 3
+      }
+    },
+    {
+      "id": "invoke-ember-drake-blue",
+      "fields": {
+        "name": "Invoke Ember Drake",
+        "type": "Light Action Invocation",
+        "component": "card",
+        "lang": "en",
+        "pitch": 3
+      }
+    },
+    {
+      "id": "heave-red",
+      "fields": {
+        "name": "Heave",
+        "type": "Generic Action Attack",
+        "component": "card",
+        "lang": "en",
+        "pitch": 1
+      }
+    },
+    {
+      "id": "dawn-s-vow-yellow",
+      "fields": {
+        "name": "Dawn's Vow",
+        "type": "Generic Action",
+        "component": "card",
+        "lang": "en",
+        "pitch": 2
+      }
+    },
+    {
+      "id": "aria-s-radiance-red",
+      "fields": {
+        "name": "Aria's Radiance",
+        "type": "Light Warrior Action",
         "component": "card",
         "lang": "en",
         "pitch": 1

@@ -1,0 +1,73 @@
+{
+  "name": "echo",
+  "rules": [
+    "702.30a"
+  ],
+  "about": "At the beginning of its controller's upkeep, a permanent with echo that came under their control since their last upkeep is sacrificed unless they pay its echo cost; after that it asks no more.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Echo Tester",
+          "Forest",
+          "Forest"
+        ],
+        "library": [
+          "Forest",
+          "Forest"
+        ]
+      },
+      {
+        "library": [
+          "Forest"
+        ]
+      }
+    ]
+  },
+  "steps": [
+    {
+      "turn": {
+        "player": 0,
+        "until": "draw",
+        "choose": [
+          "yes"
+        ]
+      }
+    },
+    {
+      "expect": {
+        "battlefield": [
+          {
+            "name": "Echo Tester"
+          },
+          {
+            "name": "Forest",
+            "count": 2,
+            "tapped": true
+          }
+        ]
+      }
+    },
+    {
+      "turn": {
+        "player": 1
+      }
+    },
+    {
+      "turn": {
+        "player": 0,
+        "until": "draw"
+      }
+    },
+    {
+      "expect": {
+        "stack": [],
+        "battlefield": [
+          {
+            "name": "Echo Tester"
+          }
+        ]
+      }
+    }
+  ]
+}

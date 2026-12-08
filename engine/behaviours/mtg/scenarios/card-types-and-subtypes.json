@@ -1,0 +1,63 @@
+{
+  "name": "card-types-and-subtypes",
+  "rules": [
+    "205.2b",
+    "205.3a"
+  ],
+  "about": "An artifact creature is both an artifact and a creature, so a spell that destroys an artifact may target it. A creature's subtypes are read from its type line: a spell that destroys a Goblin may target a Goblin Shaman and not a Bear.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Plains",
+          "Plains",
+          "Swamp"
+        ],
+        "hand": [
+          "Disenchant",
+          "Goblin Bane"
+        ]
+      },
+      {
+        "battlefield": [
+          "Artifact Adept",
+          "Guttersnipe",
+          "Grizzly Bears"
+        ]
+      }
+    ]
+  },
+  "steps": [
+    {
+      "cast": {
+        "player": 0,
+        "card": "Disenchant"
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "cast": {
+        "player": 0,
+        "card": "Goblin Bane"
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "absent": [
+          "Artifact Adept",
+          "Guttersnipe"
+        ],
+        "battlefield": [
+          {
+            "name": "Grizzly Bears"
+          }
+        ]
+      }
+    }
+  ]
+}

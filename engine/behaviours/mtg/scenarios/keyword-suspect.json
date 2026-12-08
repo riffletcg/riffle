@@ -1,0 +1,71 @@
+{
+  "name": "keyword-suspect",
+  "rules": [
+    "701.60a",
+    "701.60c"
+  ],
+  "about": "A suspected creature has menace and cannot block, from turn to turn, until it leaves the battlefield.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Swamp",
+          "Swamp"
+        ],
+        "hand": [
+          "Suspect Lesson"
+        ]
+      },
+      {
+        "battlefield": [
+          "Grizzly Bears",
+          "Raging Goblin"
+        ]
+      }
+    ]
+  },
+  "steps": [
+    {
+      "cast": {
+        "player": 0,
+        "card": "Suspect Lesson",
+        "choose": [
+          {
+            "target": "Grizzly Bears"
+          }
+        ]
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "end_turn": {}
+    },
+    {
+      "expect": {
+        "battlefield": [
+          {
+            "name": "Grizzly Bears",
+            "keywords": [
+              "menace",
+              "can't block"
+            ]
+          }
+        ],
+        "cannot_block": [
+          {
+            "creature": "Grizzly Bears",
+            "blocks": "Raging Goblin"
+          }
+        ],
+        "can_block": [
+          {
+            "creature": "Raging Goblin",
+            "blocks": "Grizzly Bears"
+          }
+        ]
+      }
+    }
+  ]
+}

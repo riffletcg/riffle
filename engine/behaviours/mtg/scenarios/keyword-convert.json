@@ -1,0 +1,76 @@
+{
+  "name": "keyword-convert",
+  "rules": [
+    "701.28a",
+    "701.28c"
+  ],
+  "about": "To convert a permanent is to turn it so its other face is up, as transforming does. It is the same object, so the counter on it stays, and converting it again shows its front face.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          {
+            "card": "Converting Adept",
+            "counters": {
+              "+1/+1": 1
+            }
+          },
+          "Mountain",
+          "Mountain",
+          "Mountain",
+          "Mountain"
+        ]
+      },
+      {}
+    ]
+  },
+  "steps": [
+    {
+      "activate": {
+        "player": 0,
+        "card": "Converting Adept"
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "absent": [
+          "Converting Adept"
+        ],
+        "battlefield": [
+          {
+            "name": "Converted Adept",
+            "types": [
+              "artifact"
+            ],
+            "counters": {
+              "+1/+1": 1
+            }
+          }
+        ]
+      }
+    },
+    {
+      "activate": {
+        "player": 0,
+        "card": "Converted Adept"
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "battlefield": [
+          {
+            "name": "Converting Adept",
+            "power": 3,
+            "toughness": 3
+          }
+        ]
+      }
+    }
+  ]
+}

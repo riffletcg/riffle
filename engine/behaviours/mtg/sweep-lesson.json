@@ -1,11 +1,12 @@
 {
-  "language_version": "0.2.0",
+  "language_version": "0.5.0",
   "item_id": "sweep-lesson",
   "source": "hand-written",
   "status": "tested",
   "tests": [
     "keyword-hexproof",
-    "keyword-shroud"
+    "keyword-shroud",
+    "phasing"
   ],
   "behaviour": {
     "name": "Sweep Lesson",

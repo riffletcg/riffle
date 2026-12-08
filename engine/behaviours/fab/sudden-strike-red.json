@@ -1,17 +1,18 @@
 {
-  "language_version": "0.2.0",
+  "language_version": "0.5.0",
   "item_id": "sudden-strike-red",
   "source": "hand-written",
   "status": "tested",
   "tests": [
-    "fab-an-attack-played-as-an-instant"
+    "fab-a-deck-of-the-hero-s-cards",
+    "fab-a-split-card",
+    "fab-an-attack-played-as-an-instant",
+    "fab-legendary-and-specialization"
   ],
   "behaviour": {
     "name": "Sudden Strike",
     "cost": "{0}",
-    "supertypes": [
-      "generic"
-    ],
+    "supertypes": [],
     "types": [
       "action"
     ],

@@ -3,7 +3,8 @@
   "rules": [
     "8.3.5a",
     "5.3.5",
-    "1.13.2a"
+    "1.13.2a",
+    "8.5.7"
   ],
   "about": "A non-attack action with go again gives its player an action point after its other effects, so a second action may be played.",
   "setup": {

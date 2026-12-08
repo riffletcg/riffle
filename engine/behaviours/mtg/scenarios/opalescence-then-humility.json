@@ -1,0 +1,75 @@
+{
+  "name": "opalescence-then-humility",
+  "rules": [
+    "613.1d",
+    "613.1f",
+    "613.4b",
+    "613.6",
+    "613.7"
+  ],
+  "about": "The same two enchantments the other way round: Humility came second, so its base power and toughness are set after Opalescence's, and Humility is a 1/1 creature with no abilities. Opalescence is no creature, as it animates only the other enchantments, and keeps its ability.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Opalescence",
+          "Grizzly Bears",
+          "Llanowar Elves",
+          "Plains",
+          "Plains",
+          "Plains",
+          "Plains"
+        ],
+        "hand": [
+          "Humility"
+        ]
+      },
+      {}
+    ]
+  },
+  "steps": [
+    {
+      "cast": {
+        "player": 0,
+        "card": "Humility"
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "battlefield": [
+          {
+            "name": "Humility",
+            "types": [
+              "enchantment",
+              "creature"
+            ],
+            "abilities": 0,
+            "power": 1,
+            "toughness": 1
+          },
+          {
+            "name": "Opalescence",
+            "types": [
+              "enchantment"
+            ],
+            "abilities": 1
+          },
+          {
+            "name": "Grizzly Bears",
+            "power": 1,
+            "toughness": 1
+          },
+          {
+            "name": "Llanowar Elves",
+            "power": 1,
+            "toughness": 1,
+            "abilities": 0
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,43 @@
+{
+  "language_version": "0.5.0",
+  "item_id": "hideaway-tester",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "hideaway"
+  ],
+  "behaviour": {
+    "name": "Hideaway Tester",
+    "cost": "{1}{G}",
+    "types": [
+      "creature"
+    ],
+    "subtypes": [
+      "tester"
+    ],
+    "power": 1,
+    "toughness": 1,
+    "abilities": [
+      {
+        "kind": "keyword",
+        "keyword": "hideaway",
+        "amount": 2
+      },
+      {
+        "kind": "activated",
+        "cost": {
+          "mana": "{G}"
+        },
+        "effects": [
+          {
+            "cast_free": {
+              "what": {
+                "linked": "hideaway"
+              }
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

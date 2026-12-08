@@ -1,17 +1,18 @@
 {
-  "language_version": "0.2.0",
+  "language_version": "0.5.0",
   "item_id": "sharpen-yellow",
   "source": "hand-written",
   "status": "tested",
   "tests": [
-    "fab-an-attack-reaction"
+    "fab-a-deck-of-the-hero-s-cards",
+    "fab-a-split-card",
+    "fab-an-attack-reaction",
+    "fab-legendary-and-specialization"
   ],
   "behaviour": {
     "name": "Sharpen",
     "cost": "{0}",
-    "supertypes": [
-      "generic"
-    ],
+    "supertypes": [],
     "types": [
       "attack reaction"
     ],

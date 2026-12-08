@@ -1,0 +1,18 @@
+{
+  "schema_version": "0.5.0",
+  "name": "Pitch in a Flesh and Blood opening hand",
+  "description": "The cards of each pitch value in the opening hand of a deck for Brisk Recruit, whose hand is its hero's intellect. Every estimate has an exact value to be checked against.",
+  "game": "fab",
+  "list": "lists/recruit.txt",
+  "releases": {
+    "catalog": {"path": "../fixtures/fab.json", "dataset": "catalog", "version": "fixture.2"},
+    "behaviours": "../../behaviours/fab"
+  },
+  "seed": 20261202,
+  "games": 200000,
+  "run": {
+    "kind": "draws",
+    "on_the_play": true,
+    "groups": {"red": "pitch:1", "yellow": "pitch:2", "blue": "pitch:3"}
+  }
+}

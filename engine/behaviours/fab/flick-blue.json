@@ -1,17 +1,20 @@
 {
-  "language_version": "0.2.0",
+  "language_version": "0.5.0",
   "item_id": "flick-blue",
   "source": "hand-written",
   "status": "tested",
   "tests": [
-    "fab-an-instant-at-any-priority"
+    "fab-a-deck-of-the-hero-s-cards",
+    "fab-a-split-card",
+    "fab-an-instant-at-any-priority",
+    "fab-legendary-and-specialization",
+    "fab-marked",
+    "fab-search-and-shuffle"
   ],
   "behaviour": {
     "name": "Flick",
     "cost": "{1}",
-    "supertypes": [
-      "generic"
-    ],
+    "supertypes": [],
     "types": [
       "instant"
     ],

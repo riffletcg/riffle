@@ -20,6 +20,7 @@ use crate::language::{
 };
 use crate::mana::ManaCost;
 use crate::state::{Game, Object, ObjectId, PlayerId, Target};
+use crate::word::{Word, Words};
 
 /// What an object is, for every rule that asks.
 ///
@@ -30,10 +31,10 @@ use crate::state::{Game, Object, ObjectId, PlayerId, Target};
 pub struct Chars {
     pub name: Arc<str>,
     pub cost: Option<ManaCost>,
-    pub colours: Arc<BTreeSet<String>>,
-    pub supertypes: Arc<BTreeSet<String>>,
-    pub types: Arc<BTreeSet<String>>,
-    pub subtypes: Arc<BTreeSet<String>>,
+    pub colours: Arc<Words>,
+    pub supertypes: Arc<Words>,
+    pub types: Arc<Words>,
+    pub subtypes: Arc<Words>,
     pub power: Option<i32>,
     pub toughness: Option<i32>,
     /// What the object adds to the defense of a chain link it defends, in Flesh and Blood.
@@ -43,11 +44,22 @@ pub struct Chars {
 }
 
 impl Chars {
-    pub fn is(&self, kind: &str) -> bool {
-        self.types.contains(kind)
+    /// Whether it has this card type.
+    pub fn is(&self, kind: Word) -> bool {
+        self.types.iter().any(|held| *held == kind)
     }
 
-    pub fn has_keyword(&self, word: &str) -> bool {
+    /// Whether it has this subtype.
+    pub fn is_a(&self, kind: Word) -> bool {
+        self.subtypes.iter().any(|held| *held == kind)
+    }
+
+    /// Whether it has this supertype.
+    pub fn is_super(&self, kind: Word) -> bool {
+        self.supertypes.iter().any(|held| *held == kind)
+    }
+
+    pub fn has_keyword(&self, word: Word) -> bool {
         self.abilities
             .iter()
             .any(|ability| ability.keyword() == Some(word))
@@ -56,7 +68,26 @@ impl Chars {
     pub fn mana_value(&self) -> u32 {
         self.cost.as_ref().map_or(0, ManaCost::value)
     }
+
+    /// The names it has: one, or a split card's two (709.4).
+    pub fn names(&self) -> impl Iterator<Item = &str> {
+        self.name.split(SPLIT_NAME)
+    }
+
+    /// Whether it has this name, as one of a split card's two names or as the whole.
+    pub fn named(&self, name: &str) -> bool {
+        *self.name == *name || self.names().any(|held| held == name)
+    }
+
+    /// Whether it has a name the other has (201.2).
+    pub fn shares_name(&self, other: &Chars) -> bool {
+        self.names()
+            .any(|name| !name.is_empty() && other.named(name))
+    }
 }
+
+/// What a split card's two names are written with between them, outside the stack.
+pub const SPLIT_NAME: &str = " // ";
 
 /// The characteristics of every object on the battlefield and the stack.
 #[derive(Clone, Debug, Default)]
@@ -66,6 +97,17 @@ pub struct Derived {
     /// objects in view. When they read nothing more, only a change to those objects or to
     /// the effects resolved spells and abilities left behind can change any of this.
     pub reads: Reads,
+    /// The static effects that reach objects out of view as well.
+    pub reach: Vec<Reach>,
+}
+
+/// A static effect that reaches objects out of view, as Painter's Servant's colour reaches
+/// every card in every zone: the characteristics an object has there take it.
+#[derive(Clone, Debug)]
+pub struct Reach {
+    source: ObjectId,
+    controller: PlayerId,
+    ability: Arc<Ability>,
 }
 
 /// The order effects are applied in.
@@ -97,17 +139,23 @@ const LAYERS: [Layer; 9] = [
 fn layer(change: &Modification) -> Layer {
     match change {
         Modification::Control(_) => Layer::Control,
-        Modification::ChangeText { .. } => Layer::Text,
+        // A name set apart from copying is set where text is changed; a copy's own name is
+        // part of what it copies, before every layer.
+        Modification::ChangeText { .. } | Modification::Name(_) => Layer::Text,
         Modification::SetLandTypes(_)
         | Modification::SetTypes(_)
         | Modification::AddTypes(_)
         | Modification::SetSubtypes(_)
         | Modification::AddSubtypes(_)
         | Modification::AddSupertypes(_) => Layer::Type,
-        Modification::SetColours(_) | Modification::AddColours(_) => Layer::Colour,
-        Modification::LoseAllAbilities | Modification::Lose(_) | Modification::Gain(_) => {
-            Layer::Ability
-        }
+        Modification::SetColours(_)
+        | Modification::AddColours(_)
+        | Modification::AddChosenColour => Layer::Colour,
+        // A life total that can't change is a player's, and changes no object.
+        Modification::LoseAllAbilities
+        | Modification::Lose(_)
+        | Modification::Gain(_)
+        | Modification::LifeCantChange => Layer::Ability,
         Modification::DefinePowerToughness(..) => Layer::Define,
         Modification::SetPowerToughness(..) => Layer::Set,
         Modification::AddPowerToughness(..) | Modification::AddDefense(_) => Layer::Modify,
@@ -118,16 +166,13 @@ fn layer(change: &Modification) -> Layer {
 /// The characteristics a behaviour's values give, before any effect and under no one's
 /// control.
 pub(crate) fn printed(from: &Behaviour) -> Chars {
-    let cost = from
-        .cost
-        .as_deref()
-        .and_then(|text| ManaCost::parse(text).ok());
+    let cost = from.cost.as_deref().cloned();
     let colours = match (&from.colours, &cost) {
         (Some(named), _) => named.clone(),
         (None, Some(cost)) => cost.colours(),
         (None, None) => Vec::new(),
     };
-    let set = |words: &[String]| Arc::new(words.iter().cloned().collect());
+    let set = |words: &[Word]| Arc::new(words.iter().copied().collect());
     Chars {
         name: from.name.as_str().into(),
         cost,
@@ -160,15 +205,16 @@ pub(crate) fn excepted(values: &Arc<Behaviour>, except: &[Modification]) -> Arc<
         worked: Default::default(),
         ..(**values).clone()
     };
-    let add = |held: &mut Vec<String>, more: &[String]| {
+    let add = |held: &mut Vec<Word>, more: &[Word]| {
         for word in more {
             if !held.contains(word) {
-                held.push(word.clone());
+                held.push(*word);
             }
         }
     };
     for change in except {
         match change {
+            Modification::Name(name) => copy.name.clone_from(name),
             Modification::SetTypes(types) => copy.types = types.clone(),
             Modification::AddTypes(types) => add(&mut copy.types, types),
             Modification::SetSubtypes(types) => copy.subtypes = types.clone(),
@@ -176,7 +222,7 @@ pub(crate) fn excepted(values: &Arc<Behaviour>, except: &[Modification]) -> Arc<
             Modification::AddSupertypes(types) => add(&mut copy.supertypes, types),
             Modification::SetColours(colours) => copy.colours = Some(colours.clone()),
             Modification::AddColours(colours) => {
-                let mut held: Vec<String> = values.chars().colours.iter().cloned().collect();
+                let mut held: Vec<Word> = values.chars().colours.iter().copied().collect();
                 add(&mut held, colours);
                 copy.colours = Some(held);
             }
@@ -212,16 +258,17 @@ pub(crate) fn base(object: &Object) -> Chars {
     // where it is the half that was cast, or both halves when it was cast fused.
     let fused = object.spell.as_ref().is_some_and(|spell| spell.fused);
     let split =
-        object.copiable.back_kind == BackKind::Split && (object.zone != Zone::Stack || fused);
+        object.copiable.back_kind == BackKind::Split && (object.zone != Zone::STACK || fused);
     if let Some(right) = object.copiable.back.as_ref().filter(|_| split) {
         let right = right.chars();
-        let join = |left: &Arc<BTreeSet<String>>, right: &Arc<BTreeSet<String>>| {
-            Arc::new(left.union(right).cloned().collect())
+        let join = |left: &Arc<Words>, right: &Arc<Words>| {
+            Arc::new(left.iter().chain(right.iter()).copied().collect())
         };
         chars.cost = match (&chars.cost, &right.cost) {
             (Some(left), Some(right)) => Some(left.plus(right)),
             (left, right) => left.clone().or(right.clone()),
         };
+        chars.name = format!("{}{SPLIT_NAME}{}", chars.name, right.name).into();
         chars.colours = join(&chars.colours, &right.colours);
         chars.types = join(&chars.types, &right.types);
         chars.subtypes = join(&chars.subtypes, &right.subtypes);
@@ -240,16 +287,9 @@ pub(crate) fn alone<'a>(look: &Look<'a>, object: &'a Object) -> Cow<'a, Chars> {
         return Cow::Borrowed(own);
     }
     let mut chars = base(object);
+    stand_for(look.game, &mut chars, true);
     let abilities = Arc::clone(&chars.abilities);
-    let defining = abilities.iter().filter(|ability| {
-        matches!(
-            &***ability,
-            Ability::Static {
-                characteristic_defining: true,
-                ..
-            }
-        )
-    });
+    let defining = abilities.iter().filter(|ability| defines(ability));
     let made = defining.filter_map(|ability| continuous(ability));
     let mut changes: Vec<&Modification> = made.flat_map(|(_, modify)| modify).collect();
     changes.sort_by_key(|change| layer(change));
@@ -264,16 +304,92 @@ pub(crate) fn alone<'a>(look: &Look<'a>, object: &'a Object) -> Cow<'a, Chars> {
         let numbers = Numbers::read(&plain, &ctx, change);
         change_one(look.game, &mut chars, change, &numbers);
     }
-    let mut more = Vec::new();
-    (look.game.rules.keywords)(&chars, &mut more);
-    if !more.is_empty() {
-        Arc::make_mut(&mut chars.abilities).append(&mut more);
-    }
+    stand_for(look.game, &mut chars, false);
     if changes.is_empty() {
         Cow::Borrowed(object.own.get_or_init(|| chars))
     } else {
         Cow::Owned(chars)
     }
+}
+
+/// The characteristics an object out of view has with the static effects that reach it
+/// there, applied in the order of their layers (613.1, 613.7).
+pub(crate) fn reached<'a>(look: &Look<'a>, object: &Object, own: Cow<'a, Chars>) -> Cow<'a, Chars> {
+    // Whether an effect reaches an object is read from what the object is alone, so that
+    // reading it cannot ask about the effect again.
+    let alone = Look {
+        reach: &[],
+        ..*look
+    };
+    let at = Target::Object(object.id);
+    let mut changes: Vec<(Ctx, &Modification)> = Vec::new();
+    for reach in look.reach {
+        if let Some((affects, modify)) = continuous(&reach.ability) {
+            let ctx = Ctx::of(reach.source, reach.controller);
+            if alone.picks(&ctx, affects, at) {
+                changes.extend(modify.iter().map(|change| (ctx.with(at), change)));
+            }
+        }
+    }
+    if changes.is_empty() {
+        return own;
+    }
+    changes.sort_by_key(|(_, change)| layer(change));
+    let mut chars = own.into_owned();
+    for (ctx, change) in changes {
+        change_one(
+            look.game,
+            &mut chars,
+            change,
+            &Numbers::read(&alone, &ctx, change),
+        );
+    }
+    Cow::Owned(chars)
+}
+
+/// The static effects among those found that reach objects in every zone.
+fn reaching(found: &[Pending]) -> Vec<Reach> {
+    let reaches = |effect: &Pending| {
+        let ability = effect.ability.as_ref()?;
+        match continuous(ability)? {
+            (Selector::Each(filter), _) if filter.anywhere => Some(Reach {
+                source: effect.source,
+                controller: effect.controller,
+                ability: Arc::clone(ability),
+            }),
+            _ => None,
+        }
+    };
+    found.iter().filter_map(reaches).collect()
+}
+
+/// Whether an ability defines its own object's characteristics.
+fn defines(ability: &Ability) -> bool {
+    matches!(
+        ability,
+        Ability::Static {
+            characteristic_defining: true,
+            ..
+        }
+    )
+}
+
+/// Give an object the abilities its keywords stand for: with `defining`, those that define
+/// its characteristics, which apply in their layers before any other effect there as its
+/// own do (604.3, 613.3), so they are given before the layers begin; without, the rest,
+/// which it has from the layer that adds and removes abilities on, where keywords an effect
+/// gave it stand for theirs too. Returns whether a static ability was given.
+fn stand_for(game: &Game, chars: &mut Chars, defining: bool) -> bool {
+    let mut more = Vec::new();
+    (game.rules.keywords)(chars, &mut more);
+    more.retain(|ability| defines(ability) == defining);
+    let statics = more
+        .iter()
+        .any(|ability| matches!(**ability, Ability::Static { .. }));
+    if !more.is_empty() {
+        Arc::make_mut(&mut chars.abilities).append(&mut more);
+    }
+    statics
 }
 
 /// What a static ability that makes a continuous effect selects and does.
@@ -305,15 +421,15 @@ struct Pending<'a> {
 }
 
 impl Pending<'_> {
-    fn key(&self) -> (ObjectId, usize) {
+    /// What tells the effect from every other: its source, the ability it comes from by
+    /// address (none for an effect a resolved spell or ability left behind), and its
+    /// timestamp.
+    fn key(&self) -> (ObjectId, usize, u64) {
         let ability = self
             .ability
             .as_ref()
             .map_or(0, |ability| Arc::as_ptr(ability) as usize);
-        (
-            self.source,
-            ability ^ usize::try_from(self.timestamp).unwrap_or(0),
-        )
+        (self.source, ability, self.timestamp)
     }
 
     fn ctx(&self) -> Ctx<'static> {
@@ -387,11 +503,12 @@ impl Pending<'_> {
     }
 }
 
-/// The numbers and the player a change names, read before anything is changed, so one
-/// object's change cannot alter what the next object gets.
+/// The numbers, the player, and the colour a change names, read before anything is
+/// changed, so one object's change cannot alter what the next object gets.
 struct Numbers {
     pair: (i32, i32),
     player: Option<PlayerId>,
+    colour: Option<Word>,
 }
 
 impl Numbers {
@@ -409,7 +526,15 @@ impl Numbers {
             Modification::Control(who) => look.player(ctx, who),
             _ => None,
         };
-        Self { pair, player }
+        let colour = match change {
+            Modification::AddChosenColour => look.game.chosen_colour(ctx.source),
+            _ => None,
+        };
+        Self {
+            pair,
+            player,
+            colour,
+        }
     }
 }
 
@@ -420,7 +545,7 @@ fn change_one(game: &Game, object: &mut Chars, change: &Modification, numbers: &
         Modification::Control(_) => object.controller = numbers.player.unwrap_or(object.controller),
         Modification::SetLandTypes(types) => {
             let subtypes = Arc::make_mut(&mut object.subtypes);
-            subtypes.retain(|subtype| !game.rules.land_types.contains(&subtype.as_str()));
+            subtypes.retain(|subtype| !game.extra().land_types().contains(&subtype.as_str()));
             subtypes.extend(types.iter().cloned());
             object.abilities = Arc::default();
         }
@@ -428,7 +553,7 @@ fn change_one(game: &Game, object: &mut Chars, change: &Modification, numbers: &
             if object.subtypes.contains(from) {
                 let subtypes = Arc::make_mut(&mut object.subtypes);
                 subtypes.remove(from);
-                subtypes.insert(to.clone());
+                subtypes.insert(*to);
             }
             object.abilities = Arc::new(reworded(&object.abilities, from, to));
         }
@@ -438,7 +563,7 @@ fn change_one(game: &Game, object: &mut Chars, change: &Modification, numbers: &
         }
         Modification::SetSubtypes(types) => {
             let subtypes = Arc::make_mut(&mut object.subtypes);
-            subtypes.retain(|subtype| game.rules.land_types.contains(&subtype.as_str()));
+            subtypes.retain(|subtype| game.extra().land_types().contains(&subtype.as_str()));
             subtypes.extend(types.iter().cloned());
         }
         Modification::AddSubtypes(types) => {
@@ -453,12 +578,17 @@ fn change_one(game: &Game, object: &mut Chars, change: &Modification, numbers: &
         Modification::AddColours(colours) => {
             Arc::make_mut(&mut object.colours).extend(colours.iter().cloned())
         }
+        Modification::AddChosenColour => {
+            if let Some(colour) = numbers.colour {
+                Arc::make_mut(&mut object.colours).insert(colour);
+            }
+        }
+        Modification::Name(name) => object.name = name.as_str().into(),
+        Modification::LifeCantChange => {}
         Modification::LoseAllAbilities => object.abilities = Arc::default(),
         Modification::Lose(words) => {
             let lost = |ability: &Arc<Ability>| {
-                ability
-                    .keyword()
-                    .is_some_and(|word| words.iter().any(|lost| lost == word))
+                ability.keyword().is_some_and(|word| words.contains(&word))
             };
             if object.abilities.iter().any(lost) {
                 Arc::make_mut(&mut object.abilities).retain(|ability| !lost(ability));
@@ -532,10 +662,15 @@ fn statics(game: &Game, chars: &BTreeMap<ObjectId, Chars>) -> Vec<Pending<'stati
 
 /// The effects resolved spells and abilities left behind that still last.
 fn floating(game: &Game) -> Vec<Pending<'_>> {
-    let lasting = game.effects().iter().filter(|effect| {
+    // An effect on a player changes no object's characteristics.
+    let on_objects = game
+        .effects()
+        .iter()
+        .filter(|effect| effect.affected.object().is_some());
+    let lasting = on_objects.filter(|effect| {
         let source_stays = game
             .object(effect.source)
-            .is_some_and(|source| source.zone == Zone::Battlefield);
+            .is_some_and(|source| source.zone == Zone::BATTLEFIELD);
         effect.duration != Duration::WhileOnBattlefield || source_stays
     });
     let pending = lasting.map(|effect| Pending {
@@ -545,7 +680,7 @@ fn floating(game: &Game) -> Vec<Pending<'_>> {
         defining: false,
         ability: None,
         floating: &effect.modify,
-        fixed: Some(vec![effect.affected]),
+        fixed: effect.affected.object().map(|id| vec![id]),
     });
     pending.collect()
 }
@@ -639,28 +774,36 @@ fn apply_layer<'a>(
 /// Compute every characteristic from the state.
 pub(crate) fn compute(game: &Game) -> Derived {
     // Emblems work from the command zone, and their static abilities apply from there.
-    let emblems = game.command.iter().filter(|id| {
+    let emblems = game.command().iter().filter(|id| {
         game.object(**id)
             .is_some_and(|object| object.card.is_none())
     });
-    let visible = game.battlefield.iter().chain(&game.stack).chain(emblems);
+    let visible = game.battlefield().iter().chain(game.stack()).chain(emblems);
     let mut chars: BTreeMap<ObjectId, Chars> = visible
         .filter_map(|id| game.object(*id).map(|object| (*id, base(object))))
         .collect();
+    for object in chars.values_mut() {
+        stand_for(game, object, true);
+    }
     // The effects that have begun to apply, each with the objects it began on.
     let mut begun: Vec<Pending> = Vec::new();
     let lasting = floating(game);
     let mut reads = Reads::default();
+    let mut reach = Vec::new();
     for at in LAYERS {
         let found = statics(game, &chars);
+        if at == Layer::Switch {
+            reach = reaching(&found);
+        }
         let mut waiting: Vec<&Pending> = begun.iter().collect();
+        let mut known: BTreeSet<_> = begun.iter().map(Pending::key).collect();
         for effect in &found {
             reads = reads
                 | effect
                     .ability
                     .as_deref()
                     .map_or(Reads::default(), Reads::of);
-            if !waiting.iter().any(|known| known.key() == effect.key()) {
+            if known.insert(effect.key()) {
                 waiting.push(effect);
             }
         }
@@ -676,21 +819,13 @@ pub(crate) fn compute(game: &Game) -> Derived {
             }
         }
         if at == Layer::Ability {
-            let mut more = Vec::new();
             for object in chars.values_mut() {
-                (game.rules.keywords)(object, &mut more);
-                if !more.is_empty() {
-                    let is_static =
-                        |ability: &Arc<Ability>| matches!(**ability, Ability::Static { .. });
-                    statics_read |= more.iter().any(is_static);
-                    Arc::make_mut(&mut object.abilities).append(&mut more);
-                }
+                statics_read |= stand_for(game, object, false);
             }
         }
         // A static ability a keyword stands for that adds or removes abilities applies
         // after the others of the layer, since it exists only once the keywords are read.
         if at == Layer::Ability && statics_read {
-            let known: Vec<_> = found.iter().map(Pending::key).collect();
             let later = statics(game, &chars);
             let fresh: Vec<&Pending> = later
                 .iter()
@@ -708,6 +843,7 @@ pub(crate) fn compute(game: &Game) -> Derived {
     Derived {
         objects: chars,
         reads,
+        reach,
     }
 }
 
@@ -737,5 +873,33 @@ fn counters(game: &Game, chars: &mut BTreeMap<ObjectId, Chars>) {
             object.toughness = object.toughness.map(|had| had + toughness);
             object.defense = object.defense.map(|had| had + defense);
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn effect(ability: &Arc<Ability>, timestamp: u64) -> Pending<'static> {
+        Pending {
+            source: ObjectId(1),
+            controller: 0,
+            timestamp,
+            defining: false,
+            ability: Some(Arc::clone(ability)),
+            floating: &[],
+            fixed: None,
+        }
+    }
+
+    #[test]
+    fn two_effects_whose_pointer_and_timestamp_mix_alike_have_different_keys() {
+        let flying: Ability = serde_json::from_str(r#"{"kind": "keyword", "keyword": "flying"}"#)
+            .expect("the ability reads");
+        let (one, two) = (Arc::new(flying.clone()), Arc::new(flying));
+        let address = |ability: &Arc<Ability>| Arc::as_ptr(ability) as u64;
+        // The timestamps differ exactly as the two addresses do.
+        let later = address(&one) ^ address(&two) ^ 3;
+        assert_ne!(effect(&one, 3).key(), effect(&two, later).key());
     }
 }

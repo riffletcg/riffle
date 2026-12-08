@@ -1,0 +1,89 @@
+{
+  "name": "haunt",
+  "rules": [
+    "702.55a",
+    "702.55c"
+  ],
+  "about": "When a creature with haunt dies, it is exiled haunting a creature, and its ability triggers when the haunted creature dies.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Haunt Tester",
+          "Mountain",
+          "Mountain"
+        ],
+        "hand": [
+          "Lightning Bolt",
+          "Lightning Bolt"
+        ]
+      },
+      {
+        "battlefield": [
+          "Grizzly Bears"
+        ]
+      }
+    ]
+  },
+  "steps": [
+    {
+      "cast": {
+        "player": 0,
+        "card": "Lightning Bolt",
+        "choose": [
+          {
+            "target": "Haunt Tester"
+          }
+        ]
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "stack": [
+          "ability of Haunt Tester"
+        ]
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "zones": [
+          {
+            "card": "Haunt Tester",
+            "zone": "exile"
+          }
+        ]
+      }
+    },
+    {
+      "cast": {
+        "player": 0,
+        "card": "Lightning Bolt",
+        "choose": [
+          {
+            "target": "Grizzly Bears"
+          }
+        ]
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "life": [
+          20,
+          18
+        ]
+      }
+    }
+  ]
+}

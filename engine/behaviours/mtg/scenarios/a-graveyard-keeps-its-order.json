@@ -1,0 +1,65 @@
+{
+  "name": "a-graveyard-keeps-its-order",
+  "rules": [
+    "404.1",
+    "404.2"
+  ],
+  "about": "An instant goes on top of its owner's graveyard as it finishes resolving, so the card put there last is on top.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Forest",
+          "Mountain",
+          "Grizzly Bears"
+        ],
+        "hand": [
+          "Lightning Bolt",
+          "Giant Growth"
+        ]
+      },
+      {}
+    ]
+  },
+  "steps": [
+    {
+      "cast": {
+        "player": 0,
+        "card": "Lightning Bolt",
+        "choose": [
+          {
+            "target": "player 1"
+          }
+        ]
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "cast": {
+        "player": 0,
+        "card": "Giant Growth"
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "zones": [
+          {
+            "card": "Giant Growth",
+            "zone": "graveyard",
+            "place": 0
+          },
+          {
+            "card": "Lightning Bolt",
+            "zone": "graveyard",
+            "place": 1
+          }
+        ]
+      }
+    }
+  ]
+}

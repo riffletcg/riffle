@@ -1,0 +1,76 @@
+{
+  "language_version": "0.5.0",
+  "item_id": "worldgorger-dragon",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "animate-dead-breaks-the-loop",
+    "worldgorger-dragon-and-animate-dead-loop",
+    "worldgorger-dragon-leaves-first",
+    "worldgorger-dragon-returns-what-it-exiled"
+  ],
+  "behaviour": {
+    "name": "Worldgorger Dragon",
+    "cost": "{3}{R}{R}{R}",
+    "types": [
+      "creature"
+    ],
+    "subtypes": [
+      "nightmare",
+      "dragon"
+    ],
+    "power": 6,
+    "toughness": 6,
+    "abilities": [
+      {
+        "kind": "keyword",
+        "keyword": "flying"
+      },
+      {
+        "kind": "keyword",
+        "keyword": "trample"
+      },
+      {
+        "kind": "triggered",
+        "when": {
+          "moves": {
+            "what": "this",
+            "to": "battlefield"
+          }
+        },
+        "effects": [
+          {
+            "exile": {
+              "what": {
+                "each": {
+                  "other": true,
+                  "controller": "you"
+                }
+              },
+              "link": "devoured"
+            }
+          }
+        ]
+      },
+      {
+        "kind": "triggered",
+        "when": {
+          "moves": {
+            "what": "this",
+            "from": "battlefield"
+          }
+        },
+        "effects": [
+          {
+            "return": {
+              "what": {
+                "linked": "devoured"
+              },
+              "to": "battlefield"
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

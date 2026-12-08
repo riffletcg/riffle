@@ -1,0 +1,52 @@
+{
+  "language_version": "0.5.0",
+  "item_id": "switched-loyalty",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "exchange-life-and-control"
+  ],
+  "behaviour": {
+    "name": "Switched Loyalty",
+    "cost": "{U}",
+    "types": [
+      "sorcery"
+    ],
+    "abilities": [
+      {
+        "kind": "spell",
+        "targets": [
+          {
+            "objects": {
+              "types": [
+                "creature"
+              ],
+              "controller": "you"
+            }
+          },
+          {
+            "objects": {
+              "types": [
+                "creature"
+              ],
+              "controller": "opponent"
+            }
+          }
+        ],
+        "effects": [
+          {
+            "exchange": {
+              "one": {
+                "target": 0
+              },
+              "other": {
+                "target": 1
+              },
+              "of": "control"
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

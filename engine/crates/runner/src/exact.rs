@@ -58,6 +58,10 @@ pub fn check(rows: &mut [Row]) -> Checks {
             continue;
         };
         let sure = numerator == "0" || Some(numerator) == row.exact_denominator.as_ref();
+        #[allow(
+            clippy::float_cmp,
+            reason = "a certain value is worked out exactly, so it must be met exactly"
+        )]
         let within = if sure {
             value == exact
         } else {

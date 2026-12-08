@@ -1,0 +1,67 @@
+{
+  "name": "incubate",
+  "rules": [
+    "701.53a",
+    "701.53b"
+  ],
+  "about": "To incubate 3 is to create an Incubator token with three +1/+1 counters; for {2} it transforms into a 0/0 Phyrexian artifact creature, which keeps the counters.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Forest",
+          "Forest",
+          "Forest"
+        ],
+        "hand": [
+          "Incubation Rite"
+        ]
+      },
+      {}
+    ]
+  },
+  "steps": [
+    {
+      "cast": {
+        "player": 0,
+        "card": "Incubation Rite"
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "battlefield": [
+          {
+            "name": "Incubator",
+            "counters": {
+              "+1/+1": 3
+            },
+            "token": true
+          }
+        ]
+      }
+    },
+    {
+      "activate": {
+        "player": 0,
+        "card": "Incubator"
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "battlefield": [
+          {
+            "name": "Phyrexian Token",
+            "power": 3,
+            "toughness": 3
+          }
+        ]
+      }
+    }
+  ]
+}

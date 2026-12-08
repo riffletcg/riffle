@@ -6,7 +6,9 @@
     "4.4.3e",
     "4.4.3f",
     "4.4.4",
-    "4.3.4"
+    "4.3.4",
+    "8.5.15",
+    "8.5.6"
   ],
   "about": "When every player passes with the stack empty and the chain closed, the action phase ends. The pitched card goes to the bottom of its owner's deck, every action and resource point is lost, and the turn-player draws up to the hero's intellect; on the first turn every player does.",
   "setup": {

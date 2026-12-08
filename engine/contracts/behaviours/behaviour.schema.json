@@ -338,6 +338,28 @@
         },
         {
           "additionalProperties": false,
+          "description": "As a spell that passes the filter is cast, its controller may reveal this card from\ntheir hand and pay this cost too, and the spell gets this card's effects after its\nown; the card stays in the hand (702.47).",
+          "properties": {
+            "cost": {
+              "$ref": "#/$defs/Cost"
+            },
+            "kind": {
+              "const": "splice",
+              "type": "string"
+            },
+            "onto": {
+              "$ref": "#/$defs/Filter"
+            }
+          },
+          "required": [
+            "kind",
+            "onto",
+            "cost"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
           "description": "A cost its controller may pay, while it is a face-down permanent, to turn it face up\nas a special action (116.2b): morph's and disguise's.",
           "properties": {
             "cost": {
@@ -446,8 +468,8 @@
           ]
         },
         "cost": {
-          "description": "The mana cost, as symbols in braces: `{1}{G}`, `{X}{R}`, `{W/U}`, `{2/W}`, `{G/P}`,\n`{S}`. An item with none has no cost.",
-          "pattern": "^(\\{([0-9]+|[WUBRGCXS]|[WUBRG]/[WUBRGP]|2/[WUBRG])\\})*$",
+          "description": "The mana cost, in the core's notation: symbols in braces, such as `{1}{G}`,\n`{X}{R}`, `{W/U}`, `{2/W}`, `{G/P}`, `{W/U/P}`, and `{S}`, or the short form without\nthem, `1G`, with letters in either case. An item with none has no cost.",
+          "pattern": "^\\s*(?:(?:\\{\\s*(?:[0-9]+|[WUBRGCXSwubrgcxs]|(?:(?:[0-9]+|[Pp])\\s*/\\s*)*[WUBRGCwubrgc](?:\\s*/\\s*(?:[0-9]+|[WUBRGCwubrgc]|[Pp]))+|(?:(?:[0-9]+|[Pp])\\s*/\\s*)+[WUBRGCwubrgc](?:\\s*/\\s*(?:[0-9]+|[WUBRGCwubrgc]|[Pp]))*)\\s*\\}|[0-9]+|[WUBRGCXSwubrgcxs])\\s*)*$",
           "type": [
             "string",
             "null"
@@ -782,6 +804,19 @@
           "type": "string"
         },
         {
+          "additionalProperties": false,
+          "description": "It is this step of the turn.",
+          "properties": {
+            "step": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "step"
+          ],
+          "type": "object"
+        },
+        {
           "const": "day",
           "description": "It is day, or night (732).",
           "type": "string"
@@ -834,6 +869,17 @@
       "additionalProperties": false,
       "description": "What a cost asks for. Every part named is paid.",
       "properties": {
+        "behold": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Filter"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Behold an object that passes the filter (701.4): choose a permanent the payer\ncontrols, or reveal a card from their hand, that passes it."
+        },
         "discard": {
           "anyOf": [
             {
@@ -1159,6 +1205,11 @@
             "least"
           ],
           "type": "object"
+        },
+        {
+          "const": "to_graveyards",
+          "description": "The permanents put into a graveyard from the battlefield this turn, as gravestorm\ncounts them (702.69).",
+          "type": "string"
         }
       ]
     },
@@ -1419,6 +1470,21 @@
             "return": {
               "additionalProperties": false,
               "properties": {
+                "attach": {
+                  "description": "The object the ability is on, an Aura on the battlefield, is attached to the\npermanent the card becomes, and from then on enchants only that permanent, as\nAnimate Dead's does. With the Aura gone from the battlefield, nothing returns.",
+                  "type": "boolean"
+                },
+                "attacking": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/$defs/Selector"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "description": "Onto the battlefield attacking what the object this selects attacks, or last\nattacked, as ninjutsu puts a creature in (702.49)."
+                },
                 "bottom": {
                   "default": false,
                   "description": "To the bottom of a library, not the top.",
@@ -1529,6 +1595,15 @@
                   "$ref": "#/$defs/Amount",
                   "default": 1
                 },
+                "counters": {
+                  "additionalProperties": {
+                    "format": "uint32",
+                    "minimum": 0,
+                    "type": "integer"
+                  },
+                  "description": "The counters each token enters with, as an Incubator token does (701.53).",
+                  "type": "object"
+                },
                 "tapped": {
                   "default": false,
                   "type": "boolean"
@@ -1583,7 +1658,7 @@
         },
         {
           "additionalProperties": false,
-          "description": "Start a continuous effect on the objects selected now.",
+          "description": "Start a continuous effect on the objects and players selected now.",
           "properties": {
             "continuous": {
               "additionalProperties": false,
@@ -1744,6 +1819,7 @@
         },
         {
           "additionalProperties": false,
+          "description": "Each selected player discards cards; then the effects are done once for each card\ndiscarded, which they name as `it`, as conniving reads the card (701.50).",
           "properties": {
             "discard": {
               "additionalProperties": false,
@@ -1755,6 +1831,12 @@
                 "random": {
                   "default": false,
                   "type": "boolean"
+                },
+                "then": {
+                  "items": {
+                    "$ref": "#/$defs/Effect"
+                  },
+                  "type": "array"
                 },
                 "who": {
                   "$ref": "#/$defs/Selector"
@@ -1799,13 +1881,16 @@
         },
         {
           "additionalProperties": false,
-          "description": "Look at cards from the top of the library and put any of them on the bottom.",
+          "description": "Look at cards from the top of a library, the controller's unless said, and put any\nof them on the bottom: scry, and with another player's library, fateseal (701.29).",
           "properties": {
             "scry": {
               "additionalProperties": false,
               "properties": {
                 "count": {
                   "$ref": "#/$defs/Amount"
+                },
+                "of": {
+                  "$ref": "#/$defs/Selector"
                 }
               },
               "required": [
@@ -2256,11 +2341,14 @@
         },
         {
           "additionalProperties": false,
-          "description": "Flip a coin.",
+          "description": "Flip a coin (705). With `call`, the controller calls it as it is flipped and wins\nthe flip when the call is right; otherwise heads wins. Abilities that watch a player\nwin or lose a flip trigger.",
           "properties": {
             "flip": {
               "additionalProperties": false,
               "properties": {
+                "call": {
+                  "type": "boolean"
+                },
                 "lost": {
                   "default": [],
                   "items": {
@@ -2643,6 +2731,424 @@
             "intimidate"
           ],
           "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Reveal the selected cards where they are (701.20): every player knows what each is\nwhile it stays there. Then do the effects once for each card revealed, which they\nname as `it`.",
+          "properties": {
+            "reveal": {
+              "additionalProperties": false,
+              "properties": {
+                "then": {
+                  "items": {
+                    "$ref": "#/$defs/Effect"
+                  },
+                  "type": "array"
+                },
+                "what": {
+                  "$ref": "#/$defs/Selector"
+                }
+              },
+              "required": [
+                "what"
+              ],
+              "type": "object"
+            }
+          },
+          "required": [
+            "reveal"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Look at the top cards of the controller's library, revealing them with `reveal`.\nWith `pick`, the controller chooses one that passes the filter and the effects are\ndone for it; otherwise they are done for each card in turn, the top one first. The\neffects name the card as `it`. The cards still in the library among them are then\nput on its bottom in a random order: hideaway (702.75) and ripple (702.60).",
+          "properties": {
+            "look": {
+              "additionalProperties": false,
+              "properties": {
+                "count": {
+                  "$ref": "#/$defs/Amount"
+                },
+                "pick": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/$defs/Filter"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "reveal": {
+                  "type": "boolean"
+                },
+                "then": {
+                  "items": {
+                    "$ref": "#/$defs/Effect"
+                  },
+                  "type": "array"
+                }
+              },
+              "required": [
+                "count",
+                "then"
+              ],
+              "type": "object"
+            }
+          },
+          "required": [
+            "look"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Exchange two things between what the two selectors pick out (701.12): the control\nof two permanents, two players' life totals, or the zones of two cards. When the\nexchange cannot be made whole, none of it is.",
+          "properties": {
+            "exchange": {
+              "additionalProperties": false,
+              "properties": {
+                "of": {
+                  "$ref": "#/$defs/Exchanged"
+                },
+                "one": {
+                  "$ref": "#/$defs/Selector"
+                },
+                "other": {
+                  "$ref": "#/$defs/Selector"
+                }
+              },
+              "required": [
+                "one",
+                "other",
+                "of"
+              ],
+              "type": "object"
+            }
+          },
+          "required": [
+            "exchange"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "End the turn (725.2): every object on the stack is exiled, every creature leaves\ncombat, and the turn goes on with its cleanup step.",
+          "properties": {
+            "end_turn": {
+              "additionalProperties": false,
+              "type": "object"
+            }
+          },
+          "required": [
+            "end_turn"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Each player in turn order from the controller votes for one of the options\n(701.38). Each option's effects are done once for each vote it got; with `most`,\nonly those of the options with the most votes are done, each once.",
+          "properties": {
+            "vote": {
+              "additionalProperties": false,
+              "properties": {
+                "most": {
+                  "type": "boolean"
+                },
+                "options": {
+                  "additionalProperties": {
+                    "items": {
+                      "$ref": "#/$defs/Effect"
+                    },
+                    "type": "array"
+                  },
+                  "type": "object"
+                }
+              },
+              "required": [
+                "options"
+              ],
+              "type": "object"
+            }
+          },
+          "required": [
+            "vote"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "The selected permanents phase out (702.26), with what is attached to them.",
+          "properties": {
+            "phase_out": {
+              "additionalProperties": false,
+              "properties": {
+                "what": {
+                  "$ref": "#/$defs/Selector"
+                }
+              },
+              "required": [
+                "what"
+              ],
+              "type": "object"
+            }
+          },
+          "required": [
+            "phase_out"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Each selected creature blocks the object this one picks out this combat if able,\nas provoke has it do (702.39).",
+          "properties": {
+            "must_block": {
+              "additionalProperties": false,
+              "properties": {
+                "blocks": {
+                  "$ref": "#/$defs/Selector"
+                },
+                "what": {
+                  "$ref": "#/$defs/Selector"
+                }
+              },
+              "required": [
+                "what"
+              ],
+              "type": "object"
+            }
+          },
+          "required": [
+            "must_block"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "For the rest of the game the controller can't cast spells, and at the beginning of\neach of their upkeeps they put a copy of this spell on the stack and may choose new\ntargets for it (702.50).",
+          "properties": {
+            "epic": {
+              "additionalProperties": false,
+              "type": "object"
+            }
+          },
+          "required": [
+            "epic"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "The card the object the ability is on became, in a graveyard, is exiled haunting the\ncreature selected (702.55).",
+          "properties": {
+            "haunt": {
+              "additionalProperties": false,
+              "properties": {
+                "creature": {
+                  "$ref": "#/$defs/Selector"
+                }
+              },
+              "required": [
+                "creature"
+              ],
+              "type": "object"
+            }
+          },
+          "required": [
+            "haunt"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "The controller chooses a card name, which the object the ability is on keeps and\nfilters with `named` read (201.3).",
+          "properties": {
+            "name_card": {
+              "additionalProperties": false,
+              "type": "object"
+            }
+          },
+          "required": [
+            "name_card"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "The controller chooses one of the lists of effects as the effect resolves, and does\nit: learning (701.48) and enduring (701.63) are such choices.",
+          "properties": {
+            "one_of": {
+              "additionalProperties": false,
+              "properties": {
+                "options": {
+                  "items": {
+                    "items": {
+                      "$ref": "#/$defs/Effect"
+                    },
+                    "type": "array"
+                  },
+                  "type": "array"
+                }
+              },
+              "required": [
+                "options"
+              ],
+              "type": "object"
+            }
+          },
+          "required": [
+            "one_of"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "It becomes day, or night (732.2).",
+          "properties": {
+            "daytime": {
+              "additionalProperties": false,
+              "properties": {
+                "day": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "day"
+              ],
+              "type": "object"
+            }
+          },
+          "required": [
+            "daytime"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "The controller clashes with an opponent they choose (701.30): each reveals the top\ncard of their library and may put it on the bottom, and the controller wins when\ntheir card's mana value is higher than the other's. The effects happen if they win.",
+          "properties": {
+            "clash": {
+              "additionalProperties": false,
+              "properties": {
+                "won": {
+                  "default": [],
+                  "items": {
+                    "$ref": "#/$defs/Effect"
+                  },
+                  "type": "array"
+                }
+              },
+              "type": "object"
+            }
+          },
+          "required": [
+            "clash"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Give the selected permanents a mark, or with `remove` take it away: a designation a\npermanent has until it leaves, such as monstrous (701.37) or renowned (702.112).",
+          "properties": {
+            "mark": {
+              "additionalProperties": false,
+              "properties": {
+                "mark": {
+                  "type": "string"
+                },
+                "remove": {
+                  "type": "boolean"
+                },
+                "what": {
+                  "$ref": "#/$defs/Selector"
+                }
+              },
+              "required": [
+                "what",
+                "mark"
+              ],
+              "type": "object"
+            }
+          },
+          "required": [
+            "mark"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "The controller controls each selected player during that player's next turn (724):\nthey make every decision the player would make, and see what the player sees.",
+          "properties": {
+            "control_turn": {
+              "additionalProperties": false,
+              "properties": {
+                "who": {
+                  "$ref": "#/$defs/Selector"
+                }
+              },
+              "required": [
+                "who"
+              ],
+              "type": "object"
+            }
+          },
+          "required": [
+            "control_turn"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "The game restarts (728): it ends, and a new one begins at once among the players\nstill in it, the controller going first. The cards this object exiled under the name\n`keep` stay out of the new game (728.5); once its players have kept their hands, those\nthat pass `enter`, or all of them when it is not given, are put onto the battlefield\nunder the controller's control, and the rest stay in exile.",
+          "properties": {
+            "restart": {
+              "additionalProperties": false,
+              "properties": {
+                "enter": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/$defs/Filter"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "keep": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                }
+              },
+              "type": "object"
+            }
+          },
+          "required": [
+            "restart"
+          ],
+          "type": "object"
+        }
+      ]
+    },
+    "Exchanged": {
+      "description": "What an exchange swaps.",
+      "oneOf": [
+        {
+          "const": "control",
+          "description": "The control of two permanents.",
+          "type": "string"
+        },
+        {
+          "const": "life",
+          "description": "Two players' life totals.",
+          "type": "string"
+        },
+        {
+          "const": "zones",
+          "description": "The zones of two cards: each goes where the other was, as aura swap has it.",
+          "type": "string"
         }
       ]
     },
@@ -2658,6 +3164,10 @@
       "additionalProperties": false,
       "description": "A test an object passes or fails. Every part named must hold.",
       "properties": {
+        "anywhere": {
+          "description": "The object may be in any zone, and a selector that gathers objects looks in every\nzone: every card, spell, and permanent, as Painter's Servant's effect reaches.",
+          "type": "boolean"
+        },
         "attached_to": {
           "anyOf": [
             {
@@ -2670,6 +3180,13 @@
           "description": "The object is attached to one the selector picks out."
         },
         "attacking": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "blocked": {
+          "description": "As an attacker, it has been blocked.",
           "type": [
             "boolean",
             "null"
@@ -2733,11 +3250,22 @@
             }
           ]
         },
+        "marked": {
+          "description": "The object has this mark, as a monstrous permanent has.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
         "name": {
           "type": [
             "string",
             "null"
           ]
+        },
+        "named": {
+          "description": "The object has the card name chosen for the object the ability is on.",
+          "type": "boolean"
         },
         "not": {
           "anyOf": [
@@ -2797,6 +3325,28 @@
               "type": "null"
             }
           ]
+        },
+        "same_name": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Selector"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The object has a name of one the selector picks out (201.2)."
+        },
+        "shares_subtype": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Selector"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The object shares a subtype with one the selector picks out."
         },
         "subtypes": {
           "description": "The object has at least one of these subtypes.",
@@ -2973,6 +3523,11 @@
           "type": "object"
         },
         {
+          "const": "choose_colour",
+          "description": "The object's controller chooses a colour as it enters, which the permanent keeps\n(614.1c, 614.12a), as Painter's Servant has its controller do.",
+          "type": "string"
+        },
+        {
           "const": "nothing",
           "description": "The event does not happen: the damage is prevented, the step is skipped, the\npermanent stays tapped.",
           "type": "string"
@@ -3074,7 +3629,7 @@
       "type": "object"
     },
     "Modification": {
-      "description": "One change a continuous effect makes. The kind of change decides the layer it is applied\nin, and so its order among every other effect. An amount that names `it` is worked out\nfor each affected object.",
+      "description": "One change a continuous effect makes. The kind of change decides the layer it is applied\nin, and so its order among every other effect. An amount that names `it` is worked out\nfor each affected object. An effect on a player makes the changes a player can have:\ngaining a keyword, such as protection, and a life total that can't change.",
       "oneOf": [
         {
           "enum": [
@@ -3093,6 +3648,19 @@
           },
           "required": [
             "control"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "The object's name is this one: as an exception of a copy, its own name, which a copy\nof it copies too (707.9b).",
+          "properties": {
+            "name": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "name"
           ],
           "type": "object"
         },
@@ -3246,6 +3814,11 @@
           "type": "object"
         },
         {
+          "const": "add_chosen_colour",
+          "description": "The object is the colour chosen for the object the effect comes from, as well as its\nother colours (105.3).",
+          "type": "string"
+        },
+        {
           "additionalProperties": false,
           "description": "The object loses the keywords named.",
           "properties": {
@@ -3357,6 +3930,11 @@
             "add_defense"
           ],
           "type": "object"
+        },
+        {
+          "const": "life_cant_change",
+          "description": "The affected player's life total can't change (119.7, 119.8): they neither gain nor\nlose life, damage dealt to them takes none away, and they can pay no life.",
+          "type": "string"
         }
       ]
     },
@@ -3373,6 +3951,15 @@
         "filter": {
           "$ref": "#/$defs/Filter",
           "default": {}
+        },
+        "mana_value": {
+          "description": "Objects are picked until their total mana value is at least this, whatever their\ncount, as collecting evidence has it (701.59).",
+          "format": "uint32",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
         },
         "power": {
           "description": "Objects are picked until their total power is at least this, whatever their count.",
@@ -3847,6 +4434,32 @@
         },
         {
           "additionalProperties": false,
+          "description": "One object matching the filter, chosen without targeting by the player the selector\nnames, as Karn Liberated's target player chooses a card of their hand. The filter is\nread from that player's side: `you` in it is the player choosing.",
+          "properties": {
+            "chosen_by": {
+              "additionalProperties": false,
+              "properties": {
+                "filter": {
+                  "$ref": "#/$defs/Filter"
+                },
+                "who": {
+                  "$ref": "#/$defs/Selector"
+                }
+              },
+              "required": [
+                "who",
+                "filter"
+              ],
+              "type": "object"
+            }
+          },
+          "required": [
+            "chosen_by"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
           "properties": {
             "controller_of": {
               "$ref": "#/$defs/Selector"
@@ -3881,6 +4494,16 @@
             "top"
           ],
           "type": "object"
+        },
+        {
+          "const": "haunted",
+          "description": "The creature the object the ability is on haunts (702.55).",
+          "type": "string"
+        },
+        {
+          "const": "given",
+          "description": "The objects given to pay the costs of the spell or ability that asks: sacrificed,\nexiled, discarded, tapped, or returned, as they were.",
+          "type": "string"
         }
       ]
     },
@@ -4012,6 +4635,38 @@
           "const": "no_spells_or_abilities",
           "description": "Stops players from casting spells and from activating abilities that are not mana\nabilities.",
           "type": "string"
+        },
+        {
+          "const": "cast_while_searching",
+          "description": "Lets its owner cast the card from their library while they search it, as an effect\nresolves (Panglacial Wurm). It works from the library.",
+          "type": "string"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Stops the players named, measured from the object's controller, from casting spells.",
+          "properties": {
+            "no_spells": {
+              "additionalProperties": false,
+              "properties": {
+                "who": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/$defs/Who"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "default": null
+                }
+              },
+              "type": "object"
+            }
+          },
+          "required": [
+            "no_spells"
+          ],
+          "type": "object"
         },
         {
           "additionalProperties": false,
@@ -4677,6 +5332,87 @@
         },
         {
           "additionalProperties": false,
+          "description": "A player flips a coin and wins the flip, or loses it, where said (705).",
+          "properties": {
+            "flips": {
+              "additionalProperties": false,
+              "properties": {
+                "who": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/$defs/Who"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "default": null
+                },
+                "won": {
+                  "type": [
+                    "boolean",
+                    "null"
+                  ]
+                }
+              },
+              "type": "object"
+            }
+          },
+          "required": [
+            "flips"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "A permanent is given a mark, as one becomes monstrous (701.37) or is exerted\n(701.43).",
+          "properties": {
+            "marked": {
+              "additionalProperties": false,
+              "properties": {
+                "mark": {
+                  "type": "string"
+                },
+                "what": {
+                  "$ref": "#/$defs/Selector"
+                }
+              },
+              "required": [
+                "what",
+                "mark"
+              ],
+              "type": "object"
+            }
+          },
+          "required": [
+            "marked"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "An attacking creature is not blocked once blockers are declared.",
+          "properties": {
+            "unblocked": {
+              "additionalProperties": false,
+              "properties": {
+                "what": {
+                  "$ref": "#/$defs/Selector"
+                }
+              },
+              "required": [
+                "what"
+              ],
+              "type": "object"
+            }
+          },
+          "required": [
+            "unblocked"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
           "description": "Counters are removed from an object; with `last`, the last of their kind on it.",
           "properties": {
             "counters_removed": {
@@ -4712,46 +5448,28 @@
     },
     "Who": {
       "description": "Whose: measured from the controller of the ability that asks.",
-      "enum": [
-        "you",
-        "opponent"
-      ],
-      "type": "string"
-    },
-    "Zone": {
-      "description": "A place a card can be.",
       "oneOf": [
         {
           "enum": [
-            "library",
-            "hand",
-            "battlefield",
-            "graveyard",
-            "stack",
-            "exile",
-            "command"
+            "you",
+            "opponent"
           ],
           "type": "string"
         },
         {
-          "const": "pitch",
-          "description": "Where a card given up for mana waits until its owner's turn ends: Flesh and Blood's\npitch zone.",
-          "type": "string"
-        },
-        {
-          "const": "arsenal",
-          "description": "A hidden zone of one card that its owner may play from: Flesh and Blood's arsenal.",
-          "type": "string"
-        },
-        {
-          "const": "sideboard",
-          "description": "The cards a player has outside the game, such as a sideboard (400.11). It is no zone\nof the game's, and only a rule or an effect that brings a card in reaches it.",
+          "const": "attached",
+          "description": "The player the object the ability is on is attached to: an Aura's enchanted player.",
           "type": "string"
         }
       ]
+    },
+    "Zone": {
+      "description": "A zone, by its name: one of the engine's own (library, hand, battlefield, graveyard, stack, exile, command, sideboard) or one the item's game declares, such as Flesh and Blood's pitch and arsenal.",
+      "pattern": "^[a-z][a-z0-9_]*$",
+      "type": "string"
     }
   },
-  "$id": "https://riffletcg.com/contracts/behaviours/behaviour.schema.json",
+  "$id": "https://riffle.gg/contracts/engine/behaviours/behaviour.schema.json",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "additionalProperties": false,
   "description": "One item's behaviour as a release holds it: the behaviour, and how far it is trusted.",
@@ -4775,7 +5493,14 @@
       "type": "string"
     },
     "language_version": {
-      "const": "0.2.0"
+      "const": "0.5.0"
+    },
+    "parser_version": {
+      "description": "The version of the parser that wrote the document; none for one written by hand.",
+      "type": [
+        "string",
+        "null"
+      ]
     },
     "source": {
       "$ref": "#/$defs/Source"
@@ -4786,6 +5511,13 @@
     "tests": {
       "default": [],
       "description": "The scenarios this behaviour passes.",
+      "items": {
+        "type": "string"
+      },
+      "type": "array"
+    },
+    "unread": {
+      "description": "The lines of the item's text the parser could not read, which make the source\n`needs_engine_change`.",
       "items": {
         "type": "string"
       },

@@ -1,0 +1,1 @@
+{"language_version": "0.1.0", "item_id": "grizzly-bears", "source": "hand-written", "status": "tested", "tests": [], "behaviour": {"name": "Grizzly Bears", "cost": "{1}{G}", "types": ["creature"], "subtypes": ["bear"], "power": 2, "toughness": 2}}

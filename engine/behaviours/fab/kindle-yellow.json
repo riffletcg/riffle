@@ -1,17 +1,19 @@
 {
-  "language_version": "0.2.0",
+  "language_version": "0.5.0",
   "item_id": "kindle-yellow",
   "source": "hand-written",
   "status": "tested",
   "tests": [
-    "fab-a-token-aura"
+    "fab-a-deck-of-the-hero-s-cards",
+    "fab-a-split-card",
+    "fab-a-token-aura",
+    "fab-legendary-and-specialization",
+    "fab-search-and-shuffle"
   ],
   "behaviour": {
     "name": "Kindle",
     "cost": "{0}",
-    "supertypes": [
-      "generic"
-    ],
+    "supertypes": [],
     "types": [
       "action"
     ],
@@ -25,9 +27,7 @@
             "create_tokens": {
               "token": {
                 "name": "Spark",
-                "supertypes": [
-                  "generic"
-                ],
+                "supertypes": [],
                 "types": [
                   "token"
                 ],

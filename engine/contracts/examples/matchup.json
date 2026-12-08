@@ -1,8 +1,7 @@
 {
-  "schema_version": "0.2.0",
+  "schema_version": "0.5.0",
   "name": "A red-green deck against a red deck",
   "description": "The share of games a red-green deck wins against a red deck when a search plays the red-green deck and the red deck chooses at random.",
-  "license": "CC0-1.0",
   "game": "mtg",
   "list": "lists/red-green.txt",
   "releases": {

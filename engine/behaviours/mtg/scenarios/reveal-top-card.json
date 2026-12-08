@@ -1,0 +1,51 @@
+{
+  "name": "reveal-top-card",
+  "rules": [
+    "701.20a",
+    "701.20b"
+  ],
+  "about": "A revealed card stays where it is, known to every player, until it leaves or its library is shuffled. An effect may then act on what it revealed: a land would be put into the hand.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Island"
+        ],
+        "hand": [
+          "Telling Glimpse"
+        ],
+        "library": [
+          "Grizzly Bears",
+          "Forest"
+        ]
+      },
+      {}
+    ]
+  },
+  "steps": [
+    {
+      "cast": {
+        "player": 0,
+        "card": "Telling Glimpse"
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "revealed": [
+          "Grizzly Bears"
+        ],
+        "library": [
+          2,
+          0
+        ],
+        "hand": [
+          0,
+          0
+        ]
+      }
+    }
+  ]
+}

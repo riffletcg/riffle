@@ -6,7 +6,8 @@
     "7.0.1a",
     "5.3.1a",
     "3.15.7",
-    "7.6.3b"
+    "7.6.3b",
+    "1.0.1a"
   ],
   "about": "An attack that may be played as an instant is played in the Reaction Step for no action point. It waits in the queue until the active chain link resolves, and then becomes the next chain link.",
   "setup": {

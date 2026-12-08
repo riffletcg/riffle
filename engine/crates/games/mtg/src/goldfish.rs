@@ -6,12 +6,12 @@
 
 use std::sync::Arc;
 
-use riffle_engine::goldfish::{PILOT, Setup};
+use riffle_engine::goldfish::Setup;
 use riffle_engine::language::Behaviour;
 use riffle_engine::rng::Stream;
-use riffle_engine::{Chooser, First, Game, Seats};
+use riffle_engine::{Chooser, Game};
 
-use crate::{RULES, turn};
+use crate::{RULES, restart, turn};
 
 /// Play one goldfish game to its end: shuffle, draw an opening hand, take mulligans as
 /// the pilot chooses, and play the turns out.
@@ -21,17 +21,15 @@ pub fn goldfish(
     setup: Setup,
     pilot: &mut dyn Chooser,
 ) -> Game {
-    riffle_engine::goldfish::goldfish(&RULES, deck, stream, setup, pilot)
+    riffle_engine::goldfish::goldfish(&RULES, deck, &[], stream, setup, pilot)
 }
 
-/// Play the pilot's turns in a game whose opening hands have been dealt.
+/// Play the pilot's turns in a game whose opening hands have been dealt. On the play, the
+/// pilot skips its first turn's draw, and in a game the pilot restarted, the first turn's
+/// draw of the new game.
 pub fn play_out(game: &mut Game, setup: Setup, pilot: &mut dyn Chooser) {
-    let mut idle = First;
-    let mut seats = Seats(vec![pilot, &mut idle]);
-    for number in 1..=setup.turns {
-        if !game.over() {
-            game.active = PILOT;
-            turn(game, &mut seats, setup.on_the_play && number == 1);
-        }
-    }
+    riffle_engine::goldfish::play_out(game, setup, pilot, |game, seats, first| {
+        let skip_draw = restart(game, seats).unwrap_or(setup.on_the_play && first);
+        turn(game, seats, skip_draw);
+    });
 }

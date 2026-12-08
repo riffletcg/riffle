@@ -1,17 +1,19 @@
 {
-  "language_version": "0.2.0",
+  "language_version": "0.5.0",
   "item_id": "second-wind-blue",
   "source": "hand-written",
   "status": "tested",
   "tests": [
-    "fab-go-again-on-an-action"
+    "fab-a-deck-of-the-hero-s-cards",
+    "fab-a-split-card",
+    "fab-go-again-on-an-action",
+    "fab-legendary-and-specialization",
+    "fab-search-and-shuffle"
   ],
   "behaviour": {
     "name": "Second Wind",
     "cost": "{0}",
-    "supertypes": [
-      "generic"
-    ],
+    "supertypes": [],
     "types": [
       "action"
     ],

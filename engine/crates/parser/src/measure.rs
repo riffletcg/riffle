@@ -1,23 +1,27 @@
 //! The measure, which reads files and so is not in a WebAssembly build.
 
 use std::collections::BTreeMap;
-use std::panic::{AssertUnwindSafe, catch_unwind};
-use std::path::{Path, PathBuf};
-use std::process::ExitCode;
+use std::path::Path;
 use std::sync::Arc;
 
-use riffle_engine::Seats;
 use riffle_engine::language::{Behaviour, Document, Status};
-use riffle_engine::rng::{Stream, Use};
-use riffle_engine_mtg::policy::Uniform;
+use riffle_engine::library::Library;
+use riffle_engine::scenario::random_game;
+use riffle_engine_mtg::RULES;
 use riffle_engine_mtg::scenario::Scenario;
-use riffle_engine_mtg::{Library, new_game, play, start};
 use riffle_engine_parser::{Card, VERSION, parse, with_status};
 use serde::{Deserialize, Serialize};
 
-const USAGE: &str =
-    "usage: riffle-parse measure <cards.json> <behaviours folder> [--json <report.json>]";
 const BASICS: [&str; 5] = ["Plains", "Island", "Swamp", "Mountain", "Forest"];
+/// Each deck of the executes check: this many of each basic land and of the card.
+const BASIC_COPIES: usize = 6;
+const CARD_COPIES: usize = 12;
+/// The executes check's games, numbered games of one seed, and the turns each may last.
+const SEED: u64 = 0;
+const GAMES: u64 = 4;
+const TURNS: u32 = 20;
+/// The lines not read that the report prints, the most common first.
+const UNREAD_SHOWN: usize = 10;
 
 /// A card as Scryfall gives it, with the set it was printed in.
 #[derive(Deserialize)]
@@ -58,25 +62,9 @@ struct Report {
     unread: BTreeMap<String, u32>,
 }
 
-pub fn main() -> ExitCode {
-    match measure() {
-        Ok(()) => ExitCode::SUCCESS,
-        Err(problem) => {
-            eprintln!("{problem}");
-            ExitCode::from(2)
-        }
-    }
-}
-
-fn measure() -> Result<(), String> {
-    let arguments: Vec<String> = std::env::args().skip(1).collect();
-    let (cards, folder, json) = match arguments.as_slice() {
-        [command, cards, folder] if command == "measure" => (cards, folder, None),
-        [command, cards, folder, flag, json] if command == "measure" && flag == "--json" => {
-            (cards, folder, Some(PathBuf::from(json)))
-        }
-        _ => return Err(USAGE.to_owned()),
-    };
+/// Measure the cards in a file against the behaviours in a folder, and write the report as
+/// JSON too when a path is given.
+pub fn run(cards: &str, folder: &str, json: Option<&Path>) -> Result<(), String> {
     let text = std::fs::read_to_string(cards).map_err(|error| format!("{cards}: {error}"))?;
     let printed = read_cards(&text)?;
     let library = Library::read(Path::new(folder))?;
@@ -134,7 +122,7 @@ fn measure() -> Result<(), String> {
     print(&report);
     if let Some(json) = json {
         let written = serde_json::to_string_pretty(&report).map_err(|error| error.to_string())?;
-        std::fs::write(&json, written + "\n")
+        std::fs::write(json, written + "\n")
             .map_err(|error| format!("{}: {error}", json.display()))?;
     }
     Ok(())
@@ -167,27 +155,15 @@ fn scenarios(folder: &Path) -> Result<Vec<(String, Scenario)>, String> {
     Ok(found)
 }
 
-/// Whether four random games with the card in both decks play out whole.
+/// Whether random games with the card in both decks play out whole.
 fn executes(card: &Arc<Behaviour>, library: &Library) -> bool {
     let lands = BASICS.iter().filter_map(|name| library.named(name));
     let mut deck: Vec<Arc<Behaviour>> = lands
-        .flat_map(|land| std::iter::repeat_n(land, 6))
+        .flat_map(|land| std::iter::repeat_n(land, BASIC_COPIES))
         .collect();
-    deck.extend(std::iter::repeat_n(Arc::clone(card), 12));
-    (0..4).all(|seed| {
-        let played = catch_unwind(AssertUnwindSafe(|| {
-            let mut game = new_game(
-                &[deck.clone(), deck.clone()],
-                Stream::new(seed, Use::Games, 0),
-            );
-            let (mut first, mut second) = (Uniform::new(seed, 0), Uniform::new(seed, 1));
-            let mut seats = Seats(vec![&mut first, &mut second]);
-            start(&mut game, &mut seats);
-            play(&mut game, &mut seats, 20);
-            game.check()
-        }));
-        matches!(played, Ok(Ok(())))
-    })
+    deck.extend(std::iter::repeat_n(Arc::clone(card), CARD_COPIES));
+    let decks = [deck.clone(), deck];
+    (0..GAMES).all(|game| random_game(&RULES, &decks, SEED, game, TURNS).is_ok())
 }
 
 /// Whether every scenario that names the card passes with the parsed behaviour in place of
@@ -235,7 +211,7 @@ fn print(report: &Report) {
     }
     let mut unread: Vec<(&String, &u32)> = report.unread.iter().collect();
     unread.sort_by(|a, b| b.1.cmp(a.1).then(a.0.cmp(b.0)));
-    for (line, count) in unread.iter().take(10) {
+    for (line, count) in unread.iter().take(UNREAD_SHOWN) {
         println!("unread on {count} cards: {line}");
     }
 }

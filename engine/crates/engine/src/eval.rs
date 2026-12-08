@@ -4,12 +4,13 @@
 use std::borrow::Cow;
 use std::collections::BTreeMap;
 
-use crate::derive::{Chars, alone, base};
+use crate::derive::{Chars, Reach, alone, base, reached};
 use crate::language::{
     Ability, Amount, Condition, Counted, Filter, Modification, Range, Selector, StaticEffect, Who,
     Zone,
 };
 use crate::state::{About, Game, ObjectId, PlayerId, Target, What};
+use crate::word::Word;
 
 /// Where an ability stands as it asks: the object it is on, who controls it, and what was
 /// chosen for it.
@@ -26,6 +27,8 @@ pub struct Ctx<'a> {
     pub x: u32,
     /// The object or player an effect is now being worked out for.
     pub it: Option<Target>,
+    /// The objects given to pay the costs of the spell or ability that asks.
+    pub given: &'a [ObjectId],
 }
 
 impl Ctx<'static> {
@@ -38,6 +41,7 @@ impl Ctx<'static> {
             paid: &[],
             x: 0,
             it: None,
+            given: &[],
         }
     }
 }
@@ -65,6 +69,8 @@ pub struct Look<'a> {
     pub chars: &'a BTreeMap<ObjectId, Chars>,
     /// Read objects out of view as printed, without their own defining abilities.
     pub(crate) plain: bool,
+    /// The static effects that reach objects out of view.
+    pub(crate) reach: &'a [Reach],
 }
 
 impl<'a> Look<'a> {
@@ -73,6 +79,7 @@ impl<'a> Look<'a> {
             game,
             chars,
             plain: false,
+            reach: &[],
         }
     }
 
@@ -83,7 +90,7 @@ impl<'a> Look<'a> {
         // Only an object on the battlefield or the stack, or one that has left since the
         // characteristics were computed, can have computed characteristics.
         let viewed =
-            object.is_none_or(|object| matches!(object.zone, Zone::Battlefield | Zone::Stack));
+            object.is_none_or(|object| matches!(object.zone, Zone::BATTLEFIELD | Zone::STACK));
         if viewed && let Some(chars) = self.chars.get(&id) {
             return Some(Cow::Borrowed(chars));
         }
@@ -91,7 +98,11 @@ impl<'a> Look<'a> {
             if self.plain {
                 return Some(Cow::Owned(base(object)));
             }
-            return Some(alone(self, object));
+            let own = alone(self, object);
+            if self.reach.is_empty() {
+                return Some(own);
+            }
+            return Some(reached(self, object, own));
         }
         let known = self.game.last_known.get(&id)?;
         Some(Cow::Borrowed(&known.chars))
@@ -100,14 +111,14 @@ impl<'a> Look<'a> {
     fn zone(&self, id: ObjectId) -> Zone {
         self.game
             .object(id)
-            .map_or(Zone::Battlefield, |object| object.zone)
+            .map_or(Zone::BATTLEFIELD, |object| object.zone)
     }
 
     /// The counters of a kind on an object, as it is or as it last was.
-    pub fn counters(&self, id: ObjectId, kind: &str) -> u32 {
+    pub fn counters(&self, id: ObjectId, kind: Word) -> u32 {
         let live = self.game.object(id).map(|object| &object.counters);
         let held = live.or_else(|| self.game.last_known.get(&id).map(|known| &known.counters));
-        held.and_then(|counters| counters.get(kind).copied())
+        held.and_then(|counters| counters.get(&kind).copied())
             .unwrap_or(0)
     }
 
@@ -124,7 +135,19 @@ impl<'a> Look<'a> {
     }
 
     fn is(&self, ctx: &Ctx, who: Who, player: PlayerId) -> bool {
-        (who == Who::You) == (player == ctx.controller)
+        match who {
+            Who::You => player == ctx.controller,
+            Who::Opponent => player != ctx.controller,
+            Who::Attached => self.attached(ctx.source) == Some(Target::Player(player)),
+        }
+    }
+
+    /// What the object is attached to, or was as it last left the battlefield.
+    fn attached(&self, id: ObjectId) -> Option<Target> {
+        match self.game.object(id) {
+            Some(object) => object.attached_to,
+            None => self.game.last_known.get(&id)?.attached_to,
+        }
     }
 
     /// Whether a player is the one a trigger or a replacement names.
@@ -146,38 +169,59 @@ impl<'a> Look<'a> {
         let Some(chars) = self.of(id) else {
             return false;
         };
-        let any = |wanted: &[String], held: &dyn Fn(&String) -> bool| {
-            wanted.is_empty() || wanted.iter().any(held)
+        let any = |wanted: &[Word], held: &dyn Fn(Word) -> bool| {
+            wanted.is_empty() || wanted.iter().any(|word| held(*word))
         };
-        let none = |unwanted: &[String], held: &dyn Fn(&String) -> bool| !unwanted.iter().any(held);
+        let none = |unwanted: &[Word], held: &dyn Fn(Word) -> bool| {
+            !unwanted.iter().any(|word| held(*word))
+        };
+        let colour = |colour| chars.colours.iter().any(|held| *held == colour);
         let object = self.game.object(id);
         let status = |wanted: Option<bool>, held: &dyn Fn(&crate::state::Object) -> bool| {
             wanted.is_none_or(|wanted| object.is_some_and(held) == wanted)
         };
         let size = |number: Option<i32>| i64::from(number.unwrap_or(0));
         filter.zone.is_none_or(|zone| zone == self.zone(id))
-            && any(&filter.types, &|kind| chars.types.contains(kind))
-            && none(&filter.not_types, &|kind| chars.types.contains(kind))
-            && any(&filter.subtypes, &|kind| chars.subtypes.contains(kind))
-            && any(&filter.supertypes, &|kind| chars.supertypes.contains(kind))
-            && none(&filter.not_supertypes, &|kind| {
-                chars.supertypes.contains(kind)
-            })
-            && any(&filter.colours, &|colour| chars.colours.contains(colour))
-            && none(&filter.not_colours, &|colour| {
-                chars.colours.contains(colour)
-            })
-            && filter.keywords.iter().all(|word| chars.has_keyword(word))
+            && any(&filter.types, &|kind| chars.is(kind))
+            && none(&filter.not_types, &|kind| chars.is(kind))
+            && any(&filter.subtypes, &|kind| chars.is_a(kind))
+            && any(&filter.supertypes, &|kind| chars.is_super(kind))
+            && none(&filter.not_supertypes, &|kind| chars.is_super(kind))
+            && any(&filter.colours, &colour)
+            && none(&filter.not_colours, &colour)
+            && filter.keywords.iter().all(|word| chars.has_keyword(*word))
             && none(&filter.not_keywords, &|word| chars.has_keyword(word))
             && self.whose(ctx, filter.controller, chars.controller)
             && filter
                 .owner
                 .is_none_or(|who| self.owner(id).is_some_and(|owner| self.is(ctx, who, owner)))
             && !(filter.other && id == ctx.source)
+            && filter.name.as_ref().is_none_or(|name| chars.named(name))
+            && filter.same_name.as_ref().is_none_or(|others| {
+                let others = objects(self.select(ctx, others)).into_iter();
+                let names: Vec<_> = others.filter_map(|other| self.of(other)).collect();
+                names.iter().any(|other| chars.shares_name(other))
+            })
+            && (!filter.named || {
+                let chosen = self
+                    .game
+                    .object(ctx.source)
+                    .and_then(|source| source.rare().named.as_ref());
+                chosen.is_some_and(|name| chars.named(name))
+            })
+            && filter.shares_subtype.as_ref().is_none_or(|others| {
+                let others = objects(self.select(ctx, others)).into_iter();
+                others.filter_map(|other| self.of(other)).any(|other| {
+                    other
+                        .subtypes
+                        .iter()
+                        .any(|kind| chars.subtypes.contains(kind))
+                })
+            })
             && filter
-                .name
+                .marked
                 .as_ref()
-                .is_none_or(|name| **name == *chars.name)
+                .is_none_or(|mark| object.is_some_and(|object| object.rare().marks.contains(mark)))
             && status(filter.tapped, &|object| object.tapped)
             && status(filter.attacking, &|object| object.attacking.is_some())
             && status(filter.blocking, &|object| !object.blocking.is_empty())
@@ -190,12 +234,13 @@ impl<'a> Look<'a> {
                         .any(|id| attackers.contains(&Target::Object(id)))
                 })
             })
+            && status(filter.blocked, &|object| object.blocked)
             && status(filter.token, &|object| object.token)
             && filter.attached_to.as_ref().is_none_or(|host| {
                 let hosts = self.select(ctx, host);
                 object
                     .and_then(|object| object.attached_to)
-                    .is_some_and(|held| hosts.contains(&Target::Object(held)))
+                    .is_some_and(|held| hosts.contains(&held))
             })
             && self.within(ctx, &filter.power, size(chars.power))
             && self.within(ctx, &filter.toughness, size(chars.toughness))
@@ -204,18 +249,32 @@ impl<'a> Look<'a> {
             && filter
                 .counter
                 .as_ref()
-                .is_none_or(|kind| self.counters(id, kind) > 0)
+                .is_none_or(|kind| self.counters(id, *kind) > 0)
             && filter
                 .not
                 .as_ref()
                 .is_none_or(|not| !self.matches(ctx, not, id))
     }
 
-    /// Every object in the filter's zone, the battlefield unless it names one, that passes.
+    /// Every object in the filter's zone, the battlefield unless it names one, or in every
+    /// zone of the game where it says so, that passes.
     pub fn all(&self, ctx: &Ctx, filter: &Filter) -> Vec<ObjectId> {
-        let zone = filter.zone.unwrap_or(Zone::Battlefield);
-        let held = self.game.in_zone(zone);
-        held.filter(|id| self.matches(ctx, filter, *id)).collect()
+        let passes = |id: &ObjectId| self.matches(ctx, filter, *id);
+        if filter.anywhere {
+            return self.game.in_game().filter(passes).collect();
+        }
+        let zone = filter.zone.unwrap_or(Zone::BATTLEFIELD);
+        self.game.in_zone(zone).filter(passes).collect()
+    }
+
+    /// Where a player choosing for an ability stands: the ability's place, with the player
+    /// as the one it is read for.
+    fn chooser<'c>(&self, ctx: &Ctx<'c>, who: &Selector) -> Option<Ctx<'c>> {
+        let player = self.player(ctx, who)?;
+        Some(Ctx {
+            controller: player,
+            ..*ctx
+        })
     }
 
     pub fn select(&self, ctx: &Ctx, selector: &Selector) -> Vec<Target> {
@@ -232,8 +291,8 @@ impl<'a> Look<'a> {
         // Players are picked out in turn order from the active player, the order in which
         // they make the choices an effect asks of each of them. What is out of the
         // controller's range of influence is not picked out (801.10).
-        let reached = |seat: PlayerId| self.game.in_range(ctx.controller, seat);
         let seats = |keep: &dyn Fn(PlayerId) -> bool| {
+            let reached = self.game.reach(ctx.controller);
             let all = self.game.players_in_order().into_iter();
             let kept = all.filter(|seat| keep(*seat) && reached(*seat));
             kept.map(Target::Player).collect()
@@ -244,15 +303,7 @@ impl<'a> Look<'a> {
             Selector::Opponents => seats(&|seat| seat != ctx.controller),
             Selector::Players => seats(&|_| true),
             Selector::Target(slot) => ctx.targets.get(*slot).copied().into_iter().collect(),
-            Selector::Attached => {
-                let live = self
-                    .game
-                    .object(ctx.source)
-                    .map(|object| object.attached_to);
-                let known = self.game.last_known.get(&ctx.source);
-                let held = live.unwrap_or_else(|| known.and_then(|known| known.attached_to));
-                objects(held.into_iter().collect())
-            }
+            Selector::Attached => self.attached(ctx.source).into_iter().collect(),
             Selector::EventObject => objects(ctx.about.object.into_iter().collect()),
             Selector::EventSource => objects(ctx.about.source.into_iter().collect()),
             Selector::EventPlayer => ctx.about.player.map(Target::Player).into_iter().collect(),
@@ -285,13 +336,18 @@ impl<'a> Look<'a> {
             }
             Selector::Each(filter) | Selector::Choose(filter) => {
                 let mut found = self.all(ctx, filter);
-                if self.game.range.is_some() {
+                if self.game.extra().limits_range() {
+                    let reached = self.game.reach(ctx.controller);
                     let held =
                         |id: &ObjectId| self.of(*id).is_some_and(|chars| reached(chars.controller));
                     found.retain(held);
                 }
                 objects(found)
             }
+            Selector::ChosenBy { who, filter } => match self.chooser(ctx, who) {
+                Some(theirs) => objects(self.all(&theirs, filter)),
+                None => Vec::new(),
+            },
             Selector::ControllerOf(inner) => of(inner, false),
             Selector::OwnerOf(inner) => of(inner, true),
             Selector::Top(inner) => {
@@ -299,8 +355,16 @@ impl<'a> Look<'a> {
                     .select(ctx, inner)
                     .into_iter()
                     .filter_map(Target::player);
-                let library = |player: PlayerId| self.game.players[player].library.last().copied();
+                let library = |player: PlayerId| self.game.player(player).library.last().copied();
                 objects(players.filter_map(library).collect())
+            }
+            Selector::Given => objects(ctx.given.to_vec()),
+            Selector::Haunted => {
+                let haunted = self
+                    .game
+                    .object(ctx.source)
+                    .and_then(|object| object.rare().haunting);
+                objects(haunted.into_iter().collect())
             }
         }
     }
@@ -312,6 +376,9 @@ impl<'a> Look<'a> {
             (Selector::Each(filter) | Selector::Choose(filter), Target::Object(id)) => {
                 self.matches(ctx, filter, id)
             }
+            (Selector::ChosenBy { who, filter }, Target::Object(id)) => self
+                .chooser(ctx, who)
+                .is_some_and(|theirs| self.matches(&theirs, filter, id)),
             _ => self.select(ctx, selector).contains(&target),
         }
     }
@@ -350,9 +417,9 @@ impl<'a> Look<'a> {
             }),
             Counted::Counters { of, counter } => {
                 let held = self.select(ctx, of).into_iter().map(|target| match target {
-                    Target::Object(id) => self.counters(id, counter),
+                    Target::Object(id) => self.counters(id, *counter),
                     Target::Player(player) => {
-                        let counters = &self.game.players[player].counters;
+                        let counters = &self.game.player(player).counters;
                         counters.get(counter).copied().unwrap_or(0)
                     }
                 });
@@ -360,7 +427,7 @@ impl<'a> Look<'a> {
             }
             Counted::Life(selector) => self
                 .player(ctx, selector)
-                .map_or(0, |player| self.game.players[player].life),
+                .map_or(0, |player| self.game.player(player).life),
             Counted::X => i32::try_from(ctx.x).unwrap_or(i32::MAX),
             Counted::ColoursSpent => {
                 let spell = self.game.cast_as(ctx.source);
@@ -381,6 +448,16 @@ impl<'a> Look<'a> {
                 let each = found.map(|id| self.amount(&ctx.with(Target::Object(id)), value));
                 each.min().unwrap_or(0)
             }
+            Counted::ToGraveyards => {
+                let this_turn = self.game.history.iter().rev();
+                let this_turn =
+                    this_turn.take_while(|happened| happened.turn == self.game.turns_played);
+                count(
+                    this_turn
+                        .filter(|happened| matches!(happened.what, What::ToGraveyard(_)))
+                        .count(),
+                )
+            }
         }
     }
 
@@ -394,7 +471,7 @@ impl<'a> Look<'a> {
                 at_most,
             } => self.select(ctx, of).into_iter().all(|target| match target {
                 Target::Object(id) => {
-                    let held = self.counters(id, counter);
+                    let held = self.counters(id, *counter);
                     held >= *at_least && at_most.is_none_or(|most| held <= most)
                 }
                 Target::Player(_) => false,
@@ -424,12 +501,12 @@ impl<'a> Look<'a> {
             Condition::YourTurn => self.game.active == ctx.controller,
             Condition::Resolving => self.game.resolving == Some(ctx.source),
             Condition::Damaged { who } => self.game.history.iter().any(|happened| {
-                happened.turn == self.game.turn
+                happened.turn == self.game.turns_played
                     && matches!(happened.what, What::Damaged(_))
                     && self.whose(ctx, *who, happened.player)
             }),
             Condition::LastAttack { names } => {
-                let chain = self.game.chain.iter().rev();
+                let chain = self.game.chain().iter().rev();
                 let last = chain.copied().find(|id| *id != ctx.source);
                 let name = last.and_then(|id| self.game.name(id));
                 name.is_some_and(|name| names.contains(&name))
@@ -444,8 +521,9 @@ impl<'a> Look<'a> {
                 .game
                 .object(ctx.source)
                 .is_some_and(|object| !object.changed_hands),
-            Condition::Day => self.game.day == Some(true),
-            Condition::Night => self.game.day == Some(false),
+            Condition::Step(step) => self.game.step == step,
+            Condition::Day => self.game.extra().day() == Some(true),
+            Condition::Night => self.game.extra().day() == Some(false),
             Condition::Not(inner) => !self.holds(ctx, inner),
             Condition::All(parts) => parts.iter().all(|part| self.holds(ctx, part)),
             Condition::Any(parts) => parts.iter().any(|part| self.holds(ctx, part)),
@@ -540,23 +618,26 @@ impl Reads {
             | Selector::EventObject
             | Selector::EventPlayer
             | Selector::EventSource
-            | Selector::It => Self::NOTHING,
+            | Selector::It
+            | Selector::Given => Self::NOTHING,
             Selector::Defending => Self::STATUS,
             Selector::Opponents
             | Selector::Players
             | Selector::Attached
             | Selector::DefendingPlayer
             | Selector::Linked(_)
-            | Selector::Top(_) => Self::BEYOND,
+            | Selector::Top(_)
+            | Selector::Haunted => Self::BEYOND,
             Selector::Each(filter) | Selector::Choose(filter) => Self::gathered(filter),
+            Selector::ChosenBy { who, filter } => Self::selector(who) | Self::gathered(filter),
             Selector::ControllerOf(inner) | Selector::OwnerOf(inner) => Self::selector(inner),
         }
     }
 
     /// What gathering the objects that pass a filter reads: its zone, and the filter.
     fn gathered(filter: &Filter) -> Self {
-        let zone = filter.zone.unwrap_or(Zone::Battlefield);
-        let elsewhere = !matches!(zone, Zone::Battlefield | Zone::Stack);
+        let zone = filter.zone.unwrap_or(Zone::BATTLEFIELD);
+        let elsewhere = filter.anywhere || !matches!(zone, Zone::BATTLEFIELD | Zone::STACK);
         let zone = if elsewhere {
             Self::BEYOND
         } else {
@@ -569,15 +650,22 @@ impl Reads {
         let status = filter.tapped.is_some()
             || filter.attacking.is_some()
             || filter.blocking.is_some()
-            || filter.blocks.is_some();
+            || filter.blocks.is_some()
+            || filter.blocked.is_some();
         let status = if status { Self::STATUS } else { Self::NOTHING };
         let chosen = if filter.mana_value.is_some() {
             Self::CHOSEN
         } else {
             Self::NOTHING
         };
-        let selectors = [&filter.blocks, &filter.attached_to]
-            .map(|selector| Self::maybe(selector.as_deref(), Self::selector));
+        // A chosen name and a mark change only as an object is changed.
+        let selectors = [
+            &filter.blocks,
+            &filter.attached_to,
+            &filter.same_name,
+            &filter.shares_subtype,
+        ]
+        .map(|selector| Self::maybe(selector.as_deref(), Self::selector));
         let ranges = [&filter.power, &filter.toughness, &filter.mana_value]
             .map(|range| Self::maybe(range.as_ref(), Self::range));
         status
@@ -606,7 +694,7 @@ impl Reads {
             Counted::Counters {
                 of: Selector::This, ..
             } => Self::NOTHING,
-            Counted::Counters { .. } | Counted::Life(_) => Self::BEYOND,
+            Counted::Counters { .. } | Counted::Life(_) | Counted::ToGraveyards => Self::BEYOND,
             Counted::X | Counted::EventAmount | Counted::ColoursSpent | Counted::Paid(_) => {
                 Self::NOTHING
             }
@@ -618,13 +706,10 @@ impl Reads {
 
     fn condition(condition: &Condition) -> Self {
         match condition {
-            // A permit, a change of control, and day or night forget the characteristics as
-            // they change.
-            Condition::CastWith(_)
-            | Condition::Permitted(_)
-            | Condition::ControlKept
-            | Condition::Day
-            | Condition::Night => Self::NOTHING,
+            // A permit and a change of control forget the characteristics as they change.
+            Condition::CastWith(_) | Condition::Permitted(_) | Condition::ControlKept => {
+                Self::NOTHING
+            }
             Condition::Counters { of, .. } => Self::selector(of),
             Condition::Controls { filter, .. } => Self::gathered(filter),
             Condition::Is {
@@ -638,9 +723,12 @@ impl Reads {
             }
             Condition::Matches { what, filter } => Self::selector(what) | Self::filter(filter),
             Condition::YourTurn
+            | Condition::Step(_)
             | Condition::Resolving
             | Condition::Damaged { .. }
-            | Condition::LastAttack { .. } => Self::BEYOND,
+            | Condition::LastAttack { .. }
+            | Condition::Day
+            | Condition::Night => Self::BEYOND,
             Condition::Not(inner) => Self::condition(inner),
             Condition::All(parts) | Condition::Any(parts) => Self::all(parts, Self::condition),
         }
@@ -650,7 +738,11 @@ impl Reads {
 impl Game {
     /// The game with its finished characteristics.
     pub fn look(&self) -> Look<'_> {
-        Look::over(self, &self.derived().objects)
+        let derived = self.derived();
+        Look {
+            reach: &derived.reach,
+            ..Look::over(self, &derived.objects)
+        }
     }
 
     /// An object's characteristics, as it is or as it last was.

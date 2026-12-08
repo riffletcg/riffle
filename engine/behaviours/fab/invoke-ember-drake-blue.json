@@ -1,0 +1,60 @@
+{
+  "language_version": "0.5.0",
+  "item_id": "invoke-ember-drake-blue",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "fab-a-flip-card"
+  ],
+  "behaviour": {
+    "name": "Invoke Ember Drake",
+    "cost": "{1}",
+    "supertypes": [
+      "light"
+    ],
+    "types": [
+      "action"
+    ],
+    "subtypes": [
+      "invocation"
+    ],
+    "defense": 2,
+    "pitch": 3,
+    "abilities": [
+      {
+        "kind": "keyword",
+        "keyword": "go again"
+      }
+    ],
+    "back": {
+      "name": "Ember Drake",
+      "supertypes": [
+        "light"
+      ],
+      "types": [
+        "action"
+      ],
+      "power": 3,
+      "life": 4,
+      "subtypes": [
+        "ally",
+        "dragon"
+      ],
+      "abilities": [
+        {
+          "kind": "activated",
+          "cost": {
+            "mana": "{0}"
+          },
+          "effects": [
+            {
+              "attack": {}
+            }
+          ],
+          "sorcery": true,
+          "once_per_turn": true
+        }
+      ]
+    }
+  }
+}

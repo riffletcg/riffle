@@ -1,0 +1,128 @@
+{
+  "name": "worldgorger-dragon-returns-what-it-exiled",
+  "rules": [
+    "603.6a",
+    "603.10a",
+    "607.2a",
+    "400.7"
+  ],
+  "about": "Worldgorger Dragon exiles every other permanent its controller controls as it enters, and when it leaves, the second ability returns the cards the first exiled. They come back as new objects, untapped: the lands tapped to cast the Dragon can be tapped again.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Mountain",
+          "Mountain",
+          "Mountain",
+          "Mountain",
+          "Mountain",
+          "Mountain",
+          "Grizzly Bears"
+        ],
+        "hand": [
+          "Worldgorger Dragon"
+        ]
+      },
+      {
+        "battlefield": [
+          "Swamp",
+          "Swamp"
+        ],
+        "hand": [
+          "Plain Ruin"
+        ]
+      }
+    ]
+  },
+  "steps": [
+    {
+      "cast": {
+        "player": 0,
+        "card": "Worldgorger Dragon"
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "stack": [
+          "ability of Worldgorger Dragon"
+        ],
+        "battlefield": [
+          {
+            "name": "Mountain",
+            "count": 6,
+            "tapped": true
+          }
+        ]
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "absent": [
+          "Mountain",
+          "Grizzly Bears"
+        ],
+        "zones": [
+          {
+            "card": "Grizzly Bears",
+            "zone": "exile"
+          }
+        ],
+        "battlefield": [
+          {
+            "name": "Swamp",
+            "count": 2,
+            "controller": 1
+          }
+        ]
+      }
+    },
+    {
+      "cast": {
+        "player": 1,
+        "card": "Plain Ruin"
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "stack": [
+          "ability of Worldgorger Dragon"
+        ],
+        "zones": [
+          {
+            "card": "Worldgorger Dragon",
+            "zone": "graveyard"
+          }
+        ]
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "stack": [],
+        "battlefield": [
+          {
+            "name": "Mountain",
+            "count": 6,
+            "tapped": false,
+            "controller": 0
+          },
+          {
+            "name": "Grizzly Bears",
+            "controller": 0
+          }
+        ]
+      }
+    }
+  ]
+}

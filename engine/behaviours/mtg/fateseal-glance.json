@@ -1,0 +1,36 @@
+{
+  "language_version": "0.5.0",
+  "item_id": "fateseal-glance",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "fateseal"
+  ],
+  "behaviour": {
+    "name": "Fateseal Glance",
+    "cost": "{U}",
+    "types": [
+      "sorcery"
+    ],
+    "abilities": [
+      {
+        "kind": "spell",
+        "targets": [
+          {
+            "players": true
+          }
+        ],
+        "effects": [
+          {
+            "scry": {
+              "count": 2,
+              "of": {
+                "target": 0
+              }
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

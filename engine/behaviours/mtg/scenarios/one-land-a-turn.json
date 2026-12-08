@@ -1,7 +1,8 @@
 {
   "name": "one-land-a-turn",
   "rules": [
-    "305.2"
+    "305.2",
+    "701.18a"
   ],
   "about": "A player may play one land on each of their turns, and a second only on a later turn.",
   "setup": {

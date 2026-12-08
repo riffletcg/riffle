@@ -1,0 +1,52 @@
+{
+  "language_version": "0.5.0",
+  "item_id": "curse-of-death-s-hold",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "curse-enchants-a-player",
+    "teferis-protection-against-curses"
+  ],
+  "behaviour": {
+    "name": "Curse of Death's Hold",
+    "cost": "{3}{B}{B}",
+    "types": [
+      "enchantment"
+    ],
+    "subtypes": [
+      "aura",
+      "curse"
+    ],
+    "abilities": [
+      {
+        "kind": "enchant",
+        "target": {
+          "players": true
+        }
+      },
+      {
+        "kind": "static",
+        "effect": {
+          "continuous": {
+            "affects": {
+              "each": {
+                "types": [
+                  "creature"
+                ],
+                "controller": "attached"
+              }
+            },
+            "modify": [
+              {
+                "add_power_toughness": [
+                  -1,
+                  -1
+                ]
+              }
+            ]
+          }
+        }
+      }
+    ]
+  }
+}

@@ -1,0 +1,43 @@
+{
+  "language_version": "0.5.0",
+  "item_id": "rograkh-son-of-rohgahh",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "sakashima-of-a-thousand-faces-turns-off-the-legend-rule"
+  ],
+  "behaviour": {
+    "name": "Rograkh, Son of Rohgahh",
+    "cost": "{0}",
+    "supertypes": [
+      "legendary"
+    ],
+    "types": [
+      "creature"
+    ],
+    "subtypes": [
+      "dwarf",
+      "berserker"
+    ],
+    "power": 0,
+    "toughness": 1,
+    "abilities": [
+      {
+        "kind": "keyword",
+        "keyword": "first strike"
+      },
+      {
+        "kind": "keyword",
+        "keyword": "menace"
+      },
+      {
+        "kind": "keyword",
+        "keyword": "trample"
+      },
+      {
+        "kind": "keyword",
+        "keyword": "partner"
+      }
+    ]
+  }
+}

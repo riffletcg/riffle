@@ -6,9 +6,25 @@
 //! eight rounds; only 32-bit words are drawn from it, and a number below a bound is found
 //! from them here, so no value depends on a machine's word size or on another library's
 //! sampling.
+//!
+//! The streams a run draws from are placed so that no two share one. Each use has a key of
+//! its own, and under it each stream has an index:
+//!
+//! | Use | Index | Drawn from by |
+//! |---|---|---|
+//! | games | `game`, below 2^32 | a run's numbered game: its deal and every random choice its rules make ([`Stream::game`]) |
+//! | games | `(seat + 1) * 2^32 + game` | a seat's draft picks in a numbered game ([`Stream::picks`]) |
+//! | replicates | the first replicate's index, plus the replicate | a bootstrap's replicates |
+//! | policies | `seat * 2^40 + decision`, seats below 2^22 | a seat's policy at its numbered decision ([`Stream::decision`]) |
+//! | policies | `2^62 + game` | what a numbered game's policies are seeded from ([`Stream::seating`]) |
+//!
+//! A stream split from another ([`Stream::split`]) has a key of its own, from the other's
+//! next 64 bits, so it shares no stream with the table above.
 
 use rand_chacha::ChaCha8Rng;
 use rand_chacha::rand_core::{Rng, SeedableRng};
+
+use crate::state::PlayerId;
 
 /// The generator's name, as a run record gives it.
 pub const NAME: &str = "chacha8";
@@ -25,6 +41,35 @@ pub enum Use {
     Replicates = 1,
     /// The decisions a seat's policy makes, one stream to a decision.
     Policies = 2,
+}
+
+/// A run's games are numbered below this.
+pub const GAMES: u64 = 1 << 32;
+/// A policy's decisions in one game are numbered below this.
+const DECISIONS: u64 = 1 << 40;
+/// The seats a policy's decisions can be told apart for.
+const SEATS: u64 = 1 << 22;
+/// Where the streams that seed a game's policies begin.
+const SEATING: u64 = 1 << 62;
+
+fn game_index(game: u64) -> u64 {
+    debug_assert!(game < GAMES, "a run's games are numbered below 2^32");
+    game
+}
+
+fn picks_index(game: u64, seat: u32) -> u64 {
+    debug_assert!(seat < u32::MAX, "a pod's seats are numbered below 2^32 - 1");
+    ((u64::from(seat) + 1) << GAMES.trailing_zeros()) | game_index(game)
+}
+
+fn decision_index(seat: PlayerId, decision: u64) -> u64 {
+    let seat = seat as u64;
+    debug_assert!(seat < SEATS && decision < DECISIONS);
+    seat << DECISIONS.trailing_zeros() | decision
+}
+
+fn seating_index(game: u64) -> u64 {
+    SEATING | game_index(game)
 }
 
 /// One stream of random numbers.
@@ -45,13 +90,49 @@ impl Stream {
         Self(generator)
     }
 
+    /// The stream of a run's numbered game: its deal, and every random choice its rules
+    /// make.
+    pub fn game(seed: u64, game: u64) -> Self {
+        Self::new(seed, Use::Games, game_index(game))
+    }
+
+    /// The stream a seat draws its draft picks from in a run's numbered game.
+    pub fn picks(seed: u64, game: u64, seat: u32) -> Self {
+        Self::new(seed, Use::Games, picks_index(game, seat))
+    }
+
+    /// The stream a seat's policy draws from at its numbered decision.
+    pub fn decision(seed: u64, seat: PlayerId, decision: u64) -> Self {
+        Self::new(seed, Use::Policies, decision_index(seat, decision))
+    }
+
+    /// The stream the policies of a run's numbered game are seeded from.
+    pub fn seating(seed: u64, game: u64) -> Self {
+        Self::new(seed, Use::Policies, seating_index(game))
+    }
+
+    /// A stream of its own for the use given, keyed by this one's next 64 bits: for a part
+    /// of the work that must not share this stream's numbers.
+    pub fn split(&mut self, used_for: Use) -> Self {
+        Self::new(self.word64(), used_for, 0)
+    }
+
     /// The next 32 bits.
     pub fn word(&mut self) -> u32 {
         self.0.next_u32()
     }
 
+    /// The next 64 bits: two words, the first the high half.
+    pub fn word64(&mut self) -> u64 {
+        u64::from(self.word()) << 32 | u64::from(self.word())
+    }
+
     /// A number from zero up to, and not including, `bound`, each equally likely. The bound
     /// must not be zero.
+    #[allow(
+        clippy::cast_possible_truncation,
+        reason = "the low half of the 64-bit product is the part compared"
+    )]
     pub fn below(&mut self, bound: u32) -> u32 {
         // The high half of a 32-bit draw times the bound is nearly even; drawing again for
         // the few low halves under the threshold makes it exactly even (Lemire, "Fast Random
@@ -115,6 +196,43 @@ mod tests {
         assert_ne!(base, first(1, Use::Replicates, 0));
         assert_ne!(base, first(1, Use::Games, 1));
         assert_eq!(base, first(1, Use::Games, 0));
+    }
+
+    #[test]
+    fn no_two_places_under_one_use_meet() {
+        // Under games, every game comes before the first seat's picks, and each seat's
+        // picks before the next seat's.
+        assert!(game_index(GAMES - 1) < picks_index(0, 0));
+        assert!(picks_index(GAMES - 1, 0) < picks_index(0, 1));
+        assert!(picks_index(GAMES - 1, u32::MAX - 2) < picks_index(0, u32::MAX - 1));
+        // Under policies, each seat's decisions come before the next seat's, and every
+        // seat's before the streams that seed a game's policies.
+        assert!(decision_index(0, DECISIONS - 1) < decision_index(1, 0));
+        let last = usize::try_from(SEATS - 1).unwrap();
+        assert!(decision_index(last, DECISIONS - 1) < seating_index(0));
+        assert!(seating_index(GAMES - 1) > seating_index(0));
+    }
+
+    #[test]
+    fn the_named_streams_draw_what_their_places_give() {
+        let first = |mut stream: Stream| stream.word();
+        assert_eq!(
+            first(Stream::game(9, 4)),
+            first(Stream::new(9, Use::Games, 4))
+        );
+        let picks = Stream::new(9, Use::Games, (3 << 32) | 4);
+        assert_eq!(first(Stream::picks(9, 4, 2)), first(picks));
+        let decision = Stream::new(9, Use::Policies, (2 << 40) | 5);
+        assert_eq!(first(Stream::decision(9, 2, 5)), first(decision));
+        let seating = Stream::new(9, Use::Policies, (1 << 62) | 4);
+        assert_eq!(first(Stream::seating(9, 4)), first(seating));
+
+        let (mut wide, mut narrow) = (Stream::game(9, 0), Stream::game(9, 0));
+        let high = u64::from(narrow.word());
+        assert_eq!(wide.word64(), high << 32 | u64::from(narrow.word()));
+        let split = Stream::game(9, 0).split(Use::Games);
+        let key = Stream::game(9, 0).word64();
+        assert_eq!(first(split), first(Stream::new(key, Use::Games, 0)));
     }
 
     #[test]

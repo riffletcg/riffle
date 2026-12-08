@@ -1,0 +1,75 @@
+{
+  "name": "provoke",
+  "rules": [
+    "702.39a",
+    "509.1c"
+  ],
+  "about": "As a creature with provoke attacks, its controller may untap a creature the defending player controls, which then blocks it if able.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Provoke Tester"
+        ]
+      },
+      {
+        "battlefield": [
+          {
+            "card": "Grizzly Bears",
+            "tapped": true
+          }
+        ]
+      }
+    ]
+  },
+  "steps": [
+    {
+      "begin": {
+        "step": "declare_attackers",
+        "choose": [
+          {
+            "attack": {
+              "creature": "Provoke Tester",
+              "attacks": "player 1"
+            }
+          },
+          {
+            "target": "Grizzly Bears"
+          }
+        ]
+      }
+    },
+    {
+      "resolve": {
+        "choose": [
+          "yes"
+        ]
+      }
+    },
+    {
+      "expect": {
+        "battlefield": [
+          {
+            "name": "Grizzly Bears",
+            "tapped": false
+          }
+        ]
+      }
+    },
+    {
+      "begin": {
+        "step": "declare_blockers"
+      }
+    },
+    {
+      "expect": {
+        "battlefield": [
+          {
+            "name": "Grizzly Bears",
+            "blocking": true
+          }
+        ]
+      }
+    }
+  ]
+}

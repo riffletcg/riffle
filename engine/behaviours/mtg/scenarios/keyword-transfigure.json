@@ -1,0 +1,59 @@
+{
+  "name": "keyword-transfigure",
+  "rules": [
+    "702.71a"
+  ],
+  "about": "Transfigure sacrifices the creature to search for a creature card with the same mana value, which is put onto the battlefield.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Swamp",
+          "Swamp",
+          "Swamp",
+          "Transfigure Adept"
+        ],
+        "library": [
+          "Grizzly Bears",
+          "Stout Adept",
+          "Lightning Bolt"
+        ]
+      },
+      {}
+    ]
+  },
+  "steps": [
+    {
+      "activate": {
+        "player": 0,
+        "card": "Transfigure Adept"
+      }
+    },
+    {
+      "resolve": {
+        "choose": [
+          {
+            "object": "Stout Adept"
+          }
+        ]
+      }
+    },
+    {
+      "expect": {
+        "absent": [
+          "Transfigure Adept"
+        ],
+        "battlefield": [
+          {
+            "name": "Stout Adept",
+            "controller": 0
+          }
+        ],
+        "library": [
+          2,
+          0
+        ]
+      }
+    }
+  ]
+}

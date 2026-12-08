@@ -1,0 +1,30 @@
+{
+  "language_version": "0.5.0",
+  "item_id": "echo-tester",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "echo"
+  ],
+  "behaviour": {
+    "name": "Echo Tester",
+    "cost": "{1}{G}",
+    "types": [
+      "creature"
+    ],
+    "subtypes": [
+      "tester"
+    ],
+    "power": 3,
+    "toughness": 3,
+    "abilities": [
+      {
+        "kind": "keyword",
+        "keyword": "echo",
+        "cost": {
+          "mana": "{1}{G}"
+        }
+      }
+    ]
+  }
+}

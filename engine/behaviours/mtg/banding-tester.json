@@ -1,0 +1,27 @@
+{
+  "language_version": "0.5.0",
+  "item_id": "banding-tester",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "banding"
+  ],
+  "behaviour": {
+    "name": "Banding Tester",
+    "cost": "{W}",
+    "types": [
+      "creature"
+    ],
+    "subtypes": [
+      "tester"
+    ],
+    "power": 1,
+    "toughness": 1,
+    "abilities": [
+      {
+        "kind": "keyword",
+        "keyword": "banding"
+      }
+    ]
+  }
+}

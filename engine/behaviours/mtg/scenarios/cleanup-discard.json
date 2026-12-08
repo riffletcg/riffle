@@ -1,7 +1,8 @@
 {
   "name": "cleanup-discard",
   "rules": [
-    "514.1"
+    "514.1",
+    "402.2"
   ],
   "about": "In the cleanup step the active player discards down to seven cards.",
   "setup": {

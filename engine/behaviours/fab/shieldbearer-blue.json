@@ -1,0 +1,40 @@
+{
+  "language_version": "0.5.0",
+  "item_id": "shieldbearer-blue",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "fab-an-ally-attacks",
+    "fab-an-ally-is-attacked",
+    "fab-an-ally-s-life-is-reset"
+  ],
+  "behaviour": {
+    "name": "Shieldbearer",
+    "cost": "{0}",
+    "supertypes": [],
+    "types": [
+      "action"
+    ],
+    "subtypes": [
+      "ally"
+    ],
+    "power": 2,
+    "pitch": 3,
+    "life": 3,
+    "abilities": [
+      {
+        "kind": "activated",
+        "cost": {
+          "mana": "{0}"
+        },
+        "effects": [
+          {
+            "attack": {}
+          }
+        ],
+        "sorcery": true,
+        "once_per_turn": true
+      }
+    ]
+  }
+}

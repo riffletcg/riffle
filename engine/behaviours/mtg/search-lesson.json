@@ -1,10 +1,11 @@
 {
-  "language_version": "0.2.0",
+  "language_version": "0.5.0",
   "item_id": "search-lesson",
   "source": "hand-written",
   "status": "tested",
   "tests": [
-    "keyword-search"
+    "keyword-search",
+    "panglacial-wurm-cast-while-searching"
   ],
   "behaviour": {
     "name": "Search Lesson",

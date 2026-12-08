@@ -1,0 +1,77 @@
+{
+  "name": "keyword-soulshift",
+  "rules": [
+    "702.46a"
+  ],
+  "about": "When a creature with soulshift 3 dies, its controller may return a Spirit card with mana value 3 or less from their graveyard to their hand: the 2 Spirit, not the 5 Spirit or the Bear.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Soulshift Adept"
+        ],
+        "graveyard": [
+          "High Spirit",
+          "Grizzly Bears",
+          "Spirit Adept"
+        ]
+      },
+      {
+        "battlefield": [
+          "Mountain"
+        ],
+        "hand": [
+          "Lightning Bolt"
+        ]
+      }
+    ]
+  },
+  "steps": [
+    {
+      "cast": {
+        "player": 1,
+        "card": "Lightning Bolt",
+        "choose": [
+          {
+            "target": "Soulshift Adept"
+          }
+        ]
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "stack": [
+          "ability of Soulshift Adept"
+        ]
+      }
+    },
+    {
+      "resolve": {
+        "choose": [
+          "yes"
+        ]
+      }
+    },
+    {
+      "expect": {
+        "hand": [
+          1,
+          0
+        ],
+        "zones": [
+          {
+            "card": "Spirit Adept",
+            "zone": "hand"
+          },
+          {
+            "card": "High Spirit",
+            "zone": "graveyard"
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,59 @@
+{
+  "name": "gravestorm",
+  "rules": [
+    "702.69a"
+  ],
+  "about": "As a spell with gravestorm is cast, it is copied once for each permanent put into a graveyard from the battlefield this turn.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Grizzly Bears",
+          "Mountain",
+          "Swamp"
+        ],
+        "hand": [
+          "Lightning Bolt",
+          "Gravestorm Tester"
+        ]
+      },
+      {}
+    ]
+  },
+  "steps": [
+    {
+      "cast": {
+        "player": 0,
+        "card": "Lightning Bolt",
+        "choose": [
+          {
+            "target": "Grizzly Bears"
+          }
+        ]
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "cast": {
+        "player": 0,
+        "card": "Gravestorm Tester"
+      }
+    },
+    {
+      "resolve": {
+        "times": 3
+      }
+    },
+    {
+      "expect": {
+        "life": [
+          20,
+          18
+        ],
+        "stack": []
+      }
+    }
+  ]
+}

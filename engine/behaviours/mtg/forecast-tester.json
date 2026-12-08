@@ -1,0 +1,55 @@
+{
+  "language_version": "0.5.0",
+  "item_id": "forecast-tester",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "forecast"
+  ],
+  "behaviour": {
+    "name": "Forecast Tester",
+    "cost": "{2}{W}",
+    "types": [
+      "sorcery"
+    ],
+    "abilities": [
+      {
+        "kind": "spell",
+        "effects": [
+          {
+            "gain_life": {
+              "amount": 4
+            }
+          }
+        ]
+      },
+      {
+        "kind": "activated",
+        "zone": "hand",
+        "cost": {
+          "mana": "{W}"
+        },
+        "condition": {
+          "all": [
+            "your_turn",
+            {
+              "step": "upkeep"
+            }
+          ]
+        },
+        "effects": [
+          {
+            "reveal": {
+              "what": "this"
+            }
+          },
+          {
+            "gain_life": {
+              "amount": 2
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

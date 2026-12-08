@@ -1,0 +1,66 @@
+{
+  "language_version": "0.5.0",
+  "item_id": "incubation-rite",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "incubate"
+  ],
+  "behaviour": {
+    "name": "Incubation Rite",
+    "cost": "{G}",
+    "types": [
+      "sorcery"
+    ],
+    "abilities": [
+      {
+        "kind": "spell",
+        "effects": [
+          {
+            "create_tokens": {
+              "token": {
+                "name": "Incubator",
+                "types": [
+                  "artifact"
+                ],
+                "subtypes": [
+                  "incubator"
+                ],
+                "abilities": [
+                  {
+                    "kind": "activated",
+                    "cost": {
+                      "mana": "{2}"
+                    },
+                    "effects": [
+                      {
+                        "transform": {
+                          "what": "this"
+                        }
+                      }
+                    ]
+                  }
+                ],
+                "back": {
+                  "name": "Phyrexian Token",
+                  "types": [
+                    "artifact",
+                    "creature"
+                  ],
+                  "subtypes": [
+                    "phyrexian"
+                  ],
+                  "power": 0,
+                  "toughness": 0
+                }
+              },
+              "counters": {
+                "+1/+1": 3
+              }
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

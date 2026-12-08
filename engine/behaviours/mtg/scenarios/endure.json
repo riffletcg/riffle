@@ -1,0 +1,56 @@
+{
+  "name": "endure",
+  "rules": [
+    "701.63a"
+  ],
+  "about": "A permanent that endures 2 gets two +1/+1 counters, or its controller creates a 2/2 white Spirit token instead.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Plains",
+          "Plains"
+        ],
+        "hand": [
+          "Enduring Tester"
+        ]
+      },
+      {}
+    ]
+  },
+  "steps": [
+    {
+      "cast": {
+        "player": 0,
+        "card": "Enduring Tester"
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "resolve": {
+        "choose": [
+          {
+            "number": 0
+          }
+        ]
+      }
+    },
+    {
+      "expect": {
+        "battlefield": [
+          {
+            "name": "Enduring Tester",
+            "counters": {
+              "+1/+1": 2
+            }
+          }
+        ],
+        "absent": [
+          "Spirit"
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,73 @@
+{
+  "name": "shuffle",
+  "rules": [
+    "701.24a"
+  ],
+  "about": "To shuffle a library is to put its cards in a random order: the same cards, in an order the game's seeded stream decides.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Island"
+        ],
+        "hand": [
+          "Shuffle Lesson"
+        ],
+        "library": [
+          "Plains",
+          "Swamp",
+          "Mountain",
+          "Forest",
+          "Grizzly Bears"
+        ]
+      },
+      {}
+    ]
+  },
+  "steps": [
+    {
+      "cast": {
+        "player": 0,
+        "card": "Shuffle Lesson"
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "library": [
+          5,
+          0
+        ],
+        "zones": [
+          {
+            "card": "Swamp",
+            "zone": "library",
+            "place": 0
+          },
+          {
+            "card": "Mountain",
+            "zone": "library",
+            "place": 1
+          },
+          {
+            "card": "Forest",
+            "zone": "library",
+            "place": 2
+          },
+          {
+            "card": "Plains",
+            "zone": "library",
+            "place": 3
+          },
+          {
+            "card": "Grizzly Bears",
+            "zone": "library",
+            "place": 4
+          }
+        ]
+      }
+    }
+  ]
+}

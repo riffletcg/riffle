@@ -1,7 +1,8 @@
 {
   "name": "legend-rule",
   "rules": [
-    "704.5j"
+    "704.5j",
+    "201.2a"
   ],
   "about": "A player who controls two legendary permanents with the same name chooses one to keep, and the other is put into its owner's graveyard. The player may keep the newer one.",
   "setup": {

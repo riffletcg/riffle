@@ -1,0 +1,40 @@
+{
+  "language_version": "0.5.0",
+  "item_id": "half-recall",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "split-card-name"
+  ],
+  "behaviour": {
+    "name": "Half Recall",
+    "cost": "{B}",
+    "types": [
+      "sorcery"
+    ],
+    "abilities": [
+      {
+        "kind": "spell",
+        "targets": [
+          {
+            "objects": {
+              "zone": "graveyard",
+              "owner": "you",
+              "name": "Fire Tester"
+            }
+          }
+        ],
+        "effects": [
+          {
+            "return": {
+              "what": {
+                "target": 0
+              },
+              "to": "hand"
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

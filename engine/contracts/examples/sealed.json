@@ -1,8 +1,7 @@
 {
-  "schema_version": "0.2.0",
+  "schema_version": "0.5.0",
   "name": "Sealed pools from a pocket cube",
   "description": "Four seats each open three packs of five cards from a cube of 64 and keep them all. The run counts the creatures, the lands, and the red cards in one pack and in each seat's pool. Every estimate has an exact value to be checked against.",
-  "license": "CC0-1.0",
   "game": "mtg",
   "format": "pocket-cube",
   "list": "lists/pocket-cube.txt",

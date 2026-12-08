@@ -1,0 +1,43 @@
+{
+  "language_version": "0.5.0",
+  "item_id": "naming-ward",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "choose-a-card-name"
+  ],
+  "behaviour": {
+    "name": "Naming Ward",
+    "cost": "{2}",
+    "types": [
+      "artifact"
+    ],
+    "abilities": [
+      {
+        "kind": "triggered",
+        "when": {
+          "moves": {
+            "what": "this",
+            "to": "battlefield"
+          }
+        },
+        "effects": [
+          {
+            "name_card": {}
+          }
+        ]
+      },
+      {
+        "kind": "static",
+        "effect": {
+          "cost_increase": {
+            "spells": {
+              "named": true
+            },
+            "mana": "{2}"
+          }
+        }
+      }
+    ]
+  }
+}

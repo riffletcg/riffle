@@ -1,0 +1,32 @@
+{
+  "language_version": "0.5.0",
+  "item_id": "panglacial-wurm",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "panglacial-wurm-cast-while-searching"
+  ],
+  "behaviour": {
+    "name": "Panglacial Wurm",
+    "cost": "{5}{G}{G}",
+    "types": [
+      "creature"
+    ],
+    "subtypes": [
+      "wurm"
+    ],
+    "power": 9,
+    "toughness": 5,
+    "abilities": [
+      {
+        "kind": "keyword",
+        "keyword": "trample"
+      },
+      {
+        "kind": "static",
+        "zone": "library",
+        "effect": "cast_while_searching"
+      }
+    ]
+  }
+}

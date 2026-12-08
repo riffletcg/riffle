@@ -3,7 +3,8 @@
   "rules": [
     "702.29a",
     "701.9",
-    "602.2"
+    "602.2",
+    "701.2a"
   ],
   "about": "Cycling is an activated ability of the card in its owner's hand: pay the cost and discard the card, and draw a card when the ability resolves. It may be activated at any time, the card is in the graveyard before the ability resolves, and an ability that watches for a discard triggers. The card has no such ability in the graveyard.",
   "setup": {

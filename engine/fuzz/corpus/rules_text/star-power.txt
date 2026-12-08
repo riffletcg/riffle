@@ -1,0 +1,6 @@
+Tarmogoyf
+{1}{G}
+Creature — Lhurgoyf
+*
+1+*
+

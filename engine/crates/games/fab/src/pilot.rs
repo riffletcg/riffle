@@ -1,6 +1,9 @@
 //! The goldfish pilot: a simple, fixed way of playing a deck out with no one to answer.
 
-use riffle_engine::{Asked, Choice, Chooser, Decision, Game, ObjectId, Target};
+use riffle_engine::goldfish::{best, target_score};
+use riffle_engine::policy::{Known, Params, Policy};
+use riffle_engine::word;
+use riffle_engine::{Asked, Choice, Chooser, Decision, Game, ObjectId};
 
 /// Attacks as hard as it can.
 ///
@@ -17,13 +20,23 @@ use riffle_engine::{Asked, Choice, Chooser, Decision, Game, ObjectId, Target};
 ///   on another's turn, and puts its pitched cards on the bottom in the order they were
 ///   pitched.
 ///
-/// Among equals it takes the first, so it never draws a random number.
+/// Among equals it takes the first, so it never draws a random number, and it keeps
+/// nothing from one decision to the next.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct Strike;
 
 impl Strike {
     pub const NAME: &'static str = "strike";
     pub const VERSION: &'static str = "1";
+    /// It takes no parameters.
+    pub const KNOWN: Known = Known {
+        name: Self::NAME,
+        version: Self::VERSION,
+        about: "Flesh and Blood's pilot, which attacks as hard as it can and takes no mulligan.",
+        params: &[],
+        defaults: Params::new,
+        build: |params, _| params.is_empty().then(|| Box::new(Self) as Box<dyn Policy>),
+    };
 }
 
 fn power(game: &Game, id: ObjectId) -> u32 {
@@ -31,13 +44,14 @@ fn power(game: &Game, id: ObjectId) -> u32 {
     u32::try_from(power).unwrap_or(0)
 }
 
-/// How much the pilot wants to play or activate what an option names.
-fn wanted(game: &Game, option: &Choice) -> Option<u32> {
+/// How much the pilot wants to play or activate what an option names: go again first, then
+/// an attack, then power.
+fn wanted(game: &Game, option: &Choice) -> Option<(bool, bool, u32)> {
     let (object, attacks) = match option {
         Choice::Cast { card, .. } => {
             let attack = game
                 .chars(*card)
-                .is_some_and(|chars| chars.subtypes.contains("attack"));
+                .is_some_and(|chars| chars.is_a(word!("attack")));
             (*card, attack)
         }
         Choice::Activate { source, .. } => (*source, true),
@@ -45,20 +59,9 @@ fn wanted(game: &Game, option: &Choice) -> Option<u32> {
     };
     let go_again = game
         .chars(object)
-        .is_some_and(|chars| chars.has_keyword("go again"));
+        .is_some_and(|chars| chars.has_keyword(word!("go again")));
     let power = if attacks { power(game, object) } else { 0 };
-    Some(u32::from(go_again) * 1_000 + u32::from(attacks) * 100 + power)
-}
-
-/// The first option with the highest score among those that have one.
-fn best(options: &[Choice], score: impl Fn(&Choice) -> Option<u32>) -> Option<usize> {
-    let scored = options
-        .iter()
-        .enumerate()
-        .filter_map(|(place, option)| Some((score(option)?, place)));
-    scored
-        .max_by_key(|(score, place)| (*score, std::cmp::Reverse(*place)))
-        .map(|(_, place)| place)
+    Some((go_again, attacks, power))
 }
 
 impl Chooser for Strike {
@@ -76,16 +79,17 @@ impl Chooser for Strike {
                 Choice::Object(id) => Some(power(game, *id)),
                 _ => None,
             }),
-            Asked::Target { .. } => best(options, |option| match option {
-                Choice::Target(Target::Player(player)) => Some(if *player == me { 0 } else { 2 }),
-                Choice::Target(Target::Object(id)) => {
-                    let theirs = game.chars(*id).is_some_and(|chars| chars.controller != me);
-                    Some(u32::from(theirs))
-                }
-                _ => None,
-            }),
+            Asked::Target { .. } => best(options, |option| target_score(game, me, option)),
             _ => None,
         };
         chosen.unwrap_or(0)
     }
+}
+
+impl Policy for Strike {
+    fn named(&self) -> (&'static str, &'static str) {
+        (Self::NAME, Self::VERSION)
+    }
+
+    fn told(&mut self, _: &Game, _: &Decision, _: usize) {}
 }

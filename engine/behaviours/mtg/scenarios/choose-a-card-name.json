@@ -1,0 +1,68 @@
+{
+  "name": "choose-a-card-name",
+  "rules": [
+    "201.3"
+  ],
+  "about": "A player who chooses a card name chooses the name of a card, which the permanent keeps: spells of that name then cost {2} more, so the opponent's last mana no longer casts one.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Plains",
+          "Plains"
+        ],
+        "hand": [
+          "Naming Ward"
+        ]
+      },
+      {
+        "battlefield": [
+          "Mountain"
+        ],
+        "hand": [
+          "Lightning Bolt"
+        ]
+      }
+    ]
+  },
+  "steps": [
+    {
+      "expect": {
+        "can": [
+          {
+            "player": 1,
+            "cast": "Lightning Bolt"
+          }
+        ]
+      }
+    },
+    {
+      "cast": {
+        "player": 0,
+        "card": "Naming Ward"
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "resolve": {
+        "choose": [
+          {
+            "number": 0
+          }
+        ]
+      }
+    },
+    {
+      "expect": {
+        "cannot": [
+          {
+            "player": 1,
+            "cast": "Lightning Bolt"
+          }
+        ]
+      }
+    }
+  ]
+}

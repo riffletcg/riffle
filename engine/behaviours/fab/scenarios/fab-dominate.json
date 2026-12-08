@@ -5,7 +5,8 @@
     "8.3.4a",
     "8.3.4b",
     "7.4.2c",
-    "7.3.2b"
+    "7.3.2b",
+    "1.0.2"
   ],
   "about": "An attack with dominate is defended by at most one card from hand: an equipment may join it, but no defense reaction may be played. 6 power against 3 defense hits for 3.",
   "setup": {

@@ -1,11 +1,13 @@
 {
-  "language_version": "0.2.0",
+  "language_version": "0.5.0",
   "item_id": "plain-ruin",
   "source": "hand-written",
   "status": "tested",
   "tests": [
     "range-of-influence",
-    "regeneration-shield"
+    "regeneration-shield",
+    "worldgorger-dragon-leaves-first",
+    "worldgorger-dragon-returns-what-it-exiled"
   ],
   "behaviour": {
     "name": "Plain Ruin",

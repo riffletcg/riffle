@@ -1,0 +1,62 @@
+{
+  "name": "fab-an-ally-attacks",
+  "rules": [
+    "8.2.8c",
+    "8.3.1",
+    "7.2.2b",
+    "7.2.3a"
+  ],
+  "about": "An ally attacks with its attack ability, hits for its power, and stays in the arena when the chain closes.",
+  "setup": {
+    "players": [
+      {
+        "hero": "aria-edge-of-dawn",
+        "arena": [
+          "shieldbearer-blue"
+        ]
+      },
+      {
+        "hero": "aria-edge-of-dawn"
+      }
+    ]
+  },
+  "steps": [
+    {
+      "activate": {
+        "player": 0,
+        "card": "shieldbearer-blue"
+      }
+    },
+    {
+      "pass": {}
+    },
+    {
+      "expect": {
+        "chain": [
+          "shieldbearer-blue"
+        ],
+        "step": "attack"
+      }
+    },
+    {
+      "pass": {
+        "times": 5
+      }
+    },
+    {
+      "expect": {
+        "step": "action",
+        "life": [
+          40,
+          38
+        ],
+        "zones": [
+          {
+            "card": "shieldbearer-blue",
+            "zone": "arena"
+          }
+        ]
+      }
+    }
+  ]
+}

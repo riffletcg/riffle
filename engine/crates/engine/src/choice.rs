@@ -76,8 +76,8 @@ pub enum Asked {
     Give(&'static str),
     /// The value of X, the largest that can be paid first.
     X,
-    /// Which way to pay the symbols of a cost that can be paid two ways: the place of the
-    /// way among those the player can pay, every symbol's first way first.
+    /// Which way to pay the symbols of a cost that can be paid more than one way: the place
+    /// of the way among those the player can pay, every symbol's first way first.
     Way,
     /// A mode of a modal spell, or `No` for no more.
     Mode,
@@ -168,7 +168,7 @@ impl Game {
         asked: Asked,
         options: Vec<Choice>,
     ) -> Option<Choice> {
-        ask(self, chooser, player, asked, options)
+        ask(self, chooser, self.decider(player), asked, options)
     }
 }
 
@@ -188,7 +188,7 @@ pub struct Random(pub Stream);
 
 impl<Table: ?Sized> Chooser<Table> for Random {
     fn choose(&mut self, _: &Table, decision: &Decision) -> usize {
-        let count = u32::try_from(decision.options.len()).unwrap_or(u32::MAX);
+        let count = crate::saturate(decision.options.len());
         self.0.below(count) as usize
     }
 }

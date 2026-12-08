@@ -1,0 +1,41 @@
+[build-system]
+requires = ["maturin>=1.16,<2"]
+build-backend = "maturin"
+
+[project]
+name = "riffle-engine"
+description = "Riffle's rules engine for Python"
+requires-python = ">=3.12"
+license = "AGPL-3.0-or-later"
+dynamic = ["version"]
+
+[project.optional-dependencies]
+pettingzoo = ["pettingzoo>=1.25", "gymnasium>=1.1"]
+
+# What the tests run with, locked in uv.lock beside this file with the extra.
+[dependency-groups]
+dev = ["pytest>=9.1.1"]
+
+# The package is the Python in python/riffle_engine, with the Rust as its module _native.
+[tool.maturin]
+manifest-path = "../Cargo.toml"
+python-source = "python"
+module-name = "riffle_engine._native"
+features = ["python"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+# Rebuild when the Rust behind the package changes, not only when this folder does.
+[tool.uv]
+cache-keys = [
+    { file = "pyproject.toml" },
+    { file = "python/**/*.py" },
+    { file = "../Cargo.toml" },
+    { file = "../src/**/*.rs" },
+    { file = "../../crates/**/*.rs" },
+    { file = "../../crates/**/Cargo.toml" },
+    { file = "../../../core/crates/**/*.rs" },
+    { file = "../../../core/crates/*/Cargo.toml" },
+    { file = "../../../Cargo.lock" },
+]

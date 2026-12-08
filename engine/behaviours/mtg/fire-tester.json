@@ -1,10 +1,11 @@
 {
-  "language_version": "0.2.0",
+  "language_version": "0.5.0",
   "item_id": "fire-tester",
   "source": "hand-written",
   "status": "tested",
   "tests": [
-    "split-card"
+    "split-card",
+    "split-card-name"
   ],
   "behaviour": {
     "name": "Fire Tester",

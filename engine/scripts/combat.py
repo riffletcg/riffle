@@ -1,58 +1,43 @@
 """Combat, the state-based actions, and the turn-based actions of each step."""
 
+from functools import partial
+
 from helpers import (
     CREATURE,
+    PLAYER,
     activate,
     assign,
     attack,
     begin,
     block,
     cast,
+    chapter,
     chosen,
+    creature,
     end_combat,
     end_turn,
     expect,
+    gain,
     held,
+    instant,
     kw,
     may,
+    pair,
     play,
+    pump,
     resolve,
     scenario,
     seat,
-    spell,
     static,
     target,
+    triggered,
     turn,
     turns,
 )
 
-PLAYER = {"players": True}
+soldier = partial(creature, subtypes=("soldier",))
+
 LANDS = ["Plains", "Plains", "Plains"]
-
-
-def soldier(name, cost, power, toughness, *abilities, **more):
-    """Make a Soldier creature card."""
-    card = dict(
-        name=name,
-        type="Creature — Soldier",
-        cost=cost,
-        types=["creature"],
-        subtypes=["soldier"],
-        power=power,
-        toughness=toughness,
-        abilities=list(abilities),
-    )
-    return {**card, **more}
-
-
-def instant(name, cost, targets, effects, kind="instant"):
-    """Make an instant or a sorcery that does the effects."""
-    return dict(name=name, type=kind.title(), cost=cost, types=[kind], abilities=[spell(targets, effects)])
-
-
-def when(trigger, *effects):
-    """Write a triggered ability."""
-    return {"kind": "triggered", "when": trigger, "effects": list(effects)}
 
 
 def change(what, *modify):
@@ -60,34 +45,25 @@ def change(what, *modify):
     return {"continuous": {"affects": what, "modify": list(modify)}}
 
 
-def pump(what, power, toughness):
-    """Give objects power and toughness until the end of the turn."""
-    return change(what, {"add_power_toughness": [power, toughness]})
+def aura_static(*modify):
+    """Write the static ability of an Aura or an Equipment.
 
-
-def gain(amount):
-    """Have the controller gain life."""
-    return {"gain_life": {"amount": amount}}
-
-
-def attached(*modify):
-    """Write the static ability of an Aura or an Equipment that changes what it is attached to."""
+    The ability changes what the Aura or Equipment is attached to.
+    """
     return static({"continuous": {"affects": "attached", "modify": list(modify)}})
 
 
-def chapter(number, *effects):
-    """Write a Saga's chapter ability."""
-    return when({"counters_put": {"what": "this", "counter": "lore", "reaching": number}}, *effects)
-
-
-def pair(creature, blocks):
-    """Name a creature and an attacker it may or may not block."""
-    return {"creature": creature, "blocks": blocks}
-
-
 OTHERS_YOU_CONTROL = {"types": ["creature"], "controller": "you", "other": True}
-PROTECTION_FROM_RED = {"kind": "keyword", "keyword": "protection", "filter": {"colours": ["red"]}}
-PROTECTION_FROM_ARTIFACTS = {"kind": "keyword", "keyword": "protection", "filter": {"types": ["artifact"]}}
+PROTECTION_FROM_RED = {
+    "kind": "keyword",
+    "keyword": "protection",
+    "filter": {"colours": ["red"]},
+}
+PROTECTION_FROM_ARTIFACTS = {
+    "kind": "keyword",
+    "keyword": "protection",
+    "filter": {"types": ["artifact"]},
+}
 
 CARDS = [
     soldier("Line Legionary", "{1}{W}", 2, 2),
@@ -107,7 +83,11 @@ CARDS = [
     soldier("Reaching Legionary", "{1}{G}", 1, 3, kw("reach")),
     soldier("Watchful Legionary", "{1}{W}", 2, 2, kw("vigilance")),
     soldier(
-        "Warded Legionary", "{1}{U}", 2, 2, {"kind": "keyword", "keyword": "ward", "cost": {"mana": "{2}"}}
+        "Warded Legionary",
+        "{1}{U}",
+        2,
+        2,
+        {"kind": "keyword", "keyword": "ward", "cost": {"mana": "{2}"}},
     ),
     soldier("Unyielding Legionary", "{2}{W}", 2, 2, kw("indestructible")),
     soldier("Pure Legionary", "{1}{W}", 2, 2, PROTECTION_FROM_RED),
@@ -116,11 +96,33 @@ CARDS = [
         "{1}{G}",
         2,
         2,
-        {"kind": "activated", "cost": {"mana": "{G}"}, "effects": [{"regenerate": {"what": "this"}}]},
+        {
+            "kind": "activated",
+            "cost": {"mana": "{G}"},
+            "effects": [{"regenerate": {"what": "this"}}],
+        },
     ),
-    soldier("Horn Legionary", "{1}{W}", 2, 2, when({"attacks": {"what": "this"}}, gain(1))),
-    soldier("Sentry Legionary", "{1}{W}", 1, 3, when({"blocks": {"what": "this"}}, gain(1))),
-    soldier("Bait Legionary", "{1}{W}", 2, 2, when({"blocked": {"what": "this"}}, gain(2))),
+    soldier(
+        "Horn Legionary",
+        "{1}{W}",
+        2,
+        2,
+        triggered({"attacks": {"what": "this"}}, gain(1)),
+    ),
+    soldier(
+        "Sentry Legionary",
+        "{1}{W}",
+        1,
+        3,
+        triggered({"blocks": {"what": "this"}}, gain(1)),
+    ),
+    soldier(
+        "Bait Legionary",
+        "{1}{W}",
+        2,
+        2,
+        triggered({"blocked": {"what": "this"}}, gain(2)),
+    ),
     soldier(
         "Standard-Bearer Legionary",
         "{1}{W}",
@@ -135,16 +137,38 @@ CARDS = [
             }
         ),
     ),
-    soldier("Mourning Legionary", "{1}{B}", 1, 1, when({"discards": {"who": "you"}}, pump("this", 2, 2))),
+    soldier(
+        "Mourning Legionary",
+        "{1}{B}",
+        1,
+        1,
+        triggered({"discards": {"who": "you"}}, pump("this", 2, 2)),
+    ),
     soldier(
         "Dawn Legionary",
         "{1}{G}",
         1,
         1,
-        when({"begins": {"step": "upkeep", "whose": "you"}}, {"add_mana": {"mana": "{G}"}}),
+        triggered(
+            {"begins": {"step": "upkeep", "whose": "you"}},
+            {"add_mana": {"mana": "{G}"}},
+        ),
     ),
-    soldier("Dusk Legionary", "{1}{W}", 1, 1, when({"begins": {"step": "end", "whose": "you"}}, gain(1))),
-    soldier("Legion Captain", "{1}{W}", 2, 2, type="Legendary Creature — Soldier", supertypes=["legendary"]),
+    soldier(
+        "Dusk Legionary",
+        "{1}{W}",
+        1,
+        1,
+        triggered({"begins": {"step": "end", "whose": "you"}}, gain(1)),
+    ),
+    soldier(
+        "Legion Captain",
+        "{1}{W}",
+        2,
+        2,
+        type="Legendary Creature — Soldier",
+        supertypes=["legendary"],
+    ),
     soldier(
         "Legion Warlord",
         "{R}",
@@ -154,22 +178,63 @@ CARDS = [
         type="Legendary Creature — Soldier",
         supertypes=["legendary"],
     ),
-    instant("Red Strike", "{R}", [CREATURE], [{"damage": {"amount": 3, "to": {"target": 0}}}]),
-    instant("Heavy Strike", "{1}{R}", [CREATURE], [{"damage": {"amount": 4, "to": {"target": 0}}}]),
+    instant(
+        "Red Strike",
+        "{R}",
+        [CREATURE],
+        [{"damage": {"amount": 3, "to": {"target": 0}}}],
+    ),
+    instant(
+        "Heavy Strike",
+        "{1}{R}",
+        [CREATURE],
+        [{"damage": {"amount": 4, "to": {"target": 0}}}],
+    ),
     instant(
         "Hardening Fire",
         "{R}",
         [CREATURE],
         [{"damage": {"amount": 2, "to": {"target": 0}}}, pump({"target": 0}, 0, 2)],
     ),
-    instant("Pyre of Ends", "{R}", [], [{"damage": {"amount": 1, "to": "players"}}], kind="sorcery"),
-    instant("Sudden Edge", "{W}", [CREATURE], [change({"target": 0}, {"gain": [kw("first strike")]})]),
-    instant("Blunted Edge", "{U}", [CREATURE], [change({"target": 0}, {"lose": ["first strike"]})]),
-    instant("White Shield", "{W}", [CREATURE], [change({"target": 0}, {"gain": [PROTECTION_FROM_RED]})]),
-    instant("Iron Ward", "{W}", [CREATURE], [change({"target": 0}, {"gain": [PROTECTION_FROM_ARTIFACTS]})]),
-    instant("Legion's End", "{1}{B}", [CREATURE], [{"destroy": {"what": {"target": 0}}}]),
     instant(
-        "Final End", "{2}{B}", [CREATURE], [{"destroy": {"what": {"target": 0}, "no_regeneration": True}}]
+        "Pyre of Ends",
+        "{R}",
+        [],
+        [{"damage": {"amount": 1, "to": "players"}}],
+        kind="sorcery",
+    ),
+    instant(
+        "Sudden Edge",
+        "{W}",
+        [CREATURE],
+        [change({"target": 0}, {"gain": [kw("first strike")]})],
+    ),
+    instant(
+        "Blunted Edge",
+        "{U}",
+        [CREATURE],
+        [change({"target": 0}, {"lose": ["first strike"]})],
+    ),
+    instant(
+        "White Shield",
+        "{W}",
+        [CREATURE],
+        [change({"target": 0}, {"gain": [PROTECTION_FROM_RED]})],
+    ),
+    instant(
+        "Iron Ward",
+        "{W}",
+        [CREATURE],
+        [change({"target": 0}, {"gain": [PROTECTION_FROM_ARTIFACTS]})],
+    ),
+    instant(
+        "Legion's End", "{1}{B}", [CREATURE], [{"destroy": {"what": {"target": 0}}}]
+    ),
+    instant(
+        "Final End",
+        "{2}{B}",
+        [CREATURE],
+        [{"destroy": {"what": {"target": 0}, "no_regeneration": True}}],
     ),
     instant("Withering Gaze", "{B}", [CREATURE], [pump({"target": 0}, -3, -3)]),
     instant(
@@ -179,7 +244,12 @@ CARDS = [
         [{"sacrifice": {"who": "players", "what": {"types": ["creature"]}}}],
         kind="sorcery",
     ),
-    instant("Recall Order", "{U}", [CREATURE], [{"return": {"what": {"target": 0}, "to": "hand"}}]),
+    instant(
+        "Recall Order",
+        "{U}",
+        [CREATURE],
+        [{"return": {"what": {"target": 0}, "to": "hand"}}],
+    ),
     instant(
         "Twin Echo",
         "{U}",
@@ -199,7 +269,10 @@ CARDS = [
         cost="{W}",
         types=["enchantment"],
         subtypes=["aura"],
-        abilities=[{"kind": "enchant", "target": CREATURE}, attached({"add_power_toughness": [1, 1]})],
+        abilities=[
+            {"kind": "enchant", "target": CREATURE},
+            aura_static({"add_power_toughness": [1, 1]}),
+        ],
     ),
     dict(
         name="Red Blessing",
@@ -207,7 +280,10 @@ CARDS = [
         cost="{R}",
         types=["enchantment"],
         subtypes=["aura"],
-        abilities=[{"kind": "enchant", "target": CREATURE}, attached({"add_power_toughness": [1, 0]})],
+        abilities=[
+            {"kind": "enchant", "target": CREATURE},
+            aura_static({"add_power_toughness": [1, 0]}),
+        ],
     ),
     dict(
         name="Legion Blade",
@@ -216,7 +292,7 @@ CARDS = [
         types=["artifact"],
         subtypes=["equipment"],
         abilities=[
-            attached({"add_power_toughness": [2, 0]}),
+            aura_static({"add_power_toughness": [2, 0]}),
             {"kind": "keyword", "keyword": "equip", "cost": {"mana": "{1}"}},
         ],
     ),
@@ -236,7 +312,11 @@ CARDS = [
         types=["enchantment"],
     ),
     dict(
-        name="Far World", type="World Enchantment", cost="{1}{W}", supertypes=["world"], types=["enchantment"]
+        name="Far World",
+        type="World Enchantment",
+        cost="{1}{W}",
+        supertypes=["world"],
+        types=["enchantment"],
     ),
     dict(
         name="Legion Strategist",
@@ -269,9 +349,9 @@ COMBAT = [
     scenario(
         "declare-attackers",
         ["508.1", "302.6", "702.10"],
-        "Only an untapped creature its controller has controlled since the turn began may attack, "
-        "unless it has haste. The creatures declared as attackers become tapped and deal their damage "
-        "to the player they attack.",
+        "Only an untapped creature its controller has controlled since the turn began "
+        "may attack, unless it has haste. The creatures declared as attackers become "
+        "tapped and deal their damage to the player they attack.",
         [
             seat(
                 [
@@ -295,7 +375,9 @@ COMBAT = [
                 can_attack=["Line Legionary", "Swift Legionary"],
                 cannot_attack=["Tall Legionary", "Grizzly Bears"],
             ),
-            begin("declare_attackers", attack("Line Legionary"), attack("Swift Legionary")),
+            begin(
+                "declare_attackers", attack("Line Legionary"), attack("Swift Legionary")
+            ),
             expect(
                 battlefield=[
                     {"name": "Line Legionary", "attacking": True, "tapped": True},
@@ -311,28 +393,33 @@ COMBAT = [
     scenario(
         "attack-a-planeswalker",
         ["508.1", "306", "120.3", "704.5i"],
-        "One creature attacks the defending player and another a planeswalker that player controls. "
-        "The planeswalker's damage removes its loyalty counters, and with none left it is put into its "
-        "owner's graveyard; the player is dealt only the other creature's damage.",
+        "One creature attacks the defending player and another a planeswalker that "
+        "player controls. The planeswalker's damage removes its loyalty counters, and "
+        "with none left it is put into its owner's graveyard; the player is dealt only "
+        "the other creature's damage.",
         [seat(["Line Legionary", "Tall Legionary"]), seat(["Legion Strategist"])],
         [
             begin(
-                "declare_attackers", attack("Line Legionary", "Legion Strategist"), attack("Tall Legionary")
+                "declare_attackers",
+                attack("Line Legionary", "Legion Strategist"),
+                attack("Tall Legionary"),
             ),
             begin("declare_blockers"),
             begin("combat_damage"),
             expect(
-                life=[20, 17], absent=["Legion Strategist"], zones=[held("Legion Strategist", "graveyard")]
+                life=[20, 17],
+                absent=["Legion Strategist"],
+                zones=[held("Legion Strategist", "graveyard")],
             ),
         ],
     ),
     scenario(
         "attack-a-battle",
         ["310", "508.1", "509.1", "310.7", "310.12b"],
-        "A player's creature may attack a Siege the player controls, which an opponent protects; that "
-        "opponent is the defending player and may block. The damage removes defense counters, and when "
-        "the last is removed the Siege's ability triggers, which exiles it; its controller need not cast "
-        "it.",
+        "A player's creature may attack a Siege the player controls, which an opponent "
+        "protects; that opponent is the defending player and may block. The damage "
+        "removes defense counters, and when the last is removed the Siege's ability "
+        "triggers, which exiles it; its controller need not cast it.",
         [seat(["Legion Siege", "Tall Legionary"]), seat(["Line Legionary"])],
         [
             begin("declare_attackers", attack("Tall Legionary", "Legion Siege")),
@@ -347,8 +434,8 @@ COMBAT = [
     scenario(
         "attack-trigger",
         ["508.1", "508.3", "603.3"],
-        "An ability that triggers when its creature attacks goes on the stack once attackers are "
-        "declared, before any blocker is.",
+        "An ability that triggers when its creature attacks goes on the stack once "
+        "attackers are declared, before any blocker is.",
         [seat(["Horn Legionary", "Line Legionary"]), seat()],
         [
             begin("declare_attackers", attack("Horn Legionary")),
@@ -363,12 +450,19 @@ COMBAT = [
     scenario(
         "two-blockers-divided-damage",
         ["509.1", "510.1c", "510.2"],
-        "A tapped creature cannot block. Two creatures block one attacker, whose controller divides its "
-        "3 damage between them as chosen: 1 to the first and 2 to the second, so only the second dies. "
-        "Both blockers deal their damage to the attacker, which dies.",
+        "A tapped creature cannot block. Two creatures block one attacker, whose "
+        "controller divides its 3 damage between them as chosen: 1 to the first and 2 "
+        "to the second, so only the second dies. Both blockers deal their damage to "
+        "the attacker, which dies.",
         [
             seat(["Tall Legionary"]),
-            seat(["Line Legionary", "Grizzly Bears", {"card": "Wall Legionary", "tapped": True}]),
+            seat(
+                [
+                    "Line Legionary",
+                    "Grizzly Bears",
+                    {"card": "Wall Legionary", "tapped": True},
+                ]
+            ),
         ],
         [
             begin("declare_attackers", attack("Tall Legionary")),
@@ -392,9 +486,9 @@ COMBAT = [
     scenario(
         "blocker-leaves",
         ["509.1h", "510.1c", "702.19"],
-        "Two attackers are blocked and both blockers are destroyed before damage. Each attacker stays "
-        "blocked: the one without trample deals no damage, and the one with trample deals all of its "
-        "damage to the player.",
+        "Two attackers are blocked and both blockers are destroyed before damage. Each "
+        "attacker stays blocked: the one without trample deals no damage, and the one "
+        "with trample deals all of its damage to the player.",
         [
             seat(
                 ["Tall Legionary", "Trampling Legionary", "Mountain", "Mountain"],
@@ -403,7 +497,11 @@ COMBAT = [
             seat(["Line Legionary", "Grizzly Bears"]),
         ],
         [
-            begin("declare_attackers", attack("Tall Legionary"), attack("Trampling Legionary")),
+            begin(
+                "declare_attackers",
+                attack("Tall Legionary"),
+                attack("Trampling Legionary"),
+            ),
             begin(
                 "declare_blockers",
                 block("Line Legionary", "Tall Legionary"),
@@ -415,15 +513,21 @@ COMBAT = [
             resolve(),
             expect(absent=["Line Legionary", "Grizzly Bears"]),
             begin("combat_damage"),
-            expect(life=[20, 16], battlefield=[{"name": "Tall Legionary", "attacking": True, "damage": 0}]),
+            expect(
+                life=[20, 16],
+                battlefield=[
+                    {"name": "Tall Legionary", "attacking": True, "damage": 0}
+                ],
+            ),
         ],
     ),
     scenario(
         "block-triggers",
         ["509.1", "509.3", "603.3"],
-        "Two creatures block one attacker. Each blocker's ability that triggers when it blocks triggers, "
-        "and the attacker's ability that triggers when it becomes blocked triggers once. The active "
-        "player's ability goes on the stack first, so it resolves last.",
+        "Two creatures block one attacker. Each blocker's ability that triggers when "
+        "it blocks triggers, and the attacker's ability that triggers when it becomes "
+        "blocked triggers once. The active player's ability goes on the stack first, "
+        "so it resolves last.",
         [seat(["Bait Legionary"]), seat(["Sentry Legionary", "Sentry Legionary"])],
         [
             begin("declare_attackers", attack("Bait Legionary")),
@@ -448,21 +552,25 @@ COMBAT = [
     scenario(
         "combat-damage-at-once",
         ["510.2", "704.5g"],
-        "An attacker and its blocker deal their combat damage at the same moment, so each deals its "
-        "damage though the other's is lethal, and both are destroyed.",
+        "An attacker and its blocker deal their combat damage at the same moment, so "
+        "each deals its damage though the other's is lethal, and both are destroyed.",
         [seat(["Line Legionary"]), seat(["Grizzly Bears"])],
         [
             begin("declare_attackers", attack("Line Legionary")),
             begin("declare_blockers", block("Grizzly Bears", "Line Legionary")),
             begin("combat_damage"),
-            expect(absent=["Line Legionary", "Grizzly Bears"], graveyard=[1, 1], life=[20, 20]),
+            expect(
+                absent=["Line Legionary", "Grizzly Bears"],
+                graveyard=[1, 1],
+                life=[20, 20],
+            ),
         ],
     ),
     scenario(
         "end-of-combat",
         ["511", "506.4"],
-        "When combat ends every creature leaves it: the attacker is no longer attacking and the blocker "
-        "no longer blocking. The damage dealt stays marked.",
+        "When combat ends every creature leaves it: the attacker is no longer "
+        "attacking and the blocker no longer blocking. The damage dealt stays marked.",
         [seat(["Tall Legionary"]), seat(["Wall Legionary"])],
         [
             begin("declare_attackers", attack("Tall Legionary")),
@@ -487,9 +595,12 @@ COMBAT = [
     scenario(
         "regenerated-attacker-leaves-combat",
         ["506.4", "701.19", "614.8"],
-        "An unblocked attacker that would be destroyed regenerates instead. Regenerating removes it from "
-        "combat, so it deals no combat damage.",
-        [seat(["Regrowing Legionary", "Forest"]), seat(["Swamp", "Swamp"], ["Legion's End"])],
+        "An unblocked attacker that would be destroyed regenerates instead. "
+        "Regenerating removes it from combat, so it deals no combat damage.",
+        [
+            seat(["Regrowing Legionary", "Forest"]),
+            seat(["Swamp", "Swamp"], ["Legion's End"]),
+        ],
         [
             begin("declare_attackers", attack("Regrowing Legionary")),
             begin("declare_blockers"),
@@ -497,7 +608,11 @@ COMBAT = [
             resolve(),
             cast(1, "Legion's End"),
             resolve(),
-            expect(battlefield=[{"name": "Regrowing Legionary", "attacking": False, "tapped": True}]),
+            expect(
+                battlefield=[
+                    {"name": "Regrowing Legionary", "attacking": False, "tapped": True}
+                ]
+            ),
             begin("combat_damage"),
             expect(life=[20, 20]),
         ],
@@ -508,30 +623,42 @@ KEYWORDS = [
     scenario(
         "first-strike",
         ["702.7", "510.4"],
-        "A creature with first strike deals its damage in a combat damage step of its own, before the "
-        "creature blocking it. The blocker is destroyed then and deals no damage in the second step.",
+        "A creature with first strike deals its damage in a combat damage step of its "
+        "own, before the creature blocking it. The blocker is destroyed then and deals "
+        "no damage in the second step.",
         [seat(["Keen Legionary"]), seat(["Line Legionary"])],
         [
             begin("declare_attackers", attack("Keen Legionary")),
             begin("declare_blockers", block("Line Legionary", "Keen Legionary")),
             begin("combat_damage"),
-            expect(absent=["Line Legionary"], battlefield=[{"name": "Keen Legionary", "damage": 0}]),
+            expect(
+                absent=["Line Legionary"],
+                battlefield=[{"name": "Keen Legionary", "damage": 0}],
+            ),
             begin("combat_damage"),
-            expect(battlefield=[{"name": "Keen Legionary", "damage": 0}], life=[20, 20]),
+            expect(
+                battlefield=[{"name": "Keen Legionary", "damage": 0}], life=[20, 20]
+            ),
         ],
     ),
     scenario(
         "first-strike-changed-between-steps",
         ["702.7", "510.4"],
-        "Between the two combat damage steps a creature that has dealt its first-strike damage loses "
-        "first strike, and one that has dealt none gains it. Neither change matters: the first deals no "
-        "more damage, and the second deals its damage in the second step.",
+        "Between the two combat damage steps a creature that has dealt its "
+        "first-strike damage loses first strike, and one that has dealt none gains it. "
+        "Neither change matters: the first deals no more damage, and the second deals "
+        "its damage in the second step.",
         [
-            seat(["Keen Legionary", "Line Legionary", "Plains", "Island"], ["Sudden Edge", "Blunted Edge"]),
+            seat(
+                ["Keen Legionary", "Line Legionary", "Plains", "Island"],
+                ["Sudden Edge", "Blunted Edge"],
+            ),
             seat(),
         ],
         [
-            begin("declare_attackers", attack("Keen Legionary"), attack("Line Legionary")),
+            begin(
+                "declare_attackers", attack("Keen Legionary"), attack("Line Legionary")
+            ),
             begin("declare_blockers"),
             begin("combat_damage"),
             expect(life=[20, 18]),
@@ -552,12 +679,20 @@ KEYWORDS = [
     scenario(
         "double-strike",
         ["702.4", "510.4", "702.19"],
-        "A creature with double strike deals damage in both combat damage steps. One that is blocked and "
-        "destroys its blocker in the first step deals no damage in the second unless it has trample; "
-        "with trample it assigns all its damage to the player once no blocker is left.",
-        [seat(["Twin Legionary", "Twinstrike Trampler"]), seat(["Line Legionary", "Grizzly Bears"])],
+        "A creature with double strike deals damage in both combat damage steps. One "
+        "that is blocked and destroys its blocker in the first step deals no damage in "
+        "the second unless it has trample; with trample it assigns all its damage to "
+        "the player once no blocker is left.",
         [
-            begin("declare_attackers", attack("Twin Legionary"), attack("Twinstrike Trampler")),
+            seat(["Twin Legionary", "Twinstrike Trampler"]),
+            seat(["Line Legionary", "Grizzly Bears"]),
+        ],
+        [
+            begin(
+                "declare_attackers",
+                attack("Twin Legionary"),
+                attack("Twinstrike Trampler"),
+            ),
             begin(
                 "declare_blockers",
                 block("Line Legionary", "Twin Legionary"),
@@ -566,13 +701,16 @@ KEYWORDS = [
             begin("combat_damage"),
             expect(life=[20, 19], absent=["Line Legionary", "Grizzly Bears"]),
             begin("combat_damage"),
-            expect(life=[20, 16], battlefield=[{"name": "Twin Legionary", "damage": 0}]),
+            expect(
+                life=[20, 16], battlefield=[{"name": "Twin Legionary", "damage": 0}]
+            ),
         ],
     ),
     scenario(
         "unblocked-double-strike",
         ["702.4", "510.4"],
-        "An unblocked creature with double strike deals its damage to the player twice.",
+        "An unblocked creature with double strike deals its damage to the player "
+        "twice.",
         [seat(["Twin Legionary"]), seat()],
         [
             begin("declare_attackers", attack("Twin Legionary")),
@@ -586,9 +724,13 @@ KEYWORDS = [
     scenario(
         "trample-counts-marked-damage",
         ["702.19b", "510.1c"],
-        "A 4/4 with trample is blocked by a 3/3 that has 2 damage marked on it. Lethal damage to the "
-        "blocker is 1, counting the damage already there, so 3 is assigned to the player.",
-        [seat(["Trampling Legionary"]), seat([{"card": "Tall Legionary", "damage": 2}])],
+        "A 4/4 with trample is blocked by a 3/3 that has 2 damage marked on it. Lethal "
+        "damage to the blocker is 1, counting the damage already there, so 3 is "
+        "assigned to the player.",
+        [
+            seat(["Trampling Legionary"]),
+            seat([{"card": "Tall Legionary", "damage": 2}]),
+        ],
         [
             begin("declare_attackers", attack("Trampling Legionary")),
             begin("declare_blockers", block("Tall Legionary", "Trampling Legionary")),
@@ -599,8 +741,8 @@ KEYWORDS = [
     scenario(
         "trample-with-deathtouch",
         ["702.19", "702.2c", "704.5h"],
-        "A creature with trample and deathtouch needs to assign only 1 damage to its blocker for that to "
-        "be lethal, and the rest goes to the player.",
+        "A creature with trample and deathtouch needs to assign only 1 damage to its "
+        "blocker for that to be lethal, and the rest goes to the player.",
         [seat(["Deadly Trampler"]), seat(["Tall Legionary"])],
         [
             begin("declare_attackers", attack("Deadly Trampler")),
@@ -612,8 +754,8 @@ KEYWORDS = [
     scenario(
         "deathtouch",
         ["702.2", "704.5h"],
-        "A 1/1 with deathtouch blocks a 3/3. Any damage from a source with deathtouch is enough, so both "
-        "are destroyed.",
+        "A 1/1 with deathtouch blocks a 3/3. Any damage from a source with deathtouch "
+        "is enough, so both are destroyed.",
         [seat(["Tall Legionary"]), seat(["Lethal Legionary"])],
         [
             begin("declare_attackers", attack("Tall Legionary")),
@@ -625,22 +767,30 @@ KEYWORDS = [
     scenario(
         "lifelink",
         ["702.15"],
-        "Damage from a source with lifelink has its controller gain that much life as it is dealt, "
-        "with no ability on the stack, whether it is dealt to a player or a creature. A creature with "
-        "two instances of lifelink gains no more.",
+        "Damage from a source with lifelink has its controller gain that much life as "
+        "it is dealt, with no ability on the stack, whether it is dealt to a player or "
+        "a creature. A creature with two instances of lifelink gains no more.",
         [seat(["Vital Legionary", "Twice-Vital Legionary"]), seat(["Line Legionary"])],
         [
-            begin("declare_attackers", attack("Vital Legionary"), attack("Twice-Vital Legionary")),
+            begin(
+                "declare_attackers",
+                attack("Vital Legionary"),
+                attack("Twice-Vital Legionary"),
+            ),
             begin("declare_blockers", block("Line Legionary", "Twice-Vital Legionary")),
             begin("combat_damage"),
-            expect(life=[24, 18], stack=[], absent=["Line Legionary", "Twice-Vital Legionary"]),
+            expect(
+                life=[24, 18],
+                stack=[],
+                absent=["Line Legionary", "Twice-Vital Legionary"],
+            ),
         ],
     ),
     scenario(
         "menace-lone-blocker",
         ["702.111"],
-        "A creature with menace cannot be blocked except by two or more creatures, so a lone block of "
-        "it is not made and it deals its damage to the player.",
+        "A creature with menace cannot be blocked except by two or more creatures, so "
+        "a lone block of it is not made and it deals its damage to the player.",
         [seat(["Menacing Legionary"]), seat(["Line Legionary"])],
         [
             begin("declare_attackers", attack("Menacing Legionary")),
@@ -673,8 +823,8 @@ KEYWORDS = [
     scenario(
         "flying-and-reach",
         ["702.9", "702.17"],
-        "A creature with flying can be blocked only by creatures with flying or reach, and may itself "
-        "block a creature without flying.",
+        "A creature with flying can be blocked only by creatures with flying or reach, "
+        "and may itself block a creature without flying.",
         [
             seat(["Winged Legionary", "Line Legionary"]),
             seat(["Reaching Legionary", "Grizzly Bears", "Winged Legionary"]),
@@ -703,10 +853,15 @@ KEYWORDS = [
     scenario(
         "vigilance",
         ["702.20", "508.1f"],
-        "A creature with vigilance does not become tapped when it attacks; one without it does.",
+        "A creature with vigilance does not become tapped when it attacks; one without "
+        "it does.",
         [seat(["Watchful Legionary", "Line Legionary"]), seat()],
         [
-            begin("declare_attackers", attack("Watchful Legionary"), attack("Line Legionary")),
+            begin(
+                "declare_attackers",
+                attack("Watchful Legionary"),
+                attack("Line Legionary"),
+            ),
             expect(
                 battlefield=[
                     {"name": "Watchful Legionary", "attacking": True, "tapped": False},
@@ -733,8 +888,9 @@ KEYWORDS = [
     scenario(
         "protection-from-targets",
         ["702.16"],
-        "A creature with protection from red cannot be the target of a red spell, so a red spell that "
-        "can target only a creature cannot be cast with that creature as the only one.",
+        "A creature with protection from red cannot be the target of a red spell, so a "
+        "red spell that can target only a creature cannot be cast with that creature "
+        "as the only one.",
         [seat(["Pure Legionary"]), seat(["Mountain"], ["Red Strike"])],
         [
             expect(cannot=[may(1, cast="Red Strike")]),
@@ -743,8 +899,8 @@ KEYWORDS = [
     scenario(
         "protection-in-combat",
         ["702.16"],
-        "A creature with protection from red cannot be blocked by a red creature, and may block one. "
-        "The red creature's damage to it is prevented.",
+        "A creature with protection from red cannot be blocked by a red creature, and "
+        "may block one. The red creature's damage to it is prevented.",
         [seat(["Pure Legionary"]), seat(["Raging Goblin"])],
         [
             expect(
@@ -754,16 +910,20 @@ KEYWORDS = [
             begin("declare_attackers", attack("Raging Goblin", "player 0")),
             begin("declare_blockers", block("Pure Legionary", "Raging Goblin")),
             begin("combat_damage"),
-            expect(absent=["Raging Goblin"], battlefield=[{"name": "Pure Legionary", "damage": 0}]),
+            expect(
+                absent=["Raging Goblin"],
+                battlefield=[{"name": "Pure Legionary", "damage": 0}],
+            ),
         ],
         active=1,
     ),
     scenario(
         "protection-sheds-attachments",
         ["702.16", "704.5m", "704.5n"],
-        "A creature that gains protection from red can no longer be enchanted by a red Aura, which is put "
-        "into its owner's graveyard. One that gains protection from artifacts can no longer be equipped "
-        "by an Equipment, which comes off and stays on the battlefield.",
+        "A creature that gains protection from red can no longer be enchanted by a red "
+        "Aura, which is put into its owner's graveyard. One that gains protection from "
+        "artifacts can no longer be equipped by an Equipment, which comes off and "
+        "stays on the battlefield.",
         [
             seat(
                 [
@@ -778,7 +938,9 @@ KEYWORDS = [
             seat(),
         ],
         [
-            expect(battlefield=[{"name": "Line Legionary", "power": 5, "toughness": 2}]),
+            expect(
+                battlefield=[{"name": "Line Legionary", "power": 5, "toughness": 2}]
+            ),
             cast(0, "White Shield"),
             resolve(),
             expect(
@@ -802,17 +964,25 @@ KEYWORDS = [
     scenario(
         "ward",
         ["702.21"],
-        "When a creature with ward {2} becomes the target of an opponent's spell, the spell is countered "
-        "unless its controller pays {2}. Unpaid, the spell is countered; paid, it resolves.",
+        "When a creature with ward {2} becomes the target of an opponent's spell, the "
+        "spell is countered unless its controller pays {2}. Unpaid, the spell is "
+        "countered; paid, it resolves.",
         [
             seat(["Warded Legionary"]),
-            seat(["Mountain", "Mountain", "Mountain", "Mountain"], ["Red Strike", "Red Strike"]),
+            seat(
+                ["Mountain", "Mountain", "Mountain", "Mountain"],
+                ["Red Strike", "Red Strike"],
+            ),
         ],
         [
             cast(1, "Red Strike"),
             expect(stack=["ability of Warded Legionary", "Red Strike"]),
             resolve("no"),
-            expect(stack=[], graveyard=[0, 1], battlefield=[{"name": "Warded Legionary", "damage": 0}]),
+            expect(
+                stack=[],
+                graveyard=[0, 1],
+                battlefield=[{"name": "Warded Legionary", "damage": 0}],
+            ),
             cast(1, "Red Strike"),
             resolve("yes"),
             expect(stack=["Red Strike"]),
@@ -823,11 +993,14 @@ KEYWORDS = [
     scenario(
         "indestructible",
         ["702.12", "704.5g", "701.21"],
-        "An indestructible creature is not destroyed by an effect that destroys it or by lethal damage, "
-        "which stays marked on it. It can still be sacrificed.",
+        "An indestructible creature is not destroyed by an effect that destroys it or "
+        "by lethal damage, which stays marked on it. It can still be sacrificed.",
         [
             seat(["Unyielding Legionary", "Swamp"], ["Grim Tithe"]),
-            seat(["Swamp", "Swamp", "Mountain", "Mountain"], ["Legion's End", "Heavy Strike"]),
+            seat(
+                ["Swamp", "Swamp", "Mountain", "Mountain"],
+                ["Legion's End", "Heavy Strike"],
+            ),
         ],
         [
             cast(1, "Legion's End"),
@@ -837,29 +1010,43 @@ KEYWORDS = [
             expect(battlefield=[{"name": "Unyielding Legionary", "damage": 4}]),
             cast(0, "Grim Tithe"),
             resolve(),
-            expect(absent=["Unyielding Legionary"], zones=[held("Unyielding Legionary", "graveyard")]),
+            expect(
+                absent=["Unyielding Legionary"],
+                zones=[held("Unyielding Legionary", "graveyard")],
+            ),
         ],
     ),
     scenario(
         "regeneration",
         ["701.19", "614.8"],
-        "A creature that would be destroyed regenerates instead: it becomes tapped and its damage is "
-        "removed. An effect that says it cannot be regenerated destroys it in spite of the shield.",
+        "A creature that would be destroyed regenerates instead: it becomes tapped and "
+        "its damage is removed. An effect that says it cannot be regenerated destroys "
+        "it in spite of the shield.",
         [
             seat([{"card": "Regrowing Legionary", "damage": 1}, "Forest", "Forest"]),
-            seat(["Swamp", "Swamp", "Swamp", "Swamp", "Swamp"], ["Legion's End", "Final End"]),
+            seat(
+                ["Swamp", "Swamp", "Swamp", "Swamp", "Swamp"],
+                ["Legion's End", "Final End"],
+            ),
         ],
         [
             activate(0, "Regrowing Legionary"),
             resolve(),
             cast(1, "Legion's End"),
             resolve(),
-            expect(battlefield=[{"name": "Regrowing Legionary", "tapped": True, "damage": 0}]),
+            expect(
+                battlefield=[
+                    {"name": "Regrowing Legionary", "tapped": True, "damage": 0}
+                ]
+            ),
             activate(0, "Regrowing Legionary"),
             resolve(),
             cast(1, "Final End"),
             resolve(),
-            expect(absent=["Regrowing Legionary"], zones=[held("Regrowing Legionary", "graveyard")]),
+            expect(
+                absent=["Regrowing Legionary"],
+                zones=[held("Regrowing Legionary", "graveyard")],
+            ),
         ],
     ),
 ]
@@ -879,8 +1066,9 @@ STATE_BASED = [
     scenario(
         "draw-from-empty-library",
         ["704.5b", "504.1"],
-        "A player who draws from an empty library loses the next time state-based actions are checked. "
-        "A player whose library is empty and who draws nothing does not lose.",
+        "A player who draws from an empty library loses the next time state-based "
+        "actions are checked. A player whose library is empty and who draws nothing "
+        "does not lose.",
         [seat(), seat()],
         [
             begin("draw"),
@@ -902,19 +1090,27 @@ STATE_BASED = [
         "token-leaves-the-battlefield",
         ["704.5d", "111"],
         "A token returned to its owner's hand ceases to exist: the hand gains no card.",
-        [seat(["Plains", "Plains", "Island"], ["Raise the Alarm", "Recall Order"]), seat()],
+        [
+            seat(["Plains", "Plains", "Island"], ["Raise the Alarm", "Recall Order"]),
+            seat(),
+        ],
         [
             cast(0, "Raise the Alarm"),
             resolve(),
             cast(0, "Recall Order", target("Soldier")),
             resolve(),
-            expect(hand=[0, 0], graveyard=[2, 0], battlefield=[{"name": "Soldier", "count": 1}]),
+            expect(
+                hand=[0, 0],
+                graveyard=[2, 0],
+                battlefield=[{"name": "Soldier", "count": 1}],
+            ),
         ],
     ),
     scenario(
         "spell-copy-leaves-the-stack",
         ["704.5e", "707"],
-        "A copy of a spell deals its damage and then ceases to exist instead of going to a graveyard.",
+        "A copy of a spell deals its damage and then ceases to exist instead of going "
+        "to a graveyard.",
         [seat(["Mountain", "Island"], ["Lightning Bolt", "Twin Echo"]), seat()],
         [
             cast(0, "Lightning Bolt", target("player 1")),
@@ -928,8 +1124,9 @@ STATE_BASED = [
     scenario(
         "zero-toughness",
         ["704.5f", "702.12", "701.19"],
-        "A creature with 0 or less toughness is put into its owner's graveyard. It is not destroyed, so "
-        "neither indestructible nor a regeneration shield keeps it on the battlefield.",
+        "A creature with 0 or less toughness is put into its owner's graveyard. It is "
+        "not destroyed, so neither indestructible nor a regeneration shield keeps it "
+        "on the battlefield.",
         [
             seat(["Unyielding Legionary", "Regrowing Legionary", "Forest"]),
             seat(["Swamp", "Swamp"], ["Withering Gaze", "Withering Gaze"]),
@@ -941,17 +1138,25 @@ STATE_BASED = [
             resolve(),
             cast(1, "Withering Gaze"),
             resolve(),
-            expect(absent=["Unyielding Legionary", "Regrowing Legionary"], graveyard=[2, 2]),
+            expect(
+                absent=["Unyielding Legionary", "Regrowing Legionary"], graveyard=[2, 2]
+            ),
         ],
     ),
     scenario(
         "legend-rule",
-        ["704.5j"],
-        "A player who controls two legendary permanents with the same name chooses one to keep, and the "
-        "other is put into its owner's graveyard. The player may keep the newer one.",
+        ["704.5j", "201.2a"],
+        "A player who controls two legendary permanents with the same name chooses one "
+        "to keep, and the other is put into its owner's graveyard. The player may keep "
+        "the newer one.",
         [
             seat(
-                [{"card": "Legion Captain", "counters": {"+1/+1": 1}}, "Plains", "Plains"], ["Legion Captain"]
+                [
+                    {"card": "Legion Captain", "counters": {"+1/+1": 1}},
+                    "Plains",
+                    "Plains",
+                ],
+                ["Legion Captain"],
             ),
             seat(),
         ],
@@ -959,7 +1164,9 @@ STATE_BASED = [
             cast(0, "Legion Captain"),
             resolve({"place": 1}),
             expect(
-                battlefield=[{"name": "Legion Captain", "count": 1, "counters": {}, "power": 2}],
+                battlefield=[
+                    {"name": "Legion Captain", "count": 1, "counters": {}, "power": 2}
+                ],
                 graveyard=[1, 0],
             ),
         ],
@@ -967,8 +1174,8 @@ STATE_BASED = [
     scenario(
         "world-rule",
         ["704.5k"],
-        "When two permanents with the world supertype are on the battlefield, all but the newest are "
-        "put into their owners' graveyards.",
+        "When two permanents with the world supertype are on the battlefield, all but "
+        "the newest are put into their owners' graveyards.",
         [seat(["Plains", "Plains"], ["Far World"]), seat(["Legion World"])],
         [
             cast(0, "Far World"),
@@ -983,14 +1190,22 @@ STATE_BASED = [
     scenario(
         "aura-left-with-nothing",
         ["704.5m", "704.3"],
-        "When the creature an Aura enchants dies, the Aura is attached to nothing and is put into its "
-        "owner's graveyard the next time state-based actions are checked.",
+        "When the creature an Aura enchants dies, the Aura is attached to nothing and "
+        "is put into its owner's graveyard the next time state-based actions are "
+        "checked.",
         [
-            seat(["Line Legionary", {"card": "Legion Banner", "attached_to": "Line Legionary"}]),
+            seat(
+                [
+                    "Line Legionary",
+                    {"card": "Legion Banner", "attached_to": "Line Legionary"},
+                ]
+            ),
             seat(["Mountain"], ["Red Strike"]),
         ],
         [
-            expect(battlefield=[{"name": "Line Legionary", "power": 3, "toughness": 3}]),
+            expect(
+                battlefield=[{"name": "Line Legionary", "power": 3, "toughness": 3}]
+            ),
             cast(1, "Red Strike"),
             resolve(),
             expect(absent=["Line Legionary", "Legion Banner"], graveyard=[2, 1]),
@@ -999,8 +1214,9 @@ STATE_BASED = [
     scenario(
         "illegal-attachments-come-off",
         ["704.5n", "704.5p"],
-        "An Equipment attached to a land, a Fortification attached to a creature, and a creature attached "
-        "to a creature each become unattached and stay on the battlefield.",
+        "An Equipment attached to a land, a Fortification attached to a creature, and "
+        "a creature attached to a creature each become unattached and stay on the "
+        "battlefield.",
         [
             seat(
                 [
@@ -1028,34 +1244,56 @@ STATE_BASED = [
     scenario(
         "counters-cancel",
         ["704.5q", "122.3"],
-        "A permanent with both +1/+1 and -1/-1 counters has as many of each removed as the smaller number.",
-        [seat([{"card": "Line Legionary", "counters": {"+1/+1": 2, "-1/-1": 1}}]), seat()],
+        "A permanent with both +1/+1 and -1/-1 counters has as many of each removed as "
+        "the smaller number.",
+        [
+            seat([{"card": "Line Legionary", "counters": {"+1/+1": 2, "-1/-1": 1}}]),
+            seat(),
+        ],
         [
             resolve(),
             expect(
-                battlefield=[{"name": "Line Legionary", "counters": {"+1/+1": 1}, "power": 3, "toughness": 3}]
+                battlefield=[
+                    {
+                        "name": "Line Legionary",
+                        "counters": {"+1/+1": 1},
+                        "power": 3,
+                        "toughness": 3,
+                    }
+                ]
             ),
         ],
     ),
     scenario(
         "saga-finished",
         ["704.5s", "715"],
-        "A Saga whose lore counters reach its last chapter stays on the battlefield while that chapter's "
-        "ability is on the stack, and is sacrificed once it has left.",
+        "A Saga whose lore counters reach its last chapter stays on the battlefield "
+        "while that chapter's ability is on the stack, and is sacrificed once it has "
+        "left.",
         [seat([{"card": "Legion Chronicle", "counters": {"lore": 1}}]), seat()],
         [
             begin("precombat_main"),
-            expect(stack=["ability of Legion Chronicle"], battlefield=[{"name": "Legion Chronicle"}]),
+            expect(
+                stack=["ability of Legion Chronicle"],
+                battlefield=[{"name": "Legion Chronicle"}],
+            ),
             resolve(),
-            expect(life=[22, 20], absent=["Legion Chronicle"], zones=[held("Legion Chronicle", "graveyard")]),
+            expect(
+                life=[22, 20],
+                absent=["Legion Chronicle"],
+                zones=[held("Legion Chronicle", "graveyard")],
+            ),
         ],
     ),
     scenario(
         "twenty-one-commander-damage",
         ["704.6c", "903"],
-        "A player dealt 21 or more combat damage by one commander over the game loses, though the "
-        "player has life left.",
-        [seat(["Mountain"], library=LANDS, commander="Legion Warlord"), seat(life=40, library=LANDS)],
+        "A player dealt 21 or more combat damage by one commander over the game loses, "
+        "though the player has life left.",
+        [
+            seat(["Mountain"], library=LANDS, commander="Legion Warlord"),
+            seat(life=40, library=LANDS),
+        ],
         [
             cast(0, "Legion Warlord"),
             resolve(),
@@ -1074,7 +1312,10 @@ STATE_BASED = [
         "commander-to-command-zone",
         ["704.6d", "903"],
         "A commander put into a graveyard is moved to the command zone.",
-        [seat(["Mountain"], commander="Legion Warlord"), seat(["Swamp", "Swamp"], ["Legion's End"])],
+        [
+            seat(["Mountain"], commander="Legion Warlord"),
+            seat(["Swamp", "Swamp"], ["Legion's End"]),
+        ],
         [
             cast(0, "Legion Warlord"),
             resolve(),
@@ -1091,24 +1332,29 @@ STATE_BASED = [
     scenario(
         "state-based-actions-again",
         ["704.3"],
-        "State-based actions are performed together and then checked again. The creature that gives "
-        "another +0/+1 dies, and only on the second check does the other, with 2 damage, die.",
+        "State-based actions are performed together and then checked again. The "
+        "creature that gives another +0/+1 dies, and only on the second check does the "
+        "other, with 2 damage, die.",
         [
             seat(["Mountain"], ["Lightning Bolt"]),
-            seat(["Standard-Bearer Legionary", {"card": "Line Legionary", "damage": 2}]),
+            seat(
+                ["Standard-Bearer Legionary", {"card": "Line Legionary", "damage": 2}]
+            ),
         ],
         [
             expect(battlefield=[{"name": "Line Legionary", "toughness": 3}]),
             cast(0, "Lightning Bolt", target("Standard-Bearer Legionary")),
             resolve(),
-            expect(absent=["Standard-Bearer Legionary", "Line Legionary"], graveyard=[1, 2]),
+            expect(
+                absent=["Standard-Bearer Legionary", "Line Legionary"], graveyard=[1, 2]
+            ),
         ],
     ),
     scenario(
         "all-players-lose-at-once",
         ["104.4a", "704.5a"],
-        "Both players are dealt their last life at the same moment and lose together, and a game all of "
-        "whose players lose at once is a draw.",
+        "Both players are dealt their last life at the same moment and lose together, "
+        "and a game all of whose players lose at once is a draw.",
         [seat(["Mountain"], ["Pyre of Ends"], life=1), seat(life=1)],
         [
             cast(0, "Pyre of Ends"),
@@ -1119,13 +1365,16 @@ STATE_BASED = [
     scenario(
         "no-checks-while-resolving",
         ["704.4"],
-        "A spell deals 2 damage to a 2/2 and then gives it +0/+2. State-based actions are not checked "
-        "while the spell resolves, and when they are the creature has toughness 4, so it survives.",
+        "A spell deals 2 damage to a 2/2 and then gives it +0/+2. State-based actions "
+        "are not checked while the spell resolves, and when they are the creature has "
+        "toughness 4, so it survives.",
         [seat(["Mountain"], ["Hardening Fire"]), seat(["Line Legionary"])],
         [
             cast(0, "Hardening Fire"),
             resolve(),
-            expect(battlefield=[{"name": "Line Legionary", "damage": 2, "toughness": 4}]),
+            expect(
+                battlefield=[{"name": "Line Legionary", "damage": 2, "toughness": 4}]
+            ),
         ],
     ),
 ]
@@ -1133,10 +1382,16 @@ STATE_BASED = [
 TURN_BASED = [
     scenario(
         "untap-step",
-        ["502.3"],
-        "As the active player's turn begins, that player's permanents untap; another player's do not.",
+        ["502.3", "703.4c"],
+        "As the active player's turn begins, that player's permanents untap; another "
+        "player's do not.",
         [
-            seat([{"card": "Line Legionary", "tapped": True}, {"card": "Plains", "tapped": True}]),
+            seat(
+                [
+                    {"card": "Line Legionary", "tapped": True},
+                    {"card": "Plains", "tapped": True},
+                ]
+            ),
             seat([{"card": "Mountain", "tapped": True}]),
         ],
         [
@@ -1153,7 +1408,7 @@ TURN_BASED = [
     ),
     scenario(
         "draw-step",
-        ["504.1"],
+        ["504.1", "703.4d"],
         "The active player draws a card as the draw step begins.",
         [seat(library=["Plains", "Island"]), seat(library=["Plains"])],
         [
@@ -1164,8 +1419,8 @@ TURN_BASED = [
     scenario(
         "first-player-skips-draw",
         ["103.8a", "504.1"],
-        "In a two-player game the player who goes first skips the draw of the first turn; the other "
-        "player draws in the second.",
+        "In a two-player game the player who goes first skips the draw of the first "
+        "turn; the other player draws in the second.",
         [seat(library=["Plains", "Plains"]), seat(library=["Plains", "Plains"])],
         [
             turns(2),
@@ -1175,9 +1430,12 @@ TURN_BASED = [
     scenario(
         "summoning-sickness-wears-off",
         ["302.6"],
-        "A creature that came under its controller's control this turn cannot attack. From that "
-        "player's next turn it may.",
-        [seat(["Forest", "Forest"], ["Grizzly Bears"], library=LANDS), seat(library=LANDS)],
+        "A creature that came under its controller's control this turn cannot attack. "
+        "From that player's next turn it may.",
+        [
+            seat(["Forest", "Forest"], ["Grizzly Bears"], library=LANDS),
+            seat(library=LANDS),
+        ],
         [
             cast(0, "Grizzly Bears"),
             resolve(),
@@ -1190,8 +1448,9 @@ TURN_BASED = [
     ),
     scenario(
         "one-land-a-turn",
-        ["305.2"],
-        "A player may play one land on each of their turns, and a second only on a later turn.",
+        ["305.2", "701.18a"],
+        "A player may play one land on each of their turns, and a second only on a "
+        "later turn.",
         [seat(hand=["Plains", "Island"], library=LANDS), seat(library=LANDS)],
         [
             play(0, "Plains"),
@@ -1204,7 +1463,8 @@ TURN_BASED = [
     scenario(
         "mana-empties",
         ["500.4", "503"],
-        "Mana added during the upkeep stays in the pool while the step lasts and empties as the step ends.",
+        "Mana added during the upkeep stays in the pool while the step lasts and "
+        "empties as the step ends.",
         [seat(["Dawn Legionary"], library=LANDS), seat(library=LANDS)],
         [
             turn(0, until="upkeep"),
@@ -1218,8 +1478,8 @@ TURN_BASED = [
     scenario(
         "end-step-trigger",
         ["513", "503"],
-        "An ability that triggers at the beginning of its controller's end step triggers on that "
-        "player's turn and not on another player's.",
+        "An ability that triggers at the beginning of its controller's end step "
+        "triggers on that player's turn and not on another player's.",
         [seat(["Dusk Legionary"], library=LANDS), seat(library=LANDS)],
         [
             turn(0),
@@ -1230,7 +1490,7 @@ TURN_BASED = [
     ),
     scenario(
         "cleanup-discard",
-        ["514.1"],
+        ["514.1", "402.2"],
         "In the cleanup step the active player discards down to seven cards.",
         [seat(hand=["Plains"] * 6 + ["Island"] * 3), seat()],
         [
@@ -1241,8 +1501,9 @@ TURN_BASED = [
     scenario(
         "cleanup-damage-and-effects-end-together",
         ["514.2"],
-        "A 2/2 made 5/5 until the end of the turn has 4 damage marked on it. In the cleanup step the "
-        "damage is removed and the effect ends at the same moment, so it survives.",
+        "A 2/2 made 5/5 until the end of the turn has 4 damage marked on it. In the "
+        "cleanup step the damage is removed and the effect ends at the same moment, so "
+        "it survives.",
         [
             seat(["Grizzly Bears", "Forest"], ["Giant Growth"]),
             seat(["Mountain", "Mountain"], ["Heavy Strike"]),
@@ -1254,21 +1515,28 @@ TURN_BASED = [
             resolve(),
             expect(battlefield=[{"name": "Grizzly Bears", "power": 5, "damage": 4}]),
             end_turn(),
-            expect(battlefield=[{"name": "Grizzly Bears", "power": 2, "toughness": 2, "damage": 0}]),
+            expect(
+                battlefield=[
+                    {"name": "Grizzly Bears", "power": 2, "toughness": 2, "damage": 0}
+                ]
+            ),
         ],
     ),
     scenario(
         "cleanup-step-again",
         ["514.3a"],
-        "A discard in the cleanup step triggers an ability, so the players get priority and the ability "
-        "resolves; another cleanup step follows, in which its effect until the end of the turn ends.",
+        "A discard in the cleanup step triggers an ability, so the players get "
+        "priority and the ability resolves; another cleanup step follows, in which its "
+        "effect until the end of the turn ends.",
         [seat(["Mourning Legionary"], ["Plains"] * 8), seat()],
         [
             end_turn(chosen("Plains")),
             expect(
                 hand=[7, 0],
                 stack=[],
-                battlefield=[{"name": "Mourning Legionary", "power": 1, "toughness": 1}],
+                battlefield=[
+                    {"name": "Mourning Legionary", "power": 1, "toughness": 1}
+                ],
             ),
         ],
     ),

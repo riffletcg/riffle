@@ -1,0 +1,48 @@
+{
+  "language_version": "0.5.0",
+  "item_id": "rally-banner-blue",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "fab-a-static-ability"
+  ],
+  "behaviour": {
+    "name": "Rally Banner",
+    "cost": "{0}",
+    "supertypes": [],
+    "types": [
+      "action"
+    ],
+    "subtypes": [
+      "aura"
+    ],
+    "pitch": 3,
+    "abilities": [
+      {
+        "kind": "static",
+        "effect": {
+          "continuous": {
+            "affects": {
+              "each": {
+                "attacking": true,
+                "controller": "you"
+              }
+            },
+            "modify": [
+              {
+                "add_power_toughness": [
+                  1,
+                  0
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "kind": "keyword",
+        "keyword": "go again"
+      }
+    ]
+  }
+}

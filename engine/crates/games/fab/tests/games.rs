@@ -1,27 +1,19 @@
 //! Whole games of Flesh and Blood: the goldfish pilot playing a deck out, and the `random`
 //! and `search` policies playing each other.
 
-use std::path::PathBuf;
-use std::sync::{Arc, OnceLock};
+use std::sync::Arc;
 
 use riffle_engine::goldfish::{Outcome, PILOT, Setup, first_turn};
-use riffle_engine::library::Library;
 use riffle_engine::policy::{Search, Uniform};
-use riffle_engine::rng::{Stream, Use};
+use riffle_engine::rng::Stream;
+use riffle_engine::scenario::play_out;
 use riffle_engine::{Chooser, Game, Seats};
-use riffle_engine_fab::{Deck, Strike, goldfish, new_game, play, start};
-
-fn library() -> &'static Library {
-    static LIBRARY: OnceLock<Library> = OnceLock::new();
-    LIBRARY.get_or_init(|| {
-        let folder = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../../behaviours/fab");
-        Library::read(&folder).expect("the behaviours release reads")
-    })
-}
+use riffle_engine_fab::{Deck, GAME, Strike, goldfish, new_game};
+use riffle_engine_testing::release;
 
 /// A 40-card deck for a hero with a Training Blade and a Plated Gauntlet.
 fn deck(hero: &str) -> Deck {
-    let library = library();
+    let library = release(GAME);
     let card = |item: &str| Arc::clone(&library.get(item).expect("a behaviour").behaviour);
     let listed = [
         ("ember-strike-red", 6),
@@ -56,7 +48,7 @@ fn the_goldfish_pilot_plays_a_deck_out_the_same_way_from_the_same_seed() {
         turns: TURNS,
         on_the_play: true,
     };
-    let play = |game: u64| goldfish(&deck, Stream::new(7, Use::Games, game), setup, &mut Strike);
+    let play = |game: u64| goldfish(&deck, Stream::game(7, game), setup, &mut Strike);
     let (once, again) = (play(0), play(0));
     println!("✓ the same seed gives the same game, decision for decision");
     assert_eq!(once.history, again.history);
@@ -91,13 +83,12 @@ fn the_goldfish_pilot_plays_a_deck_out_the_same_way_from_the_same_seed() {
     assert!(reached > 0, "no game reached 40 damage in {TURNS} turns");
 }
 
-/// Play a game between two seats from a seed, and return it.
+/// Play a game between two seats from a seed, and return it once its state is checked.
 fn game(seed: u64, seats: [&mut dyn Chooser; 2], turns: u32) -> Game {
     let decks = [deck("brisk-recruit"), deck("brisk-recruit")];
-    let mut game = new_game(&decks, Stream::new(seed, Use::Games, 0));
-    let mut seats = Seats(seats.into());
-    start(&mut game, &mut seats);
-    play(&mut game, &mut seats, turns);
+    let mut game = new_game(&decks, Stream::game(seed, 0));
+    play_out(&mut game, &mut Seats(seats.into()), turns)
+        .expect("the game is in a state the rules allow");
     game
 }
 
@@ -106,11 +97,7 @@ fn random_seats_play_whole_games_to_an_end() {
     let mut ended = 0;
     for seed in 0..40 {
         let (mut first, mut second) = (Uniform::new(seed, 0), Uniform::new(seed, 1));
-        let played = game(seed, [&mut first, &mut second], 60);
-        played
-            .check()
-            .expect("the game is in a state the rules allow");
-        ended += u32::from(played.over());
+        ended += u32::from(game(seed, [&mut first, &mut second], 60).over());
     }
     println!("✓ {ended} of 40 games between random seats ended within 60 turns");
     assert!(ended > 0);
@@ -120,9 +107,6 @@ fn random_seats_play_whole_games_to_an_end() {
 fn search_plays_a_whole_game_against_random() {
     let (mut search, mut random) = (Search::new(3, 0, 4, 20), Uniform::new(3, 1));
     let played = game(3, [&mut search, &mut random], 20);
-    played
-        .check()
-        .expect("the game is in a state the rules allow");
     println!(
         "✓ a game of search against random ended on turn {}, won by {:?}",
         played.turn,

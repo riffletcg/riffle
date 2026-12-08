@@ -2,7 +2,8 @@
   "name": "leveler-card",
   "rules": [
     "711",
-    "613.4b"
+    "613.4b",
+    "702.87a"
   ],
   "about": "A leveler's level counters are put on at the time a sorcery could be cast, and each range of levels sets its base power and toughness and gives its abilities while the counters are in that range.",
   "setup": {

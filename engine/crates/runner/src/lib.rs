@@ -16,10 +16,15 @@
 //! one stated policy against an opponent who does nothing. `draft` opens a cube's packs by
 //! its recipe and deals them to a pod of seats, sealed or drafted by stated policies, and
 //! plays no game with the pools. `matchup` plays two decks against each other under the
-//! full rules. Goldfish and matchup runs play Magic and Flesh and Blood.
+//! full rules. Draws, goldfish, and matchup runs play Magic and Flesh and Blood.
+//!
+//! A game a person plays one decision at a time is a run too: [`game::folder`] replays it
+//! from its state and writes its record, with the log of every choice made.
 
 #![forbid(unsafe_code)]
 
+pub mod about;
+pub mod catalog;
 pub mod coverage;
 pub mod definition;
 mod draft;
@@ -28,8 +33,12 @@ pub mod exact;
 #[cfg(not(target_arch = "wasm32"))]
 pub mod files;
 pub mod forge;
+pub mod game;
 mod goldfish;
+mod groups;
+mod list;
 mod matchup;
+mod plan;
 mod recipe;
 pub mod record;
 pub mod results;
@@ -40,10 +49,10 @@ mod tally;
 /// The runner's version, which every run record names.
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
 
-pub use coverage::{Catalog, Coverage, coverage};
+pub use about::{About, generator};
+pub use catalog::Catalog;
+pub use coverage::{Coverage, coverage};
 pub use definition::Experiment;
 pub use goldfish::label;
 pub use results::{COLUMNS, Row};
-pub use run::{
-    About, Behaviours, Inputs, Played, Results, generator, parameters, play, rules, run,
-};
+pub use run::{Behaviours, GAMES, Inputs, Played, Results, parameters, play, played, run};

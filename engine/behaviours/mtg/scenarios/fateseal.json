@@ -1,0 +1,63 @@
+{
+  "name": "fateseal",
+  "rules": [
+    "701.29a"
+  ],
+  "about": "To fateseal 2 is to look at the top two cards of an opponent's library and put any of them on the bottom, the rest on top in any order.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Island"
+        ],
+        "hand": [
+          "Fateseal Glance"
+        ]
+      },
+      {
+        "library": [
+          "Giant Tester",
+          "Grizzly Bears",
+          "Forest"
+        ]
+      }
+    ]
+  },
+  "steps": [
+    {
+      "cast": {
+        "player": 0,
+        "card": "Fateseal Glance",
+        "choose": [
+          {
+            "target": "player 1"
+          }
+        ]
+      }
+    },
+    {
+      "resolve": {
+        "choose": [
+          "yes",
+          "no"
+        ]
+      }
+    },
+    {
+      "expect": {
+        "zones": [
+          {
+            "card": "Grizzly Bears",
+            "zone": "library",
+            "place": 0
+          },
+          {
+            "card": "Giant Tester",
+            "zone": "library",
+            "place": 2
+          }
+        ]
+      }
+    }
+  ]
+}

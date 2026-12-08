@@ -1,9 +1,11 @@
 {
-  "language_version": "0.2.0",
+  "language_version": "0.5.0",
   "item_id": "guttersnipe",
   "source": "hand-written",
   "status": "tested",
   "tests": [
+    "a-spell-is-controlled-by-its-caster",
+    "card-types-and-subtypes",
     "copied-spell-with-a-new-target",
     "split-second"
   ],

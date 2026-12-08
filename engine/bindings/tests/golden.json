@@ -1,4 +1,170 @@
 {
-  "goldfish": "b9848d4d6ce8b77b53914378bf849bbf71751c1902d028b1356bdcdb9c94b57d",
-  "draws": "287e337b901fd25460a142177ed4f2b7042ba6937ab0d81e10ff587e30033c5e"
+  "about": "Calls whose answers the native and the WebAssembly builds must give byte for byte: each is a case as cases.json writes one, with the SHA-256 of its answer, or of the part of it at the JSON pointer `sha256_of`. A game's record names the platform it was made on, so its digest is of what the game was, game.json. The examples play fewer games than they name, so that a debug build checks them quickly.",
+  "calls": [
+    {
+      "name": "The goldfish example",
+      "call": "run",
+      "args": [
+        {
+          "json": {
+            "example": "goldfish.json",
+            "set": {
+              "/games": 2000
+            }
+          }
+        },
+        {
+          "json": {
+            "inputs": "goldfish.json"
+          }
+        }
+      ],
+      "expect": {
+        "/problems": [],
+        "/experiment/exact_checks/passed": true
+      },
+      "sha256": "cf94dbfe3ca8b59b727173efdd7719723239277204a628d136895114471ec15a"
+    },
+    {
+      "name": "The draws example",
+      "call": "run",
+      "args": [
+        {
+          "json": {
+            "example": "draws.json",
+            "set": {
+              "/games": 100000
+            }
+          }
+        },
+        {
+          "json": {
+            "inputs": "draws.json"
+          }
+        }
+      ],
+      "expect": {
+        "/problems": [],
+        "/experiment/exact_checks/passed": true
+      },
+      "sha256": "c4cf766c1a7b860363a17896b3f43d120e026a2d2a9d68c4335ebe9b3e9d34c2"
+    },
+    {
+      "name": "The Flesh and Blood goldfish example",
+      "call": "run",
+      "args": [
+        {
+          "json": {
+            "example": "fab-goldfish.json",
+            "set": {
+              "/games": 500
+            }
+          }
+        },
+        {
+          "json": {
+            "inputs": "fab-goldfish.json"
+          }
+        }
+      ],
+      "expect": {
+        "/problems": [],
+        "/experiment/seats/0/game": "fab"
+      },
+      "sha256": "64c3029cfb28aedd4fdd48e0ec8feb736ed2659ef083bc69c0170e8abef417f6"
+    },
+    {
+      "name": "A short matchup played by a search",
+      "call": "run",
+      "args": [
+        {
+          "json": {
+            "example": "matchup.json",
+            "set": {
+              "/games": 4,
+              "/run/turns": 8,
+              "/run/policies/0/playouts": 4
+            }
+          }
+        },
+        {
+          "json": {
+            "inputs": "matchup.json"
+          }
+        }
+      ],
+      "expect": {
+        "/problems": []
+      },
+      "sha256": "c6482e4a8468775d0e5ac1ae424cae2431e2d03b076ea48328779bb34254a647"
+    },
+    {
+      "name": "The record of a goldfish game",
+      "call": "record",
+      "args": [
+        {
+          "json": {
+            "reset": [
+              9,
+              {
+                "seats": [
+                  {
+                    "deck": [
+                      {
+                        "item_id": "mountain",
+                        "count": 20
+                      },
+                      {
+                        "item_id": "lightning-bolt",
+                        "count": 20
+                      }
+                    ],
+                    "plays": {
+                      "policy": "curve",
+                      "version": "2"
+                    }
+                  }
+                ],
+                "behaviours": [
+                  {
+                    "document": "behaviours/mtg/mountain.json"
+                  },
+                  {
+                    "document": "behaviours/mtg/lightning-bolt.json"
+                  }
+                ],
+                "turns": 4,
+                "goldfish": true
+              }
+            ]
+          }
+        },
+        {
+          "json": {
+            "name": "A goldfish game",
+            "description": "Twenty Mountains and twenty Lightning Bolts, played out alone for four turns.",
+            "releases": {
+              "catalog": {
+                "dataset": "catalog",
+                "version": "fixture.2",
+                "manifest_sha256": "bee855b05dfd50b9d4c8839b570d9ad1ab20682bff37d8516f9d9f688f21a97c"
+              },
+              "behaviours": {
+                "dataset": "behaviours",
+                "version": "fixture.2",
+                "manifest_sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+              }
+            },
+            "started": 1764000000,
+            "ended": 1764000060
+          }
+        }
+      ],
+      "expect": {
+        "/problems": []
+      },
+      "sha256": "1b67e13fc94665df67a584110459929cafb5c7c8b8a1660d7faeb0155719e77e",
+      "sha256_of": "/files/game.json"
+    }
+  ]
 }

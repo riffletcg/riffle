@@ -1,0 +1,181 @@
+{
+  "name": "karn-liberated-restarts-the-game",
+  "rules": [
+    "728.1",
+    "728.1a",
+    "728.4",
+    "728.5",
+    "103.8a",
+    "606.3"
+  ],
+  "about": "Karn's first ability has the target player choose the card of their hand to exile, its second exiles a permanent, and its last restarts the game. The new game deals each player's cards afresh, Karn's controller going first, and once the hands are kept the non-Aura permanent cards Karn exiled are put onto the battlefield under that player's control. An Aura card Karn exiled stays in exile, out of the new game.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          {
+            "card": "Karn Liberated",
+            "counters": {
+              "loyalty": 17
+            }
+          }
+        ],
+        "library": [
+          "Mountain",
+          "Mountain",
+          "Mountain",
+          "Mountain",
+          "Mountain",
+          "Mountain",
+          "Mountain",
+          "Mountain"
+        ]
+      },
+      {
+        "battlefield": [
+          "Grizzly Bears"
+        ],
+        "hand": [
+          "Animate Dead"
+        ],
+        "library": [
+          "Forest",
+          "Forest",
+          "Forest",
+          "Forest",
+          "Forest",
+          "Forest",
+          "Forest",
+          "Forest"
+        ],
+        "life": 7
+      }
+    ]
+  },
+  "steps": [
+    {
+      "activate": {
+        "player": 0,
+        "card": "Karn Liberated",
+        "choose": [
+          {
+            "target": "Grizzly Bears"
+          }
+        ],
+        "ability": 1
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "zones": [
+          {
+            "card": "Grizzly Bears",
+            "zone": "exile"
+          }
+        ]
+      }
+    },
+    {
+      "turn": {
+        "player": 1,
+        "until": "upkeep"
+      }
+    },
+    {
+      "turn": {
+        "player": 0,
+        "until": "precombat_main"
+      }
+    },
+    {
+      "activate": {
+        "player": 0,
+        "card": "Karn Liberated",
+        "choose": [
+          {
+            "target": "player 1"
+          }
+        ]
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "zones": [
+          {
+            "card": "Animate Dead",
+            "zone": "exile"
+          }
+        ]
+      }
+    },
+    {
+      "turn": {
+        "player": 1,
+        "until": "upkeep"
+      }
+    },
+    {
+      "turn": {
+        "player": 0,
+        "until": "precombat_main"
+      }
+    },
+    {
+      "activate": {
+        "player": 0,
+        "card": "Karn Liberated",
+        "ability": 2
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "restart": {
+        "choose": [
+          {
+            "place": 0
+          },
+          {
+            "place": 0
+          }
+        ]
+      }
+    },
+    {
+      "expect": {
+        "active": 0,
+        "life": [
+          20,
+          20
+        ],
+        "hand": [
+          7,
+          7
+        ],
+        "battlefield": [
+          {
+            "name": "Grizzly Bears",
+            "controller": 0
+          }
+        ],
+        "absent": [
+          "Karn Liberated",
+          "Animate Dead"
+        ],
+        "zones": [
+          {
+            "card": "Animate Dead",
+            "zone": "exile"
+          }
+        ]
+      }
+    }
+  ]
+}

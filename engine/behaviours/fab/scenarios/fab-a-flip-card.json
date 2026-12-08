@@ -1,0 +1,80 @@
+{
+  "name": "fab-a-flip-card",
+  "rules": [
+    "9.1.1",
+    "9.1.2",
+    "9.1.3",
+    "9.1.3b",
+    "8.2.13a"
+  ],
+  "about": "An invocation is played as its front-face, an action, and enters the arena with its back-face active: an ally with 4 life whose attack hits for 3.",
+  "setup": {
+    "players": [
+      {
+        "hero": "aria-edge-of-dawn",
+        "hand": [
+          "invoke-ember-drake-blue",
+          "ember-strike-blue"
+        ]
+      },
+      {
+        "hero": "aria-edge-of-dawn"
+      }
+    ]
+  },
+  "steps": [
+    {
+      "expect": {
+        "can": [
+          {
+            "player": 0,
+            "play": "invoke-ember-drake-blue"
+          }
+        ]
+      }
+    },
+    {
+      "play": {
+        "player": 0,
+        "card": "invoke-ember-drake-blue"
+      }
+    },
+    {
+      "pass": {}
+    },
+    {
+      "expect": {
+        "actions": [
+          1,
+          0
+        ],
+        "zones": [
+          {
+            "card": "invoke-ember-drake-blue",
+            "zone": "arena",
+            "life": 4
+          }
+        ]
+      }
+    },
+    {
+      "activate": {
+        "player": 0,
+        "card": "invoke-ember-drake-blue"
+      }
+    },
+    {
+      "pass": {
+        "times": 6
+      }
+    },
+    {
+      "expect": {
+        "life": [
+          40,
+          37
+        ]
+      }
+    }
+  ]
+}

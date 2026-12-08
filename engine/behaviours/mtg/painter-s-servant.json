@@ -1,0 +1,53 @@
+{
+  "language_version": "0.5.0",
+  "item_id": "painter-s-servant",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "painters-servant-colours-every-card"
+  ],
+  "behaviour": {
+    "name": "Painter's Servant",
+    "cost": "{2}",
+    "types": [
+      "artifact",
+      "creature"
+    ],
+    "subtypes": [
+      "scarecrow"
+    ],
+    "power": 1,
+    "toughness": 3,
+    "abilities": [
+      {
+        "kind": "static",
+        "effect": {
+          "replacement": {
+            "event": {
+              "move": {
+                "what": "this",
+                "to": "battlefield"
+              }
+            },
+            "with": "choose_colour"
+          }
+        }
+      },
+      {
+        "kind": "static",
+        "effect": {
+          "continuous": {
+            "affects": {
+              "each": {
+                "anywhere": true
+              }
+            },
+            "modify": [
+              "add_chosen_colour"
+            ]
+          }
+        }
+      }
+    ]
+  }
+}

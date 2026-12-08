@@ -1,0 +1,55 @@
+{
+  "language_version": "0.5.0",
+  "item_id": "flip-watcher",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "coin-flip-triggers"
+  ],
+  "behaviour": {
+    "name": "Flip Watcher",
+    "cost": "{1}{R}",
+    "types": [
+      "creature"
+    ],
+    "subtypes": [
+      "tester"
+    ],
+    "power": 1,
+    "toughness": 1,
+    "abilities": [
+      {
+        "kind": "triggered",
+        "when": {
+          "flips": {
+            "who": "you",
+            "won": true
+          }
+        },
+        "effects": [
+          {
+            "gain_life": {
+              "amount": 2
+            }
+          }
+        ]
+      },
+      {
+        "kind": "triggered",
+        "when": {
+          "flips": {
+            "who": "you",
+            "won": false
+          }
+        },
+        "effects": [
+          {
+            "gain_life": {
+              "amount": 1
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

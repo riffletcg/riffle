@@ -1,0 +1,43 @@
+{
+  "language_version": "0.5.0",
+  "item_id": "mindslaver",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "mindslaver-controls-the-next-turn"
+  ],
+  "behaviour": {
+    "name": "Mindslaver",
+    "cost": "{6}",
+    "supertypes": [
+      "legendary"
+    ],
+    "types": [
+      "artifact"
+    ],
+    "abilities": [
+      {
+        "kind": "activated",
+        "cost": {
+          "mana": "{4}",
+          "tap": true,
+          "sacrifice": "this"
+        },
+        "targets": [
+          {
+            "players": true
+          }
+        ],
+        "effects": [
+          {
+            "control_turn": {
+              "who": {
+                "target": 0
+              }
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

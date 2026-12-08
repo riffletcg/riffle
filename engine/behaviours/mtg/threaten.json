@@ -1,5 +1,5 @@
 {
-  "language_version": "0.2.0",
+  "language_version": "0.5.0",
   "item_id": "threaten",
   "source": "hand-written",
   "status": "tested",
@@ -8,6 +8,7 @@
     "keyword-destroy",
     "multiplayer-choices-in-turn-order",
     "multiplayer-player-leaves-the-game",
+    "sorceries-only-with-an-empty-stack",
     "suspend-haste-ends-with-control"
   ],
   "behaviour": {

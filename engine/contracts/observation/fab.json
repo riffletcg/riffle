@@ -1,0 +1,308 @@
+{
+  "$schema": "./observation.schema.json",
+  "actions": 64,
+  "asked": [
+    "priority",
+    "target",
+    "cost",
+    "replacement",
+    "copy",
+    "sacrifice",
+    "give",
+    "x",
+    "way",
+    "mode",
+    "order",
+    "spend",
+    "may",
+    "scry",
+    "surveil",
+    "search",
+    "choose",
+    "mana",
+    "pitch",
+    "defend",
+    "arsenal",
+    "colour",
+    "mulligan",
+    "bottom",
+    "attack",
+    "block",
+    "assign",
+    "discard",
+    "pick"
+  ],
+  "choices": [
+    "pass",
+    "play_land",
+    "cast",
+    "activate",
+    "turn_face_up",
+    "target",
+    "object",
+    "yes",
+    "no",
+    "pay_automatically",
+    "mana",
+    "keep",
+    "mulligan",
+    "number",
+    "item"
+  ],
+  "flags": {
+    "alternative": 2,
+    "back": 1,
+    "fused": 4,
+    "mana_cost": 8
+  },
+  "game": "fab",
+  "length": 2744,
+  "seats": 4,
+  "steps": [
+    "start",
+    "action",
+    "end",
+    "attack",
+    "defend",
+    "reaction",
+    "damage",
+    "resolution"
+  ],
+  "tables": [
+    {
+      "columns": [
+        {
+          "about": "The seats at the table.",
+          "name": "seats"
+        },
+        {
+          "about": "The game's turn, counting every player's.",
+          "name": "turn"
+        },
+        {
+          "about": "The seat whose turn it is.",
+          "name": "active"
+        },
+        {
+          "about": "The step or phase, by its place in `steps`; -1 for one not listed.",
+          "name": "step"
+        },
+        {
+          "about": "What the seat is asked, by its place in `asked`; -1 when it is not asked.",
+          "name": "asked"
+        },
+        {
+          "about": "The row in `objects` of the object the decision is about; -1 for none.",
+          "name": "about"
+        },
+        {
+          "about": "The options the decision offers, all of them, even past the actions.",
+          "name": "options"
+        },
+        {
+          "about": "1 when the game is over.",
+          "name": "over"
+        }
+      ],
+      "name": "table",
+      "rows": 1
+    },
+    {
+      "columns": [
+        {
+          "about": "1 for a seat at the table.",
+          "name": "present"
+        },
+        {
+          "about": "The player's life.",
+          "name": "life"
+        },
+        {
+          "about": "The cards in the library.",
+          "name": "library"
+        },
+        {
+          "about": "The cards in hand.",
+          "name": "hand"
+        },
+        {
+          "about": "The cards in the graveyard.",
+          "name": "graveyard"
+        },
+        {
+          "about": "The cards in the arsenal.",
+          "name": "arsenal"
+        },
+        {
+          "about": "The action points, in a game that counts them.",
+          "name": "actions"
+        },
+        {
+          "about": "1 when the player has left the game.",
+          "name": "lost"
+        }
+      ],
+      "name": "players",
+      "rows": 4
+    },
+    {
+      "columns": [
+        {
+          "about": "1 for a place an object fills.",
+          "name": "present"
+        },
+        {
+          "about": "The hash of the object's name; 0 when the seat cannot see what it is.",
+          "name": "name"
+        },
+        {
+          "about": "The seat that controls it.",
+          "name": "controller"
+        },
+        {
+          "about": "1 when it is tapped.",
+          "name": "tapped"
+        },
+        {
+          "about": "Its power; 0 when it has none or the seat cannot see it.",
+          "name": "power"
+        },
+        {
+          "about": "Its toughness; 0 when it has none or the seat cannot see it.",
+          "name": "toughness"
+        }
+      ],
+      "name": "objects",
+      "rows": 376,
+      "zones": [
+        {
+          "rows": 16,
+          "seat": 0,
+          "zone": "hand"
+        },
+        {
+          "rows": 48,
+          "seat": 0,
+          "zone": "graveyard"
+        },
+        {
+          "rows": 8,
+          "seat": 0,
+          "zone": "pitch"
+        },
+        {
+          "rows": 2,
+          "seat": 0,
+          "zone": "arsenal"
+        },
+        {
+          "rows": 16,
+          "seat": 1,
+          "zone": "hand"
+        },
+        {
+          "rows": 48,
+          "seat": 1,
+          "zone": "graveyard"
+        },
+        {
+          "rows": 8,
+          "seat": 1,
+          "zone": "pitch"
+        },
+        {
+          "rows": 2,
+          "seat": 1,
+          "zone": "arsenal"
+        },
+        {
+          "rows": 16,
+          "seat": 2,
+          "zone": "hand"
+        },
+        {
+          "rows": 48,
+          "seat": 2,
+          "zone": "graveyard"
+        },
+        {
+          "rows": 8,
+          "seat": 2,
+          "zone": "pitch"
+        },
+        {
+          "rows": 2,
+          "seat": 2,
+          "zone": "arsenal"
+        },
+        {
+          "rows": 16,
+          "seat": 3,
+          "zone": "hand"
+        },
+        {
+          "rows": 48,
+          "seat": 3,
+          "zone": "graveyard"
+        },
+        {
+          "rows": 8,
+          "seat": 3,
+          "zone": "pitch"
+        },
+        {
+          "rows": 2,
+          "seat": 3,
+          "zone": "arsenal"
+        },
+        {
+          "rows": 32,
+          "zone": "battlefield"
+        },
+        {
+          "rows": 16,
+          "zone": "stack"
+        },
+        {
+          "rows": 32,
+          "zone": "exile"
+        }
+      ]
+    },
+    {
+      "columns": [
+        {
+          "about": "1 for an action the decision offers, as the mask says.",
+          "name": "present"
+        },
+        {
+          "about": "The kind of option, by its place in `choices`.",
+          "name": "choice"
+        },
+        {
+          "about": "The row in `objects` of the object it is about; -1 for none or one out of view.",
+          "name": "object"
+        },
+        {
+          "about": "The hash of the name of the object it is about; 0 for none.",
+          "name": "name"
+        },
+        {
+          "about": "A number it carries: a value, an ability's or a mana kind's place, or a pool's item; -1 for none.",
+          "name": "number"
+        },
+        {
+          "about": "The seat it targets; -1 for none.",
+          "name": "player"
+        },
+        {
+          "about": "The sum of the `flags` that hold: the card's other face, an alternative cost, both halves, or its mana cost.",
+          "name": "flags"
+        }
+      ],
+      "name": "options",
+      "rows": 64
+    }
+  ],
+  "version": "1.0.0"
+}

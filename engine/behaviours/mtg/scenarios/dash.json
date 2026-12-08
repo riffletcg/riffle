@@ -1,0 +1,67 @@
+{
+  "name": "dash",
+  "rules": [
+    "702.109a"
+  ],
+  "about": "A creature cast for its dash cost has haste, and returns to its owner's hand at the beginning of the next end step.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Mountain"
+        ],
+        "hand": [
+          "Dash Tester"
+        ]
+      },
+      {}
+    ]
+  },
+  "steps": [
+    {
+      "cast": {
+        "player": 0,
+        "card": "Dash Tester",
+        "alternative": "dash"
+      }
+    },
+    {
+      "resolve": {
+        "times": 2
+      }
+    },
+    {
+      "expect": {
+        "battlefield": [
+          {
+            "name": "Dash Tester",
+            "keywords": [
+              "haste"
+            ]
+          }
+        ],
+        "can_attack": [
+          "Dash Tester"
+        ]
+      }
+    },
+    {
+      "begin": {
+        "step": "end"
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "zones": [
+          {
+            "card": "Dash Tester",
+            "zone": "hand"
+          }
+        ]
+      }
+    }
+  ]
+}

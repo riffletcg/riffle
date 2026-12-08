@@ -1,0 +1,76 @@
+{
+  "name": "animate-dead-breaks-the-loop",
+  "rules": [
+    "303.4f",
+    "603.10a"
+  ],
+  "about": "The same loop ends when Animate Dead, entering without being cast, is put on another creature card: it returns that creature, and the Dragon stays in the graveyard.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Swamp",
+          "Swamp"
+        ],
+        "hand": [
+          "Animate Dead"
+        ],
+        "graveyard": [
+          "Worldgorger Dragon",
+          "Grizzly Bears"
+        ]
+      },
+      {}
+    ]
+  },
+  "steps": [
+    {
+      "cast": {
+        "player": 0,
+        "card": "Animate Dead",
+        "choose": [
+          {
+            "target": "Worldgorger Dragon"
+          }
+        ]
+      }
+    },
+    {
+      "pass": {
+        "choose": [
+          {
+            "object": "Grizzly Bears"
+          }
+        ]
+      }
+    },
+    {
+      "expect": {
+        "drawn": false,
+        "stack": [],
+        "battlefield": [
+          {
+            "name": "Grizzly Bears",
+            "controller": 0,
+            "power": 1
+          },
+          {
+            "name": "Animate Dead",
+            "attached_to": "Grizzly Bears"
+          },
+          {
+            "name": "Swamp",
+            "count": 2,
+            "tapped": false
+          }
+        ],
+        "zones": [
+          {
+            "card": "Worldgorger Dragon",
+            "zone": "graveyard"
+          }
+        ]
+      }
+    }
+  ]
+}

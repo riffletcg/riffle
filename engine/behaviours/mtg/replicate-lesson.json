@@ -1,10 +1,11 @@
 {
-  "language_version": "0.2.0",
+  "language_version": "0.5.0",
   "item_id": "replicate-lesson",
   "source": "hand-written",
   "status": "tested",
   "tests": [
-    "keyword-replicate"
+    "keyword-replicate",
+    "teferis-protection"
   ],
   "behaviour": {
     "name": "Replicate Lesson",

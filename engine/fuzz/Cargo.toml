@@ -1,0 +1,49 @@
+[package]
+name = "riffle-engine-fuzz"
+version = "0.0.0"
+description = "Fuzz targets for what the rules engine reads: behaviour documents, a game's state, mana costs, and rules text"
+edition = "2024"
+license = "AGPL-3.0-or-later"
+publish = false
+
+[package.metadata]
+cargo-fuzz = true
+
+# The targets need a nightly toolchain, so they build as a workspace of their own.
+[workspace]
+members = ["."]
+
+[dependencies]
+libfuzzer-sys = "0.4"
+riffle-engine = { path = "../crates/engine" }
+riffle-engine-parser = { path = "../crates/parser" }
+riffle-engine-runner = { path = "../crates/runner" }
+serde_json = "1"
+
+[[bin]]
+name = "behaviour_document"
+path = "fuzz_targets/behaviour_document.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "environment_state"
+path = "fuzz_targets/environment_state.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "mana_cost"
+path = "fuzz_targets/mana_cost.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "rules_text"
+path = "fuzz_targets/rules_text.rs"
+test = false
+doc = false
+bench = false

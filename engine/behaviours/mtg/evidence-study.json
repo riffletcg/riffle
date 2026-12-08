@@ -1,0 +1,51 @@
+{
+  "language_version": "0.5.0",
+  "item_id": "evidence-study",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "collect-evidence"
+  ],
+  "behaviour": {
+    "name": "Evidence Study",
+    "cost": "{B}",
+    "types": [
+      "sorcery"
+    ],
+    "abilities": [
+      {
+        "kind": "spell",
+        "effects": [
+          {
+            "draw": {}
+          },
+          {
+            "if": {
+              "condition": {
+                "cast_with": "evidence"
+              },
+              "then": [
+                {
+                  "draw": {}
+                }
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "kind": "additional_cost",
+        "name": "evidence",
+        "cost": {
+          "exile": {
+            "mana_value": 4,
+            "filter": {
+              "zone": "graveyard"
+            }
+          }
+        },
+        "optional": true
+      }
+    ]
+  }
+}

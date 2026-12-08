@@ -1,17 +1,19 @@
 {
-  "language_version": "0.2.0",
+  "language_version": "0.5.0",
   "item_id": "follow-through-red",
   "source": "hand-written",
   "status": "tested",
   "tests": [
-    "fab-combo"
+    "fab-a-deck-of-the-hero-s-cards",
+    "fab-a-split-card",
+    "fab-an-ally-s-life-is-reset",
+    "fab-combo",
+    "fab-legendary-and-specialization"
   ],
   "behaviour": {
     "name": "Follow Through",
     "cost": "{0}",
-    "supertypes": [
-      "generic"
-    ],
+    "supertypes": [],
     "types": [
       "action"
     ],

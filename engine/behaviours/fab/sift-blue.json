@@ -1,0 +1,38 @@
+{
+  "language_version": "0.5.0",
+  "item_id": "sift-blue",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "fab-discrete-effects-in-order"
+  ],
+  "behaviour": {
+    "name": "Sift",
+    "cost": "{0}",
+    "supertypes": [],
+    "types": [
+      "action"
+    ],
+    "defense": 2,
+    "pitch": 3,
+    "abilities": [
+      {
+        "kind": "spell",
+        "effects": [
+          {
+            "draw": {}
+          },
+          {
+            "discard": {
+              "who": "you"
+            }
+          }
+        ]
+      },
+      {
+        "kind": "keyword",
+        "keyword": "go again"
+      }
+    ]
+  }
+}

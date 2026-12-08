@@ -1,0 +1,2 @@
+# Built by maturin into the package when uv installs it for the tests.
+python/riffle_engine/*.so

@@ -1,0 +1,17 @@
+{
+  "language_version": "0.5.0",
+  "item_id": "cinder-shard-blue",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "fab-a-resource-card"
+  ],
+  "behaviour": {
+    "name": "Cinder Shard",
+    "supertypes": [],
+    "types": [
+      "resource"
+    ],
+    "pitch": 3
+  }
+}

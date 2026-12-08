@@ -1,0 +1,68 @@
+{
+  "name": "detain",
+  "rules": [
+    "701.35a"
+  ],
+  "about": "A detained permanent can't attack or block, and its activated abilities can't be activated, until the next turn of the player who detained it.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Plains"
+        ],
+        "hand": [
+          "Detaining Order"
+        ]
+      },
+      {
+        "battlefield": [
+          "Prodigal Pyromancer"
+        ]
+      }
+    ]
+  },
+  "steps": [
+    {
+      "expect": {
+        "can": [
+          {
+            "player": 1,
+            "activate": "Prodigal Pyromancer"
+          }
+        ]
+      }
+    },
+    {
+      "cast": {
+        "player": 0,
+        "card": "Detaining Order"
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "cannot": [
+          {
+            "player": 1,
+            "activate": "Prodigal Pyromancer"
+          }
+        ]
+      }
+    },
+    {
+      "turn": {
+        "player": 1,
+        "until": "beginning_of_combat"
+      }
+    },
+    {
+      "expect": {
+        "cannot_attack": [
+          "Prodigal Pyromancer"
+        ]
+      }
+    }
+  ]
+}

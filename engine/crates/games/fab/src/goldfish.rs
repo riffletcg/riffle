@@ -6,10 +6,10 @@
 
 use std::sync::Arc;
 
-use riffle_engine::goldfish::{PILOT, Setup};
+use riffle_engine::goldfish::Setup;
 use riffle_engine::language::Behaviour;
 use riffle_engine::rng::Stream;
-use riffle_engine::{Chooser, First, Game, Seats};
+use riffle_engine::{Chooser, Game};
 
 use crate::{Deck, RULES, deal, turn};
 
@@ -21,7 +21,7 @@ pub fn goldfish(deck: &Deck, stream: Stream, setup: Setup, pilot: &mut dyn Choos
         .chain(&deck.cards)
         .cloned()
         .collect();
-    riffle_engine::goldfish::goldfish(&RULES, &cards, stream, setup, pilot)
+    riffle_engine::goldfish::goldfish(&RULES, &cards, &[], stream, setup, pilot)
 }
 
 /// A goldfish game not yet started from the pilot's cards as one list, as [`deal`] reads
@@ -38,12 +38,5 @@ pub fn goldfish_game(cards: &[Arc<Behaviour>], stream: Stream) -> Game {
 
 /// Play the pilot's turns in a game whose start-of-game procedure is done.
 pub fn play_out(game: &mut Game, setup: Setup, pilot: &mut dyn Chooser) {
-    let mut idle = First;
-    let mut seats = Seats(vec![pilot, &mut idle]);
-    for _ in 0..setup.turns {
-        if !game.over() {
-            game.active = PILOT;
-            turn(game, &mut seats);
-        }
-    }
+    riffle_engine::goldfish::play_out(game, setup, pilot, |game, seats, _| turn(game, seats));
 }

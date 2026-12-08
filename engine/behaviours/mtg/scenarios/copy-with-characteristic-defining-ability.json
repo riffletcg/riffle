@@ -4,7 +4,8 @@
     "707.2",
     "604.3",
     "613.4a",
-    "702.11b"
+    "702.11b",
+    "208.2a"
   ],
   "about": "A creature enters as a copy of a creature whose power and toughness are the number of Forests its controller controls. The copy has the ability, counted for its own controller: 2/2 with two Forests. The counter on the original and the effect that made it larger are not copied. The original has hexproof, which stops an opponent's spell from targeting it and does not stop a copy, which targets nothing.",
   "setup": {

@@ -3,7 +3,8 @@
   "rules": [
     "2.3.3",
     "2.3.1",
-    "6.2.1"
+    "6.2.1",
+    "8.5.8"
   ],
   "about": "An effect that gives the defending card +2 defense, its only target, raises what it adds to the chain link: the yellow Ember Strike defends for 4 against 4 power, and no damage is dealt.",
   "setup": {

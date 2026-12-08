@@ -2,7 +2,7 @@
 
 use riffle_engine::language::Duration;
 use riffle_engine::{
-    Asked, Choice, Chooser, Decision, Event, Game, Move, PlayerId, RESOLUTION_LIMIT, Zone,
+    Asked, Choice, Chooser, Decision, Event, Game, Move, PlayerId, Priority, RESOLUTION_LIMIT, Zone,
 };
 
 use crate::{combat, intellect};
@@ -15,11 +15,11 @@ pub const PHASES: [&str; 3] = ["start", "action", "end"];
 /// arena: each player shuffles their deck and draws up to their hero's intellect. Nothing
 /// is mulliganed.
 pub fn start(game: &mut Game, chooser: &mut dyn Chooser) {
-    for player in 0..game.players.len() {
+    for player in 0..game.players().len() {
         game.shuffle_library(player);
     }
     resolve_all(game, chooser);
-    for player in 0..game.players.len() {
+    for player in 0..game.players().len() {
         draw_up(game, player, chooser);
     }
 }
@@ -28,7 +28,7 @@ pub fn start(game: &mut Game, chooser: &mut dyn Chooser) {
 /// their deck is empty.
 fn draw_up(game: &mut Game, player: PlayerId, chooser: &mut dyn Chooser) {
     let wanted = intellect(game, player);
-    while game.players[player].hand.len() < wanted && !game.players[player].library.is_empty() {
+    while game.player(player).hand.len() < wanted && !game.player(player).library.is_empty() {
         game.draw(player, chooser);
     }
 }
@@ -38,7 +38,7 @@ fn draw_up(game: &mut Game, player: PlayerId, chooser: &mut dyn Chooser) {
 pub fn resolve_all(game: &mut Game, chooser: &mut dyn Chooser) {
     for _ in 0..RESOLUTION_LIMIT {
         game.settle(chooser);
-        if game.over() || game.stack.is_empty() {
+        if game.over() || game.stack().is_empty() {
             return;
         }
         (game.rules.resolve)(game, chooser);
@@ -50,12 +50,13 @@ pub fn resolve_all(game: &mut Game, chooser: &mut dyn Chooser) {
 /// the end phase.
 pub fn turn(game: &mut Game, chooser: &mut dyn Chooser) {
     let active = game.active;
-    game.turn += 1;
-    game.players[active].turn_began = game.tick();
+    game.set_turn(active, game.turn + 1);
+    let began = game.tick();
+    game.player_mut(active).turn_began = began;
     game.end_effects(|effect| {
         effect.duration == Duration::UntilYourNextTurn && effect.controller == active
     });
-    for id in game.battlefield.clone() {
+    for id in game.battlefield().to_vec() {
         game.set_used(id, false);
     }
     game.begin("start", chooser);
@@ -64,7 +65,7 @@ pub fn turn(game: &mut Game, chooser: &mut dyn Chooser) {
         return;
     }
     game.begin("action", chooser);
-    game.players[active].actions = 1;
+    game.player_mut(active).actions = 1;
     action_phase(game, chooser, None);
     if !game.over() {
         end_phase(game, chooser);
@@ -75,11 +76,11 @@ pub fn turn(game: &mut Game, chooser: &mut dyn Chooser) {
 /// passes with the stack empty the combat goes on to its next step, until the combat chain
 /// is closed and every player passes. `holder` is the player who has priority and the
 /// number who have passed before them, for a game played on from a copy.
-fn action_phase(game: &mut Game, chooser: &mut dyn Chooser, holder: Option<(PlayerId, usize)>) {
+fn action_phase(game: &mut Game, chooser: &mut dyn Chooser, holder: Option<Priority>) {
     let mut holder = holder;
     while !game.over() {
         match holder.take() {
-            Some((player, passed)) => game.priority_from(player, passed, chooser),
+            Some(at) => game.priority_from(at, chooser),
             None => game.run_priority(chooser),
         }
         if game.over() || !combat::advance(game, chooser) {
@@ -89,7 +90,8 @@ fn action_phase(game: &mut Game, chooser: &mut dyn Chooser, holder: Option<(Play
 }
 
 /// The end phase: what triggers at its beginning resolves, then the end-of-turn
-/// procedure. The turn-player may put a card from hand into an empty arsenal, each player
+/// procedure. Every ally's life total is reset to its base life, the turn-player may put a
+/// card from hand into an empty arsenal, each player
 /// puts the cards they pitched on the bottom of their deck in the order they choose, the
 /// turn-player's permanents untap, every player loses their action and resource points,
 /// and the turn-player draws up to their hero's intellect, every player doing so on the
@@ -98,28 +100,31 @@ pub fn end_phase(game: &mut Game, chooser: &mut dyn Chooser) {
     let active = game.active;
     game.begin("end", chooser);
     resolve_all(game, chooser);
-    if game.players[active].arsenal.is_empty() {
+    let allies: Vec<_> = game
+        .battlefield()
+        .iter()
+        .copied()
+        .filter(|id| crate::rules::living(game, *id))
+        .collect();
+    for ally in allies {
+        game.set_damage(ally, 0, false);
+    }
+    if game.player(active).cards(crate::arsenal()).is_empty() {
         let mut options = vec![Choice::No];
-        options.extend(
-            game.players[active]
-                .hand
-                .iter()
-                .copied()
-                .map(Choice::Object),
-        );
+        options.extend(game.player(active).hand.iter().copied().map(Choice::Object));
         if let Some(Choice::Object(card)) = game.ask(chooser, active, Asked::Arsenal, options) {
-            game.move_to(card, Zone::Arsenal, chooser);
+            game.move_to(card, crate::arsenal(), chooser);
         }
         resolve_all(game, chooser);
     }
     for player in game.players_in_order() {
-        while !game.players[player].pitch.is_empty() {
-            let pitched = game.players[player].pitch.iter().copied();
+        while !game.player(player).cards(crate::pitch()).is_empty() {
+            let pitched = game.player(player).cards(crate::pitch()).iter().copied();
             let options = pitched.map(Choice::Object).collect();
             if let Some(Choice::Object(card)) = game.ask(chooser, player, Asked::Bottom, options) {
                 let to_bottom = Move {
                     bottom: true,
-                    ..Move::to(card, Zone::Library)
+                    ..Move::to(card, Zone::LIBRARY)
                 };
                 game.perform(Event::Move(to_bottom), chooser);
             }
@@ -130,8 +135,8 @@ pub fn end_phase(game: &mut Game, chooser: &mut dyn Chooser) {
         game.happens(Event::Untap { object }, chooser);
     }
     resolve_all(game, chooser);
-    for player in &mut game.players {
-        player.actions = 0;
+    for player in 0..game.players().len() {
+        game.player_mut(player).actions = 0;
     }
     game.empty_mana();
     let drawing = if game.turn == 1 {
@@ -151,9 +156,9 @@ pub fn end_phase(game: &mut Game, chooser: &mut dyn Chooser) {
 /// Play a game whose start-of-game procedure is done until it is over or `turns` turns
 /// have begun, the players taking turns in order.
 pub fn play(game: &mut Game, chooser: &mut dyn Chooser, turns: u32) {
-    while !game.over() && game.turn < turns {
+    while !game.over() && game.turns_played < turns {
         turn(game, chooser);
-        game.active = game.next_player(game.active);
+        game.set_turn(game.next_player(game.active), game.turn);
     }
 }
 
@@ -173,6 +178,6 @@ pub fn resume(game: &mut Game, chooser: &mut dyn Chooser, turns: u32) {
     if !game.over() {
         end_phase(game, chooser);
     }
-    game.active = game.next_player(game.active);
+    game.set_turn(game.next_player(game.active), game.turn);
     play(game, chooser, turns);
 }

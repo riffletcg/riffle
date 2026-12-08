@@ -1,0 +1,25 @@
+{
+  "language_version": "0.5.0",
+  "item_id": "dawn-s-vow-yellow",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "fab-legendary-and-specialization"
+  ],
+  "behaviour": {
+    "name": "Dawn's Vow",
+    "cost": "{0}",
+    "supertypes": [],
+    "types": [
+      "action"
+    ],
+    "defense": 2,
+    "pitch": 2,
+    "abilities": [
+      {
+        "kind": "keyword",
+        "keyword": "legendary"
+      }
+    ]
+  }
+}

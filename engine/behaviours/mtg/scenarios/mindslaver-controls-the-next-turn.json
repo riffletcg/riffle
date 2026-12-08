@@ -1,0 +1,137 @@
+{
+  "name": "mindslaver-controls-the-next-turn",
+  "rules": [
+    "724.1",
+    "724.3",
+    "724.4",
+    "724.5"
+  ],
+  "about": "Mindslaver's controller controls the targeted player during that player's next turn: the player is still the active player, but every decision of theirs is made by the controller, who sees their hand. The control begins with the turn and ends with it; the turn after is the player's own.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Mindslaver",
+          "Island",
+          "Island",
+          "Island",
+          "Island"
+        ],
+        "library": [
+          "Island",
+          "Island",
+          "Island"
+        ]
+      },
+      {
+        "battlefield": [
+          "Forest"
+        ],
+        "hand": [
+          "Grizzly Bears"
+        ],
+        "library": [
+          "Forest",
+          "Forest",
+          "Forest"
+        ]
+      }
+    ]
+  },
+  "steps": [
+    {
+      "activate": {
+        "player": 0,
+        "card": "Mindslaver",
+        "choose": [
+          {
+            "target": "player 1"
+          }
+        ]
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "zones": [
+          {
+            "card": "Mindslaver",
+            "zone": "graveyard"
+          }
+        ],
+        "deciding": 0,
+        "hands": [
+          [
+            0
+          ],
+          [
+            1
+          ]
+        ]
+      }
+    },
+    {
+      "turn": {
+        "player": 1,
+        "until": "precombat_main"
+      }
+    },
+    {
+      "expect": {
+        "active": 1,
+        "deciding": 0,
+        "hands": [
+          [
+            0,
+            1
+          ],
+          [
+            1
+          ]
+        ]
+      }
+    },
+    {
+      "turn": {
+        "player": 0,
+        "until": "upkeep"
+      }
+    },
+    {
+      "expect": {
+        "active": 0,
+        "deciding": 0,
+        "hands": [
+          [
+            0
+          ],
+          [
+            1
+          ]
+        ]
+      }
+    },
+    {
+      "turn": {
+        "player": 1,
+        "until": "upkeep"
+      }
+    },
+    {
+      "expect": {
+        "active": 1,
+        "deciding": 1,
+        "hands": [
+          [
+            0
+          ],
+          [
+            1
+          ]
+        ]
+      }
+    }
+  ]
+}

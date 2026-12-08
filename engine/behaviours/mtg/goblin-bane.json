@@ -1,0 +1,42 @@
+{
+  "language_version": "0.5.0",
+  "item_id": "goblin-bane",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "card-types-and-subtypes"
+  ],
+  "behaviour": {
+    "name": "Goblin Bane",
+    "cost": "{B}",
+    "types": [
+      "instant"
+    ],
+    "abilities": [
+      {
+        "kind": "spell",
+        "targets": [
+          {
+            "objects": {
+              "types": [
+                "creature"
+              ],
+              "subtypes": [
+                "goblin"
+              ]
+            }
+          }
+        ],
+        "effects": [
+          {
+            "destroy": {
+              "what": {
+                "target": 0
+              }
+            }
+          }
+        ]
+      }
+    ]
+  }
+}
