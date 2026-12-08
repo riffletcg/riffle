@@ -1,0 +1,35 @@
+name: Source change
+description: A source Riffle reads changed its terms, its address or feed, or how often it may be read.
+labels: [source]
+body:
+  - type: input
+    id: source
+    attributes:
+      label: The source
+      description: Its name and address, such as Scryfall or a store's price list.
+    validations:
+      required: true
+  - type: dropdown
+    id: change
+    attributes:
+      label: What changed
+      options:
+        - Its terms of use
+        - Its address or feed
+        - How often it may be read
+        - It stopped publishing
+        - Something else
+    validations:
+      required: true
+  - type: textarea
+    id: details
+    attributes:
+      label: The change
+      description: What it was before, what it is now, and since when, if you know.
+    validations:
+      required: true
+  - type: input
+    id: link
+    attributes:
+      label: Where it says so
+      description: A link to the notice, the new terms, or the new address.

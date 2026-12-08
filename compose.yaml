@@ -3,6 +3,7 @@
 name: tcg
 services:
   db:
+    # By tag, since pinning it by digest needs a pull; Renovate pins it by digest on its first run.
     image: postgres:18
     restart: unless-stopped
     environment:

@@ -5,13 +5,13 @@ code changes come only from people he invites.
 
 ## Issues
 
-Open an issue on [GitHub](https://github.com/keltzbm/riffle/issues/new/choose) for:
+Open an issue on [GitHub](https://github.com/riffletcg/riffle/issues/new/choose) for:
 
 - **a bug:** a command that fails, crashes, or gives a wrong result;
 - **wrong data:** a card, price, decklist, or other fact that doesn't match its source;
 - **an idea:** something Riffle could do, or do better.
 
-Each kind has a short form. Search the [open issues](https://github.com/keltzbm/riffle/issues)
+Each kind has a short form. Search the [open issues](https://github.com/riffletcg/riffle/issues)
 first, and put one problem in each issue. For a bug, the most useful things are the exact command, what
 you expected, what happened instead, and the full output, pasted as text rather than a screenshot. For
 wrong data, name the card or list, the value Riffle shows, the value its source shows, and a link to
@@ -30,6 +30,14 @@ If you'd like to work on something, open an issue about it first.
 You're welcome to fork Riffle and change your copy. It is licensed under the
 [GNU Affero General Public License, version 3](LICENSE): if you run a changed version for other people
 over a network, the license requires you to offer them its source code.
+
+The apps, and the core and the engine they include (`ios/`, `android/`, `core/`, and `engine/`), are
+distributed through Apple's App Store and Google Play, whose terms add restrictions the license alone
+would not allow. [COPYING.stores](COPYING.stores) is the additional permission, under section 7 of the
+license, that lets them be: Riffle's copyright holders permit conveying Riffle through those two stores
+and will not pursue a violation that comes only from the stores' terms. The permission covers only
+code whose authors grant it, so by contributing you grant it for your contribution, under the same
+license as the rest. Code Riffle includes from others under their own licenses is not covered.
 
 ## For invited contributors
 
@@ -56,24 +64,50 @@ Every change goes on its own branch and needs:
 - tests for every new or changed line;
 - an entry in [CHANGELOG.md](CHANGELOG.md) under **Unreleased**, or in the folder's own changelog where it has one;
 - the checks of every folder it touches, [below](#checks-for-every-folder);
-- for the platform, these five checks passing, with test coverage of at least 90%:
+- for the platform, these checks passing, with test coverage of at least 90%:
 
 ```bash
-uv sync --locked && uv run pytest --cov-fail-under=90 && uv run ruff check src tests && uv run ruff format --check src tests && uv run mypy src
+uv sync --locked && RIFFLE_REQUIRE_POSTGRES=1 uv run pytest --cov-fail-under=90 && uv run ruff check . && uv run ruff format --check . && uv run mypy src && uv run lint-imports && uv run sqlfluff lint src/riffle/build/transform
 ```
 
-Every `uv run pytest` also measures line and branch coverage and lists the files with untested code.
-CI's Linux jobs, which run every test against Postgres, fail below 90%; `--no-cov` skips the
-measurement.
+What each one checks:
 
-Git hooks run the same checks before your commits and pushes. Turn them on once per clone:
+- `pytest` runs every test, Hypothesis's property tests among them, and measures line and branch
+  coverage, listing the files with untested code. `RIFFLE_REQUIRE_POSTGRES=1` makes the database
+  tests fail, rather than skip, when Postgres is not up. `--no-cov` skips the measurement.
+- `ruff check` and `ruff format --check` lint and format every Python file in the repository, the
+  engine's scripts and the bindings' Python included, at ruff's default line length of 88.
+- `mypy` checks the types of `src/`.
+- `lint-imports` holds each of the platform's packages to its row of `tests/repo/names.toml`,
+  through the import-linter contracts at the end of `pyproject.toml` (33 today), which
+  `scripts/import-contracts.py` writes from that table. `tests/repo/test_imports.py` runs it with the
+  suite as well, and [the imports page](docs/reference/imports.md) draws what each package imports.
+- `sqlfluff lint` checks the build's SQL models; `pyproject.toml` gives the reason for each rule it
+  leaves out.
+
+CI runs ruff and mypy in its `lint` job and the tests, with the 90% floor, in `test-linux` against
+Postgres, so the import contracts are checked there through the tests. CI does not yet run
+`lint-imports` or `sqlfluff` on their own; the push hook below does. To hold a change's own lines to
+the floor, against `main`, write the coverage report and run diff-cover, which fails when less than
+90% of the lines and branches the change adds or edits are tested:
+
+```bash
+uv run pytest --cov-report=xml && uv run diff-cover .coverage.xml --config-file pyproject.toml
+```
+
+A command keeps the contract in `src/riffle/cli/_contract.py`: it exits 0 when it did its work, 1
+when the work failed, 2 when it was asked wrongly, and 3 when it ran and found nothing or a check
+failed, and an error it can explain is one line on standard error, never a traceback.
+
+Git hooks run the checks before your commits and pushes. Turn them on once per clone:
 
 ```bash
 git config core.hooksPath .githooks
 ```
 
-`pre-commit` runs ruff's lint and format checks; `pre-push` runs the platform's checks as CI does, with
-the 90% floor, and needs Postgres up (`riffle db up`). The other folders' checks are not in the hooks.
+`pre-commit` runs ruff's lint and format checks over the whole repository, as CI does; `pre-push` runs
+every check in the block above, with the 90% floor, and needs Postgres up (`riffle db up`). The other
+folders' checks are not in the hooks.
 
 A database change is a hand-written, numbered migration in `src/riffle/db/migrations/versions/`, with
 the tables in `src/riffle/db/models.py` kept in step. A commit message has a title in the imperative
@@ -107,7 +141,7 @@ Java 21, and, for the Apple apps, Xcode.
 
 ### The platform
 
-The five checks above. `contracts/`, `curation/`, `docs/`, and `.githooks/` are checked by the
+The checks above, which CI runs as that section says. `contracts/`, `curation/`, `docs/`, and `.githooks/` are checked by the
 platform's tests too.
 
 ### The Rust workspace
@@ -156,12 +190,13 @@ python3 engine/scripts/write.py
 git diff --exit-code -- engine
 cargo test -p 'riffle-engine*'
 cargo test --release -p riffle-engine-runner --test experiments -- --ignored
-cargo build -p riffle-engine -p riffle-engine-mtg -p riffle-engine-runner -p riffle-engine-parser --target wasm32-unknown-unknown
+cargo build -p riffle-engine -p riffle-engine-mtg -p riffle-engine-fab -p riffle-engine-runner -p riffle-engine-parser --target wasm32-unknown-unknown
 engine/bindings/generate
 node --test engine/bindings/wasm/tests/
 uv run python -m pytest engine/scripts/test_release.py --no-cov
-uv run ruff check engine/scripts
 ```
+
+The engine's Python is linted with the platform's, by `uv run ruff check .` from the root.
 
 ### The service
 

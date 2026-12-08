@@ -1,0 +1,30 @@
+name: Strength
+
+# The search policy's strength test at a size that puts its margin outside chance: each week,
+# three mirror matches of 334 games at 128 playouts a decision, 1,002 games in all. Every pull
+# request runs it smaller (40 games a match at 32 playouts) in ci.yml's engine job.
+on:
+  schedule:
+    - cron: "41 4 * * 0"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  strength:
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: rustup toolchain install
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          save-if: false
+      - name: A tree search wins more mirror games than a search
+        run: cargo test --release -p riffle-engine-runner --test experiments a_tree_search_wins_more_games_than_a_search_with_as_many_playouts -- --ignored --nocapture
+        env:
+          RIFFLE_STRENGTH_GAMES: "334"
+          RIFFLE_STRENGTH_PLAYOUTS: "128"

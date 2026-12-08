@@ -1,0 +1,20 @@
+Riffle: additional permission for app stores
+
+Copyright © 2026 the Riffle contributors
+
+Riffle is licensed under the GNU Affero General Public License, version 3, which is in
+LICENSE. As an additional permission under section 7 of that licence, the copyright holders
+of Riffle permit you to convey Riffle, and works based on it, through Apple's App Store and
+Google Play, under the terms those stores set for the software they distribute, even where
+those terms add restrictions that the licence would otherwise forbid.
+
+The copyright holders will not pursue a violation of the licence that arises only from
+those stores' terms. Every other condition of the licence still applies; in particular, the
+Corresponding Source must be offered as section 6 requires.
+
+This permission covers only code whose copyright holders grant it. Each contributor grants
+it for their own contributions by contributing them, as CONTRIBUTING.md says. Code that
+Riffle includes from others under their own licences is not covered.
+
+As section 7 allows, when you convey a copy of a covered work you may remove this
+permission from that copy.

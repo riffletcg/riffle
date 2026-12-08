@@ -1,9 +1,9 @@
 <p align="center">
-  <a href="https://riffletcg.gg"><img src="docs/wordmark.svg" width="420" alt="Riffle"></a>
+  <a href="https://riffle.gg"><img src="docs/wordmark.svg" width="420" alt="Riffle"></a>
 </p>
 
 <p align="center">
-  <a href="https://github.com/keltzbm/riffle/actions/workflows/ci.yml"><img src="https://github.com/keltzbm/riffle/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+  <a href="https://github.com/riffletcg/riffle/actions/workflows/ci.yml"><img src="https://github.com/riffletcg/riffle/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
 </p>
 
 Riffle is a free, open-source tool for trading card game data and math.
@@ -20,7 +20,7 @@ Riffle is in development. So far it:
 - exports a deck, or what it lacks, to Moxfield, ManaBox, MTGO, or TCGplayer;
 - writes all of it into an Obsidian vault and keeps the notes current.
 
-Site: [riffletcg.gg](https://riffletcg.gg).
+Website: [riffle.gg](https://riffle.gg).
 
 ## Install
 
@@ -38,7 +38,7 @@ holds it; starts Postgres and builds its tables; names your Obsidian vault; and 
 Put your own vault's folder in place of `~/your-vault`.
 
 ```sh
-git clone https://github.com/keltzbm/riffle.git
+git clone https://github.com/riffletcg/riffle.git
 cd riffle
 uv sync
 . .venv/bin/activate
@@ -340,9 +340,11 @@ and `search`, the catalog in the form a device searches. A game is added with a 
 `riffle build run private` builds a fifth, alone: your own data, from the files you keep with
 `riffle captures add` (a ManaBox export as `riffle captures add export.csv manabox`, a list as
 `riffle captures add burn.txt lists --feed decks/burn`), over the build served now. It holds your holdings, a ledger
-of what changed between exports, your lists, and the players behind the pseudonyms. No release
-and no schema file ever holds it, and `riffle.collection` reads it. Each released dataset's
-datasheet is under `docs/reference/datasheets/`.
+of what changed between exports, your lists, and the players behind the pseudonyms. No public
+release and no schema file holds it, and `riffle.collection` reads it. Only its `players` and
+`player_sources` tables are released, as the `players` dataset, to the private channel alone, for
+the service (`riffle release stage players`). Each released dataset's datasheet is under
+`docs/reference/datasheets/`.
 
 `step` makes a second environment in the folder `--venv` names, which must be outside the checkout,
 and needs `uv`. Its rows must be the same; its files may differ, since a file carries the version
@@ -544,7 +546,7 @@ database tests run there too. The data is throwaway, like any codespace.
 
 ```bash
 gh auth refresh -h github.com -s codespace          # once: let gh manage codespaces
-gh codespace create -R keltzbm/riffle -b main -m basicLinux32gb
+gh codespace create -R riffletcg/riffle -b main -m basicLinux32gb
 gh codespace ssh                                    # the repo is /workspaces/riffle
 gh codespace stop                                   # stops by itself when idle, too
 ```
@@ -575,7 +577,7 @@ toolchain `rust-toolchain.toml` names.
 
 | Folder | What it holds | Its checks |
 |---|---|---|
-| `src/riffle/`, `tests/` | The platform: the `riffle` command, its collectors, builds, releases, lists, analyses, and notes, and their tests | [the five checks](CONTRIBUTING.md#for-invited-contributors) |
+| `src/riffle/`, `tests/` | The platform: the `riffle` command, its collectors, builds, releases, lists, analyses, and notes, and their tests | [the platform's checks](CONTRIBUTING.md#for-invited-contributors) |
 | `contracts/` | The schemas of the released tables, the build manifest, and the release manifest and index, and the software's citation file | the platform's tests |
 | `curation/` | Riffle's own data: the games, formats, sources, vendors, aliases, archetypes, datasets' descriptions, and quality gates | the platform's tests |
 | `core/` | The shared core, in Rust: list text, search, names, the mathematics, recognition, cryptography, imports, the local database, and sync, with its bindings for Python, the browser, Swift, and Kotlin ([its bindings' README](core/bindings/README.md)) | [the core](CONTRIBUTING.md#the-core) |
@@ -586,8 +588,8 @@ toolchain `rust-toolchain.toml` names.
 | `companion/` | The desktop companion, a Tauri program that follows a game client's log ([README](companion/README.md)) | [the companion](CONTRIBUTING.md#the-companion) |
 | `ios/` | The card scanner for iPhone and iPad ([README](ios/README.md)) | [the iPhone and iPad app](CONTRIBUTING.md#the-iphone-and-ipad-app) |
 | `android/` | The Android app and its scan flow ([README](android/README.md)) | [the Android app](CONTRIBUTING.md#the-android-app) |
-| `docs/` | The page at riffletcg.gg today, with its pictures, and the how-to and reference pages | the platform's tests |
-| `scripts/` | The script that draws the logo, the icons, and the link previews | none |
+| `docs/` | The how-to and reference pages, listed in [its index](docs/README.md), and the wordmark this README opens with | the platform's tests |
+| `scripts/` | The drawings of the logo, the icons, and the link previews (`art/`, `brand/`); the writers of the import contracts and of the imports page; the staged-release check; and dbt's lint profile | the platform's tests (the import writers' `--check`) |
 | `.github/` | CI, the release workflow, and the issue forms | `actionlint`, by hand |
 | `.githooks/` | The git hooks that run the platform's checks before a commit and a push | the platform's tests |
 | `.devcontainer/` | The codespace's setup | none |
@@ -597,7 +599,7 @@ CI runs all of these checks but `actionlint` on each pull request and on `main`,
 
 ## Issues and contributions
 
-Found a bug or wrong data, or have an idea? [Open an issue](https://github.com/keltzbm/riffle/issues/new/choose).
+Found a bug or wrong data, or have an idea? [Open an issue](https://github.com/riffletcg/riffle/issues/new/choose).
 Pull requests are by invitation only; [CONTRIBUTING.md](CONTRIBUTING.md) says how to report a problem
 well, and how invited contributors work.
 

@@ -8,7 +8,7 @@
 
 ## Composition
 
-- **What do the rows represent?** An item with the fields searched on it; a printing with the fields searched on it and its newest lowest price; a name an item goes by, in one language, folded as the core compares names.
+- **What do the rows represent?** An item with the fields searched on it; a printing with the fields searched on it, what a list names it by, a Magic printing's frame, border, and promo, and its newest lowest price; a name an item goes by, in one language, folded as the core compares names.
 - **Is it a sample or the whole?** Every item and printing of the catalog that is neither retired nor folded into another.
 - **What is missing, and why?** A price comes only from a source whose terms allow publishing.
 - **Is it self-contained?** Each row points at the catalog by its item and product ids.

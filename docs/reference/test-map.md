@@ -218,3 +218,12 @@ Today's tests check the behaviours below, and none of the fourteen packages owns
 ## Totals
 
 In all, the map lists 73 files and 1,340 test functions. Of the 73 files, 3 are dropped whole (69 tests), 17 more have a part dropped, 46 go to more than one place, and 6 stay in `tests/repo`. Thirteen of the fourteen packages take over at least one file; `releases` takes none, because today's code publishes nothing.
+
+## Since the map was made
+
+The map records the tree of 2026-12-02 and is not kept up to date file by file. The checks the suite and its hooks run today are in [CONTRIBUTING.md](../../CONTRIBUTING.md#for-invited-contributors). These changes since bear on its rows:
+
+- `tests/analysis/test_colors.py` is gone. The colour order it checked is tested in `tests/unit/common/test_colours.py`, and a list's colours in `tests/unit/analysis/test_colours.py`.
+- `tests/cli/test_contract.py`, `tests/cli/test_meta.py`, and `tests/cli/test_db.py` are new, and belong to `cli`: the contract every command keeps (its exit codes, a one-line error in place of a traceback, `--json`, and `--data-dir`), and `riffle meta` and `riffle db` under that contract.
+- `tests/repo/test_hooks.py` keeps the rule its row drops: the push hook runs the tests with `RIFFLE_REQUIRE_POSTGRES=1`, so the database tests fail rather than skip. Both hooks run ruff over the whole repository, as CI does, and the push hook also runs import-linter and SQLFluff.
+- `tests/repo/test_datasheets.py` and `tests/repo/test_wheel.py` are new, in `tests/repo`: every dataset has a datasheet its index links, and the wheel carries the contracts.

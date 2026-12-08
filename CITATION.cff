@@ -1,0 +1,27 @@
+# The software's citation file, which GitHub shows as "Cite this repository". Zenodo's
+# GitHub integration, when it is switched on for this repository, reads it at each GitHub
+# Release and mints a version DOI under one concept DOI, so no .zenodo.json exists: Zenodo
+# would then ignore this file. The version and the date are each release's own, from its tag,
+# so this file names neither; the doi line is added once Zenodo has minted the concept DOI.
+# Each dataset release carries a citation file of its own (type: dataset), rendered from the
+# dataset's description; this file is not that.
+cff-version: 1.2.0
+message: "If you use Riffle's software, please cite it as below. To cite a dataset, cite the dataset release you used, by its version and DOI, from the CITATION.cff inside that release."
+type: software
+title: "Riffle"
+abstract: "A data platform and toolset for collectible games: it captures what publishers, marketplaces, tournament sites, and game clients publish, keeps every capture, rebuilds versioned tables that reproduce exactly in a published environment, and publishes them as signed, citable dataset releases."
+authors:
+  - family-names: Keltz
+    given-names: Brandon M.
+license: AGPL-3.0-or-later
+repository-code: "https://github.com/riffletcg/riffle"
+url: "https://riffle.gg"
+keywords:
+  - collectible games
+  - trading card games
+  - miniature wargames
+  - card catalogue
+  - prices
+  - metagame
+  - reproducibility
+  - open data

@@ -22,7 +22,7 @@ Write `curation/games/<code>.toml`. It names:
 
 - `components`: what the game is made of, such as `card` and `token`, or `unit`, `upgrade`, and `mission`.
 - `markets` and `finishes`: where a copy is sold, and each way a copy is finished, as values of their own (Flesh and Blood's are `nonfoil`, `rainbow_foil`, `cold_foil`, and `gold_cold_foil`; a game of miniatures has none).
-- `capabilities`: what Riffle does for the game. A model tagged with a capability the file does not declare is refused by name.
+- `capabilities`: what Riffle does for the game. A model tagged with a capability the file does not declare is refused by name. `rules` builds the game's rules documents from its publisher ([Add a rules document](add-a-rules-document.md)).
 - `creating_source`: the one source the game's catalog rows are created from. Every other source matches onto them.
 - `[seeds]`: the identifier scheme each kind of row is seeded from. When the game prints its own identity (a card id, a set code), seed from that and not from any source's own id, so a second source gives the same Riffle id. Write each seed form in the file's comment, with an example.
 - `[recognition]`, for a game that declares the `recognition` capability: the threshold, margin, and weights a scan is decided by, and whether they were measured.
@@ -34,6 +34,11 @@ A source is `curation/sources/<source>.toml`, a provider in `src/riffle/sources/
 - A source that serves a file of rows (a JSON list) needs no code of its own: subclass `Documents` and set its `name`. The tests for that shape are shared in `tests/providers/documents.py`.
 - Set `held` in the source's file to the reason no collector may ask it, while its terms are unread or no source is chosen. A held source is refused by `collect` before anything is asked, has no collector job, and is left out of the collect loop's targets. Remove `held` only once the terms are recorded and allow it; then add the source's `collect-<source>` job to `jobs.toml` and its target to `tests/unit/captures/support.py`.
 - If the source serves pictures, add a `[options.pictures]` table: the picture hosts, the pace, and the largest picture it may send.
+- A source that publishes results with players' names says what Riffle may do with them, in three keys, and names itself in two more:
+  - `show_handle`: whether a player's handle may be shown beside their results. It is false when the key is absent, and is set true only for a source that publishes names players chose for themselves and whose terms allow showing them. The private `players` dataset carries it to the service ([its datasheet](../reference/datasheets/players.md)).
+  - `profile_url`: the address of a player's profile page on the source, with `{handle}` where the handle goes, such as `https://example.com/players/{handle}`. The service reads that page once to check a code a person who claims the handle has placed there. It must be an `https` address with `{handle}` in it, and is empty or absent where the source has no page a player can edit.
+  - `title` and `games`: the source's own name as it writes it, such as `Magic Online`, and the ids of the games its results are of, such as `["mtg"]`, which a person picking the source to claim a handle reads. Both are required where `profile_url` is set, and each game must be one `curation/games/` declares.
+  - `win_rates`: whether the metagame's matchup counts, from which win rates and tiers are drawn, may be made from the source's results. It is true when the key is absent. Magic Online's is false: in 2015 Wizards asked a site to take down the matchup win rates it made from Magic Online's results.
 
 ### 3. Staging
 
@@ -76,10 +81,33 @@ For a game that declares `recognition`:
 
 - `pictures.wanted(printings)` chooses one picture for each piece of art, and `pictures.fetch(wanted, sources)` keeps them in the private cache at each source's pace. The cache is never captured and never released.
 - `recognition.index(build_id, game)` makes the game's index for the core from the build's printings and the cache, with the game's numbers and the fingerprint method's name.
-- Beside the index, `printings.json` names each printing it holds, by product id: its name, set code, collector number, and language, and the labels the game lists under `[recognition.labels]`, each as `label = "table.column"` of the catalog, read by the printing's product id or else by its card's item id. Flesh and Blood's are its printed card id, edition, art variation, and pitch.
+- Beside the index, the core writes `printings.json`, which names each printing the index holds by its product id: the item it is a printing of, and its name, set code, collector number, and language. It also gives the fields only some games print: the card id, the edition, the art variation, and the pitch, which Flesh and Blood prints, and the frame, the border, and whether it is a promo, which tell Magic's printings apart. The game names each field it gives under `[recognition.labels]`, as `label = "table.column"` of the catalog, read by the printing's product id or else by its card's item id; a label that is not one of these fields, or names no such column, is refused.
 - On reef the orchestrator runs both after each build: the picture fetch asks every source whose definition has an `[options.pictures]` table, and the index of each game with `[recognition]` numbers is kept in its build with its printings, in the folder `recognition.folder(build_id, game)`: `builds/<build>/recognition/<game>/recognition.index` and `printings.json`, the names the apps load an index by, so the folder can be put in an app as it is.
 
-No fingerprint method is proven yet. The build ships with `exact-bytes-1`, which recognises the cache's own files and nothing else; a real method replaces it once it has been measured on labelled photographs, and the game's `[recognition]` numbers are replaced with the measured ones before any index is released.
+No fingerprint method is proven yet. The build makes two, through the core. `exact-bytes-1`, the default, recognises the cache's own files and nothing else. `card-dct256-1` recognises a photograph of a card: the core makes it from a picture's pixels and the card's four corners, the same on every platform, so one index serves the iPhone, Android, and the web. The build decodes each cached picture and gives the picture's own corners, since the cache holds flat scans of cards alone. A game's index is made by it when the game's `[recognition]` table says `method = "card-dct256-1"`, and the game's `[recognition]` numbers are replaced with ones measured on labelled photographs before any index is released.
+
+### 9. The rules engine
+
+A game the engine plays is a crate of its own, `engine/crates/games/<code>/`, named `riffle-engine-<code>`. The engine knows what card games share (zones, objects, a stack, priority, costs, targets, events, continuous effects), and the crate gives it the rest. `engine/crates/engine/tests/toy.rs` is a whole game in one file, written this way, and is the place to start.
+
+The crate gives three things:
+
+- `RULES`, a `riffle_engine::Rules`: how a game is dealt and started, a turn, the state-based actions, damage, timing, its zones, its resources, and `extension`, which makes the state the game's own rules keep in each game.
+  - `zones`, a `riffle_engine::Zones`: each zone the game has by the name a behaviour uses, beside what the game calls it; the zones a player plays cards from by the rules alone, as from a hand; and the zones whose cards only their owner sees. The engine has eight zones of its own (library, hand, battlefield, graveyard, stack, exile, command, and sideboard), and a game lists those it has. Any other name is a zone of the game's own, and each player has one of it: Flesh and Blood declares `pitch` and `arsenal`, and the toy game declares `ashes`. The game's code names such a zone with `riffle_engine::zone!("pitch")`. A behaviour that names a zone its game lacks is refused when a run reads its list, with `run.behaviours_invalid`.
+  - `resources`, a `riffle_engine::mana::Resources`: the kinds of mana a player's pool holds, by the letters of the core's mana notation (`W`, `U`, `B`, `R`, `G`, and `C`), and, for a game that pays by giving up a card, the kind that card makes and the zone it goes to. Magic holds all six and gives up nothing; Flesh and Blood holds `C`, its resource points, made by pitching a card to `pitch`; the toy game holds one kind, its ember. A cost is read by the core's mana notation (`riffle_core_math::mana_cost`), so every game writes costs the same way.
+- That state, a type of the crate's own that implements `riffle_engine::Extension`, read and changed with `game.extension::<T>()` and `game.extension_mut::<T>()`. Magic's holds its commanders, the lands played this turn, the time of day, and the range of influence; Flesh and Blood's holds the combat chain. The engine reads it only through the trait's methods, each of which a game without such a thing leaves as it is.
+- `PLAYED`, a `riffle_engine::Played`: the rules, and what the runner, the bindings, and the website need to know of the game. That is its pilots, the sections of a list it reads beyond the main deck and what it does with each (`Beside`, `Hero`, `Commander`, `Outside`), the goldfish outcomes it can be asked about, its opening hand (`Hand::Dealt(n)` or `Hand::Intellect`), whether it has a mulligan, the learner's `Encoding`, and its formats' deck rules. `Played::of(&RULES)` gives a game played from its rules alone, and a crate changes only what differs.
+
+Then name the game in these places, and nowhere else:
+
+- `Cargo.toml` at the root: the crate in `members` and in `[workspace.dependencies]`.
+- `engine/crates/runner/Cargo.toml`: the crate as a dependency.
+- `engine/crates/runner/src/run.rs`: `&riffle_engine_<code>::PLAYED` in `GAMES`, the registry. The runner and every binding read the games from it, and `version()` gives each game's code, its pilots, and what it plays (`played`), which is what a page offers.
+- `web/src/lib/playtest/types.ts` and `definition.ts`: the playtest page's own list of the games, `played`, and each game's goldfish pilot and outcomes, until the page reads them from `version()`.
+- `engine/behaviours/<code>/`: the repository's release of the game's behaviours, written by `engine/scripts/write.py` from the game's tables, and released by `engine/scripts/release.py`, which reads every game with a manifest. A game whose behaviours a parser reads from rules text is listed in `release.py`'s `PARSED`.
+- `engine/contracts/observation/<code>.json`, when the game has an encoding: written by `RIFFLE_WRITE_CONTRACT=1 cargo test -p riffle-engine-runner --test observation`.
+
+The game's own tests go in its crate: its scenarios, written from its tables (`riffle_engine::scenario`), its random games and properties (`riffle-engine-testing`), and its goldfish pilot's games.
 
 ## Notes on games of units
 

@@ -1,13 +1,26 @@
 name: Bug
-description: A command fails, crashes, or gives a wrong result.
+description: Something in Riffle fails, crashes, or gives a wrong result.
 labels: [bug]
 body:
-  - type: textarea
-    id: command
+  - type: dropdown
+    id: where
     attributes:
-      label: The command
-      description: The exact command you ran.
-      render: shell
+      label: Where it happened
+      options:
+        - The website
+        - The iPhone or iPad app
+        - The Android app
+        - The desktop companion
+        - The command line
+        - A data release
+        - The service's API
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: What you did
+      description: The page and what you did on it, the steps in the app, the request you sent, or the exact command you ran.
     validations:
       required: true
   - type: textarea
@@ -20,17 +33,21 @@ body:
     id: happened
     attributes:
       label: What happened instead
-      description: The full output, pasted as text rather than a screenshot.
+      description: Any error or output, pasted as text rather than a screenshot.
       render: text
     validations:
       required: true
   - type: input
-    id: commit
+    id: version
     attributes:
-      label: Riffle's commit
-      description: The output of `git log -1 --oneline` in your riffle folder.
+      label: Which version
+      description: >-
+        The page's address, the app's version from its settings, the release's version, or, for the
+        command line, the output of `git log -1 --oneline` in your riffle folder.
+    validations:
+      required: true
   - type: input
     id: system
     attributes:
       label: Your system
-      description: For example, macOS 26 or Ubuntu 24.04, and Python 3.13.
+      description: The device or computer, its system and version, and the browser if it was the website.

@@ -1,0 +1,40 @@
+name: Build the browser packages
+description: >-
+  Build the core and the engine for WebAssembly into core/bindings/wasm/pkg and
+  engine/bindings/wasm/pkg, as ci.yml and tag-release.yml both do. Runs on Linux, after
+  checkout and `rustup toolchain install`.
+
+runs:
+  using: composite
+  steps:
+    - name: Install wasm-bindgen at the version in Cargo.lock
+      shell: bash
+      run: |
+        version=$(cargo metadata --format-version 1 --locked \
+          | jq -r '.packages[] | select(.name == "wasm-bindgen") | .version')
+        cargo install wasm-bindgen-cli --version "$version" --locked
+    # The generate scripts run Binaryen's wasm-opt when it is installed. Renovate moves the
+    # version and the archive's SHA-256 together.
+    - name: Install Binaryen, checked against its published digest
+      shell: bash
+      env:
+        BINARYEN_VERSION: version_133
+        BINARYEN_SHA256: 2dc9c7813f5375db93d96ead4b78222fcc3e2677bbb832297af4797782a37489
+      run: |
+        archive="binaryen-$BINARYEN_VERSION-x86_64-linux.tar.gz"
+        curl --fail --silent --show-error --location --output "$RUNNER_TEMP/$archive" \
+          "https://github.com/WebAssembly/binaryen/releases/download/$BINARYEN_VERSION/$archive"
+        echo "$BINARYEN_SHA256  $RUNNER_TEMP/$archive" | sha256sum --check --strict
+        tar --extract --gzip --file "$RUNNER_TEMP/$archive" --directory "$RUNNER_TEMP"
+        echo "$RUNNER_TEMP/binaryen-$BINARYEN_VERSION/bin" >> "$GITHUB_PATH"
+    - name: Build the core for the browser
+      shell: bash
+      run: core/bindings/generate wasm
+    - name: Build the engine's crates for the browser
+      shell: bash
+      run: >-
+        cargo build -p riffle-engine -p riffle-engine-mtg -p riffle-engine-fab
+        -p riffle-engine-runner -p riffle-engine-parser --target wasm32-unknown-unknown
+    - name: Build the engine for the browser
+      shell: bash
+      run: engine/bindings/generate

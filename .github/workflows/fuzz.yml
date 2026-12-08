@@ -1,0 +1,76 @@
+name: Fuzz
+
+# ClusterFuzzLite builds every cargo-fuzz target in core/fuzz and engine/fuzz
+# (.clusterfuzzlite/build.sh) and runs them under AddressSanitizer. A pull request runs the targets
+# its change reaches for ten minutes in all; each week every target runs for five hours shared
+# among them, and the corpus is pruned after. Corpora and crashes are kept as workflow artifacts.
+on:
+  pull_request:
+    paths:
+      - "core/**"
+      - "engine/**"
+      - ".clusterfuzzlite/**"
+      - ".github/workflows/fuzz.yml"
+  schedule:
+    - cron: "17 3 * * 6"
+  workflow_dispatch:
+
+# ClusterFuzzLite reads the repository and the artifacts of earlier runs.
+permissions: read-all
+
+jobs:
+  pull-request:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    concurrency:
+      group: fuzz-${{ github.ref }}
+      cancel-in-progress: true
+    steps:
+      - uses: google/clusterfuzzlite/actions/build_fuzzers@884713a6c30a92e5e8544c39945cd7cb630abcd1 # v1
+        with:
+          language: rust
+          sanitizer: address
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - uses: google/clusterfuzzlite/actions/run_fuzzers@884713a6c30a92e5e8544c39945cd7cb630abcd1 # v1
+        with:
+          language: rust
+          sanitizer: address
+          mode: code-change
+          fuzz-seconds: 600
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+
+  weekly:
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    # A job may run six hours; the build takes some of the hour left after fuzzing.
+    timeout-minutes: 350
+    steps:
+      - uses: google/clusterfuzzlite/actions/build_fuzzers@884713a6c30a92e5e8544c39945cd7cb630abcd1 # v1
+        with:
+          language: rust
+          sanitizer: address
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - uses: google/clusterfuzzlite/actions/run_fuzzers@884713a6c30a92e5e8544c39945cd7cb630abcd1 # v1
+        with:
+          language: rust
+          sanitizer: address
+          mode: batch
+          fuzz-seconds: 18000
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+
+  prune:
+    needs: weekly
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: google/clusterfuzzlite/actions/build_fuzzers@884713a6c30a92e5e8544c39945cd7cb630abcd1 # v1
+        with:
+          language: rust
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - uses: google/clusterfuzzlite/actions/run_fuzzers@884713a6c30a92e5e8544c39945cd7cb630abcd1 # v1
+        with:
+          language: rust
+          mode: prune
+          fuzz-seconds: 600
+          github-token: ${{ secrets.GITHUB_TOKEN }}

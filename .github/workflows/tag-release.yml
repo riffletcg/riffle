@@ -1,0 +1,442 @@
+name: Tag release
+
+# Releases one product when the owner pushes its tag, as the design's versioning has it: `v*`
+# for the platform, and `core/v*`, `engine/v*`, `service/v*`, `web/v*`, `companion/v*`, and
+# `workers/v*` for the others. A pre-release ends in `-rc.N`.
+#
+# `plan` reads the tag, checks that the product declares the tag's version, and takes the
+# release's notes from the product's changelog: the version's own section, or Unreleased for a
+# pre-release. The jobs after it build that product's files. `release` attests every file with
+# GitHub's artifact attestations, lists their digests in SHA256SUMS, and attaches them to a
+# GitHub Release; it runs in the release-deposit environment, so nothing is released until the
+# owner approves it there. The platform's and the service's images go to GitHub's container
+# registry through image.yml. Nothing is published to PyPI, crates.io, or npm.
+
+on:
+  push:
+    tags: ["v*", "core/v*", "engine/v*", "service/v*", "web/v*", "companion/v*", "workers/v*"]
+
+permissions: {}
+
+# Two pushes of one tag release once.
+concurrency:
+  group: tag-release-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  # Node and pnpm at the versions ci.yml builds with.
+  NODE_VERSION: "24"
+  PNPM_VERSION: "12"
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      product: ${{ steps.plan.outputs.product }}
+      version: ${{ steps.plan.outputs.version }}
+      prerelease: ${{ steps.plan.outputs.prerelease }}
+      python: ${{ steps.plan.outputs.python }}
+      image: ${{ steps.plan.outputs.image }}
+      containerfile: ${{ steps.plan.outputs.containerfile }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          # Every commit and tag, to find the core's last release.
+          fetch-depth: 0
+      - run: rustup toolchain install
+      # Each product's line says where its changelog is, which manifest declares its version,
+      # which Python package it builds, if any, and which image, if any.
+      - id: plan
+        name: Read the tag, check the product's version, and take its notes
+        run: |
+          fail() { echo "::error::$1"; exit 1; }
+          crate() {
+            cargo metadata --no-deps --format-version 1 --locked \
+              | jq -r --arg name "$1" '.packages[] | select(.name == $name) | .version'
+          }
+          tag=$GITHUB_REF_NAME
+          version=${tag##*v}
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-rc\.[0-9]+)?$ ]] \
+            || fail "$tag does not end in a version, as v0.4.0 or v0.4.0-rc.1"
+          case "$tag" in
+          v*) product=platform ;;
+          *) product=${tag%%/v*} ;;
+          esac
+          changelog=$product/CHANGELOG.md
+          python='' image='' containerfile=''
+          case "$product" in
+          platform)
+            changelog=CHANGELOG.md
+            # Python writes a pre-release as 0.4.0rc1.
+            declared=$(python3 -c 'import tomllib; print(tomllib.load(open("pyproject.toml", "rb"))["project"]["version"])')
+            declared=${declared/rc/-rc.}
+            python=. image=ghcr.io/riffletcg/riffle containerfile=Containerfile ;;
+          core) declared=$(crate riffle-core) python=core/bindings/python ;;
+          engine) declared=$(crate riffle-engine) python=engine/bindings/python ;;
+          service)
+            declared=$(crate riffle-service)
+            image=ghcr.io/riffletcg/riffle-service containerfile=service/Dockerfile ;;
+          companion) declared=$(crate riffle-companion-app) ;;
+          web | workers) declared=$(jq -r .version "$product/package.json") ;;
+          *) fail "$tag is no product's tag" ;;
+          esac
+          [ "$declared" = "$version" ] || fail "$tag is version $version, but $product declares $declared"
+
+          # A platform release needs the core it runs released first, at this commit.
+          if [ "$product" = platform ]; then
+            last=$(git describe --tags --abbrev=0 --match 'core/v*' 2>/dev/null || true)
+            if [ -z "$last" ] || ! git diff --quiet "$last" HEAD -- core; then
+              [ -n "$(git tag --points-at HEAD --list 'core/v*')" ] \
+                || fail "the core has changed since ${last:-it began} without a release; tag this commit core/v<version> first"
+            fi
+          fi
+
+          prerelease=false section=$version
+          if [[ "$version" == *-rc.* ]]; then
+            prerelease=true section=Unreleased
+          fi
+          [ -f "$changelog" ] || fail "$product keeps no changelog at $changelog"
+          mkdir -p "$RUNNER_TEMP/notes"
+          awk -v heading="## [$section]" \
+            'index($0, heading) == 1 { found = 1; next } found && /^## / { exit } found' \
+            "$changelog" > "$RUNNER_TEMP/notes/notes.md"
+          grep -q '[^[:space:]]' "$RUNNER_TEMP/notes/notes.md" \
+            || fail "$changelog has no section [$section], or it is empty"
+          {
+            echo "product=$product"
+            echo "version=$version"
+            echo "prerelease=$prerelease"
+            echo "python=$python"
+            echo "image=$image"
+            echo "containerfile=$containerfile"
+          } >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: notes
+          path: ${{ runner.temp }}/notes/notes.md
+          if-no-files-found: error
+
+  # The platform's wheel, or the core's or the engine's Python package for Linux, built from
+  # the repository's Rust. A product's sources are the release's own source archive.
+  python:
+    needs: plan
+    if: needs.plan.outputs.python != ''
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - run: rustup toolchain install
+      - uses: astral-sh/setup-uv@c18668ad3cf93ea998bef934396af7bb5c839dc7 # v10.2.0
+        with:
+          enable-cache: false
+      - name: Build the wheel
+        env:
+          PRODUCT: ${{ needs.plan.outputs.product }}
+          VERSION: ${{ needs.plan.outputs.version }}
+          FOLDER: ${{ needs.plan.outputs.python }}
+        run: |
+          # The core names its version from this, as core/bindings/generate does at a core tag.
+          if [ "$PRODUCT" = core ]; then
+            export RIFFLE_CORE_VERSION=$VERSION
+          fi
+          uv build --wheel --out-dir dist "$FOLDER"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: dist-python
+          path: dist/*.whl
+          if-no-files-found: error
+
+  # The browser's builds of the core and the engine, made as ci.yml makes them. A core or engine
+  # release attaches its own as an npm package; the website's release builds against both.
+  wasm:
+    needs: plan
+    if: contains(fromJSON('["core", "engine", "web"]'), needs.plan.outputs.product)
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - run: rustup toolchain install
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+      - uses: ./.github/actions/wasm
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: wasm
+          path: |
+            core/bindings/wasm/pkg
+            engine/bindings/wasm/pkg
+          if-no-files-found: error
+      - name: Pack the product's npm package
+        if: needs.plan.outputs.product != 'web'
+        env:
+          PRODUCT: ${{ needs.plan.outputs.product }}
+        run: |
+          mkdir dist
+          npm pack "./$PRODUCT/bindings/wasm" --pack-destination dist
+      - if: needs.plan.outputs.product != 'web'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: dist-wasm
+          path: dist/*.tgz
+          if-no-files-found: error
+
+  # The core's or the engine's Swift package, with its XCFramework for a Mac, an iPhone, and
+  # the simulator, as one zip an app adds as a local package.
+  swift:
+    needs: plan
+    if: contains(fromJSON('["core", "engine"]'), needs.plan.outputs.product)
+    runs-on: macos-latest
+    permissions:
+      contents: read
+    env:
+      PRODUCT: ${{ needs.plan.outputs.product }}
+      VERSION: ${{ needs.plan.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - run: rustup toolchain install
+      - run: '"$PRODUCT/bindings/generate" swift'
+      - name: Zip the Swift package
+        run: |
+          mkdir dist
+          ditto -c -k --keepParent "$PRODUCT/bindings/swift" "dist/riffle-$PRODUCT-swift-$VERSION.zip"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: dist-swift
+          path: dist/*.zip
+          if-no-files-found: error
+
+  # The website as Cloudflare serves it: the Worker and its static files.
+  web:
+    needs: [plan, wasm]
+    if: needs.plan.outputs.product == 'web'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: wasm
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          version: ${{ env.PNPM_VERSION }}
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+      - name: Archive the built site
+        env:
+          VERSION: ${{ needs.plan.outputs.version }}
+        run: |
+          mkdir ../dist
+          tar --create --gzip --file "../dist/riffle-web-$VERSION.tar.gz" --directory .svelte-kit/cloudflare .
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: dist-web
+          path: dist/*.tar.gz
+          if-no-files-found: error
+
+  # Each Worker other than the website, bundled as wrangler would deploy it.
+  workers:
+    needs: plan
+    if: needs.plan.outputs.product == 'workers'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    defaults:
+      run:
+        working-directory: workers
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          version: ${{ env.PNPM_VERSION }}
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+      - run: pnpm install --frozen-lockfile
+      - name: Bundle each Worker
+        env:
+          VERSION: ${{ needs.plan.outputs.version }}
+        run: |
+          for worker in prober second-capture; do
+            pnpm exec wrangler deploy --dry-run --config "$worker/wrangler.jsonc" --outdir "$RUNNER_TEMP/bundles/$worker"
+          done
+          mkdir ../dist
+          tar --create --gzip --file "../dist/riffle-workers-$VERSION.tar.gz" --directory "$RUNNER_TEMP/bundles" .
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: dist-workers
+          path: dist/*.tar.gz
+          if-no-files-found: error
+
+  # The companion's installers, unsigned: signing needs the owner's certificates (see
+  # companion/README.md, "Signing and releasing").
+  companion:
+    needs: plan
+    if: needs.plan.outputs.product == 'companion'
+    strategy:
+      matrix:
+        include:
+          - os: ubuntu-latest
+            bundles: deb,appimage
+          - os: macos-latest
+            bundles: dmg
+          - os: windows-latest
+            bundles: nsis
+    runs-on: ${{ matrix.os }}
+    permissions:
+      contents: read
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install Tauri's system libraries
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev build-essential libssl-dev librsvg2-dev libxdo-dev
+      - run: rustup toolchain install
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          version: ${{ env.PNPM_VERSION }}
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+      - run: pnpm install --frozen-lockfile
+        working-directory: companion
+      - run: pnpm tauri build --bundles "$BUNDLES"
+        working-directory: companion
+        env:
+          BUNDLES: ${{ matrix.bundles }}
+      - name: Gather the installers
+        run: |
+          mkdir dist
+          find target/release/bundle -maxdepth 2 -type f \
+            \( -name '*.deb' -o -name '*.AppImage' -o -name '*.dmg' -o -name '*.exe' \) \
+            -exec cp {} dist/ \;
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: dist-companion-${{ runner.os }}
+          path: dist/*
+          if-no-files-found: error
+
+  # The service's API, as the document its clients are generated from.
+  service:
+    needs: plan
+    if: needs.plan.outputs.product == 'service'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - env:
+          VERSION: ${{ needs.plan.outputs.version }}
+        run: |
+          mkdir dist
+          cp service/contracts/openapi.yaml "dist/riffle-service-openapi-$VERSION.yaml"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: dist-service
+          path: dist/*
+          if-no-files-found: error
+
+  image:
+    needs: plan
+    if: needs.plan.outputs.image != ''
+    permissions:
+      contents: read
+      packages: write
+      attestations: write
+      id-token: write
+    uses: ./.github/workflows/image.yml
+    with:
+      file: ${{ needs.plan.outputs.containerfile }}
+      image: ${{ needs.plan.outputs.image }}
+      version: ${{ needs.plan.outputs.version }}
+
+  release:
+    needs: [plan, python, wasm, swift, web, workers, companion, service, image]
+    # Whichever of the jobs above ran for this product must have passed.
+    if: >-
+      always() && needs.plan.result == 'success'
+      && !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled')
+    runs-on: ubuntu-latest
+    environment: release-deposit
+    permissions:
+      # Making the release, and attesting its files keylessly with this run's identity.
+      contents: write
+      attestations: write
+      id-token: write
+    env:
+      PRODUCT: ${{ needs.plan.outputs.product }}
+      VERSION: ${{ needs.plan.outputs.version }}
+      PRERELEASE: ${{ needs.plan.outputs.prerelease }}
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: dist-*
+          merge-multiple: true
+          path: dist
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: notes
+          path: ${{ runner.temp }}
+      - name: List every file's digest
+        working-directory: dist
+        run: sha256sum -- * > SHA256SUMS
+      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: dist/*
+      - name: Name the image in the notes
+        if: needs.image.result == 'success'
+        env:
+          IMAGE: ${{ needs.plan.outputs.image }}
+          DIGEST: ${{ needs.image.outputs.digest }}
+        run: |
+          cat >> "$RUNNER_TEMP/notes.md" <<EOF
+
+          ### Image
+
+          \`$IMAGE@$DIGEST\`, attested in the registry.
+          EOF
+      - name: Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          title="Riffle $PRODUCT $VERSION" latest=false
+          if [ "$PRODUCT" = platform ]; then
+            title="Riffle $VERSION"
+            [ "$PRERELEASE" = true ] || latest=true
+          fi
+          gh release create "$GITHUB_REF_NAME" dist/* --verify-tag --title "$title" \
+            --notes-file "$RUNNER_TEMP/notes.md" --prerelease="$PRERELEASE" --latest="$latest"

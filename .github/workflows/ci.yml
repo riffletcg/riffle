@@ -33,19 +33,27 @@ jobs:
           save-if: ${{ github.ref == 'refs/heads/main' }}
       - uses: astral-sh/setup-uv@c18668ad3cf93ea998bef934396af7bb5c839dc7 # v10.2.0
       - run: uv sync --locked
-      - run: uv run ruff check src tests
-      - run: uv run ruff format --check src tests
+      - run: uv run ruff check .
+      - run: uv run ruff format --check .
       - run: uv run mypy src
+      - run: uv run lint-imports
+      - run: uv run sqlfluff lint src/riffle/build/transform
 
   # Linux runs the database tests against a Postgres service container, set up
   # like compose.yaml; RIFFLE_REQUIRE_POSTGRES makes them fail rather than skip
   # if it isn't reachable. macOS runners have no Docker, so they skip there.
+  # Hypothesis runs its ci profile on every runner, since GitHub sets CI: the same
+  # examples each run, no deadline, and no example database.
   test-linux:
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
         python-version: ["3.12", "3.13", "3.14"]
+        # One run of a pull request checks the lines it changes.
+        include:
+          - python-version: "3.14"
+            changed-lines: true
     services:
       postgres:
         image: postgres:18
@@ -67,6 +75,8 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          # Every commit, so diff-cover finds where the pull request left main.
+          fetch-depth: 0
       - run: rustup toolchain install
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
@@ -76,6 +86,13 @@ jobs:
           python-version: ${{ matrix.python-version }}
       - run: uv sync --locked
       - run: uv run pytest --cov-fail-under=90
+      # Lines the pull request adds or edits are held to pyproject.toml's [tool.diff_cover]
+      # floor, against origin/main, from the coverage the tests just measured.
+      - name: The changed lines are covered
+        if: matrix.changed-lines && github.event_name == 'pull_request'
+        run: |
+          uv run coverage xml
+          uv run diff-cover .coverage.xml --config-file pyproject.toml
 
   test-macos:
     runs-on: macos-latest
@@ -113,6 +130,30 @@ jobs:
           save-if: ${{ github.ref == 'refs/heads/main' }}
       - run: cargo fmt --all --check
       - run: cargo clippy --workspace --exclude riffle-companion-app --all-targets -- -D warnings
+      # The engine's code behind its features: the schema writer and the native bindings. The
+      # browser's builds are linted in the wasm job.
+      - run: cargo clippy -p 'riffle-engine*' --all-targets --features riffle-engine/schema -- -D warnings
+      - run: cargo clippy -p riffle-engine-bindings --all-targets --features python,uniffi -- -D warnings
+
+  # Licences in what ships through the app stores: the core's and the engine's bindings and
+  # every crate they build from, held to deny.toml's list. Everything else is held to the
+  # dependency-review workflow's wider list.
+  licences:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: rustup toolchain install
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+      - run: cargo install cargo-deny --version 0.22.2 --locked
+      - name: The store builds carry no third-party strong copyleft
+        run: |
+          for binding in core/bindings engine/bindings; do
+            cargo deny --manifest-path "$binding/Cargo.toml" check licenses
+          done
 
   # The core's rule crates and every contract vector they hold.
   core:
@@ -127,8 +168,13 @@ jobs:
           save-if: ${{ github.ref == 'refs/heads/main' }}
       - run: cargo test -p 'riffle-core*'
 
-  # The browser's builds of the core and the engine, and their tests under Node. The packages
-  # are handed to the website's job and to the bindings' job.
+  # The browser's builds of the core and the engine, their lints, and their tests under Node.
+  # The packages are handed to the website's job and to the bindings' job.
+  #
+  # The builds are optimized by Binaryen's wasm-opt, which the wasm action installs. The
+  # website's size budget for the core (coreBudget in web/tests/e2e/performance.spec.ts) was
+  # measured before wasm-opt ran: reset it once, by hand, to the compressed size the web job's
+  # performance test prints for the first build with wasm-opt. From then on it may only fall.
   wasm:
     runs-on: ubuntu-latest
     steps:
@@ -142,18 +188,19 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: ${{ env.NODE_VERSION }}
-      - name: Install wasm-bindgen at the version in Cargo.lock
-        run: |
-          version=$(cargo metadata --format-version 1 --locked \
-            | jq -r '.packages[] | select(.name == "wasm-bindgen") | .version')
-          cargo install wasm-bindgen-cli --version "$version" --locked
-      - run: core/bindings/generate wasm
+      - uses: ./.github/actions/wasm
       - run: node --test core/bindings/wasm/tests/*.test.mjs
-      - run: >-
-          cargo build -p riffle-engine -p riffle-engine-mtg -p riffle-engine-runner
-          -p riffle-engine-parser --target wasm32-unknown-unknown
-      - run: engine/bindings/generate
       - run: node --test engine/bindings/wasm/tests/*.test.mjs
+      # Only the libraries: the core's contract tests open a file index, which the browser's
+      # build has no file system for. SQLite's C is archived by the toolchain's llvm-ar, as
+      # core/bindings/generate does.
+      - name: Lint the browser builds
+        run: |
+          host=$(rustc --version --verbose | sed -n 's/^host: //p')
+          archiver=$(rustc --print sysroot)/lib/rustlib/$host/bin/llvm-ar
+          AR_wasm32_unknown_unknown=$archiver \
+            cargo clippy -p riffle-core --features wasm --target wasm32-unknown-unknown --lib -- -D warnings
+          cargo clippy -p riffle-engine-bindings --features wasm --target wasm32-unknown-unknown --lib -- -D warnings
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: wasm
@@ -163,9 +210,9 @@ jobs:
           if-no-files-found: error
 
   # The core's binding contract tests in every language, on a Mac, where all five run. Each
-  # language's test writes the core's JSON for the list text vectors, which must be Rust's
-  # bytes, and seals rows that every other language opens. The first round writes every
-  # language's sealed rows; the second opens them all.
+  # language's test writes the core's JSON for every vector to target/contracts/<language>,
+  # which must be Rust's bytes, and seals rows that every other language opens. The first
+  # round writes every language's sealed rows; the second opens them all.
   bindings:
     needs: wasm
     runs-on: macos-latest
@@ -194,20 +241,29 @@ jobs:
       - run: uv sync --locked
       - name: Run every language's contract tests twice
         run: |
-          out="$GITHUB_WORKSPACE/target/contracts"
           for round in 1 2; do
             echo "::group::Round $round"
             cargo test -p riffle-core
-            RIFFLE_CONTRACT_OUT="$out/python.jsonl" uv run pytest core/bindings/python/tests --no-cov
-            RIFFLE_CONTRACT_OUT="$out/wasm.jsonl" node --test core/bindings/wasm/tests/*.test.mjs
-            (cd core/bindings/swift && RIFFLE_CONTRACT_OUT="$out/swift.jsonl" swift test)
-            RIFFLE_CONTRACT_OUT="$out/kotlin.jsonl" android/gradlew -p core/bindings/kotlin test --rerun
+            uv run pytest core/bindings/python/tests --no-cov
+            node --test core/bindings/wasm/tests/*.test.mjs
+            (cd core/bindings/swift && swift test)
+            android/gradlew -p core/bindings/kotlin test --rerun
             echo "::endgroup::"
           done
+      # Every result's stamp names the build's version: core/bindings/generate names the
+      # commit in the builds it makes, and Rust's and Python's tests build the core as it is.
+      # So the stamps are blanked in copies, and the copies are compared.
       - name: Every language wrote Rust's bytes
         run: |
+          blank() {
+            mkdir -p target/compared
+            cp -R "target/contracts/$1" "target/compared/$1"
+            find "target/compared/$1" -type f -exec perl -pi -e 's/"core_version":"[^"]*"/"core_version":""/g' {} +
+          }
+          blank rust
           for language in python wasm swift kotlin; do
-            cmp target/contracts/rust.jsonl "target/contracts/$language.jsonl"
+            blank "$language"
+            diff -r target/compared/rust "target/compared/$language"
             echo "$language wrote the same bytes as Rust"
           done
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -217,6 +273,36 @@ jobs:
             core/bindings/swift/Sources
             core/bindings/swift/RiffleCoreFFI.xcframework
           if-no-files-found: error
+
+  # The engine's Python, Swift, and Kotlin packages and their tests, on a Mac, where all three
+  # run, as engine/README.md's "Python, Swift, and Kotlin" runs them. Each reads the cases and
+  # golden calls in engine/bindings/tests, so each gives the native build's answers.
+  engine-bindings:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: rustup toolchain install
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+      - uses: astral-sh/setup-uv@c18668ad3cf93ea998bef934396af7bb5c839dc7 # v10.2.0
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "21"
+      - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+      - name: Python
+        run: uv run --locked --project engine/bindings/python --extra pettingzoo pytest engine/bindings/python/tests
+      - name: Swift
+        run: |
+          engine/bindings/generate swift
+          (cd engine/bindings/swift && swift test)
+      - name: Kotlin
+        run: |
+          engine/bindings/generate kotlin
+          android/gradlew -p engine/bindings/kotlin test
 
   # The engine's own checks: its release and README written from their tables, every test
   # (each game's scenarios and properties among them), the search policy's strength test in
@@ -239,13 +325,12 @@ jobs:
       - run: cargo test -p 'riffle-engine*'
       - run: cargo test --release -p riffle-engine-runner --test experiments -- --ignored
       - run: uv sync --locked
-      - name: The release script's tests and lints
-        run: |
-          uv run python -m pytest engine/scripts/test_release.py --no-cov
-          uv run ruff check engine/scripts
+      - name: The release script's tests
+        run: uv run python -m pytest engine/scripts/test_release.py --no-cov
 
   # The service's tests run against Postgres, as its README says, and fail rather than skip
-  # here: preparing the queries needs the database and checks the saved answers are current.
+  # here (RIFFLE_SERVICE_REQUIRE_POSTGRES): preparing the queries needs the database and checks
+  # the saved answers are current.
   service:
     runs-on: ubuntu-latest
     services:
@@ -264,6 +349,7 @@ jobs:
           --health-retries 10
     env:
       RIFFLE_SERVICE_TEST_POSTGRES: postgres://tcg:tcg@localhost:5432/postgres
+      RIFFLE_SERVICE_REQUIRE_POSTGRES: "1"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -341,7 +427,8 @@ jobs:
         with:
           path: ~/.cache/ms-playwright
           key: playwright-${{ runner.os }}-${{ hashFiles('companion/pnpm-lock.yaml') }}
-      - run: pnpm exec playwright install --with-deps chromium
+      # The pages run in Chromium and in WebKit, the two engines the program's web view uses.
+      - run: pnpm exec playwright install --with-deps chromium webkit
         working-directory: companion
       - run: pnpm lint
         working-directory: companion
@@ -427,7 +514,7 @@ jobs:
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           save-if: ${{ github.ref == 'refs/heads/main' }}
-      - run: cargo install cargo-ndk --locked
+      - run: cargo install cargo-ndk --version 4.1.2 --locked
       - run: scripts/build-core
       - run: ./gradlew :scan:test :app:assembleDebug :app:assembleDebugAndroidTest
 
@@ -443,9 +530,11 @@ jobs:
       - test-linux
       - test-macos
       - rust-lint
+      - licences
       - core
       - wasm
       - bindings
+      - engine-bindings
       - engine
       - service
       - web

@@ -37,9 +37,11 @@ sudo find "$RIFFLE_DATA" -type d -exec chmod g+s {} +
 ```toml
 [jobs]
 monitor_file = "$CREDENTIALS_DIRECTORY/monitor"
-notify_file = "$CREDENTIALS_DIRECTORY/notify"
+notify_url_file = "$CREDENTIALS_DIRECTORY/notify"
 rclone_config = "$CREDENTIALS_DIRECTORY/rclone.conf"
 ```
+
+`notify_url_file` names the file that holds the address a failure notice is posted to, or `notify_url` gives the address in the settings file itself. The two were once named `notify_file` and `notify`. The old names are still read, and a `riffle jobs` command that reads the settings names on standard error each one to rename, so that `notify` names only the `riffle jobs notify` command.
 
 The backup's settings are in [Back up and restore](back-up-and-restore.md), and the second capture's are in [Set up the second capture](set-up-the-second-capture.md).
 
@@ -86,7 +88,7 @@ The status reads only files: the job log, the attempt logs, the collectors' save
 
 ## When a job fails
 
-systemd starts `riffle-job-notify@<name>.service`, which posts one notice to the address in `notify`: the job, its last line, and the name of the runbook to open. A job that keeps failing is told once, and told again only after it has run well in between. The hosted monitor is the second way to hear: a job that stops running stops pinging, and the monitor raises that itself.
+systemd starts `riffle-job-notify@<name>.service`, which runs `riffle jobs notify <name>` and posts one notice to the address `notify_url` or `notify_url_file` gives: the job, its last line, and the name of the runbook to open. A job that keeps failing is told once, and told again only after it has run well in between. The hosted monitor is the second way to hear: a job that stops running stops pinging, and the monitor raises that itself.
 
 ## As one user, without accounts
 

@@ -33,7 +33,7 @@ A covered feed appears in the heartbeat once the collecting machine has asked it
 {
   "version": 1,
   "written": "2026-12-02T12:00:00Z",
-  "user_agent": "riffle/<version> (+https://github.com/keltzbm/riffle)",
+  "user_agent": "riffle/<version> (+https://github.com/riffletcg/riffle)",
   "feeds": [
     {
       "source": "cardkingdom",
