@@ -7,7 +7,6 @@ use axum::http::StatusCode;
 use riffle_service_telemetry::Telemetry;
 use riffle_service_telemetry::testing::Recorded;
 use serde_json::json;
-use tracing::subscriber::DefaultGuard;
 use uuid::Uuid;
 
 use crate::harness::{Call, Harness, Reply, get, post, put};
@@ -18,29 +17,26 @@ use crate::social::{handle_of, public_person};
 const ADDRESS: &str = "198.51.100.73";
 const NETWORK: &str = "198.51.100.0/24";
 
-/// The record every test here shares. The service takes its measures with the program's one
-/// meter, so there is one record, and each test finds its own requests in it by their ids.
+/// The record every test here shares, which every thread's spans and log lines go to. The
+/// service takes its measures with the program's one meter and tracing keeps one answer per
+/// callsite for whether it is wanted, so there is one record for the whole program, and each
+/// test finds its own requests in it by their ids.
 fn recorded() -> &'static (Telemetry, Recorded) {
     static RECORDED: OnceLock<(Telemetry, Recorded)> = OnceLock::new();
     RECORDED.get_or_init(|| {
         let (telemetry, recorded) = Recorded::start();
         telemetry.measure();
+        tracing::subscriber::set_global_default(telemetry.subscriber(recorded.log()))
+            .expect("nothing else in the tests sets where spans and log lines go");
         (telemetry, recorded)
     })
 }
 
-/// The record, with this thread's spans and log lines going to it, and a harness: none when
-/// no Postgres answers.
-async fn recording() -> Option<(&'static Telemetry, &'static Recorded, DefaultGuard, Harness)> {
+/// The record and a harness: none when no Postgres answers.
+async fn recording() -> Option<(&'static Telemetry, &'static Recorded, Harness)> {
     let (telemetry, recorded) = recorded();
-    let guard = tracing::subscriber::set_default(telemetry.subscriber(recorded.log()));
     let harness = Harness::start().await?;
-    // A span's callsite can be registered on another test's thread, which has no subscriber,
-    // while this one's is being registered; tracing may then keep it as never wanted, and its
-    // spans go unrecorded. Asking every callsite again, now this subscriber is in place, before
-    // the first request, settles that.
-    tracing::callsite::rebuild_interest_cache();
-    Some((telemetry, recorded, guard, harness))
+    Some((telemetry, recorded, harness))
 }
 
 fn request_id(reply: &Reply) -> String {
@@ -49,7 +45,7 @@ fn request_id(reply: &Reply) -> String {
 
 #[tokio::test]
 async fn one_request_is_one_trace_that_names_every_area_it_touched() {
-    let Some((telemetry, recorded, _recording, harness)) = recording().await else {
+    let Some((telemetry, recorded, harness)) = recording().await else {
         return;
     };
     let profile = public_person(&harness).await;
@@ -89,7 +85,7 @@ async fn one_request_is_one_trace_that_names_every_area_it_touched() {
 
 #[tokio::test]
 async fn no_secret_or_personal_value_reaches_telemetry() {
-    let Some((telemetry, recorded, _recording, harness)) = recording().await else {
+    let Some((telemetry, recorded, harness)) = recording().await else {
         return;
     };
     let person = harness.person().await;
