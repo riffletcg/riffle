@@ -19,6 +19,10 @@ jobs:
       - uses: actions/dependency-review-action@bbc44d14a204704ccc493733616cd1e93a0321ec # v5.0.1
         with:
           fail-on-severity: low
+          # glib 0.18's VariantStrIter iterators are unsound (fixed in glib 0.20). glib reaches the
+          # companion only through Tauri 2's Linux window stack, which pins gtk-rs 0.18, and the
+          # companion never makes a VariantStrIter. Remove this once Tauri moves to gtk-rs 0.20.
+          allow-ghsas: GHSA-wrw7-89jp-8q8g
           # Licences a dependency of an AGPL-3.0-or-later program may carry: the permissive ones
           # and the GNU family the AGPL admits, each in use today. A new one is added here only
           # once it is checked against the FSF's list (https://www.gnu.org/licenses/license-list.html).
