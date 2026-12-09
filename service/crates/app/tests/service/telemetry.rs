@@ -7,6 +7,7 @@ use axum::http::StatusCode;
 use riffle_service_telemetry::Telemetry;
 use riffle_service_telemetry::testing::Recorded;
 use serde_json::json;
+use tracing::subscriber::DefaultGuard;
 use uuid::Uuid;
 
 use crate::harness::{Call, Harness, Reply, get, post, put};
@@ -28,15 +29,27 @@ fn recorded() -> &'static (Telemetry, Recorded) {
     })
 }
 
+/// The record, with this thread's spans and log lines going to it, and a harness: none when
+/// no Postgres answers.
+async fn recording() -> Option<(&'static Telemetry, &'static Recorded, DefaultGuard, Harness)> {
+    let (telemetry, recorded) = recorded();
+    let guard = tracing::subscriber::set_default(telemetry.subscriber(recorded.log()));
+    let harness = Harness::start().await?;
+    // A span's callsite can be registered on another test's thread, which has no subscriber,
+    // while this one's is being registered; tracing may then keep it as never wanted, and its
+    // spans go unrecorded. Asking every callsite again, now this subscriber is in place, before
+    // the first request, settles that.
+    tracing::callsite::rebuild_interest_cache();
+    Some((telemetry, recorded, guard, harness))
+}
+
 fn request_id(reply: &Reply) -> String {
     reply.headers["x-request-id"].to_str().unwrap().to_owned()
 }
 
 #[tokio::test]
 async fn one_request_is_one_trace_that_names_every_area_it_touched() {
-    let (telemetry, recorded) = recorded();
-    let _recording = tracing::subscriber::set_default(telemetry.subscriber(recorded.log()));
-    let Some(harness) = Harness::start().await else {
+    let Some((telemetry, recorded, _recording, harness)) = recording().await else {
         return;
     };
     let profile = public_person(&harness).await;
@@ -76,9 +89,7 @@ async fn one_request_is_one_trace_that_names_every_area_it_touched() {
 
 #[tokio::test]
 async fn no_secret_or_personal_value_reaches_telemetry() {
-    let (telemetry, recorded) = recorded();
-    let _recording = tracing::subscriber::set_default(telemetry.subscriber(recorded.log()));
-    let Some(harness) = Harness::start().await else {
+    let Some((telemetry, recorded, _recording, harness)) = recording().await else {
         return;
     };
     let person = harness.person().await;
@@ -126,10 +137,8 @@ async fn no_secret_or_personal_value_reaches_telemetry() {
 
     let text = recorded.text();
     for reply in &replies {
-        assert!(
-            text.contains(&request_id(reply)),
-            "every request is in the record"
-        );
+        let id = request_id(reply);
+        assert!(text.contains(&id), "request {id} is not in the record");
     }
     assert!(text.contains(NETWORK), "an address is kept as its network");
     for (what, value) in [

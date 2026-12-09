@@ -248,7 +248,7 @@ def test_a_printing_from_the_search_dataset_in_collection_csv_is_read_and_matche
     saved = "2026-12-01T06:00:00Z"
     lots = [
         riffle_core.Lot(
-            id=str(uuid.uuid7()),
+            id=str(uuid.uuid4()),
             holding=riffle_core.Holding(
                 printing=riffle_core.Printing(
                     game=GAME,

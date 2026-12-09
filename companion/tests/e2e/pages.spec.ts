@@ -409,20 +409,27 @@ test('the keyboard reaches a skip link first, and it leads to the content', asyn
   await expect(page.getByRole('main')).toBeFocused();
 });
 
-test('with forced colours the pictures take the text’s colour', async ({
+test('with forced colours the pictures take the system’s text colour', async ({
   page,
   program,
 }) => {
   await page.emulateMedia({forcedColors: 'active'});
   await program.open('/', {view: view()});
+  // The system's text colour is read from a probe, not from the page's text: WebKit matches
+  // the forced-colours query when it is emulated but leaves the page's own colours in place.
   const colours = await page
     .locator('.interval')
     .first()
     .evaluate(picture => {
       const paint = (part: string) =>
         getComputedStyle(picture.querySelector(part)!);
+      const probe = document.createElement('span');
+      probe.style.color = 'CanvasText';
+      document.body.append(probe);
+      const text = getComputedStyle(probe).color;
+      probe.remove();
       return {
-        text: getComputedStyle(document.body).color,
+        text,
         range: paint('.range').stroke,
         share: paint('.share').fill,
       };

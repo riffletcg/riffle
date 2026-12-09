@@ -53,13 +53,18 @@ def graph() -> grimp.ImportGraph:
     return grimp.build_graph("riffle", include_external_packages=True)
 
 
+# The standard library of the newest Python Riffle supports, so every supported Python
+# writes the same files: compression joined it in 3.14, and Riffle imports it there (and
+# its backport, a library, before).
+STANDARD = sys.stdlib_module_names | {"compression"}
+
+
 def libraries(imports: grimp.ImportGraph) -> set[str]:
     """Return each library outside the standard library that Riffle's modules import."""
     return {
         module
         for module in imports.modules
-        if module.split(".")[0] != "riffle"
-        and module.split(".")[0] not in sys.stdlib_module_names
+        if module.split(".")[0] != "riffle" and module.split(".")[0] not in STANDARD
     }
 
 
