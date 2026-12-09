@@ -75,8 +75,8 @@
   --mana-c-ink: #2e2836;
 
   --font-text:
-    Inter, 'Inter Variable', system-ui, -apple-system, 'Segoe UI', Roboto,
-    'Helvetica Neue', sans-serif;
+    Inter, 'Inter Variable', -apple-system, BlinkMacSystemFont, 'Segoe UI',
+    Roboto, 'Inter Fallback', system-ui, 'Helvetica Neue', sans-serif;
   --font-mono: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
 
   --size-xs: 0.75rem;
