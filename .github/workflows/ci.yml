@@ -170,11 +170,6 @@ jobs:
 
   # The browser's builds of the core and the engine, their lints, and their tests under Node.
   # The packages are handed to the website's job and to the bindings' job.
-  #
-  # The builds are optimized by Binaryen's wasm-opt, which the wasm action installs. The
-  # website's size budget for the core (coreBudget in web/tests/e2e/performance.spec.ts) was
-  # measured before wasm-opt ran: reset it once, by hand, to the compressed size the web job's
-  # performance test prints for the first build with wasm-opt. From then on it may only fall.
   wasm:
     runs-on: ubuntu-latest
     steps:

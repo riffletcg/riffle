@@ -107,15 +107,6 @@
       "managerFilePatterns": ["/^\\.github/workflows/[^/]+\\.ya?ml$/"],
       "matchStrings": ["cargo install (?<depName>[a-z0-9_-]+) --version \"?(?<currentValue>\\d[^\\s\"]*)\"?"],
       "datasourceTemplate": "crate"
-    },
-    {
-      "customType": "regex",
-      "description": "Binaryen, which the wasm action downloads from its GitHub release and checks against the archive's SHA-256. The digest is read from the new release's checksum file, so the two move together.",
-      "managerFilePatterns": ["/^\\.github/actions/wasm/action\\.yml$/"],
-      "matchStrings": ["BINARYEN_VERSION: (?<currentValue>version_\\S+)\\s+BINARYEN_SHA256: (?<currentDigest>[0-9a-f]{64})"],
-      "depNameTemplate": "WebAssembly/binaryen",
-      "datasourceTemplate": "github-release-attachments",
-      "versioningTemplate": "regex:^version_(?<major>\\d+)(\\.[a-z])?$"
     }
   ]
 }

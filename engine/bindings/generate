@@ -37,22 +37,11 @@ uniffi() {
 case "${1:-wasm}" in
 wasm)
     step "Build the engine for WebAssembly"
-    run cargo build --profile wasm --package riffle-engine-bindings --features wasm --target wasm32-unknown-unknown
+    run env "RUSTFLAGS=$(scripts/same-paths)" cargo build --profile wasm --package riffle-engine-bindings --features wasm --target wasm32-unknown-unknown
     step "Generate the JavaScript and TypeScript around it"
     run rm -rf $bindings/wasm/pkg
     run wasm-bindgen --target web --remove-name-section --remove-producers-section \
         --out-dir $bindings/wasm/pkg "$target/wasm32-unknown-unknown/wasm/riffle_engine_bindings.wasm"
-    # The profile builds for size ("s") and keeps a search's speed; Binaryen's wasm-opt makes
-    # the package smaller with -Os, which keeps the speed passes (-O3 inlines and grows it, as
-    # it grew the core's). CI installs it; a machine without it gets a larger package that
-    # works the same.
-    if command -v wasm-opt >/dev/null 2>&1; then
-        step "Optimize the WebAssembly with Binaryen"
-        run wasm-opt -Os --enable-bulk-memory -o $bindings/wasm/pkg/riffle_engine_bindings_bg.wasm \
-            $bindings/wasm/pkg/riffle_engine_bindings_bg.wasm
-    else
-        step "Leave the WebAssembly as built: wasm-opt is not installed"
-    fi
     ;;
 swift)
     out=$bindings/swift/generated

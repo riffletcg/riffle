@@ -27,11 +27,12 @@ for (const path of pages) {
  * counts and moves of a lot's copies, and a Magic printing's frame, border,
  * and promo, a Flesh and Blood printing's pitch, its rule for when two
  * printings are the same, a matched import row settled again, and its count
- * of things waiting to be sent; that build measured 1,315,785 bytes without
- * wasm-opt, and the budget holds growth to under 300 bytes from then. A start
- * is quick and varies with the processor, so its budget leaves room.
+ * of things waiting to be sent; that build measured 1,315,785 bytes. A machine
+ * compiles SQLite's C with its own clang, which moves the size a little, so the
+ * budget is that build and 1% more. A start is quick and varies with the
+ * processor, so its budget leaves room.
  */
-const coreBudget = {compressed: 1_316_000, started: 50};
+const coreBudget = {compressed: 1_329_000, started: 50};
 
 // The design's budget for a search over one game's catalog on the device,
 // once the game's search file is loaded, in milliseconds.

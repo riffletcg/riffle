@@ -130,7 +130,9 @@ lto = true
 codegen-units = 1
 
 # The browser downloads the core, so its build is made small before it is made fast. Level
-# "z" was measured smaller still but searched 15 to 20% slower, so "s" stays.
+# "z" was measured smaller still but searched 15 to 20% slower, so "s" stays. Binaryen's
+# wasm-opt -Os made the core's module 9% smaller but 6% larger compressed, which is what a
+# browser downloads, so it is not run.
 [profile.wasm]
 inherits = "release"
 opt-level = "s"

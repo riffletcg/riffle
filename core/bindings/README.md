@@ -193,7 +193,7 @@ Most of the size is SQLite, which is compiled into every binding. A page that ne
 
 The XCFramework holds three static libraries with their symbols, so it is far larger on disk than what an app carries, which is what the linker keeps.
 
-The WebAssembly build uses its own profile (`wasm`, optimised for size with `opt-level = "s"`), and the script then runs Binaryen's `wasm-opt -Os --enable-bulk-memory` over the module when `wasm-opt` is installed, as it is in CI: `-Os` keeps the speed passes, where `-O3` inlined enough to add 79 KB compressed. The least size (`"z"`) was tried and rejected: it saved 133 KB but made a search 15 to 20 % slower, which a search's 100 ms promise cannot spare. A machine without `wasm-opt` builds a larger module that works the same; the sizes above are without it.
+The WebAssembly build uses its own profile (`wasm`, optimised for size with `opt-level = "s"`). The least size (`"z"`) was tried and rejected: it saved 133 KB but made a search 15 to 20 % slower, which a search's 100 ms promise cannot spare. Binaryen's `wasm-opt -Os` was tried and dropped: it made the module 9 % smaller but 6 % larger compressed with gzip, which is what a browser downloads. The build names its source paths the same on every machine (`scripts/same-paths`), so a panic's message carries no machine's folders; only SQLite's C, which each machine compiles with its own clang, makes builds differ a little.
 
 ### Timings
 

@@ -90,25 +90,13 @@ wasm)
     host=$(rustc --version --verbose | sed -n 's/^host: //p')
     archiver=$(rustc --print sysroot)/lib/rustlib/$host/bin/llvm-ar
     run env "AR_wasm32_unknown_unknown=${AR_wasm32_unknown_unknown:-$archiver}" \
-        cargo build --profile wasm --package riffle-core --features wasm --target wasm32-unknown-unknown
+        "RUSTFLAGS=$(scripts/same-paths)" cargo build --profile wasm --package riffle-core --features wasm --target wasm32-unknown-unknown
     step "Give the package the core's version"
     run perl -pi -e 's/^  "version": ".*",$/  "version": "'"$version"'",/' $bindings/wasm/package.json
     step "Generate the JavaScript and TypeScript around it"
     run rm -rf $bindings/wasm/pkg
     run wasm-bindgen --target web --remove-name-section --remove-producers-section \
         --out-dir $bindings/wasm/pkg target/wasm32-unknown-unknown/wasm/riffle_core.wasm
-    # The profile builds for size ("s"). Building for the least size ("z") saved 133 KB but
-    # made a search 15 to 20 % slower, which a search's 100 ms promise cannot spare, so
-    # Binaryen's wasm-opt makes the size up with -Os, which keeps the speed passes; -O3 inlined
-    # enough to add 79 KB compressed. CI installs it; a machine without it gets a larger
-    # package that works the same.
-    if command -v wasm-opt >/dev/null 2>&1; then
-        step "Optimize the WebAssembly with Binaryen"
-        run wasm-opt -Os --enable-bulk-memory -o $bindings/wasm/pkg/riffle_core_bg.wasm \
-            $bindings/wasm/pkg/riffle_core_bg.wasm
-    else
-        step "Leave the WebAssembly as built: wasm-opt is not installed"
-    fi
     ;;
 *)
     echo "usage: $0 swift|kotlin|wasm" >&2
