@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE stores SET rekey_due = false WHERE store_id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "0fdf8cb38626d8f2a98ba9d9678979302d7802b28fcfc1e501d6d36292d0a93f"
+}

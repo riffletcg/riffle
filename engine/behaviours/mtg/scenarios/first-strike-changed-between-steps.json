@@ -1,0 +1,123 @@
+{
+  "name": "first-strike-changed-between-steps",
+  "rules": [
+    "702.7",
+    "510.4"
+  ],
+  "about": "Between the two combat damage steps a creature that has dealt its first-strike damage loses first strike, and one that has dealt none gains it. Neither change matters: the first deals no more damage, and the second deals its damage in the second step.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Keen Legionary",
+          "Line Legionary",
+          "Plains",
+          "Island"
+        ],
+        "hand": [
+          "Sudden Edge",
+          "Blunted Edge"
+        ]
+      },
+      {}
+    ]
+  },
+  "steps": [
+    {
+      "begin": {
+        "step": "declare_attackers",
+        "choose": [
+          {
+            "attack": {
+              "creature": "Keen Legionary",
+              "attacks": "player 1"
+            }
+          },
+          {
+            "attack": {
+              "creature": "Line Legionary",
+              "attacks": "player 1"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "begin": {
+        "step": "declare_blockers"
+      }
+    },
+    {
+      "begin": {
+        "step": "combat_damage"
+      }
+    },
+    {
+      "expect": {
+        "life": [
+          20,
+          18
+        ]
+      }
+    },
+    {
+      "cast": {
+        "player": 0,
+        "card": "Sudden Edge",
+        "choose": [
+          {
+            "target": "Line Legionary"
+          }
+        ]
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "cast": {
+        "player": 0,
+        "card": "Blunted Edge",
+        "choose": [
+          {
+            "target": "Keen Legionary"
+          }
+        ]
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "battlefield": [
+          {
+            "name": "Line Legionary",
+            "keywords": [
+              "first strike"
+            ]
+          },
+          {
+            "name": "Keen Legionary",
+            "not_keywords": [
+              "first strike"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "begin": {
+        "step": "combat_damage"
+      }
+    },
+    {
+      "expect": {
+        "life": [
+          20,
+          16
+        ]
+      }
+    }
+  ]
+}

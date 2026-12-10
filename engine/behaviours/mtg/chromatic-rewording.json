@@ -1,0 +1,44 @@
+{
+  "language_version": "0.5.0",
+  "item_id": "chromatic-rewording",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "text-change-of-a-colour-word"
+  ],
+  "behaviour": {
+    "name": "Chromatic Rewording",
+    "cost": "{U}",
+    "types": [
+      "instant"
+    ],
+    "abilities": [
+      {
+        "kind": "spell",
+        "targets": [
+          {
+            "objects": {}
+          }
+        ],
+        "effects": [
+          {
+            "continuous": {
+              "affects": {
+                "target": 0
+              },
+              "modify": [
+                {
+                  "change_text": {
+                    "from": "red",
+                    "to": "blue"
+                  }
+                }
+              ],
+              "duration": "forever"
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

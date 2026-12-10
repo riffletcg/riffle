@@ -1,0 +1,120 @@
+{
+  "name": "fab-go-again-on-an-attack",
+  "rules": [
+    "8.3.5b",
+    "7.6.2",
+    "7.6.3a",
+    "7.0.1a",
+    "8.1.1b",
+    "7.0.3a"
+  ],
+  "about": "An attack with go again gives its player an action point as its Resolution Step begins. Then another attack may be played and the chain goes on, but a non-attack action may not be played while the chain is open.",
+  "setup": {
+    "players": [
+      {
+        "hero": "aria-edge-of-dawn",
+        "hand": [
+          "quick-jab-red",
+          "ember-strike-red",
+          "ember-strike-blue",
+          "gilded-wing-yellow"
+        ]
+      },
+      {
+        "hero": "aria-edge-of-dawn"
+      }
+    ]
+  },
+  "steps": [
+    {
+      "play": {
+        "player": 0,
+        "card": "quick-jab-red"
+      }
+    },
+    {
+      "pass": {
+        "times": 5
+      }
+    },
+    {
+      "expect": {
+        "step": "resolution",
+        "actions": [
+          1,
+          0
+        ],
+        "life": [
+          40,
+          37
+        ],
+        "can": [
+          {
+            "player": 0,
+            "play": "ember-strike-red"
+          }
+        ],
+        "cannot": [
+          {
+            "player": 0,
+            "play": "gilded-wing-yellow"
+          }
+        ]
+      }
+    },
+    {
+      "play": {
+        "player": 0,
+        "card": "ember-strike-red",
+        "choose": [
+          {
+            "pitch": "ember-strike-blue"
+          }
+        ]
+      }
+    },
+    {
+      "pass": {}
+    },
+    {
+      "expect": {
+        "chain": [
+          "quick-jab-red",
+          "ember-strike-red"
+        ],
+        "step": "attack"
+      }
+    },
+    {
+      "pass": {
+        "times": 4
+      }
+    },
+    {
+      "expect": {
+        "step": "resolution",
+        "actions": [
+          0,
+          0
+        ],
+        "life": [
+          40,
+          33
+        ]
+      }
+    },
+    {
+      "pass": {}
+    },
+    {
+      "expect": {
+        "step": "action",
+        "chain": [],
+        "graveyard": [
+          2,
+          0
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,102 @@
+{
+  "name": "cost-increase-and-reduction",
+  "rules": [
+    "118.7",
+    "601.2f"
+  ],
+  "about": "A spell's total cost is its mana cost with every increase added and then every reduction taken off. A spell that costs {R} under one effect that adds {1} and one that takes {1} off costs {R}. A reduction of generic mana takes nothing off coloured mana: a spell that costs {G} still needs green mana under two reductions.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Mountain",
+          "Spellwright's Seal"
+        ],
+        "hand": [
+          "Lightning Bolt"
+        ]
+      },
+      {
+        "battlefield": [
+          "Sphere of Resistance",
+          "Spellwright's Seal",
+          "Spellwright's Seal",
+          "Mountain"
+        ],
+        "hand": [
+          "Lightning Bolt",
+          "Giant Growth"
+        ]
+      }
+    ]
+  },
+  "steps": [
+    {
+      "expect": {
+        "can": [
+          {
+            "player": 0,
+            "cast": "Lightning Bolt"
+          },
+          {
+            "player": 1,
+            "cast": "Lightning Bolt"
+          }
+        ],
+        "cannot": [
+          {
+            "player": 1,
+            "cast": "Giant Growth"
+          }
+        ]
+      }
+    },
+    {
+      "cast": {
+        "player": 0,
+        "card": "Lightning Bolt",
+        "choose": [
+          {
+            "target": "player 1"
+          }
+        ]
+      }
+    },
+    {
+      "cast": {
+        "player": 1,
+        "card": "Lightning Bolt",
+        "choose": [
+          {
+            "target": "player 0"
+          }
+        ]
+      }
+    },
+    {
+      "expect": {
+        "pool": [
+          0,
+          0
+        ],
+        "stack": [
+          "Lightning Bolt",
+          "Lightning Bolt"
+        ]
+      }
+    },
+    {
+      "resolve": {
+        "times": 2
+      }
+    },
+    {
+      "expect": {
+        "life": [
+          17,
+          17
+        ]
+      }
+    }
+  ]
+}

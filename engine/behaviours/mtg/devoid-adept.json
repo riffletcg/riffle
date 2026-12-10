@@ -1,0 +1,27 @@
+{
+  "language_version": "0.5.0",
+  "item_id": "devoid-adept",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "keyword-devoid"
+  ],
+  "behaviour": {
+    "name": "Devoid Adept",
+    "cost": "{1}{B}",
+    "types": [
+      "creature"
+    ],
+    "subtypes": [
+      "eldrazi"
+    ],
+    "power": 2,
+    "toughness": 1,
+    "abilities": [
+      {
+        "kind": "keyword",
+        "keyword": "devoid"
+      }
+    ]
+  }
+}

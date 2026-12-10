@@ -1,0 +1,20 @@
+{
+  "$schema": "../node_modules/wrangler/config-schema.json",
+  "name": "riffle-prober",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-11-01",
+  // Nothing about how the tools are used is sent to Cloudflare.
+  "send_metrics": false,
+  // Every five minutes.
+  "triggers": {"crons": ["*/5 * * * *"]},
+  "observability": {"enabled": true},
+  "vars": {
+    // The service's health route, /v1/health, on the API's public host.
+    "HEALTH_URL": "https://api.riffle.gg/v1/health",
+    // How long the service, and then the monitor, is given to answer.
+    "ANSWER_SECONDS": 10,
+  },
+  // CHECK_URL, the address of the prober's check on the hosted monitor, is a
+  // secret and is never written in this file. Until it is set the prober asks
+  // nothing.
+}

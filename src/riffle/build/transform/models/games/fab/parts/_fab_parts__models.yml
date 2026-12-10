@@ -1,0 +1,28 @@
+# Flesh and Blood's own table of cards: a row for each card of the shared cards table.
+version: 2
+
+models:
+  - name: fab_cards
+    description: "Flesh and Blood's own columns for a card, a row for each row of cards."
+    config: {contract: {enforced: true}, meta: {dataset: catalog, key: [item_id], schema_version: 1}}
+    data_tests:
+      - key_is_unique
+      - keeps_rows
+      - {"in_order": {"arguments": {"first": "first_seen", "second": "last_seen"}}}
+    columns:
+      - {name: item_id, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, data_tests: [{"resolves": {"arguments": {"to": "ref('cards')", "field": "item_id"}}}]}
+      - {name: game_id, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "The game the row belongs to."}
+      - {name: pitch, data_type: integer, config: {meta: {origin: fabcube}}, description: "The resources the card makes when pitched: 1 red, 2 yellow, 3 blue; empty for a card with no pitch.", data_tests: ["not_negative"]}
+      - {name: cost, data_type: varchar, config: {meta: {origin: fabcube}}}
+      - {name: power, data_type: varchar, config: {meta: {origin: fabcube}}}
+      - {name: defense, data_type: varchar, config: {meta: {origin: fabcube}}}
+      - {name: life, data_type: varchar, config: {meta: {origin: fabcube}}, description: "A hero's starting life."}
+      - {name: intellect, data_type: varchar, config: {meta: {origin: fabcube}}, description: "How many cards a hero draws up to."}
+      - {name: classes, data_type: "varchar[]", constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "Its classes, generic among them, as a hero's class rule reads them."}
+      - {name: talents, data_type: "varchar[]", constraints: [{type: not_null}], config: {meta: {origin: riffle}}}
+      - {name: card_types, data_type: "varchar[]", constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "Its card types: hero, action, equipment, weapon, and the rest."}
+      - {name: subtypes, data_type: "varchar[]", constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "The words of its type line that are none of the above, such as attack, aura, or young."}
+      - {name: first_seen, data_type: timestamp, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "The stamp of the first capture that held the row."}
+      - {name: last_seen, data_type: timestamp, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "The stamp of the last capture that held the row."}
+      - {name: retired_at, data_type: timestamp, config: {meta: {origin: riffle}}, description: "The stamp of the first capture that no longer held the row; empty while it is held."}
+      - {name: updated_at, data_type: timestamp, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "The stamp of the capture where the row last changed."}

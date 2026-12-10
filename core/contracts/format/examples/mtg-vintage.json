@@ -1,0 +1,32 @@
+{
+  "schema": 1,
+  "game": "mtg",
+  "format": "vintage",
+  "name": "Vintage",
+  "version": "1.0.0",
+  "author": "riffle",
+  "kind": "deck",
+  "markets": [
+    "paper",
+    "mtgo"
+  ],
+  "sections": [
+    {
+      "name": "main",
+      "min": 60
+    },
+    {
+      "name": "sideboard",
+      "max": 15
+    }
+  ],
+  "limits": [
+    {
+      "limit": "copies",
+      "max": 4,
+      "where": "-t:basic -o:\"a deck can have any number of cards named\""
+    }
+  ],
+  "banned": "legalities",
+  "restricted": "legalities"
+}

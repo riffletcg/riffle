@@ -1,0 +1,36 @@
+{
+  "language_version": "0.5.0",
+  "item_id": "great-maul",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "fab-equipment-zones"
+  ],
+  "behaviour": {
+    "name": "Great Maul",
+    "supertypes": [],
+    "types": [
+      "weapon"
+    ],
+    "subtypes": [
+      "hammer",
+      "2h"
+    ],
+    "power": 4,
+    "abilities": [
+      {
+        "kind": "activated",
+        "cost": {
+          "mana": "{2}"
+        },
+        "effects": [
+          {
+            "attack": {}
+          }
+        ],
+        "sorcery": true,
+        "once_per_turn": true
+      }
+    ]
+  }
+}

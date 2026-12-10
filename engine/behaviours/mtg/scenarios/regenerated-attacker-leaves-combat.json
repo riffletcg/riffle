@@ -1,0 +1,90 @@
+{
+  "name": "regenerated-attacker-leaves-combat",
+  "rules": [
+    "506.4",
+    "701.19",
+    "614.8"
+  ],
+  "about": "An unblocked attacker that would be destroyed regenerates instead. Regenerating removes it from combat, so it deals no combat damage.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Regrowing Legionary",
+          "Forest"
+        ]
+      },
+      {
+        "battlefield": [
+          "Swamp",
+          "Swamp"
+        ],
+        "hand": [
+          "Legion's End"
+        ]
+      }
+    ]
+  },
+  "steps": [
+    {
+      "begin": {
+        "step": "declare_attackers",
+        "choose": [
+          {
+            "attack": {
+              "creature": "Regrowing Legionary",
+              "attacks": "player 1"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "begin": {
+        "step": "declare_blockers"
+      }
+    },
+    {
+      "activate": {
+        "player": 0,
+        "card": "Regrowing Legionary"
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "cast": {
+        "player": 1,
+        "card": "Legion's End"
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "battlefield": [
+          {
+            "name": "Regrowing Legionary",
+            "attacking": false,
+            "tapped": true
+          }
+        ]
+      }
+    },
+    {
+      "begin": {
+        "step": "combat_damage"
+      }
+    },
+    {
+      "expect": {
+        "life": [
+          20,
+          20
+        ]
+      }
+    }
+  ]
+}

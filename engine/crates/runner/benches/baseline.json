@@ -1,0 +1,19 @@
+{
+  "about": "Games a second from `cargo bench -p riffle-engine-runner` on the reference machine: the mean of ten samples, with Criterion's 95 % interval. Compare a new run with these figures only on the same machine and toolchain; on any other machine, compare two states of the engine with --save-baseline and --baseline instead.",
+  "measured": "2026-12-07",
+  "machine": "Apple M4 Max, 10 performance and 4 efficiency cores, 36 GiB, macOS 27.2.1",
+  "toolchain": "rustc 1.100.1 (20ddd0171 2026-11-25), the bench profile (release: LTO, one codegen unit)",
+  "threads": 14,
+  "tree": "Commit 9660e10 with the finishing push's uncommitted engine and core changes as they stood at 15:58 MST, frozen in a copy before the build. Measure again once those changes are committed, and name the commit here.",
+  "conditions": "Other builds were running on the machine; the load average was 17 to 19 over the run, and a second run agreed within 2 % on one thread and 6 % on all threads.",
+  "cases": [
+    {"case": "mtg goldfish", "threads": "one thread", "games": 2000, "games_per_second": 3037, "interval_95": [3016, 3058]},
+    {"case": "mtg goldfish", "threads": "all threads", "games": 2000, "games_per_second": 15647, "interval_95": [15484, 15803]},
+    {"case": "fab goldfish", "threads": "one thread", "games": 2000, "games_per_second": 6688, "interval_95": [6640, 6730]},
+    {"case": "fab goldfish", "threads": "all threads", "games": 2000, "games_per_second": 31317, "interval_95": [30729, 31993]},
+    {"case": "mtg matchup", "threads": "one thread", "games": 200, "games_per_second": 320, "interval_95": [318, 323]},
+    {"case": "mtg matchup", "threads": "all threads", "games": 200, "games_per_second": 658, "interval_95": [653, 662]},
+    {"case": "fab matchup", "threads": "one thread", "games": 200, "games_per_second": 579, "interval_95": [576, 583]},
+    {"case": "fab matchup", "threads": "all threads", "games": 200, "games_per_second": 1000, "interval_95": [987, 1015]}
+  ]
+}

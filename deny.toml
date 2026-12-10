@@ -1,0 +1,58 @@
+# cargo deny's licence check of what ships through the app stores: the core's and the engine's
+# bindings, which the iPhone and Android apps link, and every crate they build from. CI's
+# licences job runs it from the top of the checkout, where it finds this file, with each
+# binding's manifest as the graph's root, so the service and the companion are outside it.
+#
+# The store permission (COPYING.stores) covers only Riffle's own code, so a crate from anyone
+# else may carry only a permissive licence here, or MPL-2.0, whose copyleft stops at its own
+# files. Strong copyleft (AGPL, GPL, and LGPL) is allowed only outside the store builds, where
+# the dependency-review workflow holds every ecosystem to its wider list.
+
+[graph]
+# Every build of the bindings at once: Swift and Kotlin, Python, and the browser.
+all-features = true
+
+[licenses]
+allow = [
+    "0BSD",
+    "Apache-2.0",
+    "Apache-2.0 WITH LLVM-exception",
+    "BSD-2-Clause",
+    "BSD-3-Clause",
+    "BSL-1.0",
+    "CC0-1.0",
+    "ISC",
+    "MIT",
+    "MPL-2.0",
+    "Unicode-3.0",
+    "Unicode-DFS-2016",
+    "Zlib",
+]
+
+# Riffle's own crates. Those not published are skipped; those a release names are listed.
+[licenses.private]
+ignore = true
+
+[[licenses.exceptions]]
+crate = "riffle-core"
+allow = ["AGPL-3.0-or-later"]
+
+[[licenses.exceptions]]
+crate = "riffle-engine"
+allow = ["AGPL-3.0-or-later"]
+
+[[licenses.exceptions]]
+crate = "riffle-engine-bindings"
+allow = ["AGPL-3.0-or-later"]
+
+[[licenses.exceptions]]
+crate = "riffle-engine-fab"
+allow = ["AGPL-3.0-or-later"]
+
+[[licenses.exceptions]]
+crate = "riffle-engine-mtg"
+allow = ["AGPL-3.0-or-later"]
+
+[[licenses.exceptions]]
+crate = "riffle-engine-runner"
+allow = ["AGPL-3.0-or-later"]

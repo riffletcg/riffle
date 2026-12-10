@@ -1,0 +1,1 @@
+{"language_version": "0.2.0", "item_id": "raging-goblin", "source": "hand-written", "status": "tested", "tests": [], "behaviour": {"name": "Raging Goblin", "cost": "{R}", "types": ["creature"], "subtypes": ["goblin", "berserker"], "power": 1, "toughness": 1, "abilities": [{"kind": "keyword", "keyword": "haste"}]}}

@@ -1,0 +1,72 @@
+{
+  "name": "fab-a-static-ability",
+  "rules": [
+    "5.4.1",
+    "5.4.2",
+    "6.2.3",
+    "6.2.3a",
+    "1.7.3c",
+    "1.7.4",
+    "1.7.4h"
+  ],
+  "about": "An aura whose static ability gives the attacks its player controls +1 power works once it is in the arena: the red Ember Strike then hits for 5.",
+  "setup": {
+    "players": [
+      {
+        "hero": "aria-edge-of-dawn",
+        "hand": [
+          "rally-banner-blue",
+          "ember-strike-red",
+          "ember-strike-blue"
+        ]
+      },
+      {
+        "hero": "aria-edge-of-dawn"
+      }
+    ]
+  },
+  "steps": [
+    {
+      "play": {
+        "player": 0,
+        "card": "rally-banner-blue"
+      }
+    },
+    {
+      "pass": {}
+    },
+    {
+      "expect": {
+        "actions": [
+          1,
+          0
+        ],
+        "zones": [
+          {
+            "card": "rally-banner-blue",
+            "zone": "arena"
+          }
+        ]
+      }
+    },
+    {
+      "play": {
+        "player": 0,
+        "card": "ember-strike-red"
+      }
+    },
+    {
+      "pass": {
+        "times": 5
+      }
+    },
+    {
+      "expect": {
+        "life": [
+          40,
+          35
+        ]
+      }
+    }
+  ]
+}

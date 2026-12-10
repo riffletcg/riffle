@@ -1,0 +1,19 @@
+version: 2
+
+# What a build says of itself beside its tables. These are not released; the build reads
+# them into its manifest.
+models:
+  - name: matching
+    description: >-
+      How well each other source's ids were matched to the catalog's rows, and each source of
+      prices' ids to its products: of the ids the source lists, how many the external ids hold,
+      how many no row claims, and how many more than one row claims, which are left out until
+      a person settles them.
+    # A test of this table, or of a model only this table reads, guards the catalog.
+    config: {meta: {guards: catalog}}
+    columns:
+      - {name: source, data_type: varchar}
+      - {name: ids, data_type: bigint}
+      - {name: matched, data_type: bigint}
+      - {name: unmatched, data_type: bigint}
+      - {name: ambiguous, data_type: bigint}

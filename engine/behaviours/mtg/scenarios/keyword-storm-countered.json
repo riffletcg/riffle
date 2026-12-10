@@ -1,0 +1,105 @@
+{
+  "name": "keyword-storm-countered",
+  "rules": [
+    "702.40a",
+    "113.7a"
+  ],
+  "about": "The storm ability is independent of its spell: when the spell is countered before the ability resolves, the ability still copies it, as it last was on the stack.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Mountain",
+          "Mountain",
+          "Mountain"
+        ],
+        "hand": [
+          "Lightning Bolt",
+          "Storm Lesson"
+        ]
+      },
+      {
+        "battlefield": [
+          "Island",
+          "Island"
+        ],
+        "hand": [
+          "Counter Lesson"
+        ]
+      }
+    ]
+  },
+  "steps": [
+    {
+      "cast": {
+        "player": 0,
+        "card": "Lightning Bolt",
+        "choose": [
+          {
+            "target": "player 1"
+          }
+        ]
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "cast": {
+        "player": 0,
+        "card": "Storm Lesson",
+        "choose": [
+          {
+            "target": "player 1"
+          }
+        ]
+      }
+    },
+    {
+      "cast": {
+        "player": 1,
+        "card": "Counter Lesson"
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "stack": [
+          "ability of Storm Lesson"
+        ],
+        "graveyard": [
+          2,
+          1
+        ]
+      }
+    },
+    {
+      "resolve": {
+        "choose": [
+          "no"
+        ]
+      }
+    },
+    {
+      "expect": {
+        "stack": [
+          "Storm Lesson"
+        ]
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "stack": [],
+        "life": [
+          20,
+          16
+        ]
+      }
+    }
+  ]
+}

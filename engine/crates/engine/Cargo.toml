@@ -1,0 +1,31 @@
+[package]
+name = "riffle-engine"
+version = "0.1.0"
+description = "Riffle's rules engine: seeded randomness, game state, the behaviour language, and its interpreter"
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+# The core's helpers the engine shares with every client, such as how a count is held.
+riffle-core-api.workspace = true
+# A cube's pack recipe is read in the core's format grammar.
+riffle-core-lists.workspace = true
+# A mana cost is read by the core's reader, so it means the same to the engine as to every client.
+riffle-core-math.workspace = true
+# Pinned exactly: a run names the generator, and its values must never change under a run.
+rand_chacha = { version = "=0.10.0", default-features = false }
+# Only the build that writes the contract schemas from their types needs this.
+schemars = { version = "1", optional = true }
+serde = { version = "1", features = ["derive", "rc"] }
+serde_json = "1"
+
+[features]
+schema = ["dep:schemars"]
+
+[dev-dependencies]
+proptest = "1.12.0"
+
+[lints]
+workspace = true

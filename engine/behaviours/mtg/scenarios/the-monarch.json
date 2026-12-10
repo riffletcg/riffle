@@ -1,0 +1,102 @@
+{
+  "name": "the-monarch",
+  "rules": [
+    "726.1",
+    "726.2",
+    "726.3"
+  ],
+  "about": "A player who becomes the monarch draws a card as each of their end steps begins. When a creature deals combat damage to the monarch, its controller becomes the monarch, and there is never more than one.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Plains",
+          "Plains"
+        ],
+        "hand": [
+          "Crowning Lesson"
+        ],
+        "library": [
+          "Plains",
+          "Plains"
+        ]
+      },
+      {
+        "battlefield": [
+          "Grizzly Bears"
+        ],
+        "library": [
+          "Forest",
+          "Forest"
+        ]
+      }
+    ]
+  },
+  "steps": [
+    {
+      "cast": {
+        "player": 0,
+        "card": "Crowning Lesson"
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "zones": [
+          {
+            "card": "monarch",
+            "zone": "command"
+          }
+        ]
+      }
+    },
+    {
+      "begin": {
+        "step": "end"
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "hand": [
+          1,
+          0
+        ]
+      }
+    },
+    {
+      "turn": {
+        "player": 1,
+        "until": "end",
+        "choose": [
+          {
+            "attack": {
+              "creature": "Grizzly Bears",
+              "attacks": "player 0"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "life": [
+          18,
+          20
+        ],
+        "hand": [
+          1,
+          2
+        ],
+        "stack": []
+      }
+    }
+  ]
+}

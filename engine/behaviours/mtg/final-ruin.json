@@ -1,0 +1,40 @@
+{
+  "language_version": "0.5.0",
+  "item_id": "final-ruin",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "destroy-that-cannot-be-regenerated"
+  ],
+  "behaviour": {
+    "name": "Final Ruin",
+    "cost": "{1}{B}",
+    "types": [
+      "instant"
+    ],
+    "abilities": [
+      {
+        "kind": "spell",
+        "targets": [
+          {
+            "objects": {
+              "types": [
+                "creature"
+              ]
+            }
+          }
+        ],
+        "effects": [
+          {
+            "destroy": {
+              "what": {
+                "target": 0
+              },
+              "no_regeneration": true
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

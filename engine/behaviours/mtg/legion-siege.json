@@ -1,0 +1,20 @@
+{
+  "language_version": "0.5.0",
+  "item_id": "legion-siege",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "attack-a-battle"
+  ],
+  "behaviour": {
+    "name": "Legion Siege",
+    "cost": "{2}{R}",
+    "types": [
+      "battle"
+    ],
+    "subtypes": [
+      "siege"
+    ],
+    "defense": 3
+  }
+}

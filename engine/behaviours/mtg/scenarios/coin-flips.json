@@ -1,0 +1,40 @@
+{
+  "name": "coin-flips",
+  "rules": [
+    "705.1",
+    "705.2"
+  ],
+  "about": "A player who flips a coin wins or loses the flip, each as likely as the other. Eight flips, one life lost by the opponent for each won and by the player for each lost, take eight life in all.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Mountain"
+        ],
+        "hand": [
+          "Coin Lesson"
+        ]
+      },
+      {}
+    ]
+  },
+  "steps": [
+    {
+      "cast": {
+        "player": 0,
+        "card": "Coin Lesson"
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "life": [
+          15,
+          17
+        ]
+      }
+    }
+  ]
+}

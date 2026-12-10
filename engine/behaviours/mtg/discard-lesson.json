@@ -1,0 +1,37 @@
+{
+  "language_version": "0.5.0",
+  "item_id": "discard-lesson",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "as-much-as-possible",
+    "keyword-discard"
+  ],
+  "behaviour": {
+    "name": "Discard Lesson",
+    "cost": "{1}{B}",
+    "types": [
+      "sorcery"
+    ],
+    "abilities": [
+      {
+        "kind": "spell",
+        "targets": [
+          {
+            "players": true
+          }
+        ],
+        "effects": [
+          {
+            "discard": {
+              "who": {
+                "target": 0
+              },
+              "count": 2
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -1,0 +1,102 @@
+{
+  "name": "teferis-protection-against-curses",
+  "rules": [
+    "303.4c",
+    "702.16c",
+    "702.16j"
+  ],
+  "about": "Protection from everything stops Auras from enchanting the player: a Curse already on them is put into its owner's graveyard, and another can't be cast with them as its target.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Plains",
+          "Plains",
+          "Plains",
+          "Grizzly Bears"
+        ],
+        "hand": [
+          "Teferi's Protection"
+        ]
+      },
+      {
+        "battlefield": [
+          "Swamp",
+          "Swamp",
+          "Swamp",
+          "Swamp",
+          "Swamp",
+          {
+            "card": "Curse of Death's Hold",
+            "attached_to": "player 0"
+          }
+        ],
+        "hand": [
+          "Curse of Death's Hold"
+        ],
+        "library": [
+          "Swamp"
+        ]
+      }
+    ]
+  },
+  "steps": [
+    {
+      "expect": {
+        "battlefield": [
+          {
+            "name": "Grizzly Bears",
+            "power": 1,
+            "toughness": 1
+          }
+        ]
+      }
+    },
+    {
+      "cast": {
+        "player": 0,
+        "card": "Teferi's Protection"
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "absent": [
+          "Curse of Death's Hold"
+        ],
+        "zones": [
+          {
+            "card": "Curse of Death's Hold",
+            "zone": "graveyard"
+          }
+        ]
+      }
+    },
+    {
+      "turn": {
+        "player": 1,
+        "until": "precombat_main"
+      }
+    },
+    {
+      "expect": {
+        "can": [
+          {
+            "player": 1,
+            "cast": "Curse of Death's Hold",
+            "target": "player 1"
+          }
+        ],
+        "cannot": [
+          {
+            "player": 1,
+            "cast": "Curse of Death's Hold",
+            "target": "player 0"
+          }
+        ]
+      }
+    }
+  ]
+}

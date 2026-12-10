@@ -1,0 +1,125 @@
+{
+  "name": "control-by-timestamp",
+  "rules": [
+    "613.1b",
+    "613.7"
+  ],
+  "about": "Two players each put an effect on one creature that gives them control of it. The newer effect applies last and wins. When it ends the older applies again, and when both have ended the creature's owner controls it.",
+  "setup": {
+    "active": 1,
+    "players": [
+      {
+        "battlefield": [
+          {
+            "card": "Control Magic",
+            "attached_to": "Grizzly Bears"
+          }
+        ]
+      },
+      {
+        "battlefield": [
+          "Grizzly Bears",
+          "Island",
+          "Island",
+          "Island",
+          "Island",
+          "Plains",
+          "Plains",
+          "Plains",
+          "Plains"
+        ],
+        "hand": [
+          "Control Magic",
+          "Disenchant",
+          "Disenchant"
+        ]
+      }
+    ]
+  },
+  "steps": [
+    {
+      "expect": {
+        "battlefield": [
+          {
+            "name": "Grizzly Bears",
+            "controller": 0
+          }
+        ]
+      }
+    },
+    {
+      "cast": {
+        "player": 1,
+        "card": "Control Magic"
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "battlefield": [
+          {
+            "name": "Grizzly Bears",
+            "controller": 1
+          },
+          {
+            "name": "Control Magic",
+            "count": 2
+          }
+        ]
+      }
+    },
+    {
+      "cast": {
+        "player": 1,
+        "card": "Disenchant",
+        "choose": [
+          {
+            "target": "Control Magic (player 1)"
+          }
+        ]
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "battlefield": [
+          {
+            "name": "Grizzly Bears",
+            "controller": 0
+          },
+          {
+            "name": "Control Magic",
+            "count": 1,
+            "controller": 0
+          }
+        ]
+      }
+    },
+    {
+      "cast": {
+        "player": 1,
+        "card": "Disenchant"
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "battlefield": [
+          {
+            "name": "Grizzly Bears",
+            "controller": 1
+          }
+        ],
+        "absent": [
+          "Control Magic"
+        ]
+      }
+    }
+  ]
+}

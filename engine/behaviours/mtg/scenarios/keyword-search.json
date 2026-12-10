@@ -1,0 +1,93 @@
+{
+  "name": "keyword-search",
+  "rules": [
+    "701.23"
+  ],
+  "about": "A player searching a library for a basic land card may put the one found onto the battlefield as the effect says. A player searching for a card of a stated quality need not find one, even when the library holds one.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Swamp",
+          "Swamp"
+        ],
+        "hand": [
+          "Search Lesson",
+          "Search Lesson"
+        ],
+        "library": [
+          "Grizzly Bears",
+          "Forest",
+          "Island"
+        ]
+      },
+      {}
+    ]
+  },
+  "steps": [
+    {
+      "cast": {
+        "player": 0,
+        "card": "Search Lesson"
+      }
+    },
+    {
+      "resolve": {
+        "choose": [
+          {
+            "object": "Forest"
+          }
+        ]
+      }
+    },
+    {
+      "expect": {
+        "library": [
+          2,
+          0
+        ],
+        "battlefield": [
+          {
+            "name": "Forest",
+            "tapped": true,
+            "controller": 0
+          }
+        ],
+        "zones": [
+          {
+            "card": "Island",
+            "zone": "library"
+          }
+        ]
+      }
+    },
+    {
+      "cast": {
+        "player": 0,
+        "card": "Search Lesson"
+      }
+    },
+    {
+      "resolve": {
+        "choose": [
+          "no"
+        ]
+      }
+    },
+    {
+      "expect": {
+        "library": [
+          2,
+          0
+        ],
+        "absent": [
+          "Island"
+        ],
+        "hand": [
+          0,
+          0
+        ]
+      }
+    }
+  ]
+}

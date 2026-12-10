@@ -1,0 +1,23 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT jsonb_build_object(\n                'stores', (SELECT coalesce(jsonb_agg(to_jsonb(s) || jsonb_build_object(\n                    'staff', (SELECT coalesce(jsonb_agg(to_jsonb(m) - 'store_id' ORDER BY m.added_at), '[]')\n                        FROM staff m WHERE m.store_id = s.store_id),\n                    'stock', (SELECT coalesce(jsonb_agg(to_jsonb(k) - 'store_id'\n                        ORDER BY k.game_id, k.product_id, k.finish, k.lang, k.condition), '[]')\n                        FROM stock k WHERE k.store_id = s.store_id),\n                    'buylist', (SELECT coalesce(jsonb_agg(to_jsonb(b) - 'store_id'\n                        ORDER BY b.game_id, b.product_id, b.finish), '[]')\n                        FROM buylist b WHERE b.store_id = s.store_id))), '[]')\n                    FROM stores s WHERE s.owner_id = $1),\n                'staff_of', (SELECT coalesce(jsonb_agg(to_jsonb(m) - 'user_id' ORDER BY m.added_at), '[]')\n                    FROM staff m WHERE m.user_id = $1)\n            ) AS \"exported!\"",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "exported!",
+        "type_info": "Jsonb",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "8d5ee280c4eaf1b058a730d7629d32c71d1fe4bfdb32c69f75fdeb2f9eeeebb2"
+}

@@ -1,0 +1,575 @@
+{
+  "release": "fixture-2026-12-07",
+  "sets": [
+    {
+      "set_id": "lob",
+      "code": "LOB",
+      "name": "Legend of Blue Eyes White Dragon",
+      "set_type": "booster",
+      "released_at": "2002-03-08"
+    },
+    {
+      "set_id": "sdk",
+      "code": "SDK",
+      "name": "Starter Deck: Kaiba",
+      "set_type": "starter_deck",
+      "released_at": "2002-03-29"
+    }
+  ],
+  "items": [
+    {
+      "item_id": "blue-eyes-white-dragon",
+      "name": "Blue-Eyes White Dragon",
+      "passcode": 89631139,
+      "type": "Normal Monster",
+      "frame_type": "normal",
+      "text": "This legendary dragon is a powerful engine of destruction.",
+      "power": 3000,
+      "toughness": 2500,
+      "level": 8,
+      "race": "Dragon",
+      "attribute": "light",
+      "archetype": "Blue-Eyes"
+    },
+    {
+      "item_id": "dark-magician",
+      "name": "Dark Magician",
+      "passcode": 46986414,
+      "type": "Normal Monster",
+      "frame_type": "normal",
+      "text": "The ultimate wizard in terms of attack and defense.",
+      "power": 2500,
+      "toughness": 2100,
+      "level": 7,
+      "race": "Spellcaster",
+      "attribute": "dark",
+      "archetype": "Dark Magician"
+    },
+    {
+      "item_id": "change-of-heart",
+      "name": "Change of Heart",
+      "passcode": 4031928,
+      "type": "Spell Card",
+      "frame_type": "spell",
+      "text": "Target 1 monster your opponent controls; take control of it until the End Phase.",
+      "race": "Normal",
+      "legalities": {
+        "tcg": "limited",
+        "goat": "limited",
+        "edison": "legal"
+      }
+    }
+  ],
+  "printings": [
+    {
+      "product_id": "lob-blue-eyes-white-dragon",
+      "item_id": "blue-eyes-white-dragon",
+      "set": "lob",
+      "number": "EN001",
+      "lang": "en",
+      "rarity": "Ultra Rare",
+      "date": "2002-03-08"
+    },
+    {
+      "product_id": "sdk-blue-eyes-white-dragon",
+      "item_id": "blue-eyes-white-dragon",
+      "set": "sdk",
+      "number": "EN001",
+      "lang": "en",
+      "rarity": "Ultra Rare",
+      "date": "2002-03-29"
+    },
+    {
+      "product_id": "lob-dark-magician",
+      "item_id": "dark-magician",
+      "set": "lob",
+      "number": "EN005",
+      "lang": "en",
+      "rarity": "Ultra Rare",
+      "date": "2002-03-08"
+    },
+    {
+      "product_id": "sdk-change-of-heart",
+      "item_id": "change-of-heart",
+      "set": "sdk",
+      "number": "EN034",
+      "lang": "en",
+      "rarity": "Common",
+      "date": "2002-03-29"
+    }
+  ],
+  "pictures": {
+    "lob-blue-eyes-white-dragon": "https://images.riffle.gg/yugioh/lob-blue-eyes-white-dragon.jpg",
+    "sdk-blue-eyes-white-dragon": "https://images.riffle.gg/yugioh/sdk-blue-eyes-white-dragon.jpg"
+  },
+  "prices": [
+    {
+      "vendor": "tcgplayer",
+      "currency": "USD",
+      "product_id": "lob-blue-eyes-white-dragon",
+      "finish": "nonfoil",
+      "price": "120.500000"
+    },
+    {
+      "vendor": "tcgplayer",
+      "currency": "USD",
+      "product_id": "sdk-blue-eyes-white-dragon",
+      "finish": "nonfoil",
+      "price": "2.100000"
+    },
+    {
+      "vendor": "cardmarket",
+      "currency": "EUR",
+      "product_id": "sdk-blue-eyes-white-dragon",
+      "finish": "nonfoil",
+      "price": "1.500000"
+    },
+    {
+      "vendor": "tcgplayer",
+      "currency": "USD",
+      "product_id": "lob-dark-magician",
+      "finish": "nonfoil",
+      "price": "45.000000"
+    }
+  ],
+  "cases": [
+    {
+      "path": "/compat/ygoprodeck/api/v7/cardinfo.php?name=Blue-Eyes%20White%20Dragon",
+      "status": 200,
+      "shape": "cards",
+      "body": {
+        "data": [
+          {
+            "name": "Blue-Eyes White Dragon",
+            "id": 89631139,
+            "type": "Normal Monster",
+            "frameType": "normal",
+            "desc": "This legendary dragon is a powerful engine of destruction.",
+            "atk": 3000,
+            "def": 2500,
+            "level": 8,
+            "race": "Dragon",
+            "attribute": "LIGHT",
+            "archetype": "Blue-Eyes",
+            "card_sets": [
+              {
+                "set_name": "Starter Deck: Kaiba",
+                "set_code": "SDK-EN001",
+                "set_rarity": "Ultra Rare",
+                "set_price": "2.10"
+              },
+              {
+                "set_name": "Legend of Blue Eyes White Dragon",
+                "set_code": "LOB-EN001",
+                "set_rarity": "Ultra Rare",
+                "set_price": "120.50"
+              }
+            ],
+            "card_images": [
+              {
+                "id": 89631139,
+                "image_url": "https://images.riffle.gg/yugioh/lob-blue-eyes-white-dragon.jpg"
+              },
+              {
+                "id": 89631139,
+                "image_url": "https://images.riffle.gg/yugioh/sdk-blue-eyes-white-dragon.jpg"
+              }
+            ],
+            "card_prices": [
+              {
+                "tcgplayer_price": "2.10",
+                "cardmarket_price": "1.50"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "path": "/compat/ygoprodeck/api/v7/cardinfo.php?name=dark%20magician%7CChange%20of%20Heart",
+      "status": 200,
+      "shape": "cards",
+      "body": {
+        "data": [
+          {
+            "name": "Change of Heart",
+            "id": 4031928,
+            "type": "Spell Card",
+            "frameType": "spell",
+            "desc": "Target 1 monster your opponent controls; take control of it until the End Phase.",
+            "race": "Normal",
+            "card_sets": [
+              {
+                "set_name": "Starter Deck: Kaiba",
+                "set_code": "SDK-EN034",
+                "set_rarity": "Common"
+              }
+            ],
+            "banlist_info": {
+              "ban_tcg": "Limited",
+              "ban_goat": "Limited"
+            }
+          },
+          {
+            "name": "Dark Magician",
+            "id": 46986414,
+            "type": "Normal Monster",
+            "frameType": "normal",
+            "desc": "The ultimate wizard in terms of attack and defense.",
+            "atk": 2500,
+            "def": 2100,
+            "level": 7,
+            "race": "Spellcaster",
+            "attribute": "DARK",
+            "archetype": "Dark Magician",
+            "card_sets": [
+              {
+                "set_name": "Legend of Blue Eyes White Dragon",
+                "set_code": "LOB-EN005",
+                "set_rarity": "Ultra Rare",
+                "set_price": "45.00"
+              }
+            ],
+            "card_prices": [
+              {
+                "tcgplayer_price": "45.00"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "path": "/compat/ygoprodeck/api/v7/cardinfo.php?fname=magician",
+      "status": 200,
+      "shape": "cards",
+      "body": {
+        "data": [
+          {
+            "name": "Dark Magician",
+            "id": 46986414,
+            "type": "Normal Monster",
+            "frameType": "normal",
+            "desc": "The ultimate wizard in terms of attack and defense.",
+            "atk": 2500,
+            "def": 2100,
+            "level": 7,
+            "race": "Spellcaster",
+            "attribute": "DARK",
+            "archetype": "Dark Magician",
+            "card_sets": [
+              {
+                "set_name": "Legend of Blue Eyes White Dragon",
+                "set_code": "LOB-EN005",
+                "set_rarity": "Ultra Rare",
+                "set_price": "45.00"
+              }
+            ],
+            "card_prices": [
+              {
+                "tcgplayer_price": "45.00"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "path": "/compat/ygoprodeck/api/v7/cardinfo.php?id=4031928",
+      "status": 200,
+      "shape": "cards",
+      "body": {
+        "data": [
+          {
+            "name": "Change of Heart",
+            "id": 4031928,
+            "type": "Spell Card",
+            "frameType": "spell",
+            "desc": "Target 1 monster your opponent controls; take control of it until the End Phase.",
+            "race": "Normal",
+            "card_sets": [
+              {
+                "set_name": "Starter Deck: Kaiba",
+                "set_code": "SDK-EN034",
+                "set_rarity": "Common"
+              }
+            ],
+            "banlist_info": {
+              "ban_tcg": "Limited",
+              "ban_goat": "Limited"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "path": "/compat/ygoprodeck/api/v7/cardinfo.php?type=spell%20card",
+      "status": 200,
+      "shape": "cards",
+      "body": {
+        "data": [
+          {
+            "name": "Change of Heart",
+            "id": 4031928,
+            "type": "Spell Card",
+            "frameType": "spell",
+            "desc": "Target 1 monster your opponent controls; take control of it until the End Phase.",
+            "race": "Normal",
+            "card_sets": [
+              {
+                "set_name": "Starter Deck: Kaiba",
+                "set_code": "SDK-EN034",
+                "set_rarity": "Common"
+              }
+            ],
+            "banlist_info": {
+              "ban_tcg": "Limited",
+              "ban_goat": "Limited"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "path": "/compat/ygoprodeck/api/v7/cardinfo.php?attribute=dark&level=lte7",
+      "status": 200,
+      "shape": "cards",
+      "body": {
+        "data": [
+          {
+            "name": "Dark Magician",
+            "id": 46986414,
+            "type": "Normal Monster",
+            "frameType": "normal",
+            "desc": "The ultimate wizard in terms of attack and defense.",
+            "atk": 2500,
+            "def": 2100,
+            "level": 7,
+            "race": "Spellcaster",
+            "attribute": "DARK",
+            "archetype": "Dark Magician",
+            "card_sets": [
+              {
+                "set_name": "Legend of Blue Eyes White Dragon",
+                "set_code": "LOB-EN005",
+                "set_rarity": "Ultra Rare",
+                "set_price": "45.00"
+              }
+            ],
+            "card_prices": [
+              {
+                "tcgplayer_price": "45.00"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "path": "/compat/ygoprodeck/api/v7/cardinfo.php?banlist=tcg",
+      "status": 200,
+      "shape": "cards",
+      "body": {
+        "data": [
+          {
+            "name": "Change of Heart",
+            "id": 4031928,
+            "type": "Spell Card",
+            "frameType": "spell",
+            "desc": "Target 1 monster your opponent controls; take control of it until the End Phase.",
+            "race": "Normal",
+            "card_sets": [
+              {
+                "set_name": "Starter Deck: Kaiba",
+                "set_code": "SDK-EN034",
+                "set_rarity": "Common"
+              }
+            ],
+            "banlist_info": {
+              "ban_tcg": "Limited",
+              "ban_goat": "Limited"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "path": "/compat/ygoprodeck/api/v7/cardinfo.php?cardset=starter%20deck%3A%20kaiba&archetype=blue-eyes",
+      "status": 200,
+      "shape": "cards",
+      "body": {
+        "data": [
+          {
+            "name": "Blue-Eyes White Dragon",
+            "id": 89631139,
+            "type": "Normal Monster",
+            "frameType": "normal",
+            "desc": "This legendary dragon is a powerful engine of destruction.",
+            "atk": 3000,
+            "def": 2500,
+            "level": 8,
+            "race": "Dragon",
+            "attribute": "LIGHT",
+            "archetype": "Blue-Eyes",
+            "card_sets": [
+              {
+                "set_name": "Starter Deck: Kaiba",
+                "set_code": "SDK-EN001",
+                "set_rarity": "Ultra Rare",
+                "set_price": "2.10"
+              },
+              {
+                "set_name": "Legend of Blue Eyes White Dragon",
+                "set_code": "LOB-EN001",
+                "set_rarity": "Ultra Rare",
+                "set_price": "120.50"
+              }
+            ],
+            "card_images": [
+              {
+                "id": 89631139,
+                "image_url": "https://images.riffle.gg/yugioh/lob-blue-eyes-white-dragon.jpg"
+              },
+              {
+                "id": 89631139,
+                "image_url": "https://images.riffle.gg/yugioh/sdk-blue-eyes-white-dragon.jpg"
+              }
+            ],
+            "card_prices": [
+              {
+                "tcgplayer_price": "2.10",
+                "cardmarket_price": "1.50"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "path": "/compat/ygoprodeck/api/v7/cardinfo.php?atk=gte2500&sort=atk&num=1&offset=1",
+      "status": 200,
+      "shape": "cards",
+      "body": {
+        "data": [
+          {
+            "name": "Dark Magician",
+            "id": 46986414,
+            "type": "Normal Monster",
+            "frameType": "normal",
+            "desc": "The ultimate wizard in terms of attack and defense.",
+            "atk": 2500,
+            "def": 2100,
+            "level": 7,
+            "race": "Spellcaster",
+            "attribute": "DARK",
+            "archetype": "Dark Magician",
+            "card_sets": [
+              {
+                "set_name": "Legend of Blue Eyes White Dragon",
+                "set_code": "LOB-EN005",
+                "set_rarity": "Ultra Rare",
+                "set_price": "45.00"
+              }
+            ],
+            "card_prices": [
+              {
+                "tcgplayer_price": "45.00"
+              }
+            ]
+          }
+        ],
+        "meta": {
+          "current_rows": 1,
+          "total_rows": 2,
+          "rows_remaining": 0,
+          "total_pages": 2,
+          "pages_remaining": 0
+        }
+      }
+    },
+    {
+      "path": "/compat/ygoprodeck/api/v7/cardinfo.php?race=spellcaster,dragon&sort=id&num=1",
+      "status": 200,
+      "shape": "cards",
+      "body": {
+        "data": [
+          {
+            "name": "Dark Magician",
+            "id": 46986414,
+            "type": "Normal Monster",
+            "frameType": "normal",
+            "desc": "The ultimate wizard in terms of attack and defense.",
+            "atk": 2500,
+            "def": 2100,
+            "level": 7,
+            "race": "Spellcaster",
+            "attribute": "DARK",
+            "archetype": "Dark Magician",
+            "card_sets": [
+              {
+                "set_name": "Legend of Blue Eyes White Dragon",
+                "set_code": "LOB-EN005",
+                "set_rarity": "Ultra Rare",
+                "set_price": "45.00"
+              }
+            ],
+            "card_prices": [
+              {
+                "tcgplayer_price": "45.00"
+              }
+            ]
+          }
+        ],
+        "meta": {
+          "current_rows": 1,
+          "total_rows": 2,
+          "rows_remaining": 1,
+          "total_pages": 2,
+          "pages_remaining": 1,
+          "next_page": "https://api.riffle.gg/compat/ygoprodeck/api/v7/cardinfo.php?race=spellcaster%2Cdragon&sort=id&num=1&offset=1",
+          "next_page_offset": 1
+        }
+      }
+    },
+    {
+      "path": "/compat/ygoprodeck/api/v7/cardinfo.php?name=Exodia%20the%20Forbidden%20One",
+      "status": 400,
+      "shape": "error",
+      "body": {
+        "error": "No card matches your query."
+      }
+    },
+    {
+      "path": "/compat/ygoprodeck/api/v7/cardinfo.php?atk=big",
+      "status": 400,
+      "shape": "error",
+      "body": {
+        "error": "atk is a number, which may follow lt, lte, gt, or gte."
+      }
+    },
+    {
+      "path": "/compat/ygoprodeck/api/v7/cardinfo.php?sort=views",
+      "status": 400,
+      "shape": "error",
+      "body": {
+        "error": "sort is atk, def, level, name, type, id, or new."
+      }
+    },
+    {
+      "path": "/compat/ygoprodeck/api/v7/cardinfo.php?misc=yes",
+      "status": 400,
+      "shape": "error",
+      "body": {
+        "error": "misc reads what only YGOPRODeck keeps, so it is not taken here."
+      }
+    },
+    {
+      "path": "/compat/ygoprodeck/api/v7/cardinfo.php?colour=red",
+      "status": 400,
+      "shape": "error",
+      "body": {
+        "error": "colour is not a parameter cardinfo takes."
+      }
+    }
+  ]
+}

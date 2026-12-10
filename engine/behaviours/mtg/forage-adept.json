@@ -1,0 +1,64 @@
+{
+  "language_version": "0.5.0",
+  "item_id": "forage-adept",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "keyword-forage"
+  ],
+  "behaviour": {
+    "name": "Forage Adept",
+    "cost": "{1}{G}",
+    "types": [
+      "creature"
+    ],
+    "subtypes": [
+      "adept"
+    ],
+    "power": 2,
+    "toughness": 2,
+    "abilities": [
+      {
+        "kind": "activated",
+        "cost": {
+          "exile": {
+            "count": 3,
+            "filter": {
+              "zone": "graveyard"
+            }
+          }
+        },
+        "effects": [
+          {
+            "put_counters": {
+              "what": "this",
+              "counter": "+1/+1",
+              "count": 1
+            }
+          }
+        ]
+      },
+      {
+        "kind": "activated",
+        "cost": {
+          "sacrifice": {
+            "choose": {
+              "subtypes": [
+                "food"
+              ]
+            }
+          }
+        },
+        "effects": [
+          {
+            "put_counters": {
+              "what": "this",
+              "counter": "+1/+1",
+              "count": 1
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

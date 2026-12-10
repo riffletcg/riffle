@@ -1,0 +1,92 @@
+{
+  "name": "block-triggers",
+  "rules": [
+    "509.1",
+    "509.3",
+    "603.3"
+  ],
+  "about": "Two creatures block one attacker. Each blocker's ability that triggers when it blocks triggers, and the attacker's ability that triggers when it becomes blocked triggers once. The active player's ability goes on the stack first, so it resolves last.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Bait Legionary"
+        ]
+      },
+      {
+        "battlefield": [
+          "Sentry Legionary",
+          "Sentry Legionary"
+        ]
+      }
+    ]
+  },
+  "steps": [
+    {
+      "begin": {
+        "step": "declare_attackers",
+        "choose": [
+          {
+            "attack": {
+              "creature": "Bait Legionary",
+              "attacks": "player 1"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "begin": {
+        "step": "declare_blockers",
+        "choose": [
+          {
+            "block": {
+              "creature": "Sentry Legionary",
+              "blocks": "Bait Legionary"
+            }
+          },
+          {
+            "block": {
+              "creature": "Sentry Legionary",
+              "blocks": "Bait Legionary"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "expect": {
+        "stack": [
+          "ability of Sentry Legionary",
+          "ability of Sentry Legionary",
+          "ability of Bait Legionary"
+        ]
+      }
+    },
+    {
+      "resolve": {
+        "times": 2
+      }
+    },
+    {
+      "expect": {
+        "life": [
+          20,
+          22
+        ]
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "life": [
+          22,
+          22
+        ],
+        "stack": []
+      }
+    }
+  ]
+}

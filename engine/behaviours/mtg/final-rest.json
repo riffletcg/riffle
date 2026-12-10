@@ -1,0 +1,37 @@
+{
+  "language_version": "0.5.0",
+  "item_id": "final-rest",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "exile-instead-of-graveyard"
+  ],
+  "behaviour": {
+    "name": "Final Rest",
+    "cost": "{1}{W}",
+    "types": [
+      "enchantment"
+    ],
+    "subtypes": [],
+    "abilities": [
+      {
+        "kind": "static",
+        "effect": {
+          "replacement": {
+            "event": {
+              "move": {
+                "what": {
+                  "each": {}
+                },
+                "to": "graveyard"
+              }
+            },
+            "with": {
+              "zone": "exile"
+            }
+          }
+        }
+      }
+    ]
+  }
+}

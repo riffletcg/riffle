@@ -1,0 +1,71 @@
+{
+  "language_version": "0.5.0",
+  "item_id": "loyal-planeswalker",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "damage-to-planeswalker",
+    "loyalty-ability-not-in-combat",
+    "loyalty-ability-timing",
+    "planeswalker-attacked",
+    "planeswalker-enters-with-loyalty",
+    "printed-loyalty-is-put-on-as-it-enters"
+  ],
+  "behaviour": {
+    "name": "Loyal Planeswalker",
+    "cost": "{2}{W}",
+    "supertypes": [
+      "legendary"
+    ],
+    "types": [
+      "planeswalker"
+    ],
+    "subtypes": [
+      "tester"
+    ],
+    "loyalty": 3,
+    "abilities": [
+      {
+        "kind": "activated",
+        "cost": {
+          "loyalty": 1
+        },
+        "effects": [
+          {
+            "gain_life": {
+              "amount": 2
+            }
+          }
+        ]
+      },
+      {
+        "kind": "activated",
+        "cost": {
+          "loyalty": -2
+        },
+        "effects": [
+          {
+            "damage": {
+              "amount": 2,
+              "to": {
+                "target": 0
+              }
+            }
+          }
+        ],
+        "targets": [
+          {
+            "players": true,
+            "objects": {
+              "types": [
+                "creature",
+                "planeswalker",
+                "battle"
+              ]
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

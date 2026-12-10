@@ -1,0 +1,20 @@
+{
+  "language_version": "0.5.0",
+  "item_id": "census-walker",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "multiplayer-attack-several-players"
+  ],
+  "behaviour": {
+    "name": "Census Walker",
+    "cost": "{3}",
+    "types": [
+      "planeswalker"
+    ],
+    "subtypes": [
+      "tester"
+    ],
+    "loyalty": 4
+  }
+}

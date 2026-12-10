@@ -1,0 +1,37 @@
+{
+  "language_version": "0.5.0",
+  "item_id": "rusted-colossus",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "untap-replaced"
+  ],
+  "behaviour": {
+    "name": "Rusted Colossus",
+    "cost": "{4}",
+    "types": [
+      "artifact",
+      "creature"
+    ],
+    "subtypes": [
+      "golem"
+    ],
+    "power": 4,
+    "toughness": 4,
+    "abilities": [
+      {
+        "kind": "static",
+        "effect": {
+          "replacement": {
+            "event": {
+              "untap": {
+                "what": "this"
+              }
+            },
+            "with": "nothing"
+          }
+        }
+      }
+    ]
+  }
+}

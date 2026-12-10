@@ -1,0 +1,240 @@
+{
+ "fields": [
+  {
+   "children": [],
+   "metadata": [
+    {
+     "key": "origin",
+     "value": "riffle"
+    }
+   ],
+   "name": "profile_id",
+   "nullable": false,
+   "type": {
+    "name": "utf8"
+   }
+  },
+  {
+   "children": [],
+   "metadata": [
+    {
+     "key": "origin",
+     "value": "riffle"
+    }
+   ],
+   "name": "edition_id",
+   "nullable": false,
+   "type": {
+    "name": "utf8"
+   }
+  },
+  {
+   "children": [],
+   "metadata": [
+    {
+     "key": "description",
+     "value": "The game the row belongs to."
+    },
+    {
+     "key": "origin",
+     "value": "riffle"
+    }
+   ],
+   "name": "game_id",
+   "nullable": false,
+   "type": {
+    "name": "utf8"
+   }
+  },
+  {
+   "children": [],
+   "metadata": [
+    {
+     "key": "origin",
+     "value": "riffle"
+    }
+   ],
+   "name": "profile_type",
+   "nullable": false,
+   "type": {
+    "name": "utf8"
+   }
+  },
+  {
+   "children": [],
+   "metadata": [
+    {
+     "key": "origin",
+     "value": "riffle"
+    }
+   ],
+   "name": "name",
+   "nullable": false,
+   "type": {
+    "name": "utf8"
+   }
+  },
+  {
+   "children": [],
+   "metadata": [
+    {
+     "key": "description",
+     "value": "JSON text, by the game's own names."
+    },
+    {
+     "key": "origin",
+     "value": "riffle"
+    }
+   ],
+   "name": "characteristics",
+   "nullable": false,
+   "type": {
+    "name": "utf8"
+   }
+  },
+  {
+   "children": [
+    {
+     "children": [],
+     "metadata": [],
+     "name": "item",
+     "nullable": true,
+     "type": {
+      "name": "utf8"
+     }
+    }
+   ],
+   "metadata": [
+    {
+     "key": "origin",
+     "value": "riffle"
+    }
+   ],
+   "name": "phases",
+   "nullable": true,
+   "type": {
+    "name": "list"
+   }
+  },
+  {
+   "children": [],
+   "metadata": [
+    {
+     "key": "description",
+     "value": "The text as a screen reader should say it."
+    },
+    {
+     "key": "origin",
+     "value": "riffle"
+    }
+   ],
+   "name": "spoken_text",
+   "nullable": true,
+   "type": {
+    "name": "utf8"
+   }
+  },
+  {
+   "children": [],
+   "metadata": [
+    {
+     "key": "description",
+     "value": "The stamp of the first capture that held the row."
+    },
+    {
+     "key": "origin",
+     "value": "riffle"
+    }
+   ],
+   "name": "first_seen",
+   "nullable": false,
+   "type": {
+    "name": "timestamp",
+    "timezone": "UTC",
+    "unit": "MICROSECOND"
+   }
+  },
+  {
+   "children": [],
+   "metadata": [
+    {
+     "key": "description",
+     "value": "The stamp of the last capture that held the row."
+    },
+    {
+     "key": "origin",
+     "value": "riffle"
+    }
+   ],
+   "name": "last_seen",
+   "nullable": false,
+   "type": {
+    "name": "timestamp",
+    "timezone": "UTC",
+    "unit": "MICROSECOND"
+   }
+  },
+  {
+   "children": [],
+   "metadata": [
+    {
+     "key": "description",
+     "value": "The stamp of the first capture that no longer held the row; empty while it is held."
+    },
+    {
+     "key": "origin",
+     "value": "riffle"
+    }
+   ],
+   "name": "retired_at",
+   "nullable": true,
+   "type": {
+    "name": "timestamp",
+    "timezone": "UTC",
+    "unit": "MICROSECOND"
+   }
+  },
+  {
+   "children": [],
+   "metadata": [
+    {
+     "key": "description",
+     "value": "The stamp of the capture where the row last changed."
+    },
+    {
+     "key": "origin",
+     "value": "riffle"
+    }
+   ],
+   "name": "updated_at",
+   "nullable": false,
+   "type": {
+    "name": "timestamp",
+    "timezone": "UTC",
+    "unit": "MICROSECOND"
+   }
+  }
+ ],
+ "metadata": [
+  {
+   "key": "dataset",
+   "value": "catalog"
+  },
+  {
+   "key": "description",
+   "value": "A unit's numbers under one edition of the rules, by the game's own names."
+  },
+  {
+   "key": "key",
+   "value": "[\"profile_id\", \"edition_id\"]"
+  },
+  {
+   "key": "schema_version",
+   "value": "0"
+  },
+  {
+   "key": "table",
+   "value": "profiles"
+  }
+ ]
+}

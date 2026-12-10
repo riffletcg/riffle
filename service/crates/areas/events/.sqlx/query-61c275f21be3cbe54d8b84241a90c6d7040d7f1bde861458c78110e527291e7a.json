@@ -1,0 +1,23 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT jsonb_build_object(\n                'organised', (SELECT coalesce(jsonb_agg(to_jsonb(e) ORDER BY created_at), '[]')\n                    FROM events e WHERE organiser_id = $1),\n                'registrations', (SELECT coalesce(jsonb_agg(to_jsonb(r) - 'user_id' ORDER BY registered_at), '[]')\n                    FROM registrations r WHERE user_id = $1),\n                'entered', (SELECT coalesce(jsonb_agg(to_jsonb(r) ORDER BY event_id, registered_at), '[]')\n                    FROM registrations r JOIN events e USING (event_id)\n                    WHERE e.organiser_id = $1 AND r.player_name IS NOT NULL),\n                'judging', (SELECT coalesce(jsonb_agg(to_jsonb(j) - 'user_id' ORDER BY appointed_at), '[]')\n                    FROM judges j WHERE user_id = $1),\n                'tables', (SELECT coalesce(jsonb_agg(to_jsonb(p) ORDER BY event_id, round), '[]')\n                    FROM pairings p WHERE $1 IN (first_id, second_id)),\n                'judge_calls', (SELECT coalesce(jsonb_agg(to_jsonb(c) - 'caller_id' ORDER BY called_at), '[]')\n                    FROM judge_calls c WHERE caller_id = $1)\n            ) AS \"exported!\"",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "exported!",
+        "type_info": "Jsonb",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "61c275f21be3cbe54d8b84241a90c6d7040d7f1bde861458c78110e527291e7a"
+}

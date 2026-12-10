@@ -1,0 +1,246 @@
+{
+ "fields": [
+  {
+   "children": [],
+   "metadata": [
+    {
+     "key": "description",
+     "value": "The game the row belongs to."
+    },
+    {
+     "key": "origin",
+     "value": "riffle"
+    }
+   ],
+   "name": "game_id",
+   "nullable": false,
+   "type": {
+    "name": "utf8"
+   }
+  },
+  {
+   "children": [],
+   "metadata": [
+    {
+     "key": "description",
+     "value": "The source of the events the row counts; a release leaves out the rows of a source it may not publish."
+    },
+    {
+     "key": "origin",
+     "value": "riffle"
+    }
+   ],
+   "name": "source",
+   "nullable": false,
+   "type": {
+    "name": "utf8"
+   }
+  },
+  {
+   "children": [],
+   "metadata": [
+    {
+     "key": "origin",
+     "value": "mtgo"
+    }
+   ],
+   "name": "format",
+   "nullable": false,
+   "type": {
+    "name": "utf8"
+   }
+  },
+  {
+   "children": [],
+   "metadata": [
+    {
+     "key": "description",
+     "value": "The span: the days back from the day the build was made, in UTC, that day included; 0 for every event."
+    },
+    {
+     "key": "origin",
+     "value": "riffle"
+    }
+   ],
+   "name": "days",
+   "nullable": false,
+   "type": {
+    "bitWidth": 16,
+    "isSigned": true,
+    "name": "int"
+   }
+  },
+  {
+   "children": [],
+   "metadata": [
+    {
+     "key": "description",
+     "value": "The first day of the span."
+    },
+    {
+     "key": "origin",
+     "value": "riffle"
+    }
+   ],
+   "name": "since",
+   "nullable": false,
+   "type": {
+    "name": "date",
+    "unit": "DAY"
+   }
+  },
+  {
+   "children": [],
+   "metadata": [
+    {
+     "key": "description",
+     "value": "The last day of the span: the day the build was made, in UTC, the same for every row."
+    },
+    {
+     "key": "origin",
+     "value": "riffle"
+    }
+   ],
+   "name": "until",
+   "nullable": false,
+   "type": {
+    "name": "date",
+    "unit": "DAY"
+   }
+  },
+  {
+   "children": [],
+   "metadata": [
+    {
+     "key": "origin",
+     "value": "riffle"
+    }
+   ],
+   "name": "archetype",
+   "nullable": false,
+   "type": {
+    "name": "utf8"
+   }
+  },
+  {
+   "children": [],
+   "metadata": [
+    {
+     "key": "description",
+     "value": "The archetype played against; the archetype itself for its mirror matches."
+    },
+    {
+     "key": "origin",
+     "value": "riffle"
+    }
+   ],
+   "name": "opponent",
+   "nullable": false,
+   "type": {
+    "name": "utf8"
+   }
+  },
+  {
+   "children": [],
+   "metadata": [
+    {
+     "key": "description",
+     "value": "The matches the archetype won; in its mirror, every decided match."
+    },
+    {
+     "key": "origin",
+     "value": "riffle"
+    }
+   ],
+   "name": "wins",
+   "nullable": false,
+   "type": {
+    "bitWidth": 32,
+    "isSigned": true,
+    "name": "int"
+   }
+  },
+  {
+   "children": [],
+   "metadata": [
+    {
+     "key": "description",
+     "value": "The matches the archetype lost; none in its mirror."
+    },
+    {
+     "key": "origin",
+     "value": "riffle"
+    }
+   ],
+   "name": "losses",
+   "nullable": false,
+   "type": {
+    "bitWidth": 32,
+    "isSigned": true,
+    "name": "int"
+   }
+  },
+  {
+   "children": [],
+   "metadata": [
+    {
+     "key": "origin",
+     "value": "riffle"
+    }
+   ],
+   "name": "draws",
+   "nullable": false,
+   "type": {
+    "bitWidth": 32,
+    "isSigned": true,
+    "name": "int"
+   }
+  },
+  {
+   "children": [],
+   "metadata": [
+    {
+     "key": "description",
+     "value": "The stamp of the newest capture the row reads."
+    },
+    {
+     "key": "origin",
+     "value": "riffle"
+    }
+   ],
+   "name": "updated_at",
+   "nullable": false,
+   "type": {
+    "name": "timestamp",
+    "timezone": "UTC",
+    "unit": "MICROSECOND"
+   }
+  }
+ ],
+ "metadata": [
+  {
+   "key": "dataset",
+   "value": "metagame"
+  },
+  {
+   "key": "description",
+   "value": "How each archetype's matches went against each archetype in a format over a span of days, counted from its own side."
+  },
+  {
+   "key": "key",
+   "value": "[\"game_id\", \"source\", \"format\", \"days\", \"archetype\", \"opponent\"]"
+  },
+  {
+   "key": "schema_version",
+   "value": "0"
+  },
+  {
+   "key": "sourced_by",
+   "value": "source"
+  },
+  {
+   "key": "table",
+   "value": "archetype_matchups"
+  }
+ ]
+}

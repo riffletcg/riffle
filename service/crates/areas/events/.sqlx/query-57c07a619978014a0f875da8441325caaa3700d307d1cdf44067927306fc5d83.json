@@ -1,0 +1,40 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT resolved_by AS \"author!\", resolution AS \"text!\" FROM judge_calls\n                   WHERE call_id = $1 AND resolved_by IS NOT NULL AND resolution IS NOT NULL",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "author!",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "judge_calls",
+            "name": "resolved_by"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "text!",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "judge_calls",
+            "name": "resolution"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      true,
+      true
+    ]
+  },
+  "hash": "57c07a619978014a0f875da8441325caaa3700d307d1cdf44067927306fc5d83"
+}

@@ -1,0 +1,43 @@
+{
+  "language_version": "0.5.0",
+  "item_id": "rime-shard",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "snow-mana"
+  ],
+  "behaviour": {
+    "name": "Rime Shard",
+    "cost": "{S}",
+    "types": [
+      "instant"
+    ],
+    "abilities": [
+      {
+        "kind": "spell",
+        "targets": [
+          {
+            "players": true,
+            "objects": {
+              "types": [
+                "creature",
+                "planeswalker",
+                "battle"
+              ]
+            }
+          }
+        ],
+        "effects": [
+          {
+            "damage": {
+              "amount": 1,
+              "to": {
+                "target": 0
+              }
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

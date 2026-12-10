@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "WITH sent AS (\n               SELECT DISTINCT ON (game_id, product_id, finish) *\n               FROM ROWS FROM (jsonb_to_recordset($2) AS (game_id text, product_id text, finish text,\n                   percent integer, wanted integer))\n                   WITH ORDINALITY AS e(game_id, product_id, finish, percent, wanted, n)\n               ORDER BY game_id, product_id, finish, n DESC\n           ), taken AS (\n               DELETE FROM buylist b USING sent\n               WHERE b.store_id = $1 AND sent.percent = 0\n                 AND (b.game_id, b.product_id, b.finish) = (sent.game_id, sent.product_id, sent.finish)\n           )\n           INSERT INTO buylist (store_id, game_id, product_id, finish, percent, wanted)\n           SELECT $1, game_id, product_id, finish, percent, wanted FROM sent\n           WHERE percent IS DISTINCT FROM 0\n           ON CONFLICT (store_id, game_id, product_id, finish)\n           DO UPDATE SET percent = excluded.percent, wanted = excluded.wanted",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Jsonb"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "ffd24a59673ddca7dcf8d422ac6bdc6b76b424c6400e66400b4f17711549986d"
+}

@@ -1,0 +1,51 @@
+{
+  "name": "fab-banish",
+  "rules": [
+    "8.5.1",
+    "3.4.1",
+    "3.4.2",
+    "1.8.5a"
+  ],
+  "about": "An instant that banishes a card in a graveyard moves it to its owner's banished zone.",
+  "setup": {
+    "players": [
+      {
+        "hero": "aria-edge-of-dawn",
+        "hand": [
+          "scour-blue"
+        ]
+      },
+      {
+        "hero": "aria-edge-of-dawn",
+        "graveyard": [
+          "ember-strike-red"
+        ]
+      }
+    ]
+  },
+  "steps": [
+    {
+      "play": {
+        "player": 0,
+        "card": "scour-blue"
+      }
+    },
+    {
+      "pass": {}
+    },
+    {
+      "expect": {
+        "graveyard": [
+          1,
+          0
+        ],
+        "zones": [
+          {
+            "card": "ember-strike-red",
+            "zone": "banished"
+          }
+        ]
+      }
+    }
+  ]
+}

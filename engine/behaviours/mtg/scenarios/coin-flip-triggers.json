@@ -1,0 +1,51 @@
+{
+  "name": "coin-flip-triggers",
+  "rules": [
+    "705.2",
+    "705.3"
+  ],
+  "about": "A player who calls a coin flip wins it when the call is right. Abilities that watch the player win a flip, or lose one, trigger on that flip.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Mountain",
+          "Flip Watcher"
+        ],
+        "hand": [
+          "Called Coin"
+        ]
+      },
+      {}
+    ]
+  },
+  "steps": [
+    {
+      "cast": {
+        "player": 0,
+        "card": "Called Coin"
+      }
+    },
+    {
+      "resolve": {
+        "choose": [
+          {
+            "number": 0
+          }
+        ]
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "life": [
+          22,
+          19
+        ],
+        "stack": []
+      }
+    }
+  ]
+}

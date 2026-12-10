@@ -1,0 +1,32 @@
+{
+  "language_version": "0.5.0",
+  "item_id": "suspended-wurm",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "keyword-suspend",
+    "suspend-haste-ends-with-control"
+  ],
+  "behaviour": {
+    "name": "Suspended Wurm",
+    "cost": "{5}{G}",
+    "types": [
+      "creature"
+    ],
+    "subtypes": [
+      "shapeshifter"
+    ],
+    "power": 5,
+    "toughness": 5,
+    "abilities": [
+      {
+        "kind": "keyword",
+        "keyword": "suspend",
+        "amount": 2,
+        "cost": {
+          "mana": "{G}"
+        }
+      }
+    ]
+  }
+}

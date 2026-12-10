@@ -1,0 +1,39 @@
+{
+  "language_version": "0.5.0",
+  "item_id": "graveyard-appraisal",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "x-in-a-mana-cost"
+  ],
+  "behaviour": {
+    "name": "Graveyard Appraisal",
+    "cost": "{W}",
+    "types": [
+      "instant"
+    ],
+    "abilities": [
+      {
+        "kind": "spell",
+        "targets": [
+          {
+            "objects": {
+              "zone": "graveyard"
+            }
+          }
+        ],
+        "effects": [
+          {
+            "gain_life": {
+              "amount": {
+                "mana_value": {
+                  "target": 0
+                }
+              }
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

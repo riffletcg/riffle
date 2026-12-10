@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE review_queue SET state = 'approved', decided_at = now() WHERE kind = $1 AND target_id = $2 AND reason = 'takedown' AND state IN ('pending', 'removed')",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "6eda0d00084eb5716295c2021e486cfc4e3080ac62d04c02cbca1732b312d7ab"
+}

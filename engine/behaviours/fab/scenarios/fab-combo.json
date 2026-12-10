@@ -1,0 +1,65 @@
+{
+  "name": "fab-combo",
+  "rules": [
+    "8.4.1",
+    "1.2.2b",
+    "1.8.4",
+    "2.7.1",
+    "2.7.5",
+    "2.12.3",
+    "2.12.3a",
+    "2.12.3b"
+  ],
+  "about": "An attack whose combo names the last attack this combat chain gets what the combo gives: after Quick Jab, Follow Through has 5 power and go again.",
+  "setup": {
+    "players": [
+      {
+        "hero": "aria-edge-of-dawn",
+        "hand": [
+          "quick-jab-red",
+          "follow-through-red"
+        ]
+      },
+      {
+        "hero": "aria-edge-of-dawn"
+      }
+    ]
+  },
+  "steps": [
+    {
+      "play": {
+        "player": 0,
+        "card": "quick-jab-red"
+      }
+    },
+    {
+      "pass": {
+        "times": 5
+      }
+    },
+    {
+      "play": {
+        "player": 0,
+        "card": "follow-through-red"
+      }
+    },
+    {
+      "pass": {
+        "times": 5
+      }
+    },
+    {
+      "expect": {
+        "step": "resolution",
+        "life": [
+          40,
+          32
+        ],
+        "actions": [
+          1,
+          0
+        ]
+      }
+    }
+  ]
+}

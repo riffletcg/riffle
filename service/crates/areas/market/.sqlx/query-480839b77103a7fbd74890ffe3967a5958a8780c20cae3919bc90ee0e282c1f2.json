@@ -1,0 +1,21 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT jsonb_build_object(\n                'price_alerts', (SELECT coalesce(jsonb_agg(to_jsonb(r) - 'space_id' ORDER BY number), '[]')\n                    FROM price_alerts r),\n                'alerts_noticed', (SELECT coalesce(jsonb_agg(to_jsonb(r) - 'space_id' ORDER BY alert_id), '[]')\n                    FROM alerts_noticed r)\n            ) AS \"exported!\"",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "exported!",
+        "type_info": "Jsonb",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "480839b77103a7fbd74890ffe3967a5958a8780c20cae3919bc90ee0e282c1f2"
+}

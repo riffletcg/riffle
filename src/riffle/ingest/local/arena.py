@@ -18,6 +18,11 @@ COUNT_COLS = ("count", "quantity", "qty", "owned", "amount")
 
 
 def load(path: Path) -> list[Holding]:
+    """Read an Arena collection: a CSV with name and count columns, else a text list.
+
+    Raises:
+        ValueError: A CSV with no rows, or without columns like Name and Count.
+    """
     text = path.read_text(encoding="utf-8-sig")
     if path.suffix.lower() == ".csv":
         rows = list(csv.DictReader(text.splitlines()))
@@ -29,7 +34,9 @@ def load(path: Path) -> list[Holding]:
                 return [
                     Holding(r[name].strip(), int(r[count]), source="arena")
                     for r in rows
-                    if r[name].strip() and (r[count] or "").strip().isdigit() and int(r[count]) > 0
+                    if r[name].strip()
+                    and (r[count] or "").strip().isdigit()
+                    and int(r[count]) > 0
                 ]
         raise ValueError(f"{path.name}: expected columns like Name and Count")
     deck = parse_text(text)

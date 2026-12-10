@@ -1,0 +1,42 @@
+{
+  "language_version": "0.5.0",
+  "item_id": "borrowed-grave",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "multiplayer-player-leaves-the-game"
+  ],
+  "behaviour": {
+    "name": "Borrowed Grave",
+    "cost": "{B}",
+    "types": [
+      "sorcery"
+    ],
+    "abilities": [
+      {
+        "kind": "spell",
+        "targets": [
+          {
+            "objects": {
+              "zone": "graveyard",
+              "types": [
+                "creature"
+              ]
+            }
+          }
+        ],
+        "effects": [
+          {
+            "return": {
+              "what": {
+                "target": 0
+              },
+              "to": "battlefield",
+              "under_your_control": true
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

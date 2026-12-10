@@ -1,0 +1,77 @@
+{
+  "name": "multiplayer-last-player-wins",
+  "rules": [
+    "104.2a",
+    "104.3",
+    "704.5a",
+    "800.4"
+  ],
+  "about": "In a game of three, the first player to lose leaves and the game goes on. When the second loses, the one player left wins.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Swamp",
+          "Mountain"
+        ],
+        "hand": [
+          "Doom Writ",
+          "Lightning Bolt"
+        ]
+      },
+      {},
+      {
+        "life": 3
+      }
+    ]
+  },
+  "steps": [
+    {
+      "cast": {
+        "player": 0,
+        "card": "Doom Writ",
+        "choose": [
+          {
+            "target": "player 1"
+          }
+        ]
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "lost": [
+          false,
+          true,
+          false
+        ]
+      }
+    },
+    {
+      "cast": {
+        "player": 0,
+        "card": "Lightning Bolt",
+        "choose": [
+          {
+            "target": "player 2"
+          }
+        ]
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "lost": [
+          false,
+          true,
+          true
+        ],
+        "winner": 0
+      }
+    }
+  ]
+}

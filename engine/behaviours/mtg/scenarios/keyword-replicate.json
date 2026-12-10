@@ -1,0 +1,74 @@
+{
+  "name": "keyword-replicate",
+  "rules": [
+    "702.56a",
+    "702.56b"
+  ],
+  "about": "Replicate is an additional cost that may be paid any number of times. When the spell is cast, it is copied once for each time it was paid.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Mountain",
+          "Mountain",
+          "Mountain",
+          "Mountain"
+        ],
+        "hand": [
+          "Replicate Lesson"
+        ]
+      },
+      {}
+    ]
+  },
+  "steps": [
+    {
+      "cast": {
+        "player": 0,
+        "card": "Replicate Lesson",
+        "choose": [
+          "yes",
+          "yes"
+        ]
+      }
+    },
+    {
+      "expect": {
+        "stack": [
+          "ability of Replicate Lesson",
+          "Replicate Lesson"
+        ]
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "stack": [
+          "Replicate Lesson",
+          "Replicate Lesson",
+          "Replicate Lesson"
+        ]
+      }
+    },
+    {
+      "resolve": {
+        "times": 3
+      }
+    },
+    {
+      "expect": {
+        "stack": [],
+        "life": [
+          20,
+          17
+        ],
+        "graveyard": [
+          1,
+          0
+        ]
+      }
+    }
+  ]
+}

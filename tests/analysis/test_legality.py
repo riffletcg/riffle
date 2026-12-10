@@ -19,16 +19,20 @@ def _messages(rep):
 
 
 def test_card_status_and_copy_limits(cat):
-    assert legality.is_legal("o-bolt", "modern", cat)
-    assert not legality.is_legal("o-bolt", "pioneer", cat)
-    # a card with no entry for the format isn't legal in it
-    assert not legality.is_legal("o-crypt", "legacy", cat)
-    assert legality.is_legal("o-sol", "vintage", cat)  # restricted still counts as legal
+    assert legality.status("o-bolt", "modern", cat) == "legal"
+    assert legality.status("o-bolt", "pioneer", cat) == "not_legal"
+    # A card with no entry for the format is unknown in it, not legal.
+    assert legality.status("o-crypt", "legacy", cat) == "unknown"
+    assert legality.status("o-sol", "vintage", cat) == "restricted"
     assert legality.copy_limit("o-sol", "vintage", cat) == 1
     assert legality.copy_limit("o-bolt", "modern", cat) == 4
     assert legality.copy_limit("o-bolt", "commander", cat) == 1
-    assert legality.copy_limit("o-snowf", "commander", cat) is None  # snow basics are basics
-    assert legality.copy_limit("o-rats", "commander", cat) is None  # "any number of cards named"
+    assert (
+        legality.copy_limit("o-snowf", "commander", cat) is None
+    )  # snow basics are basics
+    assert (
+        legality.copy_limit("o-rats", "commander", cat) is None
+    )  # "any number of cards named"
 
 
 def test_format_aliases():
@@ -43,7 +47,9 @@ def test_legal_modern_deck(cat):
 
 
 def test_modern_errors(cat):
-    rep = legality.check_deck(_deck("Deck\n5 Lightning Bolt\n1 Sol Ring\n20 Forest\n", "modern"), cat)
+    rep = legality.check_deck(
+        _deck("Deck\n5 Lightning Bolt\n1 Sol Ring\n20 Forest\n", "modern"), cat
+    )
     msgs = _messages(rep)
     assert ("error", "Lightning Bolt", "5 copies — max 4") in msgs
     assert ("error", "Sol Ring", "not legal in modern") in msgs
@@ -62,7 +68,9 @@ def test_restricted(cat):
 
 def _commander(body, total_forests):
     return _deck(
-        f"Commander\n1 Aesi, Tyrant of Gyre Strait\n\nDeck\n{body}{total_forests} Forest\n", "commander"
+        f"Commander\n1 Aesi, Tyrant of Gyre Strait\n\nDeck\n{body}{total_forests} "
+        "Forest\n",
+        "commander",
     )
 
 
@@ -73,7 +81,10 @@ def test_legal_commander_deck(cat):
 
 def test_commander_errors(cat):
     rep = legality.check_deck(
-        _commander("1 Lightning Bolt\n2 Sol Ring\n1 Mana Crypt\n30 Relentless Rats\n", 50), cat
+        _commander(
+            "1 Lightning Bolt\n2 Sol Ring\n1 Mana Crypt\n30 Relentless Rats\n", 50
+        ),
+        cat,
     )
     msgs = _messages(rep)
     assert ("error", "Lightning Bolt", "outside color identity (R)") in msgs
@@ -85,7 +96,9 @@ def test_commander_errors(cat):
 
 
 def test_missing_commander_and_unmatched(cat):
-    rep = legality.check_deck(_deck("Deck\n1 Not A Card\n99 Forest\n", "commander"), cat)
+    rep = legality.check_deck(
+        _deck("Deck\n1 Not A Card\n99 Forest\n", "commander"), cat
+    )
     msgs = _messages(rep)
     assert ("error", "Not A Card", "not matched to a card") in msgs
     assert ("error", None, "no commander — add a Commander section") in msgs
@@ -106,7 +119,11 @@ def test_one_odd_printing_cannot_hide_a_legal_card():
     from riffle.models import merge_legalities
 
     normal = {"commander": "legal", "vintage": "restricted", "modern": "not_legal"}
-    gold_border = {"commander": "not_legal", "vintage": "not_legal", "modern": "not_legal"}
+    gold_border = {
+        "commander": "not_legal",
+        "vintage": "not_legal",
+        "modern": "not_legal",
+    }
     assert merge_legalities([gold_border, normal]) == normal
     assert merge_legalities([normal, gold_border]) == normal  # order doesn't matter
     banned = {"commander": "banned"}
@@ -118,7 +135,7 @@ def test_one_odd_printing_cannot_hide_a_legal_card():
 
 
 @pytest.mark.parametrize(
-    "oid, fmt, limit",
+    ("oid", "fmt", "limit"),
     [
         ("o-dwarves", "modern", 7),
         ("o-dwarves", "commander", 7),  # "up to seven" beats the format's 4 or 1
@@ -135,14 +152,16 @@ def test_copy_limit_table(cat, oid, fmt, limit):
     assert legality.copy_limit(oid, fmt, cat) == limit
 
 
-@pytest.mark.parametrize("card_id, limit", [("o-forest", None), ("o-bolt", 4)])
-def test_copy_limits_fall_back_to_basic_status_without_rules(cat, monkeypatch, card_id, limit):
+@pytest.mark.parametrize(("card_id", "limit"), [("o-forest", None), ("o-bolt", 4)])
+def test_copy_limits_fall_back_to_basic_status_without_rules(
+    cat, monkeypatch, card_id, limit
+):
     monkeypatch.setattr(cat, "rules", lambda ids: {})
     assert legality.copy_limit(card_id, "modern", cat) == limit
 
 
 @pytest.mark.parametrize(
-    "oid, fmt, expected",
+    ("oid", "fmt", "expected"),
     [
         ("o-bolt", "modern", "legal"),
         ("o-bolt", "pioneer", "not_legal"),
@@ -159,7 +178,7 @@ def test_status_table(cat, oid, fmt, expected):
 
 
 @pytest.mark.parametrize(
-    "raw, key",
+    ("raw", "key"),
     [
         ("Commander", "commander"),
         ("cEDH", "commander"),
@@ -185,7 +204,9 @@ def test_basics_have_no_copy_limit_in_constructed(cat):
 def test_seven_dwarves(cat):
     ok = legality.check_deck(_deck("Deck\n7 Seven Dwarves\n53 Forest\n", "modern"), cat)
     assert ok.legal, _messages(ok)
-    bad = legality.check_deck(_deck("Deck\n8 Seven Dwarves\n52 Forest\n", "modern"), cat)
+    bad = legality.check_deck(
+        _deck("Deck\n8 Seven Dwarves\n52 Forest\n", "modern"), cat
+    )
     assert ("error", "Seven Dwarves", "8 copies — max 7") in _messages(bad)
 
 
@@ -203,13 +224,24 @@ def test_commander_section_in_constructed_is_a_warning(cat):
 
 
 def test_same_card_across_boards_reported_once(cat):
-    rep = legality.check_deck(_deck("Deck\n3 Sol Ring\n57 Forest\n\nSideboard\n2 Sol Ring\n", "modern"), cat)
+    rep = legality.check_deck(
+        _deck("Deck\n3 Sol Ring\n57 Forest\n\nSideboard\n2 Sol Ring\n", "modern"), cat
+    )
     sol = [m for s, c, m in _messages(rep) if c == "Sol Ring"]
     assert sol == ["not legal in modern", "5 copies — max 4"]
 
 
 def test_every_listed_format_has_rules():
-    for fmt in ("standard", "pioneer", "modern", "legacy", "vintage", "pauper", "commander", "oathbreaker"):
+    for fmt in (
+        "standard",
+        "pioneer",
+        "modern",
+        "legacy",
+        "vintage",
+        "pauper",
+        "commander",
+        "oathbreaker",
+    ):
         assert fmt in legality.FORMAT_RULES
 
 
@@ -228,7 +260,9 @@ def test_partner_commanders_share_identity(cat):
 
 def test_two_commanders_without_partner_warns(cat):
     d = _deck(
-        "Commander\n1 Aesi, Tyrant of Gyre Strait\n1 Tymna the Weaver\n\nDeck\n98 Forest\n", "commander"
+        "Commander\n1 Aesi, Tyrant of Gyre Strait\n1 Tymna the Weaver\n\nDeck\n98 "
+        "Forest\n",
+        "commander",
     )
     rep = legality.check_deck(d, cat)
     assert any("partner" in i.message for i in rep.warnings)
@@ -236,11 +270,14 @@ def test_two_commanders_without_partner_warns(cat):
 
 def test_three_commanders_is_an_error(cat):
     d = _deck(
-        "Commander\n1 Aesi, Tyrant of Gyre Strait\n1 Tymna the Weaver\n1 Thrasios, Triton Hero\n\n"
+        "Commander\n1 Aesi, Tyrant of Gyre Strait\n1 Tymna the Weaver\n1 Thrasios, "
+        "Triton Hero\n\n"
         "Deck\n97 Forest\n",
         "commander",
     )
-    assert ("error", None, "3 commanders — at most 2") in _messages(legality.check_deck(d, cat))
+    assert ("error", None, "3 commanders — at most 2") in _messages(
+        legality.check_deck(d, cat)
+    )
 
 
 def test_non_legendary_commander_warns(cat):
@@ -252,7 +289,8 @@ def test_non_legendary_commander_warns(cat):
 def test_commander_sideboard_is_ignored_with_warning(cat):
     rep = legality.check_deck(
         _deck(
-            "Commander\n1 Aesi, Tyrant of Gyre Strait\n\nDeck\n99 Forest\n\nSideboard\n1 Lightning Bolt\n",
+            "Commander\n1 Aesi, Tyrant of Gyre Strait\n\nDeck\n99 "
+            "Forest\n\nSideboard\n1 Lightning Bolt\n",
             "commander",
         ),
         cat,
@@ -279,20 +317,32 @@ def test_snow_basics_unlimited_in_commander(cat):
 
 def test_standard_brawl_is_sixty(cat):
     rep = legality.check_deck(
-        _deck("Commander\n1 Aesi, Tyrant of Gyre Strait\n\nDeck\n99 Forest\n", "standardbrawl"), cat
+        _deck(
+            "Commander\n1 Aesi, Tyrant of Gyre Strait\n\nDeck\n99 Forest\n",
+            "standardbrawl",
+        ),
+        cat,
     )
-    assert ("error", None, "100 cards — standardbrawl decks are exactly 60") in _messages(rep)
+    assert (
+        "error",
+        None,
+        "100 cards — standardbrawl decks are exactly 60",
+    ) in _messages(rep)
 
 
 def test_format_override_beats_note(cat):
     d = _commander("1 Cyclonic Rift\n", 98)
     assert legality.check_deck(d, cat).legal
-    assert not legality.check_deck(d, cat, fmt="modern").legal  # Rift isn't modern-legal
+    assert not legality.check_deck(
+        d, cat, fmt="modern"
+    ).legal  # Rift isn't modern-legal
 
 
 def test_errors_and_warnings_split(cat):
     rep = legality.LegalityReport("x", "modern")
     rep.error("e")
     rep.warn("w")
-    assert [i.message for i in rep.errors] == ["e"] and [i.message for i in rep.warnings] == ["w"]
+    assert [i.message for i in rep.errors] == ["e"] and [
+        i.message for i in rep.warnings
+    ] == ["w"]
     assert not rep.legal

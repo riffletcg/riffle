@@ -1,0 +1,43 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://riffle.gg/service/contracts/consented/list.schema.json",
+  "title": "A shared list, version 1.0.0",
+  "description": "The fields of a list row: a saved version of a list, as its lines, each matched to an item of the release it was read against when exactly one item has its name.",
+  "type": "object",
+  "properties": {
+    "game_id": {
+      "type": "string"
+    },
+    "kind": {
+      "type": ["string", "null"]
+    },
+    "format": {
+      "type": ["string", "null"]
+    },
+    "entries": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "name": {
+            "type": "string"
+          },
+          "section": {
+            "type": ["string", "null"]
+          },
+          "item_id": {
+            "type": ["string", "null"]
+          }
+        },
+        "required": ["count", "name", "section", "item_id"],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": ["game_id", "kind", "format", "entries"],
+  "additionalProperties": false
+}

@@ -1,0 +1,71 @@
+{
+  "name": "fab-search-and-shuffle",
+  "rules": [
+    "8.5.19",
+    "8.5.19b",
+    "8.5.15",
+    "8.5.20",
+    "3.7.4",
+    "3.7.5"
+  ],
+  "about": "An action that searches the deck for an attack card puts the one chosen into its player's hand and shuffles the deck: the card that was on top is no longer.",
+  "setup": {
+    "players": [
+      {
+        "hero": "aria-edge-of-dawn",
+        "hand": [
+          "seek-the-edge-blue"
+        ],
+        "deck": [
+          "flick-blue",
+          "second-wind-blue",
+          "ember-strike-red",
+          "steady-guard-blue",
+          "kindle-yellow"
+        ]
+      },
+      {
+        "hero": "aria-edge-of-dawn"
+      }
+    ]
+  },
+  "steps": [
+    {
+      "play": {
+        "player": 0,
+        "card": "seek-the-edge-blue"
+      }
+    },
+    {
+      "pass": {
+        "choose": [
+          {
+            "choose": "ember-strike-red"
+          }
+        ]
+      }
+    },
+    {
+      "expect": {
+        "hand": [
+          1,
+          0
+        ],
+        "deck": [
+          4,
+          0
+        ],
+        "zones": [
+          {
+            "card": "ember-strike-red",
+            "zone": "hand"
+          }
+        ],
+        "top": [
+          "second-wind-blue",
+          null
+        ]
+      }
+    }
+  ]
+}

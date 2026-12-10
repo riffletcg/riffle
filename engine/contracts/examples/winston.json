@@ -1,0 +1,27 @@
+{
+  "schema_version": "0.5.0",
+  "name": "A Winston draft of a pocket cube between a seat that wants creatures and one that does not look",
+  "description": "Two seats Winston-draft twelve five-card packs from a cube of 64, six packs to a seat: every pack goes into one stack, from which three piles of a card each are dealt, and in turn each seat takes a pile or leaves it with a card from the stack added. The first seat takes or leaves each pile at random; the second takes a pile that holds a creature. The run counts the creatures, the lands, and the red cards in one pack and in each seat's pool. The packs have exact values to be checked against; the pools have none, because a seat holds as many cards as the piles it took.",
+  "game": "mtg",
+  "format": "pocket-cube",
+  "list": "lists/pocket-cube.txt",
+  "releases": {
+    "catalog": {"path": "../fixtures/mtg.json", "dataset": "catalog", "version": "fixture.2"}
+  },
+  "seed": 20261207,
+  "games": 20000,
+  "run": {
+    "kind": "draft",
+    "recipe": "formats/pocket-cube.json",
+    "pod": {
+      "mode": "winston",
+      "rounds": 6,
+      "policies": [
+        {"name": "random", "version": "1"},
+        {"name": "first-of-groups", "version": "1", "groups": ["creatures"]}
+      ]
+    },
+    "groups": {"creatures": "t:creature", "lands": "t:land", "red": "c:r"},
+    "at_least": [6, 12, 18]
+  }
+}

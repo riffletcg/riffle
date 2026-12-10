@@ -1,0 +1,69 @@
+{
+  "name": "fab-three-players",
+  "rules": [
+    "1.4.5",
+    "1.1.5",
+    "4.5.1a",
+    "4.5.2a",
+    "4.5.3a"
+  ],
+  "about": "With three players an attack's player chooses which opponent's hero it attacks. A player whose hero's life is gone loses, and the game goes on between the other two.",
+  "setup": {
+    "players": [
+      {
+        "hero": "aria-edge-of-dawn",
+        "hand": [
+          "ember-strike-red",
+          "ember-strike-blue"
+        ]
+      },
+      {
+        "hero": "aria-edge-of-dawn"
+      },
+      {
+        "hero": "aria-edge-of-dawn",
+        "life": 3
+      }
+    ]
+  },
+  "steps": [
+    {
+      "play": {
+        "player": 0,
+        "card": "ember-strike-red"
+      }
+    },
+    {
+      "pass": {
+        "choose": [
+          {
+            "attack": "player 2"
+          }
+        ]
+      }
+    },
+    {
+      "expect": {
+        "step": "attack"
+      }
+    },
+    {
+      "pass": {
+        "times": 4
+      }
+    },
+    {
+      "expect": {
+        "life": [
+          40,
+          40,
+          0
+        ],
+        "lost": [
+          2
+        ],
+        "drawn": false
+      }
+    }
+  ]
+}

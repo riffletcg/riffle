@@ -1,0 +1,35 @@
+{
+  "language_version": "0.5.0",
+  "item_id": "ember-strike-yellow",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "fab-a-card-into-the-arsenal",
+    "fab-a-chain-link-from-attack-to-close",
+    "fab-a-deck-of-the-hero-s-cards",
+    "fab-a-split-card",
+    "fab-an-ally-is-attacked",
+    "fab-discrete-effects-in-order",
+    "fab-dominate",
+    "fab-intimidate",
+    "fab-legendary-and-specialization",
+    "fab-modified-defense",
+    "fab-overpower",
+    "fab-start-of-game",
+    "fab-the-end-phase"
+  ],
+  "behaviour": {
+    "name": "Ember Strike",
+    "cost": "{1}",
+    "supertypes": [],
+    "types": [
+      "action"
+    ],
+    "subtypes": [
+      "attack"
+    ],
+    "power": 3,
+    "defense": 2,
+    "pitch": 2
+  }
+}

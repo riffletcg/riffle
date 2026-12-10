@@ -12,6 +12,36 @@ dependencies = [
     "alembic>=1.13",
     "rich>=13.7",
     "backports-zstd>=1.7.0 ; python_full_version < '3.14'",
+    "httpx>=0.28",
+    "opentelemetry-api>=1.30",
+    "opentelemetry-sdk>=1.30",
+    "opentelemetry-exporter-otlp-proto-http>=1.30",
+    "warcio>=1.8",
+    "cdxj-indexer>=1.5",
+]
+
+[project.optional-dependencies]
+# What building the tables and reading a build needs: the core reads lists and names as a device does,
+# Pillow decodes the picture cache for a recognition index, and pypdf reads a rules document's headings.
+build = [
+    "duckdb>=2.0",
+    "pyarrow>=26.0",
+    "dbt-core>=1.12,<1.13",
+    "dbt-duckdb>=1.11",
+    "riffle-core",
+    "pillow>=13.0",
+    "pypdf>=7.3",
+]
+# What lists and analyses need: the shared core, built from this repository's Rust, and
+# HiGHS, which solves the merge's set cover exactly.
+analysis = [
+    "riffle-core",
+    "pyarrow>=26.0",
+    "highspy>=1.16",
+]
+# What runs the build, its verification, and the sync under the orchestrator, on reef only.
+pipeline = [
+    "dagster>=1.13.31",
 ]
 
 
@@ -25,19 +55,140 @@ build-backend = "hatchling.build"
 [tool.hatch.build.targets.wheel]
 packages = ["src/riffle"]
 
+# The table and release contracts, which the build and the release reader load as schemas.
+[tool.hatch.build.targets.wheel.force-include]
+"contracts" = "riffle/contracts"
+
+[tool.uv]
+config-settings-package = { riffle-core = { build-args = "--generate-stubs" } }
+
+[tool.uv.sources]
+riffle-core = { path = "core/bindings/python" }
+
 [tool.ruff]
-line-length = 110
+line-length = 88
 target-version = "py312"
 
 [tool.ruff.lint]
-select = ["E", "F", "I", "UP", "B", "SIM"]
+select = [
+    "E", "F", "I", "UP", "B", "SIM", "TC004", "D", "DTZ", "BLE", "C90", "S", "PLE", "PLW", "RUF",
+    "PTH", "C4", "PIE", "ERA", "PERF", "FURB", "PT", "TID252",
+]
+ignore = [
+    # Google's guide lets a class's docstring describe its constructor, and a dunder method needs none.
+    "D105",
+    "D107",
+    # The platform runs git, systemctl, launchctl, rclone, and restic by name with argument lists, never a shell.
+    "S603",
+    "S607",
+    # An assertion over a conjunction reads as the rule it checks.
+    "PT018",
+]
+# Typographic marks the text means: the en dash in ranges ("2018–2025"), the minus sign, and the
+# multiplication sign in counts ("4 ×").
+allowed-confusables = ["–", "−", "×"]
+
+[tool.ruff.lint.per-file-ignores]
+# A test's name is its documentation, and pytest's assertions are the point: every folder of tests,
+# and a test file kept beside the scripts it tests.
+"**/{tests/**,test_*.py}" = ["D1", "S101", "S311", "S608"]
+# The engine's scenario scripts write each card and step as dict(name=...), a record by keyword.
+"engine/scripts/**" = ["C408"]
+# These write SQL from table and column names the code and contracts give, quoted, never from input.
+"src/riffle/build/**" = ["S608"]
+"src/riffle/store/postgres.py" = ["S608"]
+"src/riffle/db/catalog.py" = ["S608"]
+
+[tool.ruff.lint.pydocstyle]
+convention = "google"
+
+[tool.ruff.lint.flake8-tidy-imports]
+# Every import names its module in full, as the import contracts read it.
+ban-relative-imports = "all"
+
+[tool.ruff.lint.mccabe]
+max-complexity = 15
 
 [tool.ruff.lint.flake8-bugbear]
 extend-immutable-calls = ["typer.Argument", "typer.Option"]
 
+[tool.mypy]
+strict = true
+
+[[tool.mypy.overrides]]
+# These ship no type information.
+module = ["warcio.*", "cdxj_indexer.*", "pyarrow.*"]
+ignore_missing_imports = true
+
+# SQLFluff lints the dbt project as dbt compiles it. The rules left out are the project's own style:
+# several select targets a line, a single table's columns qualified where it reads better, column
+# names the contracts give even where they are keywords, joins written in the order they read, a
+# star before the columns a model adds, positional columns in a union's later branches, a short
+# subquery on one line, and a join on a shared key by "using".
+[tool.sqlfluff.core]
+dialect = "duckdb"
+templater = "dbt"
+# The models' lines run to 120 columns, where a union's branches each fit on one.
+max_line_length = 120
+# Each rule left out is one the models break on purpose, in more than two models; a rule broken
+# in one or two is kept, and those lines carry "-- noqa: <rule>" instead.
+exclude_rules = [
+    # Several short columns share a line, so a union's branches line up column for column.
+    "LT09",
+    # A query over one table names its columns bare, and one over a join qualifies them.
+    "RF03",
+    # The sources' own field names, such as date, name, kind, and rank, are kept as columns.
+    "RF04",
+    # A join's condition names the table being joined first, as it reads in the from clause.
+    "ST09",
+    # Columns follow the order their contract gives, not wildcards and plain columns first.
+    "ST06",
+    # A staging or intermediate model passes a source's columns on with *, and the contract of
+    # the table a release holds fixes its columns.
+    "AM04",
+    # A union's later branches take their names from its first, and unnesting a struct names its
+    # columns by its fields, so neither carries an alias.
+    "AL03",
+    # A short where or qualify stays on the line of the query it filters.
+    "LT14",
+    # A one-line subquery in a join reads closer to its use than a CTE would.
+    "ST05",
+]
+
+[tool.sqlfluff.templater.dbt]
+project_dir = "src/riffle/build/transform"
+profiles_dir = "scripts/dbt-lint"
+# What dbt compiles goes in the checkout's target folder, beside the Rust builds and outside the
+# package; dbt reads the path from the project's folder.
+target_path = "../../../../target/sqlfluff"
+
+[tool.sqlfluff.indentation]
+tab_space_size = 4
+# A condition after "where" or "on" may start on that line, with the rest indented below it.
+implicit_indents = "allow"
+
+[tool.sqlfluff.layout.type.start_curly_bracket]
+spacing_after = "touch"
+
+[tool.sqlfluff.layout.type.end_curly_bracket]
+spacing_before = "touch"
+
+[tool.sqlfluff.rules.capitalisation.keywords]
+capitalisation_policy = "lower"
+
+[tool.sqlfluff.rules.capitalisation.identifiers]
+# A source's own field names, such as Scryfall's scryfallId, are read as the source writes them.
+unquoted_identifiers_policy = "aliases"
+
+[tool.sqlfluff.rules.references.special_chars]
+# A source's own field names, such as Cardmarket's "trend-foil", are quoted as the source writes them.
+quoted_identifiers_policy = "none"
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["src"]
+# pytest skips any folder named build unless told otherwise, and two test folders are.
+norecursedirs = [".*", "*.egg", "dist", "node_modules", "venv"]
 markers = ["postgres: needs a running Postgres; skipped when none is reachable"]
 # Every run measures coverage and lists the files with untested lines or branches.
 # CI adds --cov-fail-under; locally a single test file can still run on its own.
@@ -47,10 +198,601 @@ addopts = "--cov --cov-report=term-missing:skip-covered"
 source = ["riffle"]
 branch = true
 
+[tool.coverage.xml]
+# The report diff-cover reads, named so git ignores it.
+output = ".coverage.xml"
+
+# Lines a change adds or edits are held to 90 % covered, branches included, against main.
+# CI runs: uv run diff-cover .coverage.xml --config-file pyproject.toml
+[tool.diff_cover]
+compare_branch = "origin/main"
+fail_under = 90
+branch_coverage = true
+show_uncovered = true
+
 [dependency-groups]
 dev = [
+    "riffle[build,analysis,pipeline]",
+    "fastwarc>=2.1",
+    "jsonschema>=4.23",
     "mypy>=2.4.0",
     "pytest>=9.1.1",
     "pytest-cov>=7.1.0",
     "ruff>=0.16.10",
+    "import-linter>=2.17",
+    "hypothesis>=6.170.33",
+    "sqlfluff>=4.6.0",
+    "sqlfluff-templater-dbt>=4.6.0",
+    "diff-cover>=12.0.0",
+]
+
+# The import contracts, written by scripts/import-contracts.py from tests/repo/names.toml.
+[tool.importlinter]
+root_package = "riffle"
+include_external_packages = true
+
+[[tool.importlinter.contracts]]
+name = "riffle.common imports only what its row allows"
+type = "forbidden"
+source_modules = ["riffle.common"]
+forbidden_modules = [
+    "PIL", "alembic", "backports", "cdxj_indexer", "dagster", "dbt", "duckdb",
+    "highspy", "httpx", "psycopg", "pyarrow", "pypdf", "rich", "riffle.analysis",
+    "riffle.build", "riffle.captures", "riffle.cli", "riffle.collection",
+    "riffle.config", "riffle.curation", "riffle.db", "riffle.exchanges",
+    "riffle.export", "riffle.files", "riffle.ingest", "riffle.jobs", "riffle.lists",
+    "riffle.locks", "riffle.models", "riffle.net", "riffle.notes", "riffle.ops",
+    "riffle.pictures", "riffle.pipeline", "riffle.progress", "riffle.releases",
+    "riffle.runs", "riffle.sources", "riffle.store", "riffle.sync", "riffle.times",
+    "riffle.trickle", "riffle.vault", "riffle.watch", "riffle_core", "sqlalchemy",
+    "typer", "warcio",
+]
+allow_indirect_imports = true
+
+[[tool.importlinter.contracts]]
+name = "riffle.sources imports only what its row allows"
+type = "forbidden"
+source_modules = ["riffle.sources"]
+forbidden_modules = [
+    "PIL", "alembic", "backports", "cdxj_indexer", "dagster", "dbt", "duckdb",
+    "highspy", "opentelemetry", "psycopg", "pyarrow", "rich", "riffle.analysis",
+    "riffle.build", "riffle.captures", "riffle.cli", "riffle.collection",
+    "riffle.config", "riffle.curation", "riffle.db", "riffle.exchanges",
+    "riffle.export", "riffle.files", "riffle.ingest", "riffle.jobs", "riffle.lists",
+    "riffle.locks", "riffle.models", "riffle.net", "riffle.notes", "riffle.ops",
+    "riffle.pictures", "riffle.pipeline", "riffle.progress", "riffle.releases",
+    "riffle.runs", "riffle.store", "riffle.sync", "riffle.times", "riffle.trickle",
+    "riffle.vault", "riffle.watch", "riffle_core", "sqlalchemy", "typer", "warcio",
+]
+allow_indirect_imports = true
+
+[[tool.importlinter.contracts]]
+name = "riffle.curation imports only what its row allows"
+type = "forbidden"
+source_modules = ["riffle.curation"]
+forbidden_modules = [
+    "PIL", "alembic", "backports", "cdxj_indexer", "dagster", "dbt", "duckdb",
+    "highspy", "httpx", "opentelemetry", "psycopg", "pyarrow", "pypdf", "rich",
+    "riffle.analysis", "riffle.build", "riffle.captures", "riffle.cli",
+    "riffle.collection", "riffle.config", "riffle.db", "riffle.exchanges",
+    "riffle.export", "riffle.files", "riffle.ingest", "riffle.jobs", "riffle.lists",
+    "riffle.locks", "riffle.models", "riffle.net", "riffle.notes", "riffle.ops",
+    "riffle.pictures", "riffle.pipeline", "riffle.progress", "riffle.releases",
+    "riffle.runs", "riffle.sources", "riffle.store", "riffle.sync", "riffle.times",
+    "riffle.trickle", "riffle.vault", "riffle.watch", "riffle_core", "sqlalchemy",
+    "typer", "warcio",
+]
+allow_indirect_imports = true
+
+[[tool.importlinter.contracts]]
+name = "riffle.captures imports only what its row allows"
+type = "forbidden"
+source_modules = ["riffle.captures"]
+forbidden_modules = [
+    "PIL", "alembic", "backports", "dagster", "dbt", "duckdb", "highspy", "httpx",
+    "opentelemetry", "psycopg", "pyarrow", "pypdf", "rich", "riffle.analysis",
+    "riffle.build", "riffle.cli", "riffle.collection", "riffle.config",
+    "riffle.curation", "riffle.db", "riffle.exchanges", "riffle.export", "riffle.files",
+    "riffle.ingest", "riffle.jobs", "riffle.lists", "riffle.locks", "riffle.models",
+    "riffle.net", "riffle.notes", "riffle.ops", "riffle.pictures", "riffle.pipeline",
+    "riffle.progress", "riffle.releases", "riffle.runs", "riffle.store", "riffle.sync",
+    "riffle.times", "riffle.trickle", "riffle.vault", "riffle.watch", "riffle_core",
+    "sqlalchemy", "typer",
+]
+allow_indirect_imports = true
+
+[[tool.importlinter.contracts]]
+name = "riffle.pictures imports only what its row allows"
+type = "forbidden"
+source_modules = ["riffle.pictures"]
+forbidden_modules = [
+    "PIL", "alembic", "backports", "cdxj_indexer", "dagster", "dbt", "duckdb",
+    "highspy", "httpx", "opentelemetry", "psycopg", "pyarrow", "pypdf", "rich",
+    "riffle.analysis", "riffle.build", "riffle.captures", "riffle.cli",
+    "riffle.collection", "riffle.config", "riffle.curation", "riffle.db",
+    "riffle.exchanges", "riffle.export", "riffle.files", "riffle.ingest", "riffle.jobs",
+    "riffle.lists", "riffle.locks", "riffle.models", "riffle.net", "riffle.notes",
+    "riffle.ops", "riffle.pipeline", "riffle.progress", "riffle.releases",
+    "riffle.runs", "riffle.store", "riffle.sync", "riffle.times", "riffle.trickle",
+    "riffle.vault", "riffle.watch", "riffle_core", "sqlalchemy", "typer", "warcio",
+]
+allow_indirect_imports = true
+
+[[tool.importlinter.contracts]]
+name = "riffle.build imports only what its row allows"
+type = "forbidden"
+source_modules = ["riffle.build"]
+forbidden_modules = [
+    "alembic", "backports", "cdxj_indexer", "dagster", "highspy", "httpx",
+    "opentelemetry", "psycopg", "pypdf", "rich", "riffle.analysis", "riffle.cli",
+    "riffle.collection", "riffle.config", "riffle.db", "riffle.exchanges",
+    "riffle.export", "riffle.files", "riffle.ingest", "riffle.jobs", "riffle.lists",
+    "riffle.locks", "riffle.models", "riffle.net", "riffle.notes", "riffle.ops",
+    "riffle.pipeline", "riffle.progress", "riffle.releases", "riffle.runs",
+    "riffle.store", "riffle.sync", "riffle.times", "riffle.trickle", "riffle.vault",
+    "riffle.watch", "sqlalchemy", "typer", "warcio",
+]
+allow_indirect_imports = true
+
+[[tool.importlinter.contracts]]
+name = "riffle.jobs imports only what its row allows"
+type = "forbidden"
+source_modules = ["riffle.jobs"]
+forbidden_modules = [
+    "PIL", "alembic", "backports", "cdxj_indexer", "dagster", "dbt", "duckdb",
+    "highspy", "httpx", "psycopg", "pyarrow", "pypdf", "rich", "riffle.analysis",
+    "riffle.cli", "riffle.collection", "riffle.config", "riffle.curation", "riffle.db",
+    "riffle.exchanges", "riffle.export", "riffle.files", "riffle.ingest",
+    "riffle.lists", "riffle.locks", "riffle.models", "riffle.net", "riffle.notes",
+    "riffle.ops", "riffle.pictures", "riffle.pipeline", "riffle.progress",
+    "riffle.releases", "riffle.runs", "riffle.store", "riffle.sync", "riffle.times",
+    "riffle.trickle", "riffle.vault", "riffle.watch", "riffle_core", "sqlalchemy",
+    "typer", "warcio",
+]
+allow_indirect_imports = true
+
+[[tool.importlinter.contracts]]
+name = "riffle.releases imports only what its row allows"
+type = "forbidden"
+source_modules = ["riffle.releases"]
+forbidden_modules = [
+    "PIL", "alembic", "backports", "cdxj_indexer", "dagster", "dbt", "duckdb",
+    "highspy", "opentelemetry", "psycopg", "pypdf", "rich", "riffle.analysis",
+    "riffle.captures", "riffle.cli", "riffle.collection", "riffle.config", "riffle.db",
+    "riffle.exchanges", "riffle.export", "riffle.files", "riffle.ingest", "riffle.jobs",
+    "riffle.lists", "riffle.locks", "riffle.models", "riffle.net", "riffle.notes",
+    "riffle.ops", "riffle.pipeline", "riffle.progress", "riffle.runs", "riffle.sources",
+    "riffle.store", "riffle.sync", "riffle.times", "riffle.trickle", "riffle.vault",
+    "riffle.watch", "riffle_core", "sqlalchemy", "typer", "warcio",
+]
+allow_indirect_imports = true
+
+[[tool.importlinter.contracts]]
+name = "riffle.lists imports only what its row allows"
+type = "forbidden"
+source_modules = ["riffle.lists"]
+forbidden_modules = [
+    "PIL", "alembic", "backports", "cdxj_indexer", "dagster", "dbt", "duckdb",
+    "highspy", "httpx", "opentelemetry", "psycopg", "pyarrow", "pypdf", "rich",
+    "riffle.analysis", "riffle.cli", "riffle.collection", "riffle.config", "riffle.db",
+    "riffle.exchanges", "riffle.export", "riffle.files", "riffle.ingest", "riffle.jobs",
+    "riffle.locks", "riffle.models", "riffle.net", "riffle.notes", "riffle.ops",
+    "riffle.pipeline", "riffle.progress", "riffle.releases", "riffle.runs",
+    "riffle.store", "riffle.sync", "riffle.times", "riffle.trickle", "riffle.vault",
+    "riffle.watch", "sqlalchemy", "typer", "warcio",
+]
+allow_indirect_imports = true
+
+[[tool.importlinter.contracts]]
+name = "riffle.collection imports only what its row allows"
+type = "forbidden"
+source_modules = ["riffle.collection"]
+forbidden_modules = [
+    "PIL", "alembic", "backports", "cdxj_indexer", "dagster", "dbt", "duckdb",
+    "highspy", "httpx", "opentelemetry", "psycopg", "pyarrow", "pypdf", "rich",
+    "riffle.analysis", "riffle.cli", "riffle.config", "riffle.db", "riffle.exchanges",
+    "riffle.export", "riffle.files", "riffle.ingest", "riffle.jobs", "riffle.lists",
+    "riffle.locks", "riffle.models", "riffle.net", "riffle.notes", "riffle.ops",
+    "riffle.pipeline", "riffle.progress", "riffle.releases", "riffle.runs",
+    "riffle.store", "riffle.sync", "riffle.times", "riffle.trickle", "riffle.vault",
+    "riffle.watch", "sqlalchemy", "typer", "warcio",
+]
+allow_indirect_imports = true
+
+[[tool.importlinter.contracts]]
+name = "riffle.notes imports only what its row allows"
+type = "forbidden"
+source_modules = ["riffle.notes"]
+forbidden_modules = [
+    "PIL", "alembic", "backports", "cdxj_indexer", "dagster", "dbt", "duckdb",
+    "highspy", "httpx", "opentelemetry", "psycopg", "pyarrow", "pypdf", "rich",
+    "riffle.analysis", "riffle.cli", "riffle.config", "riffle.db", "riffle.exchanges",
+    "riffle.export", "riffle.files", "riffle.ingest", "riffle.jobs", "riffle.locks",
+    "riffle.models", "riffle.net", "riffle.ops", "riffle.pipeline", "riffle.progress",
+    "riffle.releases", "riffle.runs", "riffle.store", "riffle.sync", "riffle.times",
+    "riffle.trickle", "riffle.vault", "riffle.watch", "riffle_core", "sqlalchemy",
+    "typer", "warcio",
+]
+allow_indirect_imports = true
+
+[[tool.importlinter.contracts]]
+name = "riffle.pipeline imports only what its row allows"
+type = "forbidden"
+source_modules = ["riffle.pipeline"]
+forbidden_modules = [
+    "PIL", "alembic", "backports", "cdxj_indexer", "dbt", "duckdb", "highspy", "httpx",
+    "opentelemetry", "psycopg", "pyarrow", "pypdf", "rich", "riffle.analysis",
+    "riffle.cli", "riffle.collection", "riffle.config", "riffle.db", "riffle.exchanges",
+    "riffle.export", "riffle.files", "riffle.ingest", "riffle.lists", "riffle.locks",
+    "riffle.models", "riffle.net", "riffle.notes", "riffle.ops", "riffle.progress",
+    "riffle.releases", "riffle.runs", "riffle.store", "riffle.sync", "riffle.times",
+    "riffle.trickle", "riffle.vault", "riffle.watch", "riffle_core", "sqlalchemy",
+    "typer", "warcio",
+]
+allow_indirect_imports = true
+
+[[tool.importlinter.contracts]]
+name = "riffle.analysis.run_record imports only what its row allows"
+type = "forbidden"
+source_modules = ["riffle.analysis.run_record"]
+forbidden_modules = [
+    "PIL", "alembic", "backports", "cdxj_indexer", "dagster", "dbt", "duckdb",
+    "highspy", "httpx", "opentelemetry", "psycopg", "pyarrow", "pypdf", "rich",
+    "riffle.analysis.charts", "riffle.analysis.colours", "riffle.analysis.core_flex",
+    "riffle.analysis.distance", "riffle.analysis.gap_replay",
+    "riffle.analysis.legality", "riffle.analysis.legality_summary",
+    "riffle.analysis.mana", "riffle.analysis.mana_base", "riffle.analysis.measures",
+    "riffle.analysis.merge", "riffle.analysis.metagame",
+    "riffle.analysis.metagame_summary", "riffle.analysis.mulligan",
+    "riffle.analysis.ownership", "riffle.analysis.ownership_summary",
+    "riffle.analysis.pricing", "riffle.analysis.pricing_summary",
+    "riffle.analysis.report", "riffle.analysis.resolve", "riffle.analysis.running",
+    "riffle.analysis.shape", "riffle.analysis.similarity",
+    "riffle.analysis.similarity_summary", "riffle.analysis.statistics", "riffle.build",
+    "riffle.captures", "riffle.cli", "riffle.collection", "riffle.config",
+    "riffle.curation", "riffle.db", "riffle.exchanges", "riffle.export", "riffle.files",
+    "riffle.ingest", "riffle.jobs", "riffle.lists", "riffle.locks", "riffle.models",
+    "riffle.net", "riffle.notes", "riffle.ops", "riffle.pictures", "riffle.pipeline",
+    "riffle.progress", "riffle.releases", "riffle.runs", "riffle.sources",
+    "riffle.store", "riffle.sync", "riffle.times", "riffle.trickle", "riffle.vault",
+    "riffle.watch", "riffle_core", "sqlalchemy", "typer", "warcio",
+]
+allow_indirect_imports = true
+
+[[tool.importlinter.contracts]]
+name = "riffle.analysis.statistics imports only what its row allows"
+type = "forbidden"
+source_modules = ["riffle.analysis.statistics"]
+forbidden_modules = [
+    "PIL", "alembic", "backports", "cdxj_indexer", "dagster", "dbt", "duckdb",
+    "highspy", "httpx", "opentelemetry", "psycopg", "pyarrow", "pypdf", "rich",
+    "riffle.analysis.charts", "riffle.analysis.colours", "riffle.analysis.core_flex",
+    "riffle.analysis.distance", "riffle.analysis.gap_replay",
+    "riffle.analysis.legality", "riffle.analysis.legality_summary",
+    "riffle.analysis.mana", "riffle.analysis.mana_base", "riffle.analysis.measures",
+    "riffle.analysis.merge", "riffle.analysis.metagame",
+    "riffle.analysis.metagame_summary", "riffle.analysis.mulligan",
+    "riffle.analysis.ownership", "riffle.analysis.ownership_summary",
+    "riffle.analysis.pricing", "riffle.analysis.pricing_summary",
+    "riffle.analysis.report", "riffle.analysis.resolve", "riffle.analysis.run_record",
+    "riffle.analysis.running", "riffle.analysis.shape", "riffle.analysis.similarity",
+    "riffle.analysis.similarity_summary", "riffle.build", "riffle.captures",
+    "riffle.cli", "riffle.collection", "riffle.config", "riffle.db", "riffle.exchanges",
+    "riffle.export", "riffle.files", "riffle.ingest", "riffle.jobs", "riffle.lists",
+    "riffle.locks", "riffle.models", "riffle.net", "riffle.notes", "riffle.ops",
+    "riffle.pictures", "riffle.pipeline", "riffle.progress", "riffle.releases",
+    "riffle.runs", "riffle.sources", "riffle.store", "riffle.sync", "riffle.times",
+    "riffle.trickle", "riffle.vault", "riffle.watch", "sqlalchemy", "typer", "warcio",
+]
+allow_indirect_imports = true
+
+[[tool.importlinter.contracts]]
+name = "riffle.analysis.charts imports only what its row allows"
+type = "forbidden"
+source_modules = ["riffle.analysis.charts"]
+forbidden_modules = [
+    "PIL", "alembic", "backports", "cdxj_indexer", "dagster", "dbt", "duckdb",
+    "highspy", "httpx", "opentelemetry", "psycopg", "pyarrow", "pypdf", "rich",
+    "riffle.captures", "riffle.cli", "riffle.config", "riffle.curation", "riffle.db",
+    "riffle.exchanges", "riffle.export", "riffle.files", "riffle.ingest", "riffle.jobs",
+    "riffle.locks", "riffle.models", "riffle.net", "riffle.notes", "riffle.ops",
+    "riffle.pictures", "riffle.pipeline", "riffle.progress", "riffle.releases",
+    "riffle.runs", "riffle.sources", "riffle.store", "riffle.sync", "riffle.times",
+    "riffle.trickle", "riffle.vault", "riffle.watch", "riffle_core", "sqlalchemy",
+    "typer", "warcio",
+]
+allow_indirect_imports = true
+
+[[tool.importlinter.contracts]]
+name = "riffle.analysis.report imports only what its row allows"
+type = "forbidden"
+source_modules = ["riffle.analysis.report"]
+forbidden_modules = [
+    "PIL", "alembic", "backports", "cdxj_indexer", "dagster", "dbt", "duckdb",
+    "highspy", "httpx", "opentelemetry", "psycopg", "pyarrow", "pypdf", "rich",
+    "riffle.captures", "riffle.cli", "riffle.config", "riffle.curation", "riffle.db",
+    "riffle.exchanges", "riffle.export", "riffle.files", "riffle.ingest", "riffle.jobs",
+    "riffle.locks", "riffle.models", "riffle.net", "riffle.notes", "riffle.ops",
+    "riffle.pictures", "riffle.pipeline", "riffle.progress", "riffle.releases",
+    "riffle.runs", "riffle.sources", "riffle.store", "riffle.sync", "riffle.times",
+    "riffle.trickle", "riffle.vault", "riffle.watch", "riffle_core", "sqlalchemy",
+    "typer", "warcio",
+]
+allow_indirect_imports = true
+
+[[tool.importlinter.contracts]]
+name = "riffle.analysis.running imports only what its row allows"
+type = "forbidden"
+source_modules = ["riffle.analysis.running"]
+forbidden_modules = [
+    "PIL", "alembic", "backports", "cdxj_indexer", "dagster", "dbt", "duckdb",
+    "highspy", "httpx", "opentelemetry", "psycopg", "pyarrow", "pypdf", "rich",
+    "riffle.captures", "riffle.cli", "riffle.config", "riffle.curation", "riffle.db",
+    "riffle.exchanges", "riffle.export", "riffle.files", "riffle.ingest", "riffle.jobs",
+    "riffle.locks", "riffle.models", "riffle.net", "riffle.notes", "riffle.ops",
+    "riffle.pictures", "riffle.pipeline", "riffle.progress", "riffle.releases",
+    "riffle.runs", "riffle.sources", "riffle.store", "riffle.sync", "riffle.times",
+    "riffle.trickle", "riffle.vault", "riffle.watch", "riffle_core", "sqlalchemy",
+    "typer", "warcio",
+]
+allow_indirect_imports = true
+
+[[tool.importlinter.contracts]]
+name = "riffle.analysis.mana imports only what its row allows"
+type = "forbidden"
+source_modules = ["riffle.analysis.mana"]
+forbidden_modules = [
+    "PIL", "alembic", "backports", "cdxj_indexer", "dagster", "dbt", "duckdb",
+    "highspy", "httpx", "opentelemetry", "psycopg", "pyarrow", "pypdf", "rich",
+    "riffle.captures", "riffle.cli", "riffle.config", "riffle.curation", "riffle.db",
+    "riffle.exchanges", "riffle.export", "riffle.files", "riffle.ingest", "riffle.jobs",
+    "riffle.locks", "riffle.models", "riffle.net", "riffle.notes", "riffle.ops",
+    "riffle.pictures", "riffle.pipeline", "riffle.progress", "riffle.releases",
+    "riffle.runs", "riffle.sources", "riffle.store", "riffle.sync", "riffle.times",
+    "riffle.trickle", "riffle.vault", "riffle.watch", "riffle_core", "sqlalchemy",
+    "typer", "warcio",
+]
+allow_indirect_imports = true
+
+[[tool.importlinter.contracts]]
+name = "riffle.analysis.mulligan imports only what its row allows"
+type = "forbidden"
+source_modules = ["riffle.analysis.mulligan"]
+forbidden_modules = [
+    "PIL", "alembic", "backports", "cdxj_indexer", "dagster", "dbt", "duckdb",
+    "highspy", "httpx", "opentelemetry", "psycopg", "pyarrow", "pypdf", "rich",
+    "riffle.captures", "riffle.cli", "riffle.config", "riffle.curation", "riffle.db",
+    "riffle.exchanges", "riffle.export", "riffle.files", "riffle.ingest", "riffle.jobs",
+    "riffle.locks", "riffle.models", "riffle.net", "riffle.notes", "riffle.ops",
+    "riffle.pictures", "riffle.pipeline", "riffle.progress", "riffle.releases",
+    "riffle.runs", "riffle.sources", "riffle.store", "riffle.sync", "riffle.times",
+    "riffle.trickle", "riffle.vault", "riffle.watch", "riffle_core", "sqlalchemy",
+    "typer", "warcio",
+]
+allow_indirect_imports = true
+
+[[tool.importlinter.contracts]]
+name = "riffle.analysis.similarity_summary imports only what its row allows"
+type = "forbidden"
+source_modules = ["riffle.analysis.similarity_summary"]
+forbidden_modules = [
+    "PIL", "alembic", "backports", "cdxj_indexer", "dagster", "dbt", "duckdb",
+    "highspy", "httpx", "opentelemetry", "psycopg", "pyarrow", "pypdf", "rich",
+    "riffle.captures", "riffle.cli", "riffle.config", "riffle.curation", "riffle.db",
+    "riffle.exchanges", "riffle.export", "riffle.files", "riffle.ingest", "riffle.jobs",
+    "riffle.locks", "riffle.models", "riffle.net", "riffle.notes", "riffle.ops",
+    "riffle.pictures", "riffle.pipeline", "riffle.progress", "riffle.releases",
+    "riffle.runs", "riffle.sources", "riffle.store", "riffle.sync", "riffle.times",
+    "riffle.trickle", "riffle.vault", "riffle.watch", "riffle_core", "sqlalchemy",
+    "typer", "warcio",
+]
+allow_indirect_imports = true
+
+[[tool.importlinter.contracts]]
+name = "riffle.analysis.distance imports only what its row allows"
+type = "forbidden"
+source_modules = ["riffle.analysis.distance"]
+forbidden_modules = [
+    "PIL", "alembic", "backports", "cdxj_indexer", "dagster", "dbt", "duckdb",
+    "highspy", "httpx", "opentelemetry", "psycopg", "pyarrow", "pypdf", "rich",
+    "riffle.captures", "riffle.cli", "riffle.config", "riffle.curation", "riffle.db",
+    "riffle.exchanges", "riffle.export", "riffle.files", "riffle.ingest", "riffle.jobs",
+    "riffle.locks", "riffle.models", "riffle.net", "riffle.notes", "riffle.ops",
+    "riffle.pictures", "riffle.pipeline", "riffle.progress", "riffle.releases",
+    "riffle.runs", "riffle.sources", "riffle.store", "riffle.sync", "riffle.times",
+    "riffle.trickle", "riffle.vault", "riffle.watch", "riffle_core", "sqlalchemy",
+    "typer", "warcio",
+]
+allow_indirect_imports = true
+
+[[tool.importlinter.contracts]]
+name = "riffle.analysis.core_flex imports only what its row allows"
+type = "forbidden"
+source_modules = ["riffle.analysis.core_flex"]
+forbidden_modules = [
+    "PIL", "alembic", "backports", "cdxj_indexer", "dagster", "dbt", "duckdb",
+    "highspy", "httpx", "opentelemetry", "psycopg", "pyarrow", "pypdf", "rich",
+    "riffle.captures", "riffle.cli", "riffle.config", "riffle.curation", "riffle.db",
+    "riffle.exchanges", "riffle.export", "riffle.files", "riffle.ingest", "riffle.jobs",
+    "riffle.locks", "riffle.models", "riffle.net", "riffle.notes", "riffle.ops",
+    "riffle.pictures", "riffle.pipeline", "riffle.progress", "riffle.releases",
+    "riffle.runs", "riffle.sources", "riffle.store", "riffle.sync", "riffle.times",
+    "riffle.trickle", "riffle.vault", "riffle.watch", "riffle_core", "sqlalchemy",
+    "typer", "warcio",
+]
+allow_indirect_imports = true
+
+[[tool.importlinter.contracts]]
+name = "riffle.analysis.shape imports only what its row allows"
+type = "forbidden"
+source_modules = ["riffle.analysis.shape"]
+forbidden_modules = [
+    "PIL", "alembic", "backports", "cdxj_indexer", "dagster", "dbt", "duckdb",
+    "highspy", "httpx", "opentelemetry", "psycopg", "pyarrow", "pypdf", "rich",
+    "riffle.captures", "riffle.cli", "riffle.config", "riffle.curation", "riffle.db",
+    "riffle.exchanges", "riffle.export", "riffle.files", "riffle.ingest", "riffle.jobs",
+    "riffle.locks", "riffle.models", "riffle.net", "riffle.notes", "riffle.ops",
+    "riffle.pictures", "riffle.pipeline", "riffle.progress", "riffle.releases",
+    "riffle.runs", "riffle.sources", "riffle.store", "riffle.sync", "riffle.times",
+    "riffle.trickle", "riffle.vault", "riffle.watch", "riffle_core", "sqlalchemy",
+    "typer", "warcio",
+]
+allow_indirect_imports = true
+
+[[tool.importlinter.contracts]]
+name = "riffle.analysis.pricing_summary imports only what its row allows"
+type = "forbidden"
+source_modules = ["riffle.analysis.pricing_summary"]
+forbidden_modules = [
+    "PIL", "alembic", "backports", "cdxj_indexer", "dagster", "dbt", "duckdb",
+    "highspy", "httpx", "opentelemetry", "psycopg", "pyarrow", "pypdf", "rich",
+    "riffle.captures", "riffle.cli", "riffle.config", "riffle.curation", "riffle.db",
+    "riffle.exchanges", "riffle.export", "riffle.files", "riffle.ingest", "riffle.jobs",
+    "riffle.locks", "riffle.models", "riffle.net", "riffle.notes", "riffle.ops",
+    "riffle.pictures", "riffle.pipeline", "riffle.progress", "riffle.releases",
+    "riffle.runs", "riffle.sources", "riffle.store", "riffle.sync", "riffle.times",
+    "riffle.trickle", "riffle.vault", "riffle.watch", "riffle_core", "sqlalchemy",
+    "typer", "warcio",
+]
+allow_indirect_imports = true
+
+[[tool.importlinter.contracts]]
+name = "riffle.analysis.ownership_summary imports only what its row allows"
+type = "forbidden"
+source_modules = ["riffle.analysis.ownership_summary"]
+forbidden_modules = [
+    "PIL", "alembic", "backports", "cdxj_indexer", "dagster", "dbt", "duckdb",
+    "highspy", "httpx", "opentelemetry", "psycopg", "pyarrow", "pypdf", "rich",
+    "riffle.captures", "riffle.cli", "riffle.config", "riffle.curation", "riffle.db",
+    "riffle.exchanges", "riffle.export", "riffle.files", "riffle.ingest", "riffle.jobs",
+    "riffle.locks", "riffle.models", "riffle.net", "riffle.notes", "riffle.ops",
+    "riffle.pictures", "riffle.pipeline", "riffle.progress", "riffle.releases",
+    "riffle.runs", "riffle.sources", "riffle.store", "riffle.sync", "riffle.times",
+    "riffle.trickle", "riffle.vault", "riffle.watch", "riffle_core", "sqlalchemy",
+    "typer", "warcio",
+]
+allow_indirect_imports = true
+
+[[tool.importlinter.contracts]]
+name = "riffle.analysis.metagame_summary imports only what its row allows"
+type = "forbidden"
+source_modules = ["riffle.analysis.metagame_summary"]
+forbidden_modules = [
+    "PIL", "alembic", "backports", "cdxj_indexer", "dagster", "dbt", "duckdb",
+    "highspy", "httpx", "opentelemetry", "psycopg", "pyarrow", "pypdf", "rich",
+    "riffle.captures", "riffle.cli", "riffle.config", "riffle.curation", "riffle.db",
+    "riffle.exchanges", "riffle.export", "riffle.files", "riffle.ingest", "riffle.jobs",
+    "riffle.locks", "riffle.models", "riffle.net", "riffle.notes", "riffle.ops",
+    "riffle.pictures", "riffle.pipeline", "riffle.progress", "riffle.releases",
+    "riffle.runs", "riffle.sources", "riffle.store", "riffle.sync", "riffle.times",
+    "riffle.trickle", "riffle.vault", "riffle.watch", "riffle_core", "sqlalchemy",
+    "typer", "warcio",
+]
+allow_indirect_imports = true
+
+[[tool.importlinter.contracts]]
+name = "riffle.analysis.colours imports only what its row allows"
+type = "forbidden"
+source_modules = ["riffle.analysis.colours"]
+forbidden_modules = [
+    "PIL", "alembic", "backports", "cdxj_indexer", "dagster", "dbt", "duckdb",
+    "highspy", "httpx", "opentelemetry", "psycopg", "pyarrow", "pypdf", "rich",
+    "riffle.captures", "riffle.cli", "riffle.config", "riffle.curation", "riffle.db",
+    "riffle.exchanges", "riffle.export", "riffle.files", "riffle.ingest", "riffle.jobs",
+    "riffle.locks", "riffle.models", "riffle.net", "riffle.notes", "riffle.ops",
+    "riffle.pictures", "riffle.pipeline", "riffle.progress", "riffle.releases",
+    "riffle.runs", "riffle.sources", "riffle.store", "riffle.sync", "riffle.times",
+    "riffle.trickle", "riffle.vault", "riffle.watch", "riffle_core", "sqlalchemy",
+    "typer", "warcio",
+]
+allow_indirect_imports = true
+
+[[tool.importlinter.contracts]]
+name = "riffle.analysis.gap_replay imports only what its row allows"
+type = "forbidden"
+source_modules = ["riffle.analysis.gap_replay"]
+forbidden_modules = [
+    "PIL", "alembic", "backports", "cdxj_indexer", "dagster", "dbt", "duckdb",
+    "highspy", "httpx", "opentelemetry", "psycopg", "pyarrow", "pypdf", "rich",
+    "riffle.captures", "riffle.cli", "riffle.config", "riffle.curation", "riffle.db",
+    "riffle.exchanges", "riffle.export", "riffle.files", "riffle.ingest", "riffle.jobs",
+    "riffle.locks", "riffle.models", "riffle.net", "riffle.notes", "riffle.ops",
+    "riffle.pictures", "riffle.pipeline", "riffle.progress", "riffle.releases",
+    "riffle.runs", "riffle.sources", "riffle.store", "riffle.sync", "riffle.times",
+    "riffle.trickle", "riffle.vault", "riffle.watch", "riffle_core", "sqlalchemy",
+    "typer", "warcio",
+]
+allow_indirect_imports = true
+
+[[tool.importlinter.contracts]]
+name = "riffle.analysis.mana_base imports only what its row allows"
+type = "forbidden"
+source_modules = ["riffle.analysis.mana_base"]
+forbidden_modules = [
+    "PIL", "alembic", "backports", "cdxj_indexer", "dagster", "dbt", "duckdb",
+    "highspy", "httpx", "opentelemetry", "psycopg", "pyarrow", "pypdf", "rich",
+    "riffle.captures", "riffle.cli", "riffle.config", "riffle.curation", "riffle.db",
+    "riffle.exchanges", "riffle.export", "riffle.files", "riffle.ingest", "riffle.jobs",
+    "riffle.locks", "riffle.models", "riffle.net", "riffle.notes", "riffle.ops",
+    "riffle.pictures", "riffle.pipeline", "riffle.progress", "riffle.releases",
+    "riffle.runs", "riffle.sources", "riffle.store", "riffle.sync", "riffle.times",
+    "riffle.trickle", "riffle.vault", "riffle.watch", "sqlalchemy", "typer", "warcio",
+]
+allow_indirect_imports = true
+
+[[tool.importlinter.contracts]]
+name = "riffle.analysis.measures imports only what its row allows"
+type = "forbidden"
+source_modules = ["riffle.analysis.measures"]
+forbidden_modules = [
+    "PIL", "alembic", "backports", "cdxj_indexer", "dagster", "dbt", "duckdb",
+    "highspy", "httpx", "opentelemetry", "psycopg", "pyarrow", "pypdf", "rich",
+    "riffle.captures", "riffle.cli", "riffle.config", "riffle.curation", "riffle.db",
+    "riffle.exchanges", "riffle.export", "riffle.files", "riffle.ingest", "riffle.jobs",
+    "riffle.locks", "riffle.models", "riffle.net", "riffle.notes", "riffle.ops",
+    "riffle.pictures", "riffle.pipeline", "riffle.progress", "riffle.releases",
+    "riffle.runs", "riffle.sources", "riffle.store", "riffle.sync", "riffle.times",
+    "riffle.trickle", "riffle.vault", "riffle.watch", "sqlalchemy", "typer", "warcio",
+]
+allow_indirect_imports = true
+
+[[tool.importlinter.contracts]]
+name = "riffle.analysis.legality_summary imports only what its row allows"
+type = "forbidden"
+source_modules = ["riffle.analysis.legality_summary"]
+forbidden_modules = [
+    "PIL", "alembic", "backports", "cdxj_indexer", "dagster", "dbt", "duckdb",
+    "highspy", "httpx", "opentelemetry", "psycopg", "pyarrow", "pypdf", "rich",
+    "riffle.captures", "riffle.cli", "riffle.config", "riffle.curation", "riffle.db",
+    "riffle.exchanges", "riffle.export", "riffle.files", "riffle.ingest", "riffle.jobs",
+    "riffle.locks", "riffle.models", "riffle.net", "riffle.notes", "riffle.ops",
+    "riffle.pictures", "riffle.pipeline", "riffle.progress", "riffle.releases",
+    "riffle.runs", "riffle.sources", "riffle.store", "riffle.sync", "riffle.times",
+    "riffle.trickle", "riffle.vault", "riffle.watch", "sqlalchemy", "typer", "warcio",
+]
+allow_indirect_imports = true
+
+[[tool.importlinter.contracts]]
+name = "riffle.analysis.merge imports only what its row allows"
+type = "forbidden"
+source_modules = ["riffle.analysis.merge"]
+forbidden_modules = [
+    "PIL", "alembic", "backports", "cdxj_indexer", "dagster", "dbt", "duckdb", "httpx",
+    "opentelemetry", "psycopg", "pyarrow", "pypdf", "rich", "riffle.captures",
+    "riffle.cli", "riffle.config", "riffle.curation", "riffle.db", "riffle.exchanges",
+    "riffle.export", "riffle.files", "riffle.ingest", "riffle.jobs", "riffle.locks",
+    "riffle.models", "riffle.net", "riffle.notes", "riffle.ops", "riffle.pictures",
+    "riffle.pipeline", "riffle.progress", "riffle.releases", "riffle.runs",
+    "riffle.sources", "riffle.store", "riffle.sync", "riffle.times", "riffle.trickle",
+    "riffle.vault", "riffle.watch", "riffle_core", "sqlalchemy", "typer", "warcio",
+]
+allow_indirect_imports = true
+
+[[tool.importlinter.contracts]]
+name = "a release is read and verified without loading what stages one"
+type = "forbidden"
+source_modules = ["riffle.releases.reading"]
+forbidden_modules = [
+    "riffle.build", "riffle.curation", "riffle.releases.staging", "pyarrow", "duckdb",
+    "dbt", "dagster",
 ]

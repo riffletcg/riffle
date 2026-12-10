@@ -1,0 +1,28 @@
+{
+  "language_version": "0.5.0",
+  "item_id": "fading-adept",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "keyword-fading"
+  ],
+  "behaviour": {
+    "name": "Fading Adept",
+    "cost": "{2}{G}",
+    "types": [
+      "creature"
+    ],
+    "subtypes": [
+      "adept"
+    ],
+    "power": 3,
+    "toughness": 3,
+    "abilities": [
+      {
+        "kind": "keyword",
+        "keyword": "fading",
+        "amount": 2
+      }
+    ]
+  }
+}

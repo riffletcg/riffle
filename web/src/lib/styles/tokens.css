@@ -1,0 +1,128 @@
+/*
+ * The design tokens: every colour, typeface, size, and space the site uses.
+ * The site has one light theme. A page reads these names and never a raw value.
+ */
+:root {
+  color-scheme: light;
+
+  /* Neutrals, from the page behind everything to the darkest text. */
+  --color-page: #f7f5f9;
+  --color-surface: #ffffff;
+  --color-shade: #faf9fb;
+  --color-sunken: #f1eff4;
+  --color-line: #e6e2eb;
+  --color-line-strong: #d4cedb;
+  /* A field's edge keeps 3:1 against the surface, so its shape can be seen. */
+  --color-field: #8d8698;
+  --color-text: #1b1620;
+  --color-text-muted: #5f5869;
+
+  /* The brand. Its purple and orange are for marks; as text they are too faint. */
+  --color-brand: #a855f7;
+  --color-orange: #f97316;
+  --color-deep: #3b0764;
+  --color-link: #7e22ce;
+  --color-link-hover: #6b21a8;
+  --color-tint: #f3e8ff;
+  --color-tint-strong: #e9d5ff;
+  --color-on-brand: #ffffff;
+
+  /*
+   * The tones a badge or a note takes. Each text colour passes AA on its own
+   * background and on the surface; the meaning is always said in words too.
+   */
+  --tone-good: #166534;
+  --tone-good-bg: #dcfce7;
+  --tone-bad: #b91c1c;
+  --tone-bad-bg: #fee2e2;
+  --tone-warning: #92400e;
+  --tone-warning-bg: #fef3c7;
+  --tone-info: #1e40af;
+  --tone-info-bg: #dbeafe;
+  --tone-neutral: #463f50;
+  --tone-neutral-bg: #ece9f0;
+  --tone-brand: #6b21a8;
+  --tone-brand-bg: #f3e8ff;
+
+  /* Charts: one series is the brand's purple; several take Okabe and Ito's colours unchanged. */
+  --chart-1: #a855f7;
+  --chart-blue: #0072b2;
+  --chart-vermillion: #d55e00;
+  --chart-green: #009e73;
+  --chart-orange: #e69f00;
+  --chart-sky: #56b4e9;
+  --chart-yellow: #f0e442;
+  --chart-reddish-purple: #cc79a7;
+  --chart-black: #000000;
+
+  /*
+   * Riffle's own mana symbols: a tint and the ink of the letter on it, which
+   * passes AA. Black is dark with light ink, and takes a soft grey when it
+   * shares a hybrid symbol with a light colour.
+   */
+  --mana-w: #f6edc8;
+  --mana-w-ink: #5c4a00;
+  --mana-u: #d3e6f6;
+  --mana-u-ink: #0b4a7a;
+  --mana-b: #2e2836;
+  --mana-b-ink: #ffffff;
+  --mana-b-soft: #d4cedb;
+  --mana-r: #f8d6cb;
+  --mana-r-ink: #8a1f0a;
+  --mana-g: #cfe9d5;
+  --mana-g-ink: #14532d;
+  --mana-c: #e4e0e8;
+  --mana-c-ink: #2e2836;
+
+  --font-text:
+    Inter, 'Inter Variable', -apple-system, BlinkMacSystemFont, 'Segoe UI',
+    Roboto, 'Inter Fallback', system-ui, 'Helvetica Neue', sans-serif;
+  --font-mono: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+
+  --size-xs: 0.75rem;
+  --size-small: 0.875rem;
+  --size-text: 1rem;
+  --size-lead: 1.125rem;
+  --size-heading: 1.25rem;
+  --size-title: clamp(1.625rem, 1.35rem + 1.1vw, 2.125rem);
+  --size-display: clamp(2rem, 1.45rem + 2.4vw, 3rem);
+  --leading-tight: 1.15;
+  --leading-heading: 1.25;
+  --leading-dense: 1.45;
+  --leading-text: 1.6;
+  --tracking-tight: -0.022em;
+  --tracking-caps: 0.06em;
+
+  /* Spaces follow a grid of half a rem, with a quarter step for tight places. */
+  --space-0-5: 0.25rem;
+  --space-1: 0.5rem;
+  --space-1-5: 0.75rem;
+  --space-2: 1rem;
+  --space-3: 1.5rem;
+  --space-4: 2rem;
+  --space-5: 2.5rem;
+  --space-6: 3rem;
+  --space-7: 3.5rem;
+  --space-8: 4rem;
+
+  --radius-small: 0.375rem;
+  --radius: 0.625rem;
+  --radius-large: 0.875rem;
+  --radius-pill: 999rem;
+
+  /* Elevation: at rest, raised under the pointer, and floating over the page. */
+  --shadow: 0 1px 2px rgb(27 22 32 / 0.05);
+  --shadow-raised:
+    0 1px 2px rgb(27 22 32 / 0.05), 0 6px 16px -4px rgb(27 22 32 / 0.1);
+  --shadow-overlay:
+    0 2px 6px rgb(27 22 32 / 0.08), 0 16px 32px -8px rgb(27 22 32 / 0.18);
+
+  /* A finger needs this much height to hit a control. */
+  --target: 2.75rem;
+  /* Prose keeps a readable line; the frame is wide enough for tables. */
+  --measure: 42rem;
+  --frame: 78rem;
+  --header-height: 3.75rem;
+  --focus-ring: 0.125rem solid var(--color-link);
+  --ease: cubic-bezier(0.2, 0, 0, 1);
+}

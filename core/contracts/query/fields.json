@@ -1,0 +1,1162 @@
+{
+  "fab": [
+    {
+      "column": "pitch",
+      "kind": "number",
+      "names": [
+        "pitch",
+        "p"
+      ]
+    },
+    {
+      "column": "classes",
+      "kind": "keyword",
+      "names": [
+        "class"
+      ]
+    },
+    {
+      "column": "talents",
+      "kind": "keyword",
+      "names": [
+        "talent"
+      ]
+    },
+    {
+      "column": "power",
+      "kind": "number",
+      "names": [
+        "power",
+        "pow"
+      ]
+    },
+    {
+      "column": "defense",
+      "kind": "number",
+      "names": [
+        "defense",
+        "def"
+      ]
+    },
+    {
+      "column": "name",
+      "kind": "text",
+      "names": [
+        "name",
+        "n"
+      ]
+    },
+    {
+      "column": "text",
+      "kind": "text",
+      "names": [
+        "text",
+        "o",
+        "oracle"
+      ]
+    },
+    {
+      "column": "type",
+      "kind": "text",
+      "names": [
+        "type",
+        "t"
+      ]
+    },
+    {
+      "column": "cost",
+      "kind": "number",
+      "names": [
+        "cost"
+      ]
+    },
+    {
+      "column": "colors",
+      "kind": "keyword",
+      "names": [
+        "color",
+        "colour",
+        "c"
+      ]
+    },
+    {
+      "column": "faction",
+      "kind": "keyword",
+      "names": [
+        "faction"
+      ]
+    },
+    {
+      "column": "set",
+      "kind": "keyword",
+      "names": [
+        "set",
+        "s",
+        "e",
+        "edition"
+      ]
+    },
+    {
+      "column": "number",
+      "kind": "keyword",
+      "names": [
+        "number",
+        "cn"
+      ]
+    },
+    {
+      "column": "rarity",
+      "kind": "keyword",
+      "names": [
+        "rarity",
+        "r"
+      ]
+    },
+    {
+      "column": "finishes",
+      "kind": "keyword",
+      "names": [
+        "finish"
+      ]
+    },
+    {
+      "column": "lang",
+      "kind": "keyword",
+      "names": [
+        "lang",
+        "language"
+      ]
+    },
+    {
+      "column": "legalities",
+      "kind": "legality",
+      "names": [
+        "format",
+        "f",
+        "legal"
+      ],
+      "values": [
+        "legal",
+        "restricted"
+      ]
+    },
+    {
+      "column": "legalities",
+      "kind": "legality",
+      "names": [
+        "banned"
+      ],
+      "values": [
+        "banned"
+      ]
+    },
+    {
+      "column": "legalities",
+      "kind": "legality",
+      "names": [
+        "restricted"
+      ],
+      "values": [
+        "restricted"
+      ]
+    },
+    {
+      "column": "prices",
+      "currency": "usd",
+      "kind": "price",
+      "names": [
+        "usd"
+      ]
+    },
+    {
+      "column": "prices",
+      "currency": "eur",
+      "kind": "price",
+      "names": [
+        "eur"
+      ]
+    },
+    {
+      "column": "prices",
+      "currency": "tix",
+      "kind": "price",
+      "names": [
+        "tix"
+      ]
+    },
+    {
+      "column": "tags",
+      "kind": "keyword",
+      "names": [
+        "otag",
+        "tag"
+      ]
+    },
+    {
+      "column": "art_tags",
+      "kind": "keyword",
+      "names": [
+        "art",
+        "atag",
+        "arttag"
+      ]
+    },
+    {
+      "column": "component",
+      "kind": "keyword",
+      "names": [
+        "component"
+      ]
+    },
+    {
+      "column": "date",
+      "kind": "date",
+      "names": [
+        "date",
+        "year"
+      ]
+    },
+    {
+      "column": "section",
+      "kind": "keyword",
+      "names": [
+        "section"
+      ]
+    },
+    {
+      "column": "count",
+      "kind": "number",
+      "names": [
+        "count"
+      ]
+    }
+  ],
+  "hs": [
+    {
+      "column": "classes",
+      "kind": "keyword",
+      "names": [
+        "class"
+      ]
+    },
+    {
+      "column": "name",
+      "kind": "text",
+      "names": [
+        "name",
+        "n"
+      ]
+    },
+    {
+      "column": "text",
+      "kind": "text",
+      "names": [
+        "text",
+        "o",
+        "oracle"
+      ]
+    },
+    {
+      "column": "type",
+      "kind": "text",
+      "names": [
+        "type",
+        "t"
+      ]
+    },
+    {
+      "column": "cost",
+      "kind": "number",
+      "names": [
+        "cost"
+      ]
+    },
+    {
+      "column": "colors",
+      "kind": "keyword",
+      "names": [
+        "color",
+        "colour",
+        "c"
+      ]
+    },
+    {
+      "column": "faction",
+      "kind": "keyword",
+      "names": [
+        "faction"
+      ]
+    },
+    {
+      "column": "set",
+      "kind": "keyword",
+      "names": [
+        "set",
+        "s",
+        "e",
+        "edition"
+      ]
+    },
+    {
+      "column": "number",
+      "kind": "keyword",
+      "names": [
+        "number",
+        "cn"
+      ]
+    },
+    {
+      "column": "rarity",
+      "kind": "keyword",
+      "names": [
+        "rarity",
+        "r"
+      ]
+    },
+    {
+      "column": "finishes",
+      "kind": "keyword",
+      "names": [
+        "finish"
+      ]
+    },
+    {
+      "column": "lang",
+      "kind": "keyword",
+      "names": [
+        "lang",
+        "language"
+      ]
+    },
+    {
+      "column": "legalities",
+      "kind": "legality",
+      "names": [
+        "format",
+        "f",
+        "legal"
+      ],
+      "values": [
+        "legal",
+        "restricted"
+      ]
+    },
+    {
+      "column": "legalities",
+      "kind": "legality",
+      "names": [
+        "banned"
+      ],
+      "values": [
+        "banned"
+      ]
+    },
+    {
+      "column": "legalities",
+      "kind": "legality",
+      "names": [
+        "restricted"
+      ],
+      "values": [
+        "restricted"
+      ]
+    },
+    {
+      "column": "prices",
+      "currency": "usd",
+      "kind": "price",
+      "names": [
+        "usd"
+      ]
+    },
+    {
+      "column": "prices",
+      "currency": "eur",
+      "kind": "price",
+      "names": [
+        "eur"
+      ]
+    },
+    {
+      "column": "prices",
+      "currency": "tix",
+      "kind": "price",
+      "names": [
+        "tix"
+      ]
+    },
+    {
+      "column": "tags",
+      "kind": "keyword",
+      "names": [
+        "otag",
+        "tag"
+      ]
+    },
+    {
+      "column": "art_tags",
+      "kind": "keyword",
+      "names": [
+        "art",
+        "atag",
+        "arttag"
+      ]
+    },
+    {
+      "column": "component",
+      "kind": "keyword",
+      "names": [
+        "component"
+      ]
+    },
+    {
+      "column": "date",
+      "kind": "date",
+      "names": [
+        "date",
+        "year"
+      ]
+    },
+    {
+      "column": "section",
+      "kind": "keyword",
+      "names": [
+        "section"
+      ]
+    },
+    {
+      "column": "count",
+      "kind": "number",
+      "names": [
+        "count"
+      ]
+    }
+  ],
+  "mtg": [
+    {
+      "column": "colors",
+      "kind": "colors",
+      "names": [
+        "color",
+        "colour",
+        "c"
+      ],
+      "values": [
+        [
+          "w",
+          "white"
+        ],
+        [
+          "u",
+          "blue"
+        ],
+        [
+          "b",
+          "black"
+        ],
+        [
+          "r",
+          "red"
+        ],
+        [
+          "g",
+          "green"
+        ]
+      ],
+      "within": false
+    },
+    {
+      "column": "color_identity",
+      "kind": "colors",
+      "names": [
+        "identity",
+        "id",
+        "ci"
+      ],
+      "values": [
+        [
+          "w",
+          "white"
+        ],
+        [
+          "u",
+          "blue"
+        ],
+        [
+          "b",
+          "black"
+        ],
+        [
+          "r",
+          "red"
+        ],
+        [
+          "g",
+          "green"
+        ]
+      ],
+      "within": true
+    },
+    {
+      "column": "mana_value",
+      "kind": "number",
+      "names": [
+        "mv",
+        "cmc",
+        "manavalue"
+      ]
+    },
+    {
+      "column": "mana_cost",
+      "kind": "text",
+      "names": [
+        "mana",
+        "m"
+      ]
+    },
+    {
+      "column": "power",
+      "kind": "number",
+      "names": [
+        "power",
+        "pow"
+      ]
+    },
+    {
+      "column": "toughness",
+      "kind": "number",
+      "names": [
+        "toughness",
+        "tou"
+      ]
+    },
+    {
+      "column": "loyalty",
+      "kind": "number",
+      "names": [
+        "loyalty",
+        "loy"
+      ]
+    },
+    {
+      "column": "frame",
+      "kind": "keyword",
+      "names": [
+        "frame"
+      ]
+    },
+    {
+      "column": "border",
+      "kind": "keyword",
+      "names": [
+        "border"
+      ]
+    },
+    {
+      "column": "promo",
+      "kind": "flag",
+      "names": [
+        "is"
+      ],
+      "values": [
+        "promo"
+      ]
+    },
+    {
+      "column": "rarity",
+      "kind": "ordered",
+      "names": [
+        "rarity",
+        "r"
+      ],
+      "values": [
+        [
+          "common",
+          "c"
+        ],
+        [
+          "uncommon",
+          "u"
+        ],
+        [
+          "rare",
+          "r"
+        ],
+        [
+          "mythic",
+          "m"
+        ]
+      ]
+    },
+    {
+      "column": "name",
+      "kind": "text",
+      "names": [
+        "name",
+        "n"
+      ]
+    },
+    {
+      "column": "text",
+      "kind": "text",
+      "names": [
+        "text",
+        "o",
+        "oracle"
+      ]
+    },
+    {
+      "column": "type",
+      "kind": "text",
+      "names": [
+        "type",
+        "t"
+      ]
+    },
+    {
+      "column": "cost",
+      "kind": "number",
+      "names": [
+        "cost"
+      ]
+    },
+    {
+      "column": "faction",
+      "kind": "keyword",
+      "names": [
+        "faction"
+      ]
+    },
+    {
+      "column": "set",
+      "kind": "keyword",
+      "names": [
+        "set",
+        "s",
+        "e",
+        "edition"
+      ]
+    },
+    {
+      "column": "number",
+      "kind": "keyword",
+      "names": [
+        "number",
+        "cn"
+      ]
+    },
+    {
+      "column": "finishes",
+      "kind": "keyword",
+      "names": [
+        "finish"
+      ]
+    },
+    {
+      "column": "lang",
+      "kind": "keyword",
+      "names": [
+        "lang",
+        "language"
+      ]
+    },
+    {
+      "column": "legalities",
+      "kind": "legality",
+      "names": [
+        "format",
+        "f",
+        "legal"
+      ],
+      "values": [
+        "legal",
+        "restricted"
+      ]
+    },
+    {
+      "column": "legalities",
+      "kind": "legality",
+      "names": [
+        "banned"
+      ],
+      "values": [
+        "banned"
+      ]
+    },
+    {
+      "column": "legalities",
+      "kind": "legality",
+      "names": [
+        "restricted"
+      ],
+      "values": [
+        "restricted"
+      ]
+    },
+    {
+      "column": "prices",
+      "currency": "usd",
+      "kind": "price",
+      "names": [
+        "usd"
+      ]
+    },
+    {
+      "column": "prices",
+      "currency": "eur",
+      "kind": "price",
+      "names": [
+        "eur"
+      ]
+    },
+    {
+      "column": "prices",
+      "currency": "tix",
+      "kind": "price",
+      "names": [
+        "tix"
+      ]
+    },
+    {
+      "column": "tags",
+      "kind": "keyword",
+      "names": [
+        "otag",
+        "tag"
+      ]
+    },
+    {
+      "column": "art_tags",
+      "kind": "keyword",
+      "names": [
+        "art",
+        "atag",
+        "arttag"
+      ]
+    },
+    {
+      "column": "component",
+      "kind": "keyword",
+      "names": [
+        "component"
+      ]
+    },
+    {
+      "column": "date",
+      "kind": "date",
+      "names": [
+        "date",
+        "year"
+      ]
+    },
+    {
+      "column": "section",
+      "kind": "keyword",
+      "names": [
+        "section"
+      ]
+    },
+    {
+      "column": "count",
+      "kind": "number",
+      "names": [
+        "count"
+      ]
+    }
+  ],
+  "swl": [
+    {
+      "column": "rank",
+      "kind": "keyword",
+      "names": [
+        "rank"
+      ]
+    },
+    {
+      "column": "name",
+      "kind": "text",
+      "names": [
+        "name",
+        "n"
+      ]
+    },
+    {
+      "column": "text",
+      "kind": "text",
+      "names": [
+        "text",
+        "o",
+        "oracle"
+      ]
+    },
+    {
+      "column": "type",
+      "kind": "text",
+      "names": [
+        "type",
+        "t"
+      ]
+    },
+    {
+      "column": "cost",
+      "kind": "number",
+      "names": [
+        "cost"
+      ]
+    },
+    {
+      "column": "colors",
+      "kind": "keyword",
+      "names": [
+        "color",
+        "colour",
+        "c"
+      ]
+    },
+    {
+      "column": "faction",
+      "kind": "keyword",
+      "names": [
+        "faction"
+      ]
+    },
+    {
+      "column": "set",
+      "kind": "keyword",
+      "names": [
+        "set",
+        "s",
+        "e",
+        "edition"
+      ]
+    },
+    {
+      "column": "number",
+      "kind": "keyword",
+      "names": [
+        "number",
+        "cn"
+      ]
+    },
+    {
+      "column": "rarity",
+      "kind": "keyword",
+      "names": [
+        "rarity",
+        "r"
+      ]
+    },
+    {
+      "column": "finishes",
+      "kind": "keyword",
+      "names": [
+        "finish"
+      ]
+    },
+    {
+      "column": "lang",
+      "kind": "keyword",
+      "names": [
+        "lang",
+        "language"
+      ]
+    },
+    {
+      "column": "legalities",
+      "kind": "legality",
+      "names": [
+        "format",
+        "f",
+        "legal"
+      ],
+      "values": [
+        "legal",
+        "restricted"
+      ]
+    },
+    {
+      "column": "legalities",
+      "kind": "legality",
+      "names": [
+        "banned"
+      ],
+      "values": [
+        "banned"
+      ]
+    },
+    {
+      "column": "legalities",
+      "kind": "legality",
+      "names": [
+        "restricted"
+      ],
+      "values": [
+        "restricted"
+      ]
+    },
+    {
+      "column": "prices",
+      "currency": "usd",
+      "kind": "price",
+      "names": [
+        "usd"
+      ]
+    },
+    {
+      "column": "prices",
+      "currency": "eur",
+      "kind": "price",
+      "names": [
+        "eur"
+      ]
+    },
+    {
+      "column": "prices",
+      "currency": "tix",
+      "kind": "price",
+      "names": [
+        "tix"
+      ]
+    },
+    {
+      "column": "tags",
+      "kind": "keyword",
+      "names": [
+        "otag",
+        "tag"
+      ]
+    },
+    {
+      "column": "art_tags",
+      "kind": "keyword",
+      "names": [
+        "art",
+        "atag",
+        "arttag"
+      ]
+    },
+    {
+      "column": "component",
+      "kind": "keyword",
+      "names": [
+        "component"
+      ]
+    },
+    {
+      "column": "date",
+      "kind": "date",
+      "names": [
+        "date",
+        "year"
+      ]
+    },
+    {
+      "column": "section",
+      "kind": "keyword",
+      "names": [
+        "section"
+      ]
+    },
+    {
+      "column": "count",
+      "kind": "number",
+      "names": [
+        "count"
+      ]
+    }
+  ],
+  "wh40k": [
+    {
+      "column": "name",
+      "kind": "text",
+      "names": [
+        "name",
+        "n"
+      ]
+    },
+    {
+      "column": "text",
+      "kind": "text",
+      "names": [
+        "text",
+        "o",
+        "oracle"
+      ]
+    },
+    {
+      "column": "type",
+      "kind": "text",
+      "names": [
+        "type",
+        "t"
+      ]
+    },
+    {
+      "column": "cost",
+      "kind": "number",
+      "names": [
+        "cost"
+      ]
+    },
+    {
+      "column": "colors",
+      "kind": "keyword",
+      "names": [
+        "color",
+        "colour",
+        "c"
+      ]
+    },
+    {
+      "column": "faction",
+      "kind": "keyword",
+      "names": [
+        "faction"
+      ]
+    },
+    {
+      "column": "set",
+      "kind": "keyword",
+      "names": [
+        "set",
+        "s",
+        "e",
+        "edition"
+      ]
+    },
+    {
+      "column": "number",
+      "kind": "keyword",
+      "names": [
+        "number",
+        "cn"
+      ]
+    },
+    {
+      "column": "rarity",
+      "kind": "keyword",
+      "names": [
+        "rarity",
+        "r"
+      ]
+    },
+    {
+      "column": "finishes",
+      "kind": "keyword",
+      "names": [
+        "finish"
+      ]
+    },
+    {
+      "column": "lang",
+      "kind": "keyword",
+      "names": [
+        "lang",
+        "language"
+      ]
+    },
+    {
+      "column": "legalities",
+      "kind": "legality",
+      "names": [
+        "format",
+        "f",
+        "legal"
+      ],
+      "values": [
+        "legal",
+        "restricted"
+      ]
+    },
+    {
+      "column": "legalities",
+      "kind": "legality",
+      "names": [
+        "banned"
+      ],
+      "values": [
+        "banned"
+      ]
+    },
+    {
+      "column": "legalities",
+      "kind": "legality",
+      "names": [
+        "restricted"
+      ],
+      "values": [
+        "restricted"
+      ]
+    },
+    {
+      "column": "prices",
+      "currency": "usd",
+      "kind": "price",
+      "names": [
+        "usd"
+      ]
+    },
+    {
+      "column": "prices",
+      "currency": "eur",
+      "kind": "price",
+      "names": [
+        "eur"
+      ]
+    },
+    {
+      "column": "prices",
+      "currency": "tix",
+      "kind": "price",
+      "names": [
+        "tix"
+      ]
+    },
+    {
+      "column": "tags",
+      "kind": "keyword",
+      "names": [
+        "otag",
+        "tag"
+      ]
+    },
+    {
+      "column": "art_tags",
+      "kind": "keyword",
+      "names": [
+        "art",
+        "atag",
+        "arttag"
+      ]
+    },
+    {
+      "column": "component",
+      "kind": "keyword",
+      "names": [
+        "component"
+      ]
+    },
+    {
+      "column": "date",
+      "kind": "date",
+      "names": [
+        "date",
+        "year"
+      ]
+    },
+    {
+      "column": "section",
+      "kind": "keyword",
+      "names": [
+        "section"
+      ]
+    },
+    {
+      "column": "count",
+      "kind": "number",
+      "names": [
+        "count"
+      ]
+    }
+  ]
+}

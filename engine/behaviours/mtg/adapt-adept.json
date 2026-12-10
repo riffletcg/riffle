@@ -1,0 +1,51 @@
+{
+  "language_version": "0.5.0",
+  "item_id": "adapt-adept",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "keyword-adapt"
+  ],
+  "behaviour": {
+    "name": "Adapt Adept",
+    "cost": "{1}{G}",
+    "types": [
+      "creature"
+    ],
+    "subtypes": [
+      "adept"
+    ],
+    "power": 2,
+    "toughness": 2,
+    "abilities": [
+      {
+        "kind": "activated",
+        "cost": {
+          "mana": "{2}"
+        },
+        "effects": [
+          {
+            "if": {
+              "condition": {
+                "counters": {
+                  "of": "this",
+                  "counter": "+1/+1",
+                  "at_most": 0
+                }
+              },
+              "then": [
+                {
+                  "put_counters": {
+                    "what": "this",
+                    "counter": "+1/+1",
+                    "count": 2
+                  }
+                }
+              ]
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -1,0 +1,83 @@
+{
+  "name": "monarch-leaves-the-game",
+  "rules": [
+    "726.4",
+    "800.4a"
+  ],
+  "about": "When the monarch leaves the game, the active player becomes the monarch; when the monarch is the active player, the next player in turn order does.",
+  "setup": {
+    "active": 1,
+    "players": [
+      {
+        "battlefield": [
+          "Swamp"
+        ],
+        "hand": [
+          "Doom Writ"
+        ]
+      },
+      {
+        "battlefield": [
+          "Plains",
+          "Plains"
+        ],
+        "hand": [
+          "Crowning Lesson"
+        ]
+      },
+      {}
+    ]
+  },
+  "steps": [
+    {
+      "cast": {
+        "player": 1,
+        "card": "Crowning Lesson"
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "zones": [
+          {
+            "card": "monarch",
+            "zone": "command",
+            "owner": 1
+          }
+        ]
+      }
+    },
+    {
+      "cast": {
+        "player": 0,
+        "card": "Doom Writ",
+        "choose": [
+          {
+            "target": "player 1"
+          }
+        ]
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "lost": [
+          false,
+          true,
+          false
+        ],
+        "zones": [
+          {
+            "card": "monarch",
+            "zone": "command",
+            "owner": 2
+          }
+        ]
+      }
+    }
+  ]
+}

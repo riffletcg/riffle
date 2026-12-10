@@ -1,0 +1,183 @@
+{
+  "name": "fab-a-split-card",
+  "rules": [
+    "9.2.1",
+    "9.2.2",
+    "9.2.2a",
+    "9.2.3",
+    "5.1.2c"
+  ],
+  "about": "A split-card is played as one of its sides, which alone it is on the stack: as Arc Jolt, an instant, in another player's turn, but not as Heave, an action. A deck holds it only if both sides' supertypes are among the hero's.",
+  "setup": {
+    "players": [
+      {
+        "hero": "aria-edge-of-dawn",
+        "hand": [
+          "ember-strike-red",
+          "ember-strike-blue"
+        ]
+      },
+      {
+        "hero": "aria-edge-of-dawn",
+        "hand": [
+          "heave-red"
+        ]
+      }
+    ]
+  },
+  "steps": [
+    {
+      "play": {
+        "player": 0,
+        "card": "ember-strike-red"
+      }
+    },
+    {
+      "pass": {}
+    },
+    {
+      "expect": {
+        "step": "attack",
+        "can": [
+          {
+            "player": 1,
+            "play": "heave-red",
+            "back": true
+          }
+        ],
+        "cannot": [
+          {
+            "player": 1,
+            "play": "heave-red"
+          }
+        ]
+      }
+    },
+    {
+      "play": {
+        "player": 1,
+        "card": "heave-red",
+        "back": true,
+        "choose": [
+          {
+            "target": "player 0"
+          }
+        ]
+      }
+    },
+    {
+      "pass": {}
+    },
+    {
+      "expect": {
+        "life": [
+          39,
+          40
+        ],
+        "graveyard": [
+          0,
+          1
+        ]
+      }
+    },
+    {
+      "deck": {
+        "format": "blitz",
+        "hero": "brisk-recruit",
+        "arena": [
+          "training-blade",
+          "plated-gauntlet"
+        ],
+        "cards": [
+          {
+            "card": "heave-red",
+            "copies": 1
+          },
+          {
+            "card": "ember-strike-red",
+            "copies": 1
+          },
+          {
+            "card": "ember-strike-yellow",
+            "copies": 2
+          },
+          {
+            "card": "ember-strike-blue",
+            "copies": 2
+          },
+          {
+            "card": "gilded-wing-yellow",
+            "copies": 2
+          },
+          {
+            "card": "overreach-blue",
+            "copies": 2
+          },
+          {
+            "card": "quick-jab-red",
+            "copies": 2
+          },
+          {
+            "card": "heavy-blow-red",
+            "copies": 2
+          },
+          {
+            "card": "steady-guard-blue",
+            "copies": 2
+          },
+          {
+            "card": "sharpen-yellow",
+            "copies": 2
+          },
+          {
+            "card": "second-wind-blue",
+            "copies": 2
+          },
+          {
+            "card": "flick-blue",
+            "copies": 2
+          },
+          {
+            "card": "twin-flare-blue",
+            "copies": 2
+          },
+          {
+            "card": "kindle-yellow",
+            "copies": 2
+          },
+          {
+            "card": "hone-blue",
+            "copies": 2
+          },
+          {
+            "card": "glower-red",
+            "copies": 2
+          },
+          {
+            "card": "bull-rush-red",
+            "copies": 2
+          },
+          {
+            "card": "lance-thrust-red",
+            "copies": 2
+          },
+          {
+            "card": "follow-through-red",
+            "copies": 2
+          },
+          {
+            "card": "sudden-strike-red",
+            "copies": 2
+          },
+          {
+            "card": "dawn-ward-blue",
+            "copies": 2
+          }
+        ],
+        "problems": [
+          "fab.not_hero_card"
+        ]
+      }
+    }
+  ]
+}

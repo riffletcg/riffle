@@ -1,0 +1,53 @@
+{
+  "language_version": "0.5.0",
+  "item_id": "morning-ledger",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "the-beginning-phase-in-order"
+  ],
+  "behaviour": {
+    "name": "Morning Ledger",
+    "cost": "{W}",
+    "types": [
+      "enchantment"
+    ],
+    "abilities": [
+      {
+        "kind": "triggered",
+        "when": {
+          "begins": {
+            "step": "upkeep",
+            "whose": "you"
+          }
+        },
+        "effects": [
+          {
+            "gain_life": {
+              "amount": {
+                "count": {
+                  "types": [
+                    "land"
+                  ],
+                  "controller": "you",
+                  "tapped": false
+                }
+              }
+            }
+          },
+          {
+            "lose_life": {
+              "who": "you",
+              "amount": {
+                "count": {
+                  "zone": "hand",
+                  "owner": "you"
+                }
+              }
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

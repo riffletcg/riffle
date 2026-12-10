@@ -1,0 +1,28 @@
+{
+  "language_version": "0.5.0",
+  "item_id": "crew-wagon",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "keyword-crew"
+  ],
+  "behaviour": {
+    "name": "Crew Wagon",
+    "cost": "{2}",
+    "types": [
+      "artifact"
+    ],
+    "subtypes": [
+      "vehicle"
+    ],
+    "power": 4,
+    "toughness": 4,
+    "abilities": [
+      {
+        "kind": "keyword",
+        "keyword": "crew",
+        "amount": 3
+      }
+    ]
+  }
+}

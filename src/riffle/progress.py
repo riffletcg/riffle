@@ -12,7 +12,11 @@ has been waiting. A finished step turns into a permanent line, a green ✔ (a ye
 ! for a warning, a red ✘ for a failure) with its note and how long it took, printed
 in order with everything else the command says. Anywhere else, notably the scheduled
 job's sync.log, nothing animates: a line with the date and time in UTC when the run
-starts, then a line with the UTC time as each step ends."""
+starts, then a line with the UTC time as each step ends.
+
+The platform's own commands use ``riffle.common.tracker``, which replaces this module
+once the earlier commands are retired.
+"""
 
 import functools
 import math
@@ -22,9 +26,10 @@ import traceback
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from datetime import UTC, datetime
-from typing import TYPE_CHECKING, Any, Protocol, TextIO
+from typing import TYPE_CHECKING, Protocol, TextIO
 
 from riffle import config, net, times
+from riffle.common.tracker import elapsed
 
 if TYPE_CHECKING:
     from rich.console import Console
@@ -33,21 +38,38 @@ if TYPE_CHECKING:
     from rich.text import Text
 
 LABEL_WIDTH = 24
-BAR_WIDTH = 30  # cells, on a terminal 106 columns wide or more; see bar_width()
-REFRESH = 20  # redraws a second
-STALL = 10.0  # seconds without progress before a running step says how long it's been waiting
+# Cells, on a terminal 106 columns wide or more; see bar_width().
+BAR_WIDTH = 30
+# Redraws a second.
+REFRESH = 20
+# Seconds without progress before a running step says how long it's been waiting.
+STALL = 10.0
 
 
 class Step(Protocol):
-    def update(self, done: int, total: int | None = None) -> None: ...
-    def ok(self, note: str = "") -> None: ...
-    def warn(self, note: str) -> None: ...
-    def fail(self, why: str) -> None: ...
-    def drop(self) -> None: ...
+    """One piece of work a tracker shows, from when it starts until it is ended once."""
+
+    def update(self, done: int, total: int | None = None) -> None:
+        """Report how much is done, and the total once it is known."""
+
+    def ok(self, note: str = "") -> None:
+        """End the step as done."""
+
+    def warn(self, note: str) -> None:
+        """End the step as done, with something a person should look at."""
+
+    def fail(self, why: str) -> None:
+        """End the step as failed, saying why."""
+
+    def drop(self) -> None:
+        """End the step without a line."""
 
 
 class Tracker(Protocol):
-    def step(self, label: str, total: int | None = None, unit: str = "") -> Step: ...
+    """Where work reports its steps."""
+
+    def step(self, label: str, total: int | None = None, unit: str = "") -> Step:
+        """Start a step, with its total when it is known and the unit it counts."""
 
 
 class _Silent:
@@ -76,14 +98,20 @@ SILENT: Tracker = _Silent()
 
 
 class Watched:
-    """Passes every step on to another tracker and remembers which ones failed, so a
-    command can finish its work and still exit non-zero. A warning isn't a failure."""
+    """Passes every step on to another tracker and remembers which ones failed.
+
+    So a command can finish its work and still exit non-zero. A warning isn't a failure.
+    """
 
     def __init__(self, inner: Tracker) -> None:
+        """Watch the steps shown on inner."""
         self.inner = inner
         self.failed: list[str] = []
 
-    def step(self, label: str, total: int | None = None, unit: str = "") -> "_WatchedStep":
+    def step(
+        self, label: str, total: int | None = None, unit: str = ""
+    ) -> "_WatchedStep":
+        """Start a step on the inner tracker, noting it if it fails."""
         return _WatchedStep(self, label, self.inner.step(label, total, unit))
 
 
@@ -115,7 +143,9 @@ class _Scope:
         self.inner = inner
         self.running: list[_ScopedStep] = []
 
-    def step(self, label: str, total: int | None = None, unit: str = "") -> "_ScopedStep":
+    def step(
+        self, label: str, total: int | None = None, unit: str = ""
+    ) -> "_ScopedStep":
         step = _ScopedStep(self, self.inner.step(label, total, unit))
         self.running.append(step)
         return step
@@ -149,14 +179,19 @@ class _ScopedStep:
 
 
 @contextmanager
-def contained(tracker: Tracker, label: str, why: Callable[[Exception], str]) -> Iterator[Tracker]:
-    """A tracker for work that mustn't stop what comes after it. An error it raises ends
-    there: each of its steps still running fails with why(error), or, if none is, a step
-    named label does. Ctrl-C still stops everything."""
+def contained(
+    tracker: Tracker, label: str, why: Callable[[Exception], str]
+) -> Iterator[Tracker]:
+    """Yield a tracker for work that mustn't stop what comes after it.
+
+    An error it raises ends there: each of its steps still running fails with
+    why(error), or, if none is, a step named label does. Ctrl-C still stops everything.
+    """
     scope = _Scope(tracker)
     try:
         yield scope
-    except Exception as e:
+    # Any error at all: one source's bug must not stop the sources after it.
+    except Exception as e:  # noqa: BLE001
         note, running = why(e), list(scope.running)
         for step in running:
             step.fail(note)
@@ -165,9 +200,12 @@ def contained(tracker: Tracker, label: str, why: Callable[[Exception], str]) -> 
 
 
 def failure(e: Exception) -> str:
-    """What a failed step says. A source's own trouble (no answer, a bad answer, a full disk)
-    says what happened. Anything else is a bug: the step names the error, and the traceback
-    goes to errors.log instead of across the screen."""
+    """Return what a failed step says.
+
+    A source's own trouble (no answer, a bad answer, a full disk) says what happened.
+    Anything else is a bug: the step names the error, and the traceback goes to
+    errors.log instead of across the screen.
+    """
     if isinstance(e, (OSError, net.FetchError)):
         return str(e) or type(e).__name__
     what = f"{type(e).__name__}: {e}" if str(e) else type(e).__name__
@@ -175,29 +213,24 @@ def failure(e: Exception) -> str:
     try:
         log.parent.mkdir(parents=True, exist_ok=True)
         with log.open("a", encoding="utf-8") as f:
-            f.write(f"{datetime.now(UTC):%Y-%m-%dT%H:%M:%SZ}\n{''.join(traceback.format_exception(e))}\n")
+            f.write(
+                f"{datetime.now(UTC):%Y-%m-%dT%H:%M:%SZ}\n{''.join(traceback.format_exception(e))}\n"
+            )
     except OSError:
         return f"{what} (unexpected)"
     return f"{what} (unexpected; details in {log})"
 
 
-def elapsed(seconds: float) -> str:
-    """8.2s, 1m 54s, 2h 05m."""
-    if seconds < 59.95:  # would round to 60.0s
-        return f"{seconds:.1f}s"
-    minutes, secs = divmod(round(seconds), 60)
-    if minutes < 60:
-        return f"{minutes}m {secs:02d}s"
-    hours, minutes = divmod(minutes, 60)
-    return f"{hours}h {minutes:02d}m"
-
-
-# ---- plain lines, for logs and pipes ---------------------------------------------------
+# ---- plain lines, for logs and
+# pipes ---------------------------------------------------
 
 
 class LogTracker:
-    """A line per finished step, with the UTC time. Streams are looked up when written,
-    so output lands wherever sys.stdout and sys.stderr point at the time."""
+    """Shows a line per finished step, with the UTC time.
+
+    Streams are looked up when written, so output lands wherever sys.stdout and
+    sys.stderr point at the time.
+    """
 
     def __init__(
         self,
@@ -206,23 +239,33 @@ class LogTracker:
         clock: Callable[[], float] = time.monotonic,
         now: Callable[[], datetime] = times.now,
     ) -> None:
+        """Write to out and err, or to the standard streams of the moment.
+
+        Take times from clock and now.
+        """
         self._out, self._err, self.clock, self.now = out, err, clock, now
         self._began = clock()
 
     def write(self, line: str, error: bool = False) -> None:
+        """Write a line to the output, or to the error stream."""
         stream = (self._err or sys.stderr) if error else (self._out or sys.stdout)
         print(line, file=stream, flush=True)
 
     def header(self, title: str) -> None:
+        """Write the run's opening line: its date and time in UTC, and its title."""
         self._began = self.clock()
         self.write(f"{times.utc(self.now(), '%Y-%m-%d %H:%M:%S')}  {title}")
 
     def footer(self, code: int) -> None:
-        """The run's closing line: when it ended, its exit code, and how long it took."""
+        """Write the run's closing line: its end time, exit code, and duration."""
         took = elapsed(self.clock() - self._began)
-        self.write(f"{self.now().astimezone(UTC).strftime('%H:%M:%S')}  exited {code} after {took}")
+        self.write(
+            f"{self.now().astimezone(UTC).strftime('%H:%M:%S')}  exited {code} after "
+            f"{took}"
+        )
 
     def step(self, label: str, total: int | None = None, unit: str = "") -> "_LogStep":
+        """Start a step, which writes its line when it ends."""
         return _LogStep(self, label)
 
 
@@ -243,7 +286,9 @@ class _LogStep:
 
     def warn(self, note: str) -> None:
         took = elapsed(self._tracker.clock() - self._start)
-        self._tracker.write(f"{self._at()}  warning: {self._label}: {note} ({took})", error=True)
+        self._tracker.write(
+            f"{self._at()}  warning: {self._label}: {note} ({took})", error=True
+        )
 
     def fail(self, why: str) -> None:
         self._tracker.write(f"{self._at()}  ! {self._label}: {why}", error=True)
@@ -252,32 +297,47 @@ class _LogStep:
         pass
 
 
-# ---- the live display, for a terminal --------------------------------------------------
-# A bar is a row of braille cells over a dotted track, each cell holding 8 dots. It fills
-# one dot at a time, each cell's left column bottom up and then its right, in a violet to
-# orchid gradient. What it shows glides toward the real count, and a spinner sweeps
-# through the filled part, so the bar moves even between updates. A step with no total
-# shows a snake crawling along the track instead. Nothing has a background color, and the
-# track, count, and times read on light terminals as well as dark ones.
+# ---- the live display, for a
+# terminal -------------------------------------------------- A bar is a row of braille
+# cells over a dotted track, each cell holding 8 dots. It fills one dot at a time, each
+# cell's left column bottom up and then its right, in a violet to orchid gradient. What
+# it shows glides toward the real count, and a spinner sweeps through the filled part,
+# so the bar moves even between updates. A step with no total shows a snake crawling
+# along the track instead. Nothing has a background color, and the track, count, and
+# times read on light terminals as well as dark ones.
 
 RGB = tuple[int, int, int]
-GRADIENT: tuple[RGB, ...] = ((109, 40, 217), (168, 85, 247), (232, 121, 249))  # violet, purple, orchid
-ACCENT: RGB = (217, 70, 239)  # fuchsia: the sweeping spinner, and a step that's waiting
-TRACK: RGB = (140, 128, 175)  # the dotted track: a lavender gray that shows on light and dark
-GLIDE = 0.15  # seconds for a bar to close about two thirds of the gap to its real count
-SWEEP_SPEED = 12.0  # cells a second for the spinner sweeping through a bar
-SWEEP_REST = 10  # cells' worth of time between sweeps
-SPIN_SPEED = 16.0  # the sweeping spinner's frames a second
-SNAKE_SPEED = 16.0  # cells a second for the snake on a bar with no total
-_DOTS = "⠀⡀⡄⡆⡇⣇⣧⣷⣿"  # a cell with 0 to 8 dots: its left column bottom up, then its right
-_RAIL = "⣀"  # an empty cell: a stretch of dotted track
-_SPIN = "⣾⣽⣻⢿⡿⣟⣯⣷"  # the sweeping spinner: one dot missing, going around
-_SNAKE = "⣿⣷⣧⣇⡇⡆⡄⡀"  # the snake, head to tail
-_BESIDE = 76  # columns the rest of a download's line can take: spinner, label, percentage, amount, times
+# Violet, purple, and orchid.
+GRADIENT: tuple[RGB, ...] = ((109, 40, 217), (168, 85, 247), (232, 121, 249))
+# Fuchsia: the sweeping spinner, and a step that's waiting.
+ACCENT: RGB = (217, 70, 239)
+# The dotted track: a lavender gray that shows on light and dark.
+TRACK: RGB = (140, 128, 175)
+# Seconds for a bar to close about two thirds of the gap to its real count.
+GLIDE = 0.15
+# Cells a second for the spinner sweeping through a bar.
+SWEEP_SPEED = 12.0
+# Cells' worth of time between sweeps.
+SWEEP_REST = 10
+# The sweeping spinner's frames a second.
+SPIN_SPEED = 16.0
+# Cells a second for the snake on a bar with no total.
+SNAKE_SPEED = 16.0
+# A cell with 0 to 8 dots: its left column bottom up, then its right.
+_DOTS = "⠀⡀⡄⡆⡇⣇⣧⣷⣿"
+# An empty cell: a stretch of dotted track.
+_RAIL = "⣀"
+# The sweeping spinner: one dot missing, going around.
+_SPIN = "⣾⣽⣻⢿⡿⣟⣯⣷"
+# The snake, head to tail.
+_SNAKE = "⣿⣷⣧⣇⡇⡆⡄⡀"
+# Columns the rest of a download's line can take: spinner, label, percentage, amount,
+# times.
+_BESIDE = 76
 
 
 def _amount(task: "Task") -> "Text":
-    """The count or bytes column: 43/105 groups, 12.3/148.0 MB  8.1 MB/s."""
+    """Return the count or bytes column: 43/105 groups, 12.3/148.0 MB  8.1 MB/s."""
     from rich.text import Text
 
     unit = task.fields.get("unit", "")
@@ -296,13 +356,15 @@ def _amount(task: "Task") -> "Text":
 
 
 def bar_width(columns: int) -> int:
-    """How wide a bar can be on a terminal this many columns wide, leaving room for the
-    rest of its line so the line never wraps: BAR_WIDTH cells, down to 8."""
+    """Return how wide a bar can be in this many columns: BAR_WIDTH cells, down to 8.
+
+    It leaves room for the rest of its line, so the line never wraps.
+    """
     return max(8, min(BAR_WIDTH, columns - _BESIDE))
 
 
 def _mix(a: RGB, b: RGB, t: float) -> RGB:
-    """The color t of the way from a to b."""
+    """Return the color t of the way from a to b."""
     return (
         round(a[0] + (b[0] - a[0]) * t),
         round(a[1] + (b[1] - a[1]) * t),
@@ -312,7 +374,7 @@ def _mix(a: RGB, b: RGB, t: float) -> RGB:
 
 @functools.cache
 def gradient(width: int = BAR_WIDTH) -> tuple[RGB, ...]:
-    """Each cell's color: GRADIENT's stops spread evenly from the first cell to the last."""
+    """Return each cell's color: GRADIENT's stops spread evenly across the cells."""
     spans = len(GRADIENT) - 1
     colors = []
     for i in range(width):
@@ -323,29 +385,37 @@ def gradient(width: int = BAR_WIDTH) -> tuple[RGB, ...]:
 
 
 def dots(fraction: float, width: int = BAR_WIDTH) -> list[int]:
-    """Each cell's dots, 0 to 8, for a bar `fraction` done: full cells, then the leading
-    cell's dots, then empty track."""
+    """Return each cell's dots, 0 to 8, for a bar `fraction` done.
+
+    Full cells come first, then the leading cell's dots, then empty track.
+    """
     n = int(min(max(fraction, 0.0), 1.0) * width * 8)
     return [min(8, max(0, n - 8 * i)) for i in range(width)]
 
 
 def glide(shown: float, target: float, seconds: float) -> float:
-    """Where a bar showing `shown` should be `seconds` later: on its way to `target`,
-    quick while the gap is wide and slowing as it closes."""
+    """Return where a bar showing `shown` should be `seconds` later.
+
+    It is on its way to `target`, quick while the gap is wide and slowing as it closes.
+    """
     shown += (target - shown) * (1 - math.exp(-seconds / GLIDE))
     return target if abs(target - shown) < 0.001 else shown
 
 
 def sweep(seconds: float, full: int) -> int | None:
-    """The full cell the sweeping spinner is on, `seconds` in, or None while it rests
-    between sweeps or no cell is full yet."""
+    """Return the full cell the sweeping spinner is on, `seconds` in.
+
+    None while it rests between sweeps, or while no cell is full yet.
+    """
     cell = int(seconds * SWEEP_SPEED) % (full + SWEEP_REST)
     return cell if cell < full else None
 
 
 def snake(seconds: float, width: int = BAR_WIDTH) -> list[int | None]:
-    """For each cell, how far behind the snake's head it is, 0 for the head itself, or
-    None where the snake isn't."""
+    """Return, for each cell, how far behind the snake's head it is.
+
+    0 is the head itself, and None is where the snake isn't.
+    """
     head = int(seconds * SNAKE_SPEED) % (width + len(_SNAKE))
     return [head - i if 0 <= head - i < len(_SNAKE) else None for i in range(width)]
 
@@ -359,8 +429,10 @@ def _ink(rgb: RGB, bold: bool = False) -> "Style":
 
 
 def _bar(seconds: float, fraction: float | None, width: int = BAR_WIDTH) -> "Text":
-    """A bar `fraction` done and its percentage, or with no fraction the snake, `seconds`
-    into its animation."""
+    """Return a bar `fraction` done and its percentage, `seconds` into its animation.
+
+    With no fraction it is the snake.
+    """
     from rich.text import Text
 
     colors, bar = gradient(width), Text()
@@ -384,8 +456,10 @@ def _bar(seconds: float, fraction: float | None, width: int = BAR_WIDTH) -> "Tex
 
 
 class _Glides:
-    """Each running bar's shown fraction, gliding toward its real one on the step's
-    clock, so the pace doesn't depend on how often the display redraws."""
+    """Each running bar's shown fraction, gliding to its real one on the step's clock.
+
+    So the pace doesn't depend on how often the display redraws.
+    """
 
     def __init__(self) -> None:
         self._shown: dict[int, tuple[float, float]] = {}
@@ -400,15 +474,18 @@ class _Glides:
 
 
 def _clock(seconds: float) -> str:
-    """0:42, 12:05, 1:02:03."""
+    """Write a duration as a clock does: 0:42, 12:05, 1:02:03."""
     minutes, secs = divmod(int(seconds), 60)
     hours, minutes = divmod(minutes, 60)
     return f"{hours}:{minutes:02d}:{secs:02d}" if hours else f"{minutes}:{secs:02d}"
 
 
 def _times(task: "Task") -> "Text":
-    """The time so far, then about how long is left once the pace is known, or instead,
-    once STALL seconds pass without progress, how long the step has been waiting."""
+    """Return the time so far, then about how long is left once the pace is known.
+
+    Once STALL seconds pass without progress, it says how long the step has been waiting
+    instead.
+    """
     from rich.text import Text
 
     now = task.get_time()
@@ -429,6 +506,7 @@ class LiveTracker:
     """
 
     def __init__(self, console: "Console") -> None:
+        """Draw on console."""
         from rich.progress import Progress as RichProgress
         from rich.progress import ProgressColumn, SpinnerColumn, TextColumn
         from rich.table import Column
@@ -454,29 +532,42 @@ class LiveTracker:
             TextColumn(
                 "{task.description}",
                 markup=False,
-                table_column=Column(width=LABEL_WIDTH, no_wrap=True, overflow="ellipsis"),
+                table_column=Column(
+                    width=LABEL_WIDTH, no_wrap=True, overflow="ellipsis"
+                ),
             ),
             Bar(),
             Amount(),
             Times(),
             console=console,
             refresh_per_second=REFRESH,
-            transient=True,  # finished steps are printed lines; the running ones leave nothing behind
+            # Finished steps are printed lines; the running ones leave nothing behind.
+            transient=True,
         )
 
     def __enter__(self) -> "LiveTracker":
+        """Start drawing."""
         self.progress.start()
         return self
 
-    def __exit__(self, *exc: Any) -> None:
+    def __exit__(self, *exc: object) -> None:
+        """Stop drawing."""
         self.progress.stop()
 
     def step(self, label: str, total: int | None = None, unit: str = "") -> "_LiveStep":
-        task = self.progress.add_task(label, total=total, unit=unit, moved=self.progress.get_time())
+        """Start a step, drawn while it runs."""
+        task = self.progress.add_task(
+            label, total=total, unit=unit, moved=self.progress.get_time()
+        )
         return _LiveStep(self, task, label)
 
-    def record(self, mark: str, style: str, label: str, note: str, took: str | None) -> None:
-        """A finished step's permanent line: mark, label, note, and the time at the right edge."""
+    def record(
+        self, mark: str, style: str, label: str, note: str, took: str | None
+    ) -> None:
+        """Print a finished step's permanent line.
+
+        It holds the mark, label, note, and the time at the right edge.
+        """
         from rich.table import Table
         from rich.text import Text
 
@@ -505,15 +596,20 @@ class _LiveStep:
             progress.update(self._task, completed=done, total=total)
         else:
             self._done = done
-            progress.update(self._task, completed=done, total=total, moved=progress.get_time())
+            progress.update(
+                self._task, completed=done, total=total, moved=progress.get_time()
+            )
 
     def _end(self) -> str:
         self._gone()
         return elapsed(time.monotonic() - self._start)
 
     def _gone(self) -> None:
-        """Take the step off the display, and redraw it at once: until the next redraw, anything
-        printed would bring back the display as it last was, this step's bar included."""
+        """Take the step off the display, and redraw it at once.
+
+        Until the next redraw, anything printed would bring back the display as it last
+        was, this step's bar included.
+        """
         self._tracker.progress.remove_task(self._task)
         self._tracker.progress.refresh()
 
@@ -530,13 +626,17 @@ class _LiveStep:
         self._gone()
 
 
-# ---- choosing -----------------------------------------------------------------------------
+# ----
+# choosing -----------------------------------------------------------------------------
 
 
 @contextmanager
 def open_tracker(title: str) -> Iterator[Tracker]:
-    """The live display on a terminal, plain lines anywhere else. title names the run
-    in the plain header (the scheduled job's log gets one line per run with the date)."""
+    """Yield the live display on a terminal, and plain lines anywhere else.
+
+    title names the run in the plain header: the scheduled job's log gets one line per
+    run with the date.
+    """
     if sys.stdout.isatty():
         from rich.console import Console
 

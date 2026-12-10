@@ -1,0 +1,12 @@
+version: 2
+
+models:
+  - name: stg_cardmarket__products__v1
+    description: One Cardmarket product a row, for every capture of a product list.
+    columns:
+      - {name: cardmarket_id, data_tests: [present]}
+
+  - name: stg_cardmarket__price_guide__v1
+    description: One Cardmarket trend price a row, for every capture of a game's price guide.
+    columns:
+      - {name: cardmarket_id, data_tests: [present]}

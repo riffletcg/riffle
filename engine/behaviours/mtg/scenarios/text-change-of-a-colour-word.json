@@ -1,0 +1,107 @@
+{
+  "name": "text-change-of-a-colour-word",
+  "rules": [
+    "612.1",
+    "613.1c",
+    "702.16"
+  ],
+  "about": "An effect changes the word red to blue in a creature's text, so its protection from red becomes protection from blue. A red spell may now target it and a blue spell may not. The creature's own colour is not a word of its text and stays white.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Crimson Ward Knight",
+          "Island"
+        ],
+        "hand": [
+          "Chromatic Rewording"
+        ]
+      },
+      {
+        "battlefield": [
+          "Mountain",
+          "Island"
+        ],
+        "hand": [
+          "Ember Needle",
+          "Frost Needle"
+        ]
+      }
+    ]
+  },
+  "steps": [
+    {
+      "expect": {
+        "can": [
+          {
+            "player": 1,
+            "cast": "Frost Needle"
+          }
+        ],
+        "cannot": [
+          {
+            "player": 1,
+            "cast": "Ember Needle"
+          }
+        ]
+      }
+    },
+    {
+      "cast": {
+        "player": 0,
+        "card": "Chromatic Rewording",
+        "choose": [
+          {
+            "target": "Crimson Ward Knight"
+          }
+        ]
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "can": [
+          {
+            "player": 1,
+            "cast": "Ember Needle"
+          }
+        ],
+        "cannot": [
+          {
+            "player": 1,
+            "cast": "Frost Needle"
+          }
+        ],
+        "battlefield": [
+          {
+            "name": "Crimson Ward Knight",
+            "colours": [
+              "white"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "cast": {
+        "player": 1,
+        "card": "Ember Needle"
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "battlefield": [
+          {
+            "name": "Crimson Ward Knight",
+            "damage": 2
+          }
+        ]
+      }
+    }
+  ]
+}

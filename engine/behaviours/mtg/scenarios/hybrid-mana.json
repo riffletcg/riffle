@@ -1,0 +1,96 @@
+{
+  "name": "hybrid-mana",
+  "rules": [
+    "107.4e",
+    "202.2",
+    "601.2f"
+  ],
+  "about": "Each {W/U} in a cost is paid with one white or one blue mana and with no other. A Mountain and a Plains cannot pay for two of them; with an Island as well the Plains and the Island pay and the Mountain stays untapped. The creature is both white and blue.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Mountain",
+          "Plains"
+        ],
+        "hand": [
+          "Twofold Adept",
+          "Island"
+        ]
+      },
+      {}
+    ]
+  },
+  "steps": [
+    {
+      "expect": {
+        "cannot": [
+          {
+            "player": 0,
+            "cast": "Twofold Adept"
+          }
+        ]
+      }
+    },
+    {
+      "play": {
+        "player": 0,
+        "card": "Island"
+      }
+    },
+    {
+      "expect": {
+        "can": [
+          {
+            "player": 0,
+            "cast": "Twofold Adept"
+          }
+        ]
+      }
+    },
+    {
+      "cast": {
+        "player": 0,
+        "card": "Twofold Adept"
+      }
+    },
+    {
+      "expect": {
+        "stack": [
+          "Twofold Adept"
+        ],
+        "battlefield": [
+          {
+            "name": "Mountain",
+            "tapped": false
+          },
+          {
+            "name": "Plains",
+            "tapped": true
+          },
+          {
+            "name": "Island",
+            "tapped": true
+          }
+        ]
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "battlefield": [
+          {
+            "name": "Twofold Adept",
+            "colours": [
+              "white",
+              "blue"
+            ],
+            "power": 2
+          }
+        ]
+      }
+    }
+  ]
+}

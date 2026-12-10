@@ -1,0 +1,1 @@
+{"language_version": "0.2.0", "item_id": "llanowar-elves", "source": "hand-written", "status": "tested", "tests": [], "behaviour": {"name": "Llanowar Elves", "cost": "{G}", "types": ["creature"], "subtypes": ["elf", "druid"], "power": 1, "toughness": 1, "abilities": [{"kind": "activated", "cost": {"tap": true}, "effects": [{"add_mana": {"mana": "{G}"}}]}]}}

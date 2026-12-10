@@ -1,0 +1,123 @@
+{
+  "name": "twenty-one-commander-damage",
+  "rules": [
+    "704.6c",
+    "903"
+  ],
+  "about": "A player dealt 21 or more combat damage by one commander over the game loses, though the player has life left.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Mountain"
+        ],
+        "library": [
+          "Plains",
+          "Plains",
+          "Plains"
+        ],
+        "commander": "Legion Warlord"
+      },
+      {
+        "library": [
+          "Plains",
+          "Plains",
+          "Plains"
+        ],
+        "life": 40
+      }
+    ]
+  },
+  "steps": [
+    {
+      "cast": {
+        "player": 0,
+        "card": "Legion Warlord"
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "begin": {
+        "step": "declare_attackers",
+        "choose": [
+          {
+            "attack": {
+              "creature": "Legion Warlord",
+              "attacks": "player 1"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "begin": {
+        "step": "combat_damage"
+      }
+    },
+    {
+      "end_combat": {}
+    },
+    {
+      "turn": {
+        "player": 1
+      }
+    },
+    {
+      "turn": {
+        "player": 0,
+        "choose": [
+          {
+            "attack": {
+              "creature": "Legion Warlord",
+              "attacks": "player 1"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "expect": {
+        "life": [
+          20,
+          26
+        ],
+        "lost": [
+          false,
+          false
+        ]
+      }
+    },
+    {
+      "turn": {
+        "player": 1
+      }
+    },
+    {
+      "turn": {
+        "player": 0,
+        "choose": [
+          {
+            "attack": {
+              "creature": "Legion Warlord",
+              "attacks": "player 1"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "expect": {
+        "life": [
+          20,
+          19
+        ],
+        "lost": [
+          false,
+          true
+        ]
+      }
+    }
+  ]
+}

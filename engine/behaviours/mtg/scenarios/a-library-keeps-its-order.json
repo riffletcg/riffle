@@ -1,0 +1,67 @@
+{
+  "name": "a-library-keeps-its-order",
+  "rules": [
+    "401.2",
+    "121.1"
+  ],
+  "about": "A library keeps its order: a card put on the bottom stays under the others, and a player draws the top card.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Island",
+          "Grizzly Bears"
+        ],
+        "hand": [
+          "Bottom Lesson"
+        ],
+        "library": [
+          "Swamp",
+          "Forest",
+          "Mountain"
+        ]
+      },
+      {}
+    ]
+  },
+  "steps": [
+    {
+      "cast": {
+        "player": 0,
+        "card": "Bottom Lesson"
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "hand": [
+          1,
+          0
+        ],
+        "zones": [
+          {
+            "card": "Swamp",
+            "zone": "hand"
+          },
+          {
+            "card": "Forest",
+            "zone": "library",
+            "place": 0
+          },
+          {
+            "card": "Mountain",
+            "zone": "library",
+            "place": 1
+          },
+          {
+            "card": "Grizzly Bears",
+            "zone": "library",
+            "place": 2
+          }
+        ]
+      }
+    }
+  ]
+}

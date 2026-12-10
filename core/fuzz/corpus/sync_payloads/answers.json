@@ -1,0 +1,1 @@
+[{"change_id": "x", "kind": "accepted", "number": 1, "version": 1}, {"change_id": "x", "kind": "stale", "number": 2, "version": 2, "payload": "{\"name\":\"Theirs\"}"}, {"change_id": "x", "kind": "refused", "code": "sync.row_exists"}, {"change_id": "x", "kind": "gone"}]

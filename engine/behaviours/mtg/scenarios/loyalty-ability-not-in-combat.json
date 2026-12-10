@@ -1,0 +1,59 @@
+{
+  "name": "loyalty-ability-not-in-combat",
+  "rules": [
+    "606.3"
+  ],
+  "about": "A loyalty ability may not be activated outside a main phase, though the stack is empty and it is the controller's turn.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Loyal Planeswalker"
+        ]
+      },
+      {}
+    ]
+  },
+  "steps": [
+    {
+      "expect": {
+        "can": [
+          {
+            "player": 0,
+            "activate": "Loyal Planeswalker"
+          }
+        ]
+      }
+    },
+    {
+      "begin": {
+        "step": "beginning_of_combat"
+      }
+    },
+    {
+      "expect": {
+        "cannot": [
+          {
+            "player": 0,
+            "activate": "Loyal Planeswalker"
+          }
+        ]
+      }
+    },
+    {
+      "begin": {
+        "step": "postcombat_main"
+      }
+    },
+    {
+      "expect": {
+        "can": [
+          {
+            "player": 0,
+            "activate": "Loyal Planeswalker"
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,36 @@
+{
+  "language_version": "0.5.0",
+  "item_id": "shoreline-drifter",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "discard-as-a-cost"
+  ],
+  "behaviour": {
+    "name": "Shoreline Drifter",
+    "cost": "{3}{U}",
+    "types": [
+      "creature"
+    ],
+    "subtypes": [
+      "fish"
+    ],
+    "power": 3,
+    "toughness": 3,
+    "abilities": [
+      {
+        "kind": "activated",
+        "cost": {
+          "mana": "{U}",
+          "discard_this": true
+        },
+        "effects": [
+          {
+            "draw": {}
+          }
+        ],
+        "zone": "hand"
+      }
+    ]
+  }
+}

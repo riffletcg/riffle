@@ -1,0 +1,146 @@
+{
+  "name": "counters-as-a-cost",
+  "rules": [
+    "118.3",
+    "602.2b",
+    "704.5f"
+  ],
+  "about": "A cost of removing a counter can be paid once for each counter there is. A cost of putting a -1/-1 counter on a creature is paid even when it leaves the creature with no toughness: the creature is then put into the graveyard, and the abilities still resolve.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          {
+            "card": "Charged Coil",
+            "counters": {
+              "charge": 2
+            }
+          },
+          "Self-Flayer"
+        ]
+      },
+      {}
+    ]
+  },
+  "steps": [
+    {
+      "activate": {
+        "player": 0,
+        "card": "Charged Coil",
+        "choose": [
+          {
+            "target": "player 1"
+          }
+        ]
+      }
+    },
+    {
+      "expect": {
+        "battlefield": [
+          {
+            "name": "Charged Coil",
+            "counters": {
+              "charge": 1
+            }
+          }
+        ]
+      }
+    },
+    {
+      "activate": {
+        "player": 0,
+        "card": "Charged Coil",
+        "choose": [
+          {
+            "target": "player 1"
+          }
+        ]
+      }
+    },
+    {
+      "expect": {
+        "battlefield": [
+          {
+            "name": "Charged Coil",
+            "counters": {}
+          }
+        ],
+        "cannot": [
+          {
+            "player": 0,
+            "activate": "Charged Coil"
+          }
+        ]
+      }
+    },
+    {
+      "resolve": {
+        "times": 2
+      }
+    },
+    {
+      "expect": {
+        "life": [
+          20,
+          18
+        ]
+      }
+    },
+    {
+      "activate": {
+        "player": 0,
+        "card": "Self-Flayer"
+      }
+    },
+    {
+      "expect": {
+        "battlefield": [
+          {
+            "name": "Self-Flayer",
+            "power": 1,
+            "toughness": 1,
+            "counters": {
+              "-1/-1": 1
+            }
+          }
+        ]
+      }
+    },
+    {
+      "activate": {
+        "player": 0,
+        "card": "Self-Flayer"
+      }
+    },
+    {
+      "expect": {
+        "absent": [
+          "Self-Flayer"
+        ],
+        "zones": [
+          {
+            "card": "Self-Flayer",
+            "zone": "graveyard"
+          }
+        ],
+        "stack": [
+          "ability of Self-Flayer",
+          "ability of Self-Flayer"
+        ]
+      }
+    },
+    {
+      "resolve": {
+        "times": 2
+      }
+    },
+    {
+      "expect": {
+        "life": [
+          24,
+          18
+        ]
+      }
+    }
+  ]
+}

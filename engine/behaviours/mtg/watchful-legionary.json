@@ -1,0 +1,27 @@
+{
+  "language_version": "0.5.0",
+  "item_id": "watchful-legionary",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "vigilance"
+  ],
+  "behaviour": {
+    "name": "Watchful Legionary",
+    "cost": "{1}{W}",
+    "types": [
+      "creature"
+    ],
+    "subtypes": [
+      "soldier"
+    ],
+    "power": 2,
+    "toughness": 2,
+    "abilities": [
+      {
+        "kind": "keyword",
+        "keyword": "vigilance"
+      }
+    ]
+  }
+}

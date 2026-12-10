@@ -1,0 +1,110 @@
+{
+  "name": "two-blockers-divided-damage",
+  "rules": [
+    "509.1",
+    "510.1c",
+    "510.2"
+  ],
+  "about": "A tapped creature cannot block. Two creatures block one attacker, whose controller divides its 3 damage between them as chosen: 1 to the first and 2 to the second, so only the second dies. Both blockers deal their damage to the attacker, which dies.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Tall Legionary"
+        ]
+      },
+      {
+        "battlefield": [
+          "Line Legionary",
+          "Grizzly Bears",
+          {
+            "card": "Wall Legionary",
+            "tapped": true
+          }
+        ]
+      }
+    ]
+  },
+  "steps": [
+    {
+      "begin": {
+        "step": "declare_attackers",
+        "choose": [
+          {
+            "attack": {
+              "creature": "Tall Legionary",
+              "attacks": "player 1"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "expect": {
+        "can_block": [
+          {
+            "creature": "Line Legionary",
+            "blocks": "Tall Legionary"
+          }
+        ],
+        "cannot_block": [
+          {
+            "creature": "Wall Legionary",
+            "blocks": "Tall Legionary"
+          }
+        ]
+      }
+    },
+    {
+      "begin": {
+        "step": "declare_blockers",
+        "choose": [
+          {
+            "block": {
+              "creature": "Line Legionary",
+              "blocks": "Tall Legionary"
+            }
+          },
+          {
+            "block": {
+              "creature": "Grizzly Bears",
+              "blocks": "Tall Legionary"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "begin": {
+        "step": "combat_damage",
+        "choose": [
+          {
+            "assign": {
+              "from": "Tall Legionary",
+              "to": "Line Legionary",
+              "amount": 1
+            }
+          }
+        ]
+      }
+    },
+    {
+      "expect": {
+        "life": [
+          20,
+          20
+        ],
+        "absent": [
+          "Grizzly Bears",
+          "Tall Legionary"
+        ],
+        "battlefield": [
+          {
+            "name": "Line Legionary",
+            "damage": 1
+          }
+        ]
+      }
+    }
+  ]
+}

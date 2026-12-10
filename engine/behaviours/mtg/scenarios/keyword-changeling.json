@@ -1,0 +1,38 @@
+{
+  "name": "keyword-changeling",
+  "rules": [
+    "702.73a",
+    "205.3m"
+  ],
+  "about": "A creature with changeling is every creature type, so an effect that gives Spirits +1/+1 gives it +1/+1, and not a Bear.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Changeling Adept",
+          "Grizzly Bears",
+          "Spirit Banner"
+        ]
+      },
+      {}
+    ]
+  },
+  "steps": [
+    {
+      "expect": {
+        "battlefield": [
+          {
+            "name": "Changeling Adept",
+            "power": 3,
+            "toughness": 3
+          },
+          {
+            "name": "Grizzly Bears",
+            "power": 2,
+            "toughness": 2
+          }
+        ]
+      }
+    }
+  ]
+}

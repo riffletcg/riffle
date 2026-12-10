@@ -1,0 +1,53 @@
+{
+  "name": "aura-swap",
+  "rules": [
+    "702.65a",
+    "701.12a"
+  ],
+  "about": "Aura swap exchanges the Aura on the battlefield with an Aura card in its controller's hand.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Grizzly Bears",
+          {
+            "card": "Swapping Aura",
+            "attached_to": "Grizzly Bears"
+          },
+          "Plains"
+        ],
+        "hand": [
+          "Legion Banner"
+        ]
+      },
+      {}
+    ]
+  },
+  "steps": [
+    {
+      "activate": {
+        "player": 0,
+        "card": "Swapping Aura"
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "zones": [
+          {
+            "card": "Swapping Aura",
+            "zone": "hand"
+          }
+        ],
+        "battlefield": [
+          {
+            "name": "Legion Banner",
+            "attached_to": "Grizzly Bears"
+          }
+        ]
+      }
+    }
+  ]
+}

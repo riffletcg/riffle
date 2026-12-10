@@ -1,0 +1,25 @@
+{
+  "schema_version": "0.5.0",
+  "name": "A four-player Commander pod",
+  "description": "The share of games each of four Commander decks wins in a pod where every seat chooses at random, each deck going first in every fourth game. One deck is led by two partner commanders.",
+  "game": "mtg",
+  "format": "commander",
+  "list": "lists/commander-red.txt",
+  "releases": {
+    "catalog": {"path": "../fixtures/mtg.json", "dataset": "catalog", "version": "fixture.2"},
+    "behaviours": "../../behaviours/mtg"
+  },
+  "seed": 20261207,
+  "games": 200,
+  "run": {
+    "kind": "matchup",
+    "opponent": ["lists/commander-white.txt", "lists/commander-blue-red.txt", "lists/commander-black-red.txt"],
+    "turns": 100,
+    "policies": [
+      {"name": "random", "version": "1"},
+      {"name": "random", "version": "1"},
+      {"name": "random", "version": "1"},
+      {"name": "random", "version": "1"}
+    ]
+  }
+}

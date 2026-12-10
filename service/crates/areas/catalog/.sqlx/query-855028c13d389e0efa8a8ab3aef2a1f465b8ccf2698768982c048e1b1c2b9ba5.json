@@ -1,0 +1,54 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT format, market, status FROM legalities WHERE release = $1 AND game_id = $2 AND item_id = $3 ORDER BY format, market",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "format",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "legalities",
+            "name": "format"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "market",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "legalities",
+            "name": "market"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "status",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "legalities",
+            "name": "status"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "855028c13d389e0efa8a8ab3aef2a1f465b8ccf2698768982c048e1b1c2b9ba5"
+}

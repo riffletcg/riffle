@@ -1,0 +1,471 @@
+{
+ "fields": [
+  {
+   "children": [],
+   "metadata": [
+    {
+     "key": "origin",
+     "value": "riffle"
+    }
+   ],
+   "name": "item_id",
+   "nullable": false,
+   "type": {
+    "name": "utf8"
+   }
+  },
+  {
+   "children": [],
+   "metadata": [
+    {
+     "key": "description",
+     "value": "The game the row belongs to."
+    },
+    {
+     "key": "origin",
+     "value": "riffle"
+    }
+   ],
+   "name": "game_id",
+   "nullable": false,
+   "type": {
+    "name": "utf8"
+   }
+  },
+  {
+   "children": [],
+   "metadata": [
+    {
+     "key": "origin",
+     "value": "riffle"
+    }
+   ],
+   "name": "component",
+   "nullable": false,
+   "type": {
+    "name": "utf8"
+   }
+  },
+  {
+   "children": [],
+   "metadata": [
+    {
+     "key": "origin",
+     "value": "riffle"
+    }
+   ],
+   "name": "collectible",
+   "nullable": false,
+   "type": {
+    "name": "bool"
+   }
+  },
+  {
+   "children": [],
+   "metadata": [
+    {
+     "key": "description",
+     "value": "The item's own name; search_names holds every other name it goes by."
+    },
+    {
+     "key": "origin",
+     "value": "catalog"
+    }
+   ],
+   "name": "name",
+   "nullable": false,
+   "type": {
+    "name": "utf8"
+   }
+  },
+  {
+   "children": [],
+   "metadata": [
+    {
+     "key": "description",
+     "value": "The rules text, the faces' texts joined for a card of several."
+    },
+    {
+     "key": "origin",
+     "value": "catalog"
+    }
+   ],
+   "name": "text",
+   "nullable": true,
+   "type": {
+    "name": "utf8"
+   }
+  },
+  {
+   "children": [],
+   "metadata": [
+    {
+     "key": "origin",
+     "value": "catalog"
+    }
+   ],
+   "name": "type",
+   "nullable": true,
+   "type": {
+    "name": "utf8"
+   }
+  },
+  {
+   "children": [],
+   "metadata": [
+    {
+     "key": "description",
+     "value": "The item's cost, for Magic its mana value."
+    },
+    {
+     "key": "origin",
+     "value": "catalog"
+    }
+   ],
+   "name": "cost",
+   "nullable": true,
+   "type": {
+    "name": "floatingpoint",
+    "precision": "DOUBLE"
+   }
+  },
+  {
+   "children": [],
+   "metadata": [
+    {
+     "key": "origin",
+     "value": "catalog"
+    }
+   ],
+   "name": "mana_cost",
+   "nullable": true,
+   "type": {
+    "name": "utf8"
+   }
+  },
+  {
+   "children": [],
+   "metadata": [
+    {
+     "key": "origin",
+     "value": "catalog"
+    }
+   ],
+   "name": "mana_value",
+   "nullable": true,
+   "type": {
+    "name": "floatingpoint",
+    "precision": "DOUBLE"
+   }
+  },
+  {
+   "children": [
+    {
+     "children": [],
+     "metadata": [],
+     "name": "item",
+     "nullable": true,
+     "type": {
+      "name": "utf8"
+     }
+    }
+   ],
+   "metadata": [
+    {
+     "key": "description",
+     "value": "The colours, each a lower-case letter."
+    },
+    {
+     "key": "origin",
+     "value": "catalog"
+    }
+   ],
+   "name": "colors",
+   "nullable": true,
+   "type": {
+    "name": "list"
+   }
+  },
+  {
+   "children": [
+    {
+     "children": [],
+     "metadata": [],
+     "name": "item",
+     "nullable": true,
+     "type": {
+      "name": "utf8"
+     }
+    }
+   ],
+   "metadata": [
+    {
+     "key": "origin",
+     "value": "catalog"
+    }
+   ],
+   "name": "color_identity",
+   "nullable": true,
+   "type": {
+    "name": "list"
+   }
+  },
+  {
+   "children": [],
+   "metadata": [
+    {
+     "key": "description",
+     "value": "Empty where the value is not a number."
+    },
+    {
+     "key": "origin",
+     "value": "catalog"
+    }
+   ],
+   "name": "power",
+   "nullable": true,
+   "type": {
+    "name": "floatingpoint",
+    "precision": "DOUBLE"
+   }
+  },
+  {
+   "children": [],
+   "metadata": [
+    {
+     "key": "origin",
+     "value": "catalog"
+    }
+   ],
+   "name": "toughness",
+   "nullable": true,
+   "type": {
+    "name": "floatingpoint",
+    "precision": "DOUBLE"
+   }
+  },
+  {
+   "children": [],
+   "metadata": [
+    {
+     "key": "origin",
+     "value": "catalog"
+    }
+   ],
+   "name": "loyalty",
+   "nullable": true,
+   "type": {
+    "name": "floatingpoint",
+    "precision": "DOUBLE"
+   }
+  },
+  {
+   "children": [],
+   "metadata": [
+    {
+     "key": "origin",
+     "value": "catalog"
+    }
+   ],
+   "name": "faction",
+   "nullable": true,
+   "type": {
+    "name": "utf8"
+   }
+  },
+  {
+   "children": [],
+   "metadata": [
+    {
+     "key": "description",
+     "value": "For Flesh and Blood, the resources the card makes when pitched."
+    },
+    {
+     "key": "origin",
+     "value": "catalog"
+    }
+   ],
+   "name": "pitch",
+   "nullable": true,
+   "type": {
+    "bitWidth": 32,
+    "isSigned": true,
+    "name": "int"
+   }
+  },
+  {
+   "children": [
+    {
+     "children": [],
+     "metadata": [],
+     "name": "item",
+     "nullable": true,
+     "type": {
+      "name": "utf8"
+     }
+    }
+   ],
+   "metadata": [
+    {
+     "key": "description",
+     "value": "For Flesh and Blood, the card's classes."
+    },
+    {
+     "key": "origin",
+     "value": "catalog"
+    }
+   ],
+   "name": "classes",
+   "nullable": true,
+   "type": {
+    "name": "list"
+   }
+  },
+  {
+   "children": [
+    {
+     "children": [],
+     "metadata": [],
+     "name": "item",
+     "nullable": true,
+     "type": {
+      "name": "utf8"
+     }
+    }
+   ],
+   "metadata": [
+    {
+     "key": "description",
+     "value": "For Flesh and Blood, the card's talents."
+    },
+    {
+     "key": "origin",
+     "value": "catalog"
+    }
+   ],
+   "name": "talents",
+   "nullable": true,
+   "type": {
+    "name": "list"
+   }
+  },
+  {
+   "children": [
+    {
+     "children": [
+      {
+       "children": [],
+       "metadata": [],
+       "name": "key",
+       "nullable": false,
+       "type": {
+        "name": "utf8"
+       }
+      },
+      {
+       "children": [],
+       "metadata": [],
+       "name": "value",
+       "nullable": true,
+       "type": {
+        "name": "utf8"
+       }
+      }
+     ],
+     "metadata": [],
+     "name": "entries",
+     "nullable": false,
+     "type": {
+      "name": "struct"
+     }
+    }
+   ],
+   "metadata": [
+    {
+     "key": "description",
+     "value": "The item's status by format, or by format@market where it holds in one market only."
+    },
+    {
+     "key": "origin",
+     "value": "riffle"
+    }
+   ],
+   "name": "legalities",
+   "nullable": false,
+   "type": {
+    "keysSorted": false,
+    "name": "map"
+   }
+  },
+  {
+   "children": [
+    {
+     "children": [],
+     "metadata": [],
+     "name": "item",
+     "nullable": true,
+     "type": {
+      "name": "utf8"
+     }
+    }
+   ],
+   "metadata": [
+    {
+     "key": "description",
+     "value": "The item's tags."
+    },
+    {
+     "key": "origin",
+     "value": "riffle"
+    }
+   ],
+   "name": "tags",
+   "nullable": false,
+   "type": {
+    "name": "list"
+   }
+  },
+  {
+   "children": [],
+   "metadata": [
+    {
+     "key": "description",
+     "value": "The stamp of the capture where the row last changed."
+    },
+    {
+     "key": "origin",
+     "value": "riffle"
+    }
+   ],
+   "name": "updated_at",
+   "nullable": false,
+   "type": {
+    "name": "timestamp",
+    "timezone": "UTC",
+    "unit": "MICROSECOND"
+   }
+  }
+ ],
+ "metadata": [
+  {
+   "key": "dataset",
+   "value": "search"
+  },
+  {
+   "key": "description",
+   "value": "Each item with every item-level field the search language asks about."
+  },
+  {
+   "key": "key",
+   "value": "[\"item_id\"]"
+  },
+  {
+   "key": "schema_version",
+   "value": "1"
+  },
+  {
+   "key": "table",
+   "value": "search_items"
+  }
+ ]
+}

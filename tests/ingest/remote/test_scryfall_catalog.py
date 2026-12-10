@@ -18,7 +18,13 @@ from riffle.ingest.remote import scryfall_catalog as sc
 PUBLISHED = datetime(2026, 9, 24, 21, 5, 36, tzinfo=UTC)
 LEGAL = {"standard": "not_legal", "modern": "legal", "commander": "legal"}
 SETS = [
-    {"id": "set-rav", "code": "rav", "name": "Ravnica", "set_type": "expansion", "released_at": "2005-10-07"},
+    {
+        "id": "set-rav",
+        "code": "rav",
+        "name": "Ravnica",
+        "set_type": "expansion",
+        "released_at": "2005-10-07",
+    },
     {
         "id": "set-prav",
         "code": "prav",
@@ -30,7 +36,12 @@ SETS = [
         "block": "Ravnica",
         "icon_svg_uri": "https://svgs.scryfall.io/sets/rav.svg?1",
     },
-    {"id": "set-orphan", "code": "xyz", "name": "Orphan Promos", "parent_set_code": "gone"},
+    {
+        "id": "set-orphan",
+        "code": "xyz",
+        "name": "Orphan Promos",
+        "parent_set_code": "gone",
+    },
 ]
 
 
@@ -70,7 +81,10 @@ def printing(**fields):
         "penny_rank": 90,
         "uri": "https://api.scryfall.com/cards/p-mortify",
         "purchase_uris": {"tcgplayer": "https://example.com"},
-        "image_uris": {"normal": "https://cards.scryfall.io/normal/front/p-mortify.jpg?1", "small": "s"},
+        "image_uris": {
+            "normal": "https://cards.scryfall.io/normal/front/p-mortify.jpg?1",
+            "small": "s",
+        },
         "prices": {
             "usd": "0.25",
             "usd_foil": "1.50",
@@ -99,7 +113,8 @@ def one(rows, ref):
     return next(r for r in rows if r.ref == ref)
 
 
-# ---- cards ----------------------------------------------------------------------------
+# ----
+# cards ----------------------------------------------------------------------------
 
 
 def test_a_card_and_its_printing():
@@ -120,9 +135,19 @@ def test_a_card_and_its_printing():
         "layout": "normal",
         "reserved": False,
     }
-    assert card.extra == {"game_changer": False}  # EDHREC and Penny ranks move daily: left out
+    assert card.extra == {
+        "game_changer": False
+    }  # EDHREC and Penny ranks move daily: left out
     (p,) = batch.printings
-    assert (p.ref, p.card, p.set, p.collector_number, p.lang, p.rarity, p.released_at) == (
+    assert (
+        p.ref,
+        p.card,
+        p.set,
+        p.collector_number,
+        p.lang,
+        p.rarity,
+        p.released_at,
+    ) == (
         "p-mortify",
         "o-mortify",
         "set-rav",
@@ -153,12 +178,18 @@ def test_a_card_and_its_printing():
         "tix": Decimal("0.03"),
     }
     assert batch.legalities == {"o-mortify": LEGAL}
-    assert batch.formats == {"commander": "Commander", "modern": "Modern", "standard": "Standard"}
+    assert batch.formats == {
+        "commander": "Commander",
+        "modern": "Modern",
+        "standard": "Standard",
+    }
     assert (batch.game, batch.seen_at) == ("mtg", PUBLISHED)
 
 
 def test_mtgo_and_arena_ids_are_offered_for_mapping():
-    batch = build(printing(arena_id=900), printing(id="p-2", mtgo_id=None, mtgo_foil_id=None))
+    batch = build(
+        printing(arena_id=900), printing(id="p-2", mtgo_id=None, mtgo_foil_id=None)
+    )
     assert batch.printing_ids == [
         ("mtgo", "111", "p-mortify"),
         ("mtgo", "112", "p-mortify"),
@@ -169,9 +200,16 @@ def test_mtgo_and_arena_ids_are_offered_for_mapping():
 def test_legality_merges_across_printings_strongest_first():
     """A non-tournament printing says not_legal everywhere; the card is still legal."""
     gold = printing(
-        id="p-gold", legalities={"standard": "not_legal", "modern": "not_legal", "commander": "not_legal"}
+        id="p-gold",
+        legalities={
+            "standard": "not_legal",
+            "modern": "not_legal",
+            "commander": "not_legal",
+        },
     )
-    banned = printing(id="p-new", legalities={**LEGAL, "commander": "banned", "future": "legal"})
+    banned = printing(
+        id="p-new", legalities={**LEGAL, "commander": "banned", "future": "legal"}
+    )
     batch = build(gold, printing(), banned)
     assert batch.legalities["o-mortify"] == {
         "standard": "not_legal",
@@ -245,7 +283,10 @@ def test_a_double_faced_card_takes_its_front_face_s_colors_and_cost():
             "artist": "Matt Stewart",
             "image_url": "https://cards.scryfall.io/normal/front/d.jpg",
         },
-        {"name": "Insectile Aberration", "image_url": "https://cards.scryfall.io/normal/back/d.jpg"},
+        {
+            "name": "Insectile Aberration",
+            "image_url": "https://cards.scryfall.io/normal/back/d.jpg",
+        },
     ]
 
 
@@ -264,7 +305,9 @@ def test_a_split_card_keeps_its_own_cost_and_joins_its_faces_text():
     )
     del fire_ice["oracle_text"]
     (card,) = build(fire_ice).cards
-    assert card.specific["mana_cost"] == "{1}{R} // {1}{U}" and card.specific["colors"] == ["U", "R"]
+    assert card.specific["mana_cost"] == "{1}{R} // {1}{U}" and card.specific[
+        "colors"
+    ] == ["U", "R"]
     assert card.rules_text == "Fire deals 2 damage."  # empty faces add nothing
 
 
@@ -286,9 +329,20 @@ def reversible(ref="p-rev", oracle="o-mortify"):
         layout="reversible_card",
         set_id="set-prav",
         collector_number="9",
-        card_faces=[face(**side, artist="A", flavor_text="front"), face(**side, artist="B")],
+        card_faces=[
+            face(**side, artist="A", flavor_text="front"),
+            face(**side, artist="B"),
+        ],
     )
-    for key in ("oracle_id", "mana_cost", "cmc", "type_line", "oracle_text", "colors", "image_uris"):
+    for key in (
+        "oracle_id",
+        "mana_cost",
+        "cmc",
+        "type_line",
+        "oracle_text",
+        "colors",
+        "image_uris",
+    ):
         del card[key]
     return card
 
@@ -296,7 +350,9 @@ def reversible(ref="p-rev", oracle="o-mortify"):
 def test_a_reversible_printing_belongs_to_its_faces_card():
     batch = build(reversible(), printing())
     card = one(batch.cards, "o-mortify")
-    assert card.name == "Mortify" and "card_faces" not in card.extra  # from the normal printing
+    assert (
+        card.name == "Mortify" and "card_faces" not in card.extra
+    )  # from the normal printing
     rev = one(batch.printings, "p-rev")
     assert rev.card == "o-mortify"
     assert rev.extra["card_faces"] == [
@@ -312,7 +368,9 @@ def test_a_card_known_only_from_a_reversible_printing_takes_the_face_s_fields():
         "Instant",
         "Destroy target creature or enchantment.",
     )
-    assert card.specific["layout"] == "normal" and card.specific["mana_value"] == Decimal("3.0")
+    assert card.specific["layout"] == "normal" and card.specific[
+        "mana_value"
+    ] == Decimal("3.0")
     assert card.specific["colors"] == ["W", "B"] and "card_faces" not in card.extra
 
 
@@ -325,7 +383,14 @@ def test_a_printing_without_an_oracle_id_anywhere_is_an_error():
 
 @pytest.mark.parametrize(
     ("given", "expected"),
-    [("0.25", Decimal("0.25")), (None, None), ("", None), ("n/a", None), ("NaN", None), (2, Decimal("2"))],
+    [
+        ("0.25", Decimal("0.25")),
+        (None, None),
+        ("", None),
+        ("n/a", None),
+        ("NaN", None),
+        (2, Decimal(2)),
+    ],
 )
 def test_prices(given, expected):
     (p,) = build(printing(prices={"usd": given})).printings
@@ -333,17 +398,22 @@ def test_prices(given, expected):
 
 
 def test_colorless_symbols_follow_the_colors():
-    (card,) = build(printing(produced_mana=["C", "G", "W"], color_indicator=["G", "W"])).cards
+    (card,) = build(
+        printing(produced_mana=["C", "G", "W"], color_indicator=["G", "W"])
+    ).cards
     assert card.extra["produced_mana"] == ["W", "G", "C"]
     assert card.extra["color_indicator"] == ["W", "G"]
 
 
-# ---- sets -------------------------------------------------------------------------------
+# ----
+# sets -------------------------------------------------------------------------------
 
 
 def test_sets_come_from_the_set_list_with_their_parents():
     batch = build(printing(), printing(id="p-promo", set_id="set-prav", set="prav"))
-    rav, prav, orphan = (one(batch.sets, ref) for ref in ("set-rav", "set-prav", "set-orphan"))
+    rav, prav, orphan = (
+        one(batch.sets, ref) for ref in ("set-rav", "set-prav", "set-orphan")
+    )
     assert (rav.code, rav.name, rav.set_type, rav.released_at, rav.parent) == (
         "rav",
         "Ravnica",
@@ -352,13 +422,21 @@ def test_sets_come_from_the_set_list_with_their_parents():
         None,
     )
     assert prav.parent == "set-rav"
-    assert prav.extra == {"digital": False, "block": "Ravnica"}  # the icon URL is left out
+    assert prav.extra == {
+        "digital": False,
+        "block": "Ravnica",
+    }  # the icon URL is left out
     assert orphan.parent is None  # its parent isn't in the list
     assert len(batch.sets) == 3  # listed sets without printings are kept
 
 
 def test_a_set_the_list_lacks_is_built_from_what_its_cards_say():
-    batch = build(printing(set_id="set-new", set="new", set_name="Brand New", set_type="expansion"), sets=[])
+    batch = build(
+        printing(
+            set_id="set-new", set="new", set_name="Brand New", set_type="expansion"
+        ),
+        sets=[],
+    )
     (new,) = batch.sets
     assert (new.ref, new.code, new.name, new.set_type, new.released_at, new.parent) == (
         "set-new",
@@ -372,25 +450,41 @@ def test_a_set_the_list_lacks_is_built_from_what_its_cards_say():
 
 def test_progress_is_reported_every_thousand_printings():
     seen: list[int] = []
-    build(*(printing(id=f"p-{n}", collector_number=str(n)) for n in range(2500)), progress=seen.append)
+    build(
+        *(printing(id=f"p-{n}", collector_number=str(n)) for n in range(2500)),
+        progress=seen.append,
+    )
     assert seen == [1000, 2000]
 
 
-# ---- the step's note ------------------------------------------------------------------------
+# ---- the step's
+# note ------------------------------------------------------------------------
 
 
 def test_summary():
-    result = LoadResult(sets=1052, cards=38690, printings=118389, written={"cards": 3, "external_ids": 1201})
-    assert sc.summary(result) == "38,690 cards · 118,389 printings · 1,052 sets · 1,204 rows written"
+    result = LoadResult(
+        sets=1052,
+        cards=38690,
+        printings=118389,
+        written={"cards": 3, "external_ids": 1201},
+    )
+    assert (
+        sc.summary(result)
+        == "38,690 cards · 118,389 printings · 1,052 sets · 1,204 rows written"
+    )
     result = LoadResult(sets=1, cards=2, printings=3, shared={"arena": 22})
-    assert sc.summary(result) == "2 cards · 3 printings · 1 sets · unchanged · 22 shared arena IDs unmapped"
+    assert (
+        sc.summary(result)
+        == "2 cards · 3 printings · 1 sets · unchanged · 22 shared arena IDs unmapped"
+    )
 
 
-# ---- loading the download ------------------------------------------------------------------
+# ---- loading the
+# download ------------------------------------------------------------------
 
 
 def write_download(cards, sets=SETS, published=PUBLISHED):
-    """A bulk file, set list, and bulk-meta.json, as riffle ingest scryfall leaves them."""
+    """The bulk file, set list, and bulk-meta.json riffle ingest scryfall leaves."""
     folder = scryfall.meta_path().parent
     (folder / "scryfall").mkdir(parents=True, exist_ok=True)
     with gzip.open(folder / "default-cards.jsonl.gz", "wt", encoding="utf-8") as f:
@@ -401,15 +495,24 @@ def write_download(cards, sets=SETS, published=PUBLISHED):
 
 @pytest.mark.postgres
 def test_the_download_is_loaded_once(pg):
-    write_download([printing(), printing(id="p-promo", set_id="set-prav", set="prav", collector_number="9")])
+    write_download(
+        [
+            printing(),
+            printing(id="p-promo", set_id="set-prav", set="prav", collector_number="9"),
+        ]
+    )
     first = sc.load_catalog(pg)
     assert first.published == PUBLISHED and first.result is not None
     assert (first.result.cards, first.result.printings, first.result.sets) == (1, 2, 3)
-    assert sc.load_catalog(pg) == sc.Loaded(PUBLISHED, None)  # Postgres holds this file already
+    assert sc.load_catalog(pg) == sc.Loaded(
+        PUBLISHED, None
+    )  # Postgres holds this file already
     forced = sc.load_catalog(pg, force=True)
     assert forced.result is not None and forced.result.changed == 0
     counts = pg.execute(
-        text("SELECT (SELECT count(*) FROM printings), (SELECT count(*) FROM legalities)")
+        text(
+            "SELECT (SELECT count(*) FROM printings), (SELECT count(*) FROM legalities)"
+        )
     ).one()
     assert counts == (2, 3)
 
@@ -432,7 +535,9 @@ def test_a_newer_download_is_loaded(pg):
 
 @pytest.mark.postgres
 def test_there_is_nothing_to_load_before_the_first_download(pg):
-    with pytest.raises(sc.NotReady, match="no bulk file yet — run: riffle ingest scryfall"):
+    with pytest.raises(
+        sc.NotReady, match="no bulk file yet — run: riffle ingest scryfall"
+    ):
         sc.load_catalog(pg)
 
 
@@ -440,7 +545,8 @@ def test_there_is_nothing_to_load_before_the_first_download(pg):
 def test_the_schema_must_be_at_head(monkeypatch, revision, shown):
     monkeypatch.setattr(migrate, "revision", lambda conn: revision)
     with pytest.raises(
-        sc.NotReady, match=f"schema {shown}, head is {migrate.head()} — run: riffle db upgrade"
+        sc.NotReady,
+        match=f"schema {shown}, head is {migrate.head()} — run: riffle db upgrade",
     ):
         # nothing usable: NotReady is raised before the connection is touched
         sc.load_catalog(cast(Connection, None))
@@ -479,7 +585,9 @@ def test_the_step_reports_what_the_load_wrote(monkeypatch, tracker):
         return sc.Loaded(PUBLISHED, result)
 
     assert update_with(monkeypatch, tracker, load_catalog) is result
-    assert tracker.outcomes() == {"card catalog": ("ok", "2 cards · 3 printings · 1 sets · 2 rows written")}
+    assert tracker.outcomes() == {
+        "card catalog": ("ok", "2 cards · 3 printings · 1 sets · 2 rows written")
+    }
     (step,) = tracker.steps
     assert (step.unit, step.updates) == ("printings", [(1000, 3)])
 
@@ -493,7 +601,9 @@ def test_the_step_says_when_postgres_holds_the_download_already(monkeypatch, tra
 
     assert update_with(monkeypatch, tracker, load_catalog) is None
     assert forced == [False]
-    assert tracker.outcomes() == {"card catalog": ("ok", "current, Scryfall 2026-09-24")}
+    assert tracker.outcomes() == {
+        "card catalog": ("ok", "current, Scryfall 2026-09-24")
+    }
 
 
 @pytest.mark.parametrize(
@@ -518,8 +628,12 @@ def test_a_failed_load_is_reported_never_raised(monkeypatch, tracker, error, not
 
 
 def test_an_unreachable_server_is_reported(tracker):
-    assert sc.update(tracker) is None  # the test config's database, on a port nothing listens on
+    assert (
+        sc.update(tracker) is None
+    )  # the test config's database, on a port nothing listens on
     (outcome,) = tracker.outcomes().values()
     assert outcome is not None and outcome[0] == "fail"
-    assert outcome[1].startswith("can't reach Postgres at postgresql+psycopg://tcg@127.0.0.1:1/unreachable: ")
+    assert outcome[1].startswith(
+        "can't reach Postgres at postgresql+psycopg://tcg@127.0.0.1:1/unreachable: "
+    )
     assert outcome[1].endswith("(riffle db up starts it)")

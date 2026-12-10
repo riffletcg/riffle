@@ -1,0 +1,74 @@
+name: Image
+
+# Builds one container image from a release tag, pushes it to GitHub's container registry,
+# and attests how it was built with GitHub's artifact attestations, which name this workflow,
+# the tag, and the commit. The tag workflow runs it for the platform's image (`v*`, from
+# Containerfile) and the service's (`service/v*`, from service/Dockerfile); nothing else
+# starts it.
+#
+# The image is dated by its commit, as both files ask, so one commit gives one image. It
+# runs in the release-deposit environment, which waits for the owner and admits only
+# release tags.
+
+on:
+  workflow_call:
+    inputs:
+      file:
+        description: The file the image is built from, from the repository root
+        required: true
+        type: string
+      image:
+        description: The image's name in the registry, as ghcr.io/riffletcg/riffle
+        required: true
+        type: string
+      version:
+        description: The version the image is tagged with, as 0.4.0
+        required: true
+        type: string
+    outputs:
+      digest:
+        description: The pushed image's digest
+        value: ${{ jobs.image.outputs.digest }}
+
+permissions: {}
+
+jobs:
+  image:
+    runs-on: ubuntu-latest
+    environment: release-deposit
+    permissions:
+      contents: read
+      # Pushing to the registry, and the attestation beside the image.
+      packages: write
+      attestations: write
+      # The attestation is signed keylessly with this run's identity token.
+      id-token: write
+    outputs:
+      digest: ${{ steps.build.outputs.digest }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Date the image by its commit
+        run: echo "SOURCE_DATE_EPOCH=$(git log -1 --format=%ct)" >> "$GITHUB_ENV"
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - id: build
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          file: ${{ inputs.file }}
+          build-args: SOURCE_DATE_EPOCH=${{ env.SOURCE_DATE_EPOCH }}
+          labels: |
+            org.opencontainers.image.version=${{ inputs.version }}
+            org.opencontainers.image.revision=${{ github.sha }}
+          outputs: type=image,name=${{ inputs.image }}:${{ inputs.version }},push=true,rewrite-timestamp=true
+      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-name: ${{ inputs.image }}
+          subject-digest: ${{ steps.build.outputs.digest }}
+          push-to-registry: true

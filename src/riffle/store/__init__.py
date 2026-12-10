@@ -1,4 +1,6 @@
-"""Card data lookups. Catalog is the interface; PostgresCatalog (store.postgres) the real one.
+"""Card data lookups.
+
+Catalog is the interface; PostgresCatalog (store.postgres) is the real one.
 
 Cards are named by card_id, Riffle's own ID for a card (a UUID, as text).
 Prices, printings, and rules are looked up many at a time: a collection or a deck asks
@@ -13,42 +15,80 @@ from riffle.models import CardRules, CardView, PricedPrinting, Prices, Printing
 
 
 class Catalog(Protocol):
-    def resolve(self, name: str) -> str | None:
-        """Card name (full, front face, or safe name as riffle.links writes it; any case) -> card_id."""
+    """The card data every command reads."""
 
-    def name(self, card_id: str) -> str: ...
+    def resolve(self, name: str) -> str | None:
+        """Return the card_id a name resolves to, or None.
+
+        The name may be the full name, the front face's, or the safe name as
+        riffle.common.links writes it, in any case.
+        """
+
+    def name(self, card_id: str) -> str:
+        """Return a card's name."""
 
     def prices(self, card_ids: Collection[str]) -> dict[str, Prices]:
-        """Each card's paper price, its cheapest printing that can be played (or its cheapest, for a
-        card with none), and its cheapest MTGO price; unknown IDs are left out."""
+        """Return each card's paper and cheapest MTGO prices; unknown IDs are left out.
 
-    def price_printings(self, card_ids: Collection[str]) -> dict[str, list[PricedPrinting]]:
-        """Each card's printings, for its price on a kept day by the rule prices() follows;
-        unknown IDs are left out."""
+        The paper price is its cheapest printing's that can be played, or its cheapest,
+        for a card with none.
+        """
+
+    def price_printings(
+        self, card_ids: Collection[str]
+    ) -> dict[str, list[PricedPrinting]]:
+        """Return each card's printings, to price it on a kept day as prices() does.
+
+        Unknown IDs are left out.
+        """
 
     def prices_day(self) -> date | None:
-        """The day of Scryfall's prices the catalog holds: the UTC date Scryfall published the
-        bulk file it was loaded from. None before the first load."""
+        """Return the day of the Scryfall prices held; None before the first load.
+
+        That is the UTC date Scryfall published the bulk file it was loaded from.
+        """
 
     def printings(self, scryfall_ids: Collection[str]) -> dict[str, Printing]:
-        """The printings these Scryfall IDs name, by Scryfall ID; unknown IDs are left out."""
+        """Return the printings these Scryfall IDs name, by Scryfall ID.
 
-    def printings_at(self, places: Collection[tuple[str, str]]) -> dict[tuple[str, str], Printing]:
-        """The printing at each (set code, collector number), keyed as asked. Set codes in any case."""
+        Unknown IDs are left out.
+        """
 
-    def mtgo_name(self, card_id: str) -> str: ...
+    def printings_at(
+        self, places: Collection[tuple[str, str]]
+    ) -> dict[tuple[str, str], Printing]:
+        """Return the printing at each (set code, collector number), keyed as asked.
+
+        Set codes may be in any case.
+        """
+
+    def mtgo_name(self, card_id: str) -> str:
+        """Return the name MTGO knows a card by."""
 
     def arena_rarity(self, card_id: str) -> str | None:
-        """Lowest rarity the card has on Arena — the wildcard it costs — or None if not on Arena."""
+        """Return the lowest rarity the card has on Arena, or None if it's not on Arena.
+
+        That rarity is the wildcard it costs.
+        """
 
     def is_basic(self, card_id: str) -> bool:
-        """Plains, Island, Swamp, Mountain, Forest, Wastes. Snow basics are not."""
+        """Say whether a card is Plains, Island, Swamp, Mountain, Forest, or Wastes.
+
+        Snow basics are not.
+        """
 
     def rules(self, card_ids: Collection[str]) -> dict[str, CardRules]:
-        """Legalities, color identity, type line, and oracle text of these cards; unknown IDs are left out."""
+        """Return these cards' legalities, color identity, type line, and oracle text.
+
+        Unknown IDs are left out.
+        """
 
     def card_views(self, card_ids: Collection[str]) -> dict[str, CardView]:
-        """Each card's faces, and the printing its note pictures: one that comes without foil,
-        preferring one that can be played, then not a promo, a plain frame, English, a
-        high-resolution scan, released, the newest. A card printed only in foil has no picture.
-        Unknown IDs are left out."""
+        """Return each card's faces, and the printing its note pictures.
+
+        Unknown IDs are left out.
+
+        The picture is of a printing that comes without foil, preferring one that can be
+        played, then not a promo, a plain frame, English, a high-resolution scan,
+        released, the newest. A card printed only in foil has no picture.
+        """

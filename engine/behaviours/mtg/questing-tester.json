@@ -1,0 +1,44 @@
+{
+  "language_version": "0.5.0",
+  "item_id": "questing-tester",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "adventurer-card"
+  ],
+  "behaviour": {
+    "name": "Questing Tester",
+    "cost": "{2}{G}",
+    "types": [
+      "creature"
+    ],
+    "subtypes": [
+      "tester"
+    ],
+    "power": 3,
+    "toughness": 3,
+    "back": {
+      "name": "Tester's Errand",
+      "cost": "{G}",
+      "types": [
+        "sorcery"
+      ],
+      "subtypes": [
+        "adventure"
+      ],
+      "abilities": [
+        {
+          "kind": "spell",
+          "effects": [
+            {
+              "gain_life": {
+                "amount": 2
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "back_kind": "adventure"
+  }
+}

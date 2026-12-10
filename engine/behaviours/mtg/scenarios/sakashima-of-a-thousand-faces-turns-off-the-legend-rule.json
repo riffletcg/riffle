@@ -1,0 +1,65 @@
+{
+  "name": "sakashima-of-a-thousand-faces-turns-off-the-legend-rule",
+  "rules": [
+    "704.5j",
+    "707.9a"
+  ],
+  "about": "Sakashima of a Thousand Faces enters as a copy of a legendary creature its controller controls, keeping its own abilities: the legend rule does not apply to that player's permanents, so both copies of the legend stay.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Island",
+          "Island",
+          "Island",
+          "Island",
+          "Rograkh, Son of Rohgahh"
+        ],
+        "hand": [
+          "Sakashima of a Thousand Faces"
+        ]
+      },
+      {}
+    ]
+  },
+  "steps": [
+    {
+      "cast": {
+        "player": 0,
+        "card": "Sakashima of a Thousand Faces"
+      }
+    },
+    {
+      "resolve": {
+        "choose": [
+          {
+            "object": "Rograkh, Son of Rohgahh"
+          }
+        ]
+      }
+    },
+    {
+      "expect": {
+        "battlefield": [
+          {
+            "name": "Rograkh, Son of Rohgahh",
+            "controller": 0,
+            "count": 2
+          },
+          {
+            "name": "Rograkh, Son of Rohgahh",
+            "count": 1,
+            "power": 0,
+            "keywords": [
+              "legend rule doesn't apply",
+              "partner"
+            ]
+          }
+        ],
+        "absent": [
+          "Sakashima of a Thousand Faces"
+        ]
+      }
+    }
+  ]
+}

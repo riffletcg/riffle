@@ -1,0 +1,42 @@
+{
+  "language_version": "0.5.0",
+  "item_id": "humility",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "humility-then-opalescence",
+    "opalescence-then-humility"
+  ],
+  "behaviour": {
+    "name": "Humility",
+    "cost": "{2}{W}{W}",
+    "types": [
+      "enchantment"
+    ],
+    "abilities": [
+      {
+        "kind": "static",
+        "effect": {
+          "continuous": {
+            "affects": {
+              "each": {
+                "types": [
+                  "creature"
+                ]
+              }
+            },
+            "modify": [
+              "lose_all_abilities",
+              {
+                "set_power_toughness": [
+                  1,
+                  1
+                ]
+              }
+            ]
+          }
+        }
+      }
+    ]
+  }
+}

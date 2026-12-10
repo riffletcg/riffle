@@ -1,0 +1,77 @@
+{
+  "name": "exchange-life-and-control",
+  "rules": [
+    "701.12a",
+    "701.12b",
+    "701.12c"
+  ],
+  "about": "Two players exchange life totals, each gaining or losing the difference; two creatures exchange controllers. When one of the two is gone the exchange does not happen at all.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Plains",
+          "Island",
+          "Grizzly Bears"
+        ],
+        "hand": [
+          "Life Trade",
+          "Switched Loyalty"
+        ],
+        "life": 10
+      },
+      {
+        "battlefield": [
+          "Giant Tester"
+        ]
+      }
+    ]
+  },
+  "steps": [
+    {
+      "cast": {
+        "player": 0,
+        "card": "Life Trade",
+        "choose": [
+          {
+            "target": "player 1"
+          }
+        ]
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "life": [
+          20,
+          10
+        ]
+      }
+    },
+    {
+      "cast": {
+        "player": 0,
+        "card": "Switched Loyalty"
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "battlefield": [
+          {
+            "name": "Grizzly Bears",
+            "controller": 1
+          },
+          {
+            "name": "Giant Tester",
+            "controller": 0
+          }
+        ]
+      }
+    }
+  ]
+}

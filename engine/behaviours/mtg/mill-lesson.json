@@ -1,0 +1,36 @@
+{
+  "language_version": "0.5.0",
+  "item_id": "mill-lesson",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "keyword-mill"
+  ],
+  "behaviour": {
+    "name": "Mill Lesson",
+    "cost": "{U}",
+    "types": [
+      "sorcery"
+    ],
+    "abilities": [
+      {
+        "kind": "spell",
+        "targets": [
+          {
+            "players": true
+          }
+        ],
+        "effects": [
+          {
+            "mill": {
+              "who": {
+                "target": 0
+              },
+              "count": 3
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

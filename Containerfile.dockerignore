@@ -1,0 +1,37 @@
+# What `Containerfile` may read from the repository root. Everything is left out of the
+# build context, and then only what the platform's image is built from is let back in.
+*
+!pyproject.toml
+!uv.lock
+!.python-version
+!LICENSE
+!Cargo.toml
+!Cargo.lock
+!rust-toolchain.toml
+!src
+!contracts
+!curation
+!core
+!engine
+!companion
+!service
+
+# Inside those, what a build never reads: build output, caches, the fuzz targets (a
+# workspace of their own), generated bindings, and each image's own files, so that a change
+# to a comment in them does not rebuild the image.
+**/target
+**/node_modules
+**/.venv
+**/.git
+**/__pycache__
+core/fuzz
+core/bindings/swift/.build
+core/bindings/swift/.swiftpm
+core/bindings/swift/Sources
+core/bindings/swift/RiffleCoreFFI.xcframework
+core/bindings/kotlin/.gradle
+core/bindings/kotlin/build
+core/bindings/kotlin/src/main
+core/bindings/wasm/pkg
+service/Dockerfile
+service/Dockerfile.dockerignore

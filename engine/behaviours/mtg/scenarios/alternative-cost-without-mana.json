@@ -1,0 +1,89 @@
+{
+  "name": "alternative-cost-without-mana",
+  "rules": [
+    "118.9",
+    "601.2a",
+    "601.2f",
+    "601.2h"
+  ],
+  "about": "A spell may be cast by paying 1 life and exiling a blue card from hand in place of its mana cost. The spell itself is on the stack by then and cannot be the card exiled, so with no other blue card in hand it cannot be cast.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Mountain"
+        ],
+        "hand": [
+          "Lightning Bolt"
+        ]
+      },
+      {
+        "hand": [
+          "Force of Denial",
+          "Force of Denial",
+          "Grizzly Bears"
+        ]
+      }
+    ]
+  },
+  "steps": [
+    {
+      "cast": {
+        "player": 0,
+        "card": "Lightning Bolt",
+        "choose": [
+          {
+            "target": "player 1"
+          }
+        ]
+      }
+    },
+    {
+      "cast": {
+        "player": 1,
+        "card": "Force of Denial",
+        "alternative": "pitch"
+      }
+    },
+    {
+      "expect": {
+        "life": [
+          20,
+          19
+        ],
+        "stack": [
+          "Force of Denial",
+          "Lightning Bolt"
+        ],
+        "hand": [
+          0,
+          1
+        ],
+        "zones": [
+          {
+            "card": "Force of Denial",
+            "zone": "exile"
+          }
+        ]
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "stack": [],
+        "life": [
+          20,
+          19
+        ],
+        "zones": [
+          {
+            "card": "Lightning Bolt",
+            "zone": "graveyard"
+          }
+        ]
+      }
+    }
+  ]
+}

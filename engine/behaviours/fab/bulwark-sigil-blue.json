@@ -1,0 +1,38 @@
+{
+  "language_version": "0.5.0",
+  "item_id": "bulwark-sigil-blue",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "fab-a-replacement-effect"
+  ],
+  "behaviour": {
+    "name": "Bulwark Sigil",
+    "cost": "{0}",
+    "supertypes": [],
+    "types": [
+      "action"
+    ],
+    "subtypes": [
+      "aura"
+    ],
+    "pitch": 3,
+    "abilities": [
+      {
+        "kind": "static",
+        "effect": {
+          "replacement": {
+            "event": {
+              "damage": {
+                "to": "you"
+              }
+            },
+            "with": {
+              "plus": -1
+            }
+          }
+        }
+      }
+    ]
+  }
+}

@@ -1,0 +1,16 @@
+[package]
+name = "riffle-engine-testing"
+version = "0.1.0"
+description = "What the rules engine's tests share: the behaviours releases kept in the repository, the scenario check, and the property tests' random games"
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+
+[dependencies]
+proptest = "1.12.0"
+riffle-engine.workspace = true
+
+[lints]
+workspace = true

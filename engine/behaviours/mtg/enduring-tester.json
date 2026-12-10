@@ -1,0 +1,69 @@
+{
+  "language_version": "0.5.0",
+  "item_id": "enduring-tester",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "endure"
+  ],
+  "behaviour": {
+    "name": "Enduring Tester",
+    "cost": "{1}{W}",
+    "types": [
+      "creature"
+    ],
+    "subtypes": [
+      "tester"
+    ],
+    "power": 1,
+    "toughness": 1,
+    "abilities": [
+      {
+        "kind": "triggered",
+        "when": {
+          "moves": {
+            "what": "this",
+            "to": "battlefield"
+          }
+        },
+        "effects": [
+          {
+            "one_of": {
+              "options": [
+                [
+                  {
+                    "put_counters": {
+                      "what": "this",
+                      "counter": "+1/+1",
+                      "count": 2
+                    }
+                  }
+                ],
+                [
+                  {
+                    "create_tokens": {
+                      "token": {
+                        "name": "Spirit",
+                        "colours": [
+                          "white"
+                        ],
+                        "types": [
+                          "creature"
+                        ],
+                        "subtypes": [
+                          "spirit"
+                        ],
+                        "power": 2,
+                        "toughness": 2
+                      }
+                    }
+                  }
+                ]
+              ]
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

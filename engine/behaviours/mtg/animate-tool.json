@@ -1,0 +1,53 @@
+{
+  "language_version": "0.5.0",
+  "item_id": "animate-tool",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "equipment-on-what-stops-being-a-creature",
+    "equipment-that-becomes-a-creature-comes-off"
+  ],
+  "behaviour": {
+    "name": "Animate Tool",
+    "cost": "{U}",
+    "types": [
+      "instant"
+    ],
+    "abilities": [
+      {
+        "kind": "spell",
+        "targets": [
+          {
+            "objects": {
+              "types": [
+                "artifact"
+              ]
+            }
+          }
+        ],
+        "effects": [
+          {
+            "continuous": {
+              "affects": {
+                "target": 0
+              },
+              "modify": [
+                {
+                  "add_types": [
+                    "creature"
+                  ]
+                },
+                {
+                  "set_power_toughness": [
+                    2,
+                    2
+                  ]
+                }
+              ]
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -1,0 +1,69 @@
+{
+  "name": "one-land-a-turn",
+  "rules": [
+    "305.2",
+    "701.18a"
+  ],
+  "about": "A player may play one land on each of their turns, and a second only on a later turn.",
+  "setup": {
+    "players": [
+      {
+        "hand": [
+          "Plains",
+          "Island"
+        ],
+        "library": [
+          "Plains",
+          "Plains",
+          "Plains"
+        ]
+      },
+      {
+        "library": [
+          "Plains",
+          "Plains",
+          "Plains"
+        ]
+      }
+    ]
+  },
+  "steps": [
+    {
+      "play": {
+        "player": 0,
+        "card": "Plains"
+      }
+    },
+    {
+      "expect": {
+        "cannot": [
+          {
+            "player": 0,
+            "play": "Island"
+          }
+        ]
+      }
+    },
+    {
+      "turn": {
+        "player": 1
+      }
+    },
+    {
+      "turn": {
+        "player": 0,
+        "until": "precombat_main"
+      }
+    },
+    {
+      "expect": {
+        "can": [
+          {
+            "player": 0,
+            "play": "Island"
+          }
+        ]
+      }
+    }
+  ]
+}

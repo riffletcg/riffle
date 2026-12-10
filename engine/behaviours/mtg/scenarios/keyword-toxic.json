@@ -1,0 +1,87 @@
+{
+  "name": "keyword-toxic",
+  "rules": [
+    "702.164",
+    "120.3"
+  ],
+  "about": "Combat damage a creature with toxic 2 deals to a player takes life as usual and also gives that player two poison counters. Combat damage it deals to a creature is only damage.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Toxic Adept",
+          "Toxic Adept"
+        ]
+      },
+      {
+        "battlefield": [
+          "Grizzly Bears"
+        ]
+      }
+    ]
+  },
+  "steps": [
+    {
+      "begin": {
+        "step": "declare_attackers",
+        "choose": [
+          {
+            "attack": {
+              "creature": "Toxic Adept",
+              "attacks": "player 1"
+            }
+          },
+          {
+            "attack": {
+              "creature": "Toxic Adept",
+              "attacks": "player 1"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "begin": {
+        "step": "declare_blockers",
+        "choose": [
+          {
+            "block": {
+              "creature": "Grizzly Bears",
+              "blocks": "Toxic Adept"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "begin": {
+        "step": "combat_damage"
+      }
+    },
+    {
+      "expect": {
+        "life": [
+          20,
+          19
+        ],
+        "counters": [
+          {},
+          {
+            "poison": 2
+          }
+        ],
+        "battlefield": [
+          {
+            "name": "Grizzly Bears",
+            "damage": 1,
+            "counters": {}
+          },
+          {
+            "name": "Toxic Adept",
+            "count": 1
+          }
+        ]
+      }
+    }
+  ]
+}

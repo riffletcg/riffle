@@ -1,0 +1,29 @@
+{
+  "name": "riffle-workers",
+  "version": "0.1.0",
+  "description": "Riffle's Cloudflare Workers that are not the website: the second capture and the prober.",
+  "license": "AGPL-3.0-or-later",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "check": "tsc -p tsconfig.json && tsc -p tsconfig.tests.json",
+    "lint": "eslint . && prettier --check .",
+    "format": "eslint --fix . && prettier --write .",
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^5.20261125.1",
+    "@types/node": "^24.19.4",
+    "esbuild": "^0.28.2",
+    "eslint": "^9.39.5",
+    "gts": "^7.0.0",
+    "miniflare": "5.20261123.1-beta",
+    "prettier": "^3.10.1",
+    "typescript": "^6.0.3",
+    "vitest": "^5.1.2",
+    "wrangler": "4.168.0"
+  }
+}

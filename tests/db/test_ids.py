@@ -1,4 +1,4 @@
-"""Riffle's IDs: derived from the creating source's IDs, the same on every machine, forever."""
+"""Riffle's IDs: from the creating source's IDs, the same on every machine, forever."""
 
 import uuid
 
@@ -7,7 +7,9 @@ import pytest
 from riffle.db import ids
 
 SOL_RING = "6ad8011d-3471-4369-9d68-b264cc027487"  # oracle id
-SOL_RING_ALPHA = "c4300d24-1cae-4dd5-be7e-38cc677cf5bd"  # Scryfall id of the Alpha printing
+SOL_RING_ALPHA = (
+    "c4300d24-1cae-4dd5-be7e-38cc677cf5bd"  # Scryfall id of the Alpha printing
+)
 ALPHA = "288bd996-960e-448b-a187-9504c1930c2c"  # Scryfall set id
 
 
@@ -21,13 +23,18 @@ ALPHA = "288bd996-960e-448b-a187-9504c1930c2c"  # Scryfall set id
     ids=["card", "printing", "set"],
 )
 def test_ids_never_change(source, external_id, expected):
-    """Pinned values: a change to the namespace or the seed format fails here, before it
-    could give every row in every database a new ID."""
+    """A change to the namespace or the seed format fails these pinned values.
+
+    It fails here, before it could give every row in every database a new ID.
+    """
     assert ids.derive(source, external_id) == uuid.UUID(expected)
 
 
 def test_the_namespace_is_derived_from_the_repository_url():
-    assert uuid.uuid5(uuid.NAMESPACE_URL, "https://github.com/keltzbm/riffle") == ids.NAMESPACE
+    assert (
+        uuid.uuid5(uuid.NAMESPACE_URL, "https://github.com/keltzbm/riffle")
+        == ids.NAMESPACE
+    )
 
 
 def test_one_id_from_two_sources_gives_two_uuids():
@@ -36,9 +43,16 @@ def test_one_id_from_two_sources_gives_two_uuids():
 
 def test_an_alias_derives_the_renamed_id_from_the_first():
     aliases = {"scryfall_oracle": {"new-oracle-id": SOL_RING}}
-    assert ids.seed("scryfall_oracle", "new-oracle-id", aliases) == f"scryfall_oracle:{SOL_RING}"
-    assert ids.derive("scryfall_oracle", "new-oracle-id", aliases) == ids.derive("scryfall_oracle", SOL_RING)
-    assert ids.derive("scryfall", "new-oracle-id", aliases) == ids.derive("scryfall", "new-oracle-id")
+    assert (
+        ids.seed("scryfall_oracle", "new-oracle-id", aliases)
+        == f"scryfall_oracle:{SOL_RING}"
+    )
+    assert ids.derive("scryfall_oracle", "new-oracle-id", aliases) == ids.derive(
+        "scryfall_oracle", SOL_RING
+    )
+    assert ids.derive("scryfall", "new-oracle-id", aliases) == ids.derive(
+        "scryfall", "new-oracle-id"
+    )
 
 
 def test_magic_is_created_by_scryfall_alone():
@@ -58,10 +72,18 @@ def test_aliases_load_from_toml(tmp_path):
     assert ids.load_aliases(path) == {"scryfall_oracle": {"new-oracle-id": SOL_RING}}
 
 
+def test_a_missing_aliases_file_is_an_error_not_no_aliases(tmp_path):
+    with pytest.raises(FileNotFoundError):
+        ids.load_aliases(tmp_path / "aliases.toml")
+
+
 @pytest.mark.parametrize(
     ("text", "message"),
     [
-        ('[scryfal_oracle]\n"a" = "b"\n', r"\[scryfal_oracle\] isn't a creating source"),
+        (
+            '[scryfal_oracle]\n"a" = "b"\n',
+            r"\[scryfal_oracle\] isn't a creating source",
+        ),
         ("[scryfall]\n'a' = 1\n", "must map IDs to IDs"),
         ('scryfall = "a"\n', "must map IDs to IDs"),
         ('[scryfall]\n"c" = "b"\n"b" = "a"\n', "c point at other aliases"),

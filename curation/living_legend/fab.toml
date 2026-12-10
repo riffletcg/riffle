@@ -1,0 +1,22 @@
+# Flesh and Blood's Living Legend points: each hero's points as Legend Story Studios publishes
+# them on its Living Legend page. A person enters them by hand from that page and checks them
+# against it; no collector reads the studio's site, whose terms forbid copying its contents
+# into another work. Points are facts the studio publishes, and each names the day it was read.
+version = 1
+source = "https://fabtcg.com/resources/rules-and-policy-center/living-legend/"
+
+# Each hero by its name as printed: its points, and the day they were read from the page.
+# An adult hero's points count on the Classic Constructed leaderboard, where 1,000 make it a
+# Living Legend; a young hero's, marked `young = true`, count on the Blitz leaderboard, where
+# 500 do. `weapons` names the signature weapons the card legality policy retires with the
+# hero, each by its name as printed; a hero without any leaves it out.
+# [heroes."Dorinthea Ironsong"]
+# points = 0
+# read = 2026-12-08
+# weapons = ["<a signature weapon as printed>"]
+#
+# [heroes."Dorinthea"]
+# young = true
+# points = 0
+# read = 2026-12-08
+[heroes]

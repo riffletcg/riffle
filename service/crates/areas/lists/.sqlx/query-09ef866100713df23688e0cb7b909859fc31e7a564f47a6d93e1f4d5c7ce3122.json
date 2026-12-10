@@ -1,0 +1,114 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE suggestions SET state = $3 WHERE suggestion_id = $1 AND space_id = $2 RETURNING suggestion_id, author_id, adds, cuts, note, state, moderation, created_at",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "suggestion_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "suggestions",
+            "name": "suggestion_id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "author_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "suggestions",
+            "name": "author_id"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "adds",
+        "type_info": "Jsonb",
+        "origin": {
+          "Table": {
+            "table": "suggestions",
+            "name": "adds"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "cuts",
+        "type_info": "Jsonb",
+        "origin": {
+          "Table": {
+            "table": "suggestions",
+            "name": "cuts"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "note",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "suggestions",
+            "name": "note"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "state",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "suggestions",
+            "name": "state"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "moderation",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "suggestions",
+            "name": "moderation"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "created_at",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "suggestions",
+            "name": "created_at"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Text"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "09ef866100713df23688e0cb7b909859fc31e7a564f47a6d93e1f4d5c7ce3122"
+}

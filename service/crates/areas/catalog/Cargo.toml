@@ -1,0 +1,27 @@
+[package]
+name = "riffle-service-catalog"
+version = "0.1.0"
+description = "The catalog area of Riffle's service: a read-only copy of the current data release, loaded by partition"
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+axum = { version = "0.8", default-features = false, features = ["json", "query", "tokio"] }
+riffle-core-api.workspace = true
+riffle-core-names.workspace = true
+riffle-core-query.workspace = true
+riffle-service-kernel.workspace = true
+riffle-service-limits.workspace = true
+riffle-service-releases.workspace = true
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sqlx = { version = "0.9", default-features = false, features = ["json", "macros", "migrate", "postgres", "runtime-tokio", "sqlx-toml", "time", "uuid"] }
+time = { version = "0.3", features = ["macros", "serde-well-known"] }
+tokio = { version = "1", features = ["rt", "sync"] }
+utoipa = { version = "6", features = ["axum_extras", "time", "uuid"] }
+utoipa-axum = "0.3"
+
+[lints]
+workspace = true

@@ -1,0 +1,32 @@
+2 Plains
+2 Island
+2 Swamp
+2 Mountain
+2 Forest
+2 Crystal Vein
+2 Urborg, Tomb of Yawgmoth
+2 Grizzly Bears
+2 Raging Goblin
+2 Llanowar Elves
+2 Lotus Petal
+2 Lightning Bolt
+2 Giant Growth
+2 Disenchant
+2 Cremate
+2 Raise the Alarm
+2 Parallel Lives
+2 Furnace of Rath
+2 Benevolent Unicorn
+2 Blood Moon
+2 Clone
+2 Dungrove Elder
+2 Oblivion Ring
+2 Young Wolf
+2 Sudden Shock
+2 Guttersnipe
+2 Prodigal Pyromancer
+2 Control Magic
+2 Threaten
+2 Rite of Oblivion
+2 Sphere of Resistance
+2 Kaervek the Merciless

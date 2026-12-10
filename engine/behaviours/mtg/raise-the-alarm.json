@@ -1,0 +1,49 @@
+{
+  "language_version": "0.5.0",
+  "item_id": "raise-the-alarm",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "enters-with-a-counter-token",
+    "exiled-token-does-not-return",
+    "keyword-populate",
+    "multiplayer-choices-in-turn-order",
+    "token-ceases-to-exist",
+    "token-creation-replaced",
+    "token-leaves-the-battlefield",
+    "two-token-doublers"
+  ],
+  "behaviour": {
+    "name": "Raise the Alarm",
+    "cost": "{1}{W}",
+    "types": [
+      "instant"
+    ],
+    "abilities": [
+      {
+        "kind": "spell",
+        "effects": [
+          {
+            "create_tokens": {
+              "count": 2,
+              "token": {
+                "name": "Soldier",
+                "colours": [
+                  "white"
+                ],
+                "types": [
+                  "creature"
+                ],
+                "subtypes": [
+                  "soldier"
+                ],
+                "power": 1,
+                "toughness": 1
+              }
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

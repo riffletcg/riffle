@@ -1,0 +1,43 @@
+{
+  "language_version": "0.5.0",
+  "item_id": "small-mending",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "doubler-and-preventer-ordered"
+  ],
+  "behaviour": {
+    "name": "Small Mending",
+    "cost": "{W}",
+    "types": [
+      "instant"
+    ],
+    "abilities": [
+      {
+        "kind": "spell",
+        "targets": [
+          {
+            "players": true,
+            "objects": {
+              "types": [
+                "creature",
+                "planeswalker",
+                "battle"
+              ]
+            }
+          }
+        ],
+        "effects": [
+          {
+            "prevent": {
+              "to": {
+                "target": 0
+              },
+              "amount": 2
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

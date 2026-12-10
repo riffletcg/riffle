@@ -1,0 +1,41 @@
+{
+  "language_version": "0.5.0",
+  "item_id": "twin-tester",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "copy-of-a-spell"
+  ],
+  "behaviour": {
+    "name": "Twin Tester",
+    "cost": "{U}",
+    "types": [
+      "instant"
+    ],
+    "abilities": [
+      {
+        "kind": "spell",
+        "targets": [
+          {
+            "objects": {
+              "zone": "stack",
+              "types": [
+                "instant",
+                "sorcery"
+              ]
+            }
+          }
+        ],
+        "effects": [
+          {
+            "copy_spell": {
+              "what": {
+                "target": 0
+              }
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -1,0 +1,39 @@
+{
+  "language_version": "0.5.0",
+  "item_id": "seek-the-edge-blue",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "fab-search-and-shuffle"
+  ],
+  "behaviour": {
+    "name": "Seek the Edge",
+    "cost": "{0}",
+    "supertypes": [],
+    "types": [
+      "action"
+    ],
+    "defense": 2,
+    "pitch": 3,
+    "abilities": [
+      {
+        "kind": "spell",
+        "effects": [
+          {
+            "search": {
+              "filter": {
+                "subtypes": [
+                  "attack"
+                ]
+              }
+            }
+          }
+        ]
+      },
+      {
+        "kind": "keyword",
+        "keyword": "go again"
+      }
+    ]
+  }
+}

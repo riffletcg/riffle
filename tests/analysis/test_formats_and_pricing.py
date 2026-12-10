@@ -8,7 +8,8 @@ from riffle.ingest.local.decklist import parse_text
 from riffle.models import Holding
 
 LIST = (
-    "Commander\n1 Aesi, Tyrant of Gyre Strait\n\nDeck\n1 Sol Ring\n1 Cyclonic Rift\n1 Fire // Ice\n2 Forest\n"
+    "Commander\n1 Aesi, Tyrant of Gyre Strait\n\n"
+    "Deck\n1 Sol Ring\n1 Cyclonic Rift\n1 Fire // Ice\n2 Forest\n"
 )
 
 
@@ -28,7 +29,9 @@ def test_moxfield_pins_only_owned_printings(cat):
 
 
 def test_non_manabox_holdings_are_never_used_as_pins(cat):
-    hs = [Holding("Sol Ring", 1, set_code="M3C", collector_number="283", source="arena")]
+    hs = [
+        Holding("Sol Ring", 1, set_code="M3C", collector_number="283", source="arena")
+    ]
     resolve_holdings(hs, cat)
     assert formats.owned_printings(hs) == {}
 
@@ -44,7 +47,11 @@ def test_tcgplayer_lists_only_shortfall(cat):
     d = _deck(cat)
     rows = diff(d, Counter({"o-sol": 1}), cat)
     lines = set(formats.tcgplayer(rows).strip().splitlines())
-    assert lines == {"1 Aesi, Tyrant of Gyre Strait", "1 Cyclonic Rift", "1 Fire // Ice"}
+    assert lines == {
+        "1 Aesi, Tyrant of Gyre Strait",
+        "1 Cyclonic Rift",
+        "1 Fire // Ice",
+    }
 
 
 def test_prices_split_paper_to_buy_from_whole_deck_mtgo(cat):

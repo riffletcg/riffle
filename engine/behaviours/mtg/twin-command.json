@@ -1,0 +1,74 @@
+{
+  "language_version": "0.5.0",
+  "item_id": "twin-command",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "modal-choose-two"
+  ],
+  "behaviour": {
+    "name": "Twin Command",
+    "cost": "{1}{R}",
+    "types": [
+      "sorcery"
+    ],
+    "abilities": [
+      {
+        "kind": "spell",
+        "modes": {
+          "at_least": 2,
+          "at_most": 2,
+          "modes": [
+            {
+              "targets": [
+                {
+                  "players": true
+                }
+              ],
+              "effects": [
+                {
+                  "damage": {
+                    "amount": 2,
+                    "to": {
+                      "target": 0
+                    }
+                  }
+                }
+              ]
+            },
+            {
+              "targets": [],
+              "effects": [
+                {
+                  "gain_life": {
+                    "amount": 2
+                  }
+                }
+              ]
+            },
+            {
+              "targets": [
+                {
+                  "objects": {
+                    "types": [
+                      "artifact"
+                    ]
+                  }
+                }
+              ],
+              "effects": [
+                {
+                  "destroy": {
+                    "what": {
+                      "target": 0
+                    }
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

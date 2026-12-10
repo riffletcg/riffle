@@ -1,0 +1,41 @@
+{
+  "language_version": "0.5.0",
+  "item_id": "verdant-echo",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "triggered-mana-counts-toward-casting"
+  ],
+  "behaviour": {
+    "name": "Verdant Echo",
+    "cost": "{1}{G}",
+    "types": [
+      "enchantment"
+    ],
+    "subtypes": [],
+    "abilities": [
+      {
+        "kind": "triggered",
+        "when": {
+          "tapped_for_mana": {
+            "what": {
+              "each": {
+                "subtypes": [
+                  "forest"
+                ],
+                "controller": "you"
+              }
+            }
+          }
+        },
+        "effects": [
+          {
+            "add_mana": {
+              "mana": "{G}"
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

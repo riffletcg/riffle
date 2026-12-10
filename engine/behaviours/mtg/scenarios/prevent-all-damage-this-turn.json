@@ -1,0 +1,106 @@
+{
+  "name": "prevent-all-damage-this-turn",
+  "rules": [
+    "615.1",
+    "514.2"
+  ],
+  "about": "An effect prevents all damage that would be dealt to a creature this turn, however many times. It ends in the cleanup step, and the creature is then destroyed by 3 damage.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Forest",
+          "Grizzly Bears"
+        ],
+        "hand": [
+          "Sheltering Fog"
+        ]
+      },
+      {
+        "battlefield": [
+          "Mountain",
+          "Mountain",
+          "Mountain"
+        ],
+        "hand": [
+          "Lightning Bolt",
+          "Lightning Bolt",
+          "Lightning Bolt"
+        ]
+      }
+    ]
+  },
+  "steps": [
+    {
+      "cast": {
+        "player": 0,
+        "card": "Sheltering Fog"
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "cast": {
+        "player": 1,
+        "card": "Lightning Bolt",
+        "choose": [
+          {
+            "target": "Grizzly Bears"
+          }
+        ]
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "cast": {
+        "player": 1,
+        "card": "Lightning Bolt",
+        "choose": [
+          {
+            "target": "Grizzly Bears"
+          }
+        ]
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "battlefield": [
+          {
+            "name": "Grizzly Bears",
+            "damage": 0
+          }
+        ]
+      }
+    },
+    {
+      "end_turn": {}
+    },
+    {
+      "cast": {
+        "player": 1,
+        "card": "Lightning Bolt",
+        "choose": [
+          {
+            "target": "Grizzly Bears"
+          }
+        ]
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "absent": [
+          "Grizzly Bears"
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,48 @@
+{
+  "language_version": "0.5.0",
+  "item_id": "kindle-yellow",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "fab-a-deck-of-the-hero-s-cards",
+    "fab-a-split-card",
+    "fab-a-token-aura",
+    "fab-legendary-and-specialization",
+    "fab-search-and-shuffle"
+  ],
+  "behaviour": {
+    "name": "Kindle",
+    "cost": "{0}",
+    "supertypes": [],
+    "types": [
+      "action"
+    ],
+    "defense": 2,
+    "pitch": 2,
+    "abilities": [
+      {
+        "kind": "spell",
+        "effects": [
+          {
+            "create_tokens": {
+              "token": {
+                "name": "Spark",
+                "supertypes": [],
+                "types": [
+                  "token"
+                ],
+                "subtypes": [
+                  "aura"
+                ]
+              }
+            }
+          }
+        ]
+      },
+      {
+        "kind": "keyword",
+        "keyword": "go again"
+      }
+    ]
+  }
+}

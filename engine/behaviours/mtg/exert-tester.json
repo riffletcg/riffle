@@ -1,0 +1,58 @@
+{
+  "language_version": "0.5.0",
+  "item_id": "exert-tester",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "exert"
+  ],
+  "behaviour": {
+    "name": "Exert Tester",
+    "cost": "{2}{R}",
+    "types": [
+      "creature"
+    ],
+    "subtypes": [
+      "tester"
+    ],
+    "power": 3,
+    "toughness": 3,
+    "abilities": [
+      {
+        "kind": "triggered",
+        "when": {
+          "attacks": {
+            "what": "this"
+          }
+        },
+        "effects": [
+          {
+            "may": {
+              "effects": [
+                {
+                  "mark": {
+                    "what": "this",
+                    "mark": "exerted"
+                  }
+                },
+                {
+                  "continuous": {
+                    "affects": "this",
+                    "modify": [
+                      {
+                        "add_power_toughness": [
+                          2,
+                          0
+                        ]
+                      }
+                    ]
+                  }
+                }
+              ]
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

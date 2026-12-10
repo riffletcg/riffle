@@ -1,0 +1,192 @@
+{
+  "name": "multiplayer-player-leaves-the-game",
+  "rules": [
+    "800.4",
+    "800.4a",
+    "613.1b"
+  ],
+  "about": "A player leaves the game while a spell and an ability of theirs are on the stack. Everything they own leaves the game with them, the spell and the ability among them. The effect that gave them control of another player's creature ends, so it goes back to its controller. A creature they control only because it entered under their control is exiled.",
+  "setup": {
+    "active": 1,
+    "players": [
+      {
+        "battlefield": [
+          "Swamp"
+        ],
+        "hand": [
+          "Doom Writ"
+        ]
+      },
+      {
+        "battlefield": [
+          "Prodigal Pyromancer"
+        ],
+        "hand": [
+          "Threaten",
+          "Borrowed Grave",
+          "Lightning Bolt"
+        ],
+        "library": [
+          "Cremate"
+        ],
+        "mana": "{R}{R}{R}{R}{B}"
+      },
+      {
+        "battlefield": [
+          "Grizzly Bears"
+        ],
+        "graveyard": [
+          "Raging Goblin"
+        ]
+      }
+    ]
+  },
+  "steps": [
+    {
+      "cast": {
+        "player": 1,
+        "card": "Threaten",
+        "choose": [
+          {
+            "target": "Grizzly Bears"
+          },
+          {
+            "spend": "R"
+          },
+          {
+            "spend": "R"
+          }
+        ]
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "cast": {
+        "player": 1,
+        "card": "Borrowed Grave"
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "battlefield": [
+          {
+            "name": "Grizzly Bears",
+            "controller": 1
+          },
+          {
+            "name": "Raging Goblin",
+            "controller": 1
+          }
+        ],
+        "graveyard": [
+          0,
+          2,
+          0
+        ]
+      }
+    },
+    {
+      "activate": {
+        "player": 1,
+        "card": "Prodigal Pyromancer",
+        "choose": [
+          {
+            "target": "player 0"
+          }
+        ]
+      }
+    },
+    {
+      "cast": {
+        "player": 1,
+        "card": "Lightning Bolt",
+        "choose": [
+          {
+            "target": "player 0"
+          }
+        ]
+      }
+    },
+    {
+      "cast": {
+        "player": 0,
+        "card": "Doom Writ",
+        "choose": [
+          {
+            "target": "player 1"
+          }
+        ]
+      }
+    },
+    {
+      "expect": {
+        "stack": [
+          "Doom Writ",
+          "Lightning Bolt",
+          "ability of Prodigal Pyromancer"
+        ]
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "stack": [],
+        "life": [
+          20,
+          20,
+          20
+        ],
+        "lost": [
+          false,
+          true,
+          false
+        ],
+        "hand": [
+          0,
+          0,
+          0
+        ],
+        "library": [
+          0,
+          0,
+          0
+        ],
+        "graveyard": [
+          1,
+          0,
+          0
+        ],
+        "battlefield": [
+          {
+            "name": "Grizzly Bears",
+            "controller": 2
+          }
+        ],
+        "absent": [
+          "Prodigal Pyromancer",
+          "Raging Goblin"
+        ],
+        "zones": [
+          {
+            "card": "Raging Goblin",
+            "zone": "exile"
+          }
+        ],
+        "nowhere": [
+          "Prodigal Pyromancer",
+          "Threaten",
+          "Borrowed Grave",
+          "Lightning Bolt",
+          "Cremate"
+        ]
+      }
+    }
+  ]
+}

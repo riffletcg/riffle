@@ -1,0 +1,257 @@
+{
+ "fields": [
+  {
+   "children": [],
+   "metadata": [
+    {
+     "key": "origin",
+     "value": "riffle"
+    }
+   ],
+   "name": "item_id",
+   "nullable": false,
+   "type": {
+    "name": "utf8"
+   }
+  },
+  {
+   "children": [],
+   "metadata": [
+    {
+     "key": "description",
+     "value": "The game the row belongs to."
+    },
+    {
+     "key": "origin",
+     "value": "riffle"
+    }
+   ],
+   "name": "game_id",
+   "nullable": false,
+   "type": {
+    "name": "utf8"
+   }
+  },
+  {
+   "children": [],
+   "metadata": [
+    {
+     "key": "origin",
+     "value": "scryfall"
+    }
+   ],
+   "name": "mana_cost",
+   "nullable": true,
+   "type": {
+    "name": "utf8"
+   }
+  },
+  {
+   "children": [],
+   "metadata": [
+    {
+     "key": "origin",
+     "value": "scryfall"
+    }
+   ],
+   "name": "mana_value",
+   "nullable": true,
+   "type": {
+    "name": "floatingpoint",
+    "precision": "DOUBLE"
+   }
+  },
+  {
+   "children": [
+    {
+     "children": [],
+     "metadata": [],
+     "name": "item",
+     "nullable": true,
+     "type": {
+      "name": "utf8"
+     }
+    }
+   ],
+   "metadata": [
+    {
+     "key": "description",
+     "value": "In the game's own order: W, U, B, R, G."
+    },
+    {
+     "key": "origin",
+     "value": "scryfall"
+    }
+   ],
+   "name": "colors",
+   "nullable": false,
+   "type": {
+    "name": "list"
+   }
+  },
+  {
+   "children": [
+    {
+     "children": [],
+     "metadata": [],
+     "name": "item",
+     "nullable": true,
+     "type": {
+      "name": "utf8"
+     }
+    }
+   ],
+   "metadata": [
+    {
+     "key": "origin",
+     "value": "scryfall"
+    }
+   ],
+   "name": "color_identity",
+   "nullable": false,
+   "type": {
+    "name": "list"
+   }
+  },
+  {
+   "children": [
+    {
+     "children": [],
+     "metadata": [],
+     "name": "item",
+     "nullable": true,
+     "type": {
+      "name": "utf8"
+     }
+    }
+   ],
+   "metadata": [
+    {
+     "key": "origin",
+     "value": "scryfall"
+    }
+   ],
+   "name": "keywords",
+   "nullable": false,
+   "type": {
+    "name": "list"
+   }
+  },
+  {
+   "children": [],
+   "metadata": [
+    {
+     "key": "origin",
+     "value": "scryfall"
+    }
+   ],
+   "name": "layout",
+   "nullable": false,
+   "type": {
+    "name": "utf8"
+   }
+  },
+  {
+   "children": [],
+   "metadata": [
+    {
+     "key": "description",
+     "value": "The stamp of the first capture that held the row."
+    },
+    {
+     "key": "origin",
+     "value": "riffle"
+    }
+   ],
+   "name": "first_seen",
+   "nullable": false,
+   "type": {
+    "name": "timestamp",
+    "timezone": "UTC",
+    "unit": "MICROSECOND"
+   }
+  },
+  {
+   "children": [],
+   "metadata": [
+    {
+     "key": "description",
+     "value": "The stamp of the last capture that held the row."
+    },
+    {
+     "key": "origin",
+     "value": "riffle"
+    }
+   ],
+   "name": "last_seen",
+   "nullable": false,
+   "type": {
+    "name": "timestamp",
+    "timezone": "UTC",
+    "unit": "MICROSECOND"
+   }
+  },
+  {
+   "children": [],
+   "metadata": [
+    {
+     "key": "description",
+     "value": "The stamp of the first capture that no longer held the row; empty while it is held."
+    },
+    {
+     "key": "origin",
+     "value": "riffle"
+    }
+   ],
+   "name": "retired_at",
+   "nullable": true,
+   "type": {
+    "name": "timestamp",
+    "timezone": "UTC",
+    "unit": "MICROSECOND"
+   }
+  },
+  {
+   "children": [],
+   "metadata": [
+    {
+     "key": "description",
+     "value": "The stamp of the capture where the row last changed."
+    },
+    {
+     "key": "origin",
+     "value": "riffle"
+    }
+   ],
+   "name": "updated_at",
+   "nullable": false,
+   "type": {
+    "name": "timestamp",
+    "timezone": "UTC",
+    "unit": "MICROSECOND"
+   }
+  }
+ ],
+ "metadata": [
+  {
+   "key": "dataset",
+   "value": "catalog"
+  },
+  {
+   "key": "description",
+   "value": "Magic's own columns for a card, a row for each row of cards."
+  },
+  {
+   "key": "key",
+   "value": "[\"item_id\"]"
+  },
+  {
+   "key": "schema_version",
+   "value": "1"
+  },
+  {
+   "key": "table",
+   "value": "mtg_cards"
+  }
+ ]
+}

@@ -1,0 +1,34 @@
+{
+  "schema_version": "0.5.0",
+  "name": "A red-green deck against a red deck, compared with Forge",
+  "description": "The share of games the red-green deck wins against the mono-red deck when a search plays each seat, for comparison with the same matchup between Forge's computer players.",
+  "game": "mtg",
+  "list": "../examples/lists/red-green.txt",
+  "releases": {
+    "catalog": {
+      "path": "../fixtures/mtg.json",
+      "dataset": "catalog",
+      "version": "fixture.2"
+    },
+    "behaviours": "../../behaviours/mtg"
+  },
+  "seed": 20261202,
+  "games": 200,
+  "run": {
+    "kind": "matchup",
+    "opponent": "../examples/lists/mono-red.txt",
+    "turns": 40,
+    "policies": [
+      {
+        "name": "search",
+        "version": "1",
+        "playouts": 32
+      },
+      {
+        "name": "search",
+        "version": "1",
+        "playouts": 32
+      }
+    ]
+  }
+}

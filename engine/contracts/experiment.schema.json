@@ -1,0 +1,911 @@
+{
+  "$defs": {
+    "Catalog": {
+      "additionalProperties": false,
+      "description": "The catalog release: its file, and the name and version it goes by.",
+      "properties": {
+        "dataset": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "path": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "version": {
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "required": [
+        "path",
+        "dataset",
+        "version"
+      ],
+      "type": "object"
+    },
+    "Coverage": {
+      "additionalProperties": false,
+      "description": "How far the behaviours of the list's items must be trusted for the run to go ahead.",
+      "properties": {
+        "partial": {
+          "default": false,
+          "description": "Run even though some items are below the status, and say so in the result.",
+          "type": "boolean"
+        },
+        "required_status": {
+          "$ref": "#/$defs/Status",
+          "default": "tested"
+        }
+      },
+      "type": "object"
+    },
+    "Kind": {
+      "description": "What to estimate.",
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "description": "Opening hands and draws, with no game played: the deck is shuffled, a hand is drawn,\nand a card is drawn each turn.",
+          "properties": {
+            "groups": {
+              "additionalProperties": {
+                "minLength": 1,
+                "type": "string"
+              },
+              "description": "The groups of cards to count, each named and given as a search expression.",
+              "maxProperties": 32,
+              "minProperties": 1,
+              "type": "object"
+            },
+            "hand": {
+              "description": "The cards of an opening hand. Left out, the game's own: seven in Magic, and in\nFlesh and Blood the intellect of the list's hero, read from the behaviours release.",
+              "format": "uint32",
+              "minimum": 0,
+              "type": [
+                "integer",
+                "null"
+              ]
+            },
+            "kind": {
+              "const": "draws",
+              "type": "string"
+            },
+            "mulligan": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/Mulligan"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "on_the_play": {
+              "type": "boolean"
+            },
+            "turns": {
+              "description": "The turns to count the cards seen by, a card drawn each turn. Left out, the opening\nhand alone. Flesh and Blood takes none: a player draws up to their intellect at the\nend of each turn, and what they draw depends on what they played.",
+              "format": "uint32",
+              "maximum": 100,
+              "minimum": 1,
+              "type": [
+                "integer",
+                "null"
+              ]
+            }
+          },
+          "required": [
+            "kind",
+            "on_the_play",
+            "groups"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Games played out by one seat against an opponent who does nothing.",
+          "properties": {
+            "kind": {
+              "const": "goldfish",
+              "type": "string"
+            },
+            "on_the_play": {
+              "type": "boolean"
+            },
+            "outcomes": {
+              "items": {
+                "$ref": "#/$defs/Outcome"
+              },
+              "type": "array"
+            },
+            "policy": {
+              "$ref": "#/$defs/Policy",
+              "description": "The pilot's policy, which is the game's."
+            },
+            "turns": {
+              "format": "uint32",
+              "maximum": 100,
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          "required": [
+            "kind",
+            "turns",
+            "on_the_play",
+            "policy",
+            "outcomes"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Packs opened by a cube's recipe, and the pools a pod of seats makes of them, with no\ngame played. The list is the cube: each card of its main section is one card.",
+          "properties": {
+            "at_least": {
+              "description": "The counts to ask of a pool: for each, whether it holds at least that many cards\nof each group.",
+              "items": {
+                "format": "uint32",
+                "minimum": 0,
+                "type": "integer"
+              },
+              "type": "array"
+            },
+            "groups": {
+              "additionalProperties": {
+                "minLength": 1,
+                "type": "string"
+              },
+              "description": "The groups of cards to count, each named and given as a search expression.",
+              "maxProperties": 32,
+              "minProperties": 1,
+              "type": "object"
+            },
+            "kind": {
+              "const": "draft",
+              "type": "string"
+            },
+            "pod": {
+              "$ref": "#/$defs/Pod"
+            },
+            "recipe": {
+              "description": "The format document whose `packs` part is the recipe the packs are opened by.",
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "recipe",
+            "pod",
+            "groups",
+            "at_least"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "anyOf": [
+            {
+              "properties": {
+                "opponent": {
+                  "type": "string"
+                },
+                "policies": {
+                  "maxItems": 2,
+                  "minItems": 2
+                }
+              }
+            },
+            {
+              "properties": {
+                "opponent": {
+                  "maxItems": 1,
+                  "minItems": 1,
+                  "type": "array"
+                },
+                "policies": {
+                  "maxItems": 2,
+                  "minItems": 2
+                }
+              }
+            },
+            {
+              "properties": {
+                "opponent": {
+                  "maxItems": 2,
+                  "minItems": 2,
+                  "type": "array"
+                },
+                "policies": {
+                  "maxItems": 3,
+                  "minItems": 3
+                }
+              }
+            },
+            {
+              "properties": {
+                "opponent": {
+                  "maxItems": 3,
+                  "minItems": 3,
+                  "type": "array"
+                },
+                "policies": {
+                  "maxItems": 4,
+                  "minItems": 4
+                }
+              }
+            }
+          ],
+          "description": "Games between two to four decks under the full rules: the list's deck against one\nopponent's or more, each played by a policy, one policy to each list. The decks take\nturns to go first: in game `i` of `n` decks, the deck at seat `s` is deck `(s + i) mod\nn`, the list's deck being deck 0 and the opponents' following in order. Magic lists\nthat each name one commander play a Commander game.",
+          "properties": {
+            "kind": {
+              "const": "matchup",
+              "type": "string"
+            },
+            "opponent": {
+              "$ref": "#/$defs/Opponents",
+              "description": "The opponent's list's text file, or the opponents' in order."
+            },
+            "policies": {
+              "description": "The policy of each deck: the list's, then each opponent's.",
+              "items": {
+                "$ref": "#/$defs/Player"
+              },
+              "maxItems": 4,
+              "minItems": 2,
+              "type": "array"
+            },
+            "turns": {
+              "description": "The turns a game lasts at most, counting every player's; a game not over by then is\nunfinished.",
+              "format": "uint32",
+              "maximum": 100,
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          "required": [
+            "kind",
+            "opponent",
+            "turns",
+            "policies"
+          ],
+          "type": "object"
+        }
+      ]
+    },
+    "Look": {
+      "additionalProperties": false,
+      "description": "One look at an opening hand: how many cards are drawn, and the counts of wanted cards\nthat are kept.",
+      "properties": {
+        "cards": {
+          "description": "How many cards the look draws.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "keep_at_least": {
+          "description": "The fewest wanted cards a hand is kept with.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "keep_at_most": {
+          "description": "The most wanted cards a hand is kept with.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "cards",
+        "keep_at_least",
+        "keep_at_most"
+      ],
+      "type": "object"
+    },
+    "Mulligan": {
+      "additionalProperties": false,
+      "description": "A mulligan rule over one group: each look draws a fresh hand from the whole deck and\nkeeps it when the cards of the group in it are within the look's bounds.",
+      "properties": {
+        "group": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "looks": {
+          "items": {
+            "$ref": "#/$defs/Look"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "group",
+        "looks"
+      ],
+      "type": "object"
+    },
+    "Opponents": {
+      "anyOf": [
+        {
+          "minLength": 1,
+          "type": "string"
+        },
+        {
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "maxItems": 3,
+          "minItems": 1,
+          "type": "array"
+        }
+      ],
+      "description": "A matchup's opponents' lists: one, or several in order."
+    },
+    "Outcome": {
+      "description": "Something that can be watched for in a goldfish game.",
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "description": "The opponent has been dealt at least this much damage in all.",
+          "properties": {
+            "damage": {
+              "format": "uint32",
+              "minimum": 0,
+              "type": "integer"
+            }
+          },
+          "required": [
+            "damage"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "The pilot has cast the card with this name.",
+          "properties": {
+            "cast": {
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          "required": [
+            "cast"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "The pilot has played at least this many lands.",
+          "properties": {
+            "lands": {
+              "format": "uint32",
+              "minimum": 0,
+              "type": "integer"
+            }
+          },
+          "required": [
+            "lands"
+          ],
+          "type": "object"
+        }
+      ]
+    },
+    "Pick": {
+      "description": "A seat's pick policy, by name and version. The policy `first-of-groups` takes the\nnames of the groups it prefers, the most wanted first; `ratings` takes a rating for\neach item it knows, by the item's id; `random` takes neither.",
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "description": "Takes any card of the pack, each equally likely, and in a Winston draft a pile one time in two.",
+          "properties": {
+            "name": {
+              "const": "random"
+            },
+            "version": {
+              "const": "1"
+            }
+          },
+          "required": [
+            "name",
+            "version"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Takes the first card of the first of its groups that the pack has a card of, and otherwise the first card of the pack. In a Winston draft it takes a pile that holds a card of one of its groups.",
+          "properties": {
+            "groups": {
+              "description": "The names of the groups the seat prefers, the most wanted first.",
+              "items": {
+                "minLength": 1,
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "name": {
+              "const": "first-of-groups"
+            },
+            "version": {
+              "const": "1"
+            }
+          },
+          "required": [
+            "name",
+            "version"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Takes the card rated highest, the first of them if several are; a rated card before any unrated one, and the first card of the pack if none is rated. In a Winston draft it takes a pile that holds a rated card.",
+          "properties": {
+            "name": {
+              "const": "ratings"
+            },
+            "ratings": {
+              "additionalProperties": {
+                "type": "number"
+              },
+              "description": "Each rated item's rating, by the item's id. Every item must be in the cube.",
+              "type": "object"
+            },
+            "version": {
+              "const": "1"
+            }
+          },
+          "required": [
+            "name",
+            "version",
+            "ratings"
+          ],
+          "type": "object"
+        }
+      ]
+    },
+    "Player": {
+      "description": "A seat's policy for whole games, by name and version: `random`; `search` or `ismcts`\nwith the playouts it spends on each decision; or the game's pilot, `curve` for Magic with the\ntable it keeps opening hands by, as a goldfish pilot's, and `strike` for Flesh and Blood. A\nparameter left out takes the policy's default, as the engine's `version()` lists it.",
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "description": "Makes every choice at random, each option equally likely.",
+          "properties": {
+            "name": {
+              "const": "random"
+            },
+            "version": {
+              "const": "1"
+            }
+          },
+          "required": [
+            "name",
+            "version"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Samples what it cannot see and plays each option out at random, spending its playouts on each decision, and takes the option that wins most.",
+          "properties": {
+            "name": {
+              "const": "search"
+            },
+            "playouts": {
+              "format": "uint32",
+              "minimum": 1,
+              "type": [
+                "integer",
+                "null"
+              ]
+            },
+            "version": {
+              "const": "1"
+            }
+          },
+          "required": [
+            "name",
+            "version",
+            "playouts"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Information set Monte Carlo tree search: samples what it cannot see and grows one tree over every seat's decisions, spending its playouts on each decision, and takes the option the most playouts went through.",
+          "properties": {
+            "name": {
+              "const": "ismcts"
+            },
+            "playouts": {
+              "format": "uint32",
+              "minimum": 1,
+              "type": [
+                "integer",
+                "null"
+              ]
+            },
+            "version": {
+              "const": "1"
+            }
+          },
+          "required": [
+            "name",
+            "version",
+            "playouts"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Magic's pilot, which plays its lands and the spells it can cast, the most expensive first, and keeps opening hands by its table: for each look, the fewest and the most lands a kept hand holds. Left out, the table is its default, as the engine's version() lists it; empty, every hand is kept.",
+          "properties": {
+            "keep": {
+              "items": {
+                "maxItems": 2,
+                "minItems": 2,
+                "prefixItems": [
+                  {
+                    "format": "uint32",
+                    "minimum": 0,
+                    "type": "integer"
+                  },
+                  {
+                    "format": "uint32",
+                    "minimum": 0,
+                    "type": "integer"
+                  }
+                ],
+                "type": "array"
+              },
+              "type": [
+                "array",
+                "null"
+              ]
+            },
+            "name": {
+              "const": "curve"
+            },
+            "version": {
+              "const": "2"
+            }
+          },
+          "required": [
+            "name",
+            "version"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Flesh and Blood's pilot, which attacks as hard as it can and takes no mulligan.",
+          "properties": {
+            "name": {
+              "const": "strike"
+            },
+            "version": {
+              "const": "1"
+            }
+          },
+          "required": [
+            "name",
+            "version"
+          ],
+          "type": "object"
+        }
+      ]
+    },
+    "Pod": {
+      "description": "How the seats of a pod come by their pools.",
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "description": "Each seat opens its packs and keeps every card.",
+          "properties": {
+            "mode": {
+              "const": "sealed",
+              "type": "string"
+            },
+            "packs": {
+              "format": "uint32",
+              "minimum": 1,
+              "type": "integer"
+            },
+            "seats": {
+              "format": "uint32",
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          "required": [
+            "mode",
+            "seats",
+            "packs"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Each round every seat opens a pack, and the packs go round the table with each\nseat taking a card: to the next seat in the first round and every second round\nafter it, and to the seat before in the others.",
+          "properties": {
+            "mode": {
+              "const": "draft",
+              "type": "string"
+            },
+            "policies": {
+              "description": "Each seat's pick policy: there is a seat for each, in their order.",
+              "items": {
+                "$ref": "#/$defs/Pick"
+              },
+              "minItems": 1,
+              "type": "array"
+            },
+            "rounds": {
+              "format": "uint32",
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          "required": [
+            "mode",
+            "rounds",
+            "policies"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Each round the seats in turn open a pack face up, and the table takes from it one\ncard at a time, round from the seat that opened it and back.",
+          "properties": {
+            "mode": {
+              "const": "rochester",
+              "type": "string"
+            },
+            "policies": {
+              "description": "Each seat's pick policy: there is a seat for each, in their order.",
+              "items": {
+                "$ref": "#/$defs/Pick"
+              },
+              "minItems": 1,
+              "type": "array"
+            },
+            "rounds": {
+              "format": "uint32",
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          "required": [
+            "mode",
+            "rounds",
+            "policies"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Every pack makes one stack, from which three piles are dealt; in turn each seat\ntakes a pile or leaves it, a card from the stack added, for the next.",
+          "properties": {
+            "mode": {
+              "const": "winston",
+              "type": "string"
+            },
+            "policies": {
+              "description": "Each seat's pick policy: there is a seat for each, in their order.",
+              "items": {
+                "$ref": "#/$defs/Pick"
+              },
+              "minItems": 1,
+              "type": "array"
+            },
+            "rounds": {
+              "format": "uint32",
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          "required": [
+            "mode",
+            "rounds",
+            "policies"
+          ],
+          "type": "object"
+        }
+      ]
+    },
+    "Policy": {
+      "description": "The pilot's policy, by name and version, with the table it keeps opening hands by: for\neach look, the fewest and the most lands a kept hand holds. Left out, the pilot keeps by\nits default table; an empty table keeps every hand. A game with no mulligan has no table.",
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "description": "Magic's pilot, which plays its lands and the spells it can cast, the most expensive first, and keeps opening hands by its table: for each look, the fewest and the most lands a kept hand holds. Left out, the table is its default, as the engine's version() lists it; empty, every hand is kept.",
+          "properties": {
+            "keep": {
+              "items": {
+                "maxItems": 2,
+                "minItems": 2,
+                "prefixItems": [
+                  {
+                    "format": "uint32",
+                    "minimum": 0,
+                    "type": "integer"
+                  },
+                  {
+                    "format": "uint32",
+                    "minimum": 0,
+                    "type": "integer"
+                  }
+                ],
+                "type": "array"
+              },
+              "type": [
+                "array",
+                "null"
+              ]
+            },
+            "name": {
+              "const": "curve"
+            },
+            "version": {
+              "const": "2"
+            }
+          },
+          "required": [
+            "name",
+            "version"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Flesh and Blood's pilot, which attacks as hard as it can and takes no mulligan.",
+          "properties": {
+            "name": {
+              "const": "strike"
+            },
+            "version": {
+              "const": "1"
+            }
+          },
+          "required": [
+            "name",
+            "version"
+          ],
+          "type": "object"
+        }
+      ]
+    },
+    "Releases": {
+      "additionalProperties": false,
+      "description": "The releases a list is read with.",
+      "properties": {
+        "behaviours": {
+          "description": "The folder of the behaviours release; an experiment that plays no game needs none.",
+          "minLength": 1,
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "catalog": {
+          "$ref": "#/$defs/Catalog"
+        }
+      },
+      "required": [
+        "catalog"
+      ],
+      "type": "object"
+    },
+    "Status": {
+      "description": "How far a behaviour is trusted, lowest first.",
+      "oneOf": [
+        {
+          "const": "written",
+          "description": "It exists: a parser produced it or a person wrote it.",
+          "type": "string"
+        },
+        {
+          "const": "executes",
+          "description": "The interpreter accepts it.",
+          "type": "string"
+        },
+        {
+          "const": "tested",
+          "description": "It passes a scenario.",
+          "type": "string"
+        }
+      ]
+    }
+  },
+  "$id": "https://riffle.gg/contracts/engine/experiment.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "What the runner runs: a list, the releases to read it with, a seed, a number of games,\nand what to estimate. Paths are read from the folder the definition is in.",
+  "properties": {
+    "coverage": {
+      "$ref": "#/$defs/Coverage",
+      "default": {
+        "partial": false,
+        "required_status": "tested"
+      },
+      "description": "How far the behaviours of the list's items must be trusted, tested unless said, and\nwhether to run with items below that and say so."
+    },
+    "description": {
+      "type": "string"
+    },
+    "format": {
+      "minLength": 1,
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "game": {
+      "description": "The game: Magic, or Flesh and Blood, whose goldfish and matchup runs read the list's\nhero, weapons, and equipment beside its deck.",
+      "enum": [
+        "mtg",
+        "fab"
+      ],
+      "type": "string"
+    },
+    "games": {
+      "format": "uint64",
+      "maximum": 4294967295,
+      "minimum": 1,
+      "type": "integer"
+    },
+    "license": {
+      "deprecated": true,
+      "description": "The licence a definition before 0.5.0 had to give, read and not used: every record\nthe runner writes carries its own, CC BY 4.0.",
+      "type": [
+        "string",
+        "null"
+      ],
+      "writeOnly": true
+    },
+    "list": {
+      "description": "The list's text file. Its main section is the deck, or, for a draft, the cube.",
+      "minLength": 1,
+      "type": "string"
+    },
+    "name": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "releases": {
+      "$ref": "#/$defs/Releases"
+    },
+    "run": {
+      "$ref": "#/$defs/Kind"
+    },
+    "schema_version": {
+      "description": "The version of this shape. A reader of the last version reads the versions before\nit, each of which differs only in requiring what a later one may leave out or in\nallowing less: 0.2.0 a draws run's hand and turns, 0.2.0 and 0.3.0 a matchup's one\nopponent, a pod drafted only as a draft, and no ratings policy, and 0.2.0 to 0.4.0 a\nlicence for the results.",
+      "enum": [
+        "0.2.0",
+        "0.3.0",
+        "0.4.0",
+        "0.5.0"
+      ],
+      "type": "string"
+    },
+    "seed": {
+      "format": "uint64",
+      "maximum": 9007199254740991,
+      "minimum": 0,
+      "type": "integer"
+    }
+  },
+  "required": [
+    "schema_version",
+    "name",
+    "description",
+    "game",
+    "list",
+    "releases",
+    "seed",
+    "games",
+    "run"
+  ],
+  "title": "Experiment definition",
+  "type": "object"
+}

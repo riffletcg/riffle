@@ -1,0 +1,50 @@
+{
+  "language_version": "0.5.0",
+  "item_id": "foretell-lesson",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "keyword-foretell"
+  ],
+  "behaviour": {
+    "name": "Foretell Lesson",
+    "cost": "{2}{R}",
+    "types": [
+      "instant"
+    ],
+    "abilities": [
+      {
+        "kind": "spell",
+        "targets": [
+          {
+            "players": true,
+            "objects": {
+              "types": [
+                "creature",
+                "planeswalker",
+                "battle"
+              ]
+            }
+          }
+        ],
+        "effects": [
+          {
+            "damage": {
+              "amount": 3,
+              "to": {
+                "target": 0
+              }
+            }
+          }
+        ]
+      },
+      {
+        "kind": "keyword",
+        "keyword": "foretell",
+        "cost": {
+          "mana": "{R}"
+        }
+      }
+    ]
+  }
+}

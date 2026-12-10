@@ -1,0 +1,5 @@
+Contact: https://github.com/riffletcg/riffle/security/advisories/new
+Expires: 2027-05-01T00:00:00Z
+Preferred-Languages: en
+Canonical: https://riffle.gg/.well-known/security.txt
+Policy: https://github.com/riffletcg/riffle/security/policy

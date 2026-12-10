@@ -1,0 +1,54 @@
+{
+  "name": "world-rule",
+  "rules": [
+    "704.5k"
+  ],
+  "about": "When two permanents with the world supertype are on the battlefield, all but the newest are put into their owners' graveyards.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Plains",
+          "Plains"
+        ],
+        "hand": [
+          "Far World"
+        ]
+      },
+      {
+        "battlefield": [
+          "Legion World"
+        ]
+      }
+    ]
+  },
+  "steps": [
+    {
+      "cast": {
+        "player": 0,
+        "card": "Far World"
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "absent": [
+          "Legion World"
+        ],
+        "battlefield": [
+          {
+            "name": "Far World"
+          }
+        ],
+        "zones": [
+          {
+            "card": "Legion World",
+            "zone": "graveyard"
+          }
+        ]
+      }
+    }
+  ]
+}

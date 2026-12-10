@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE judge_calls SET resolution_moderation = $2 WHERE call_id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "7e68b3eabb2cff24f5d6bfcc50123ae23be5c2f94de45d3721f356fa57167108"
+}

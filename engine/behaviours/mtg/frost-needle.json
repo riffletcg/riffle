@@ -1,0 +1,40 @@
+{
+  "language_version": "0.5.0",
+  "item_id": "frost-needle",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "text-change-of-a-colour-word"
+  ],
+  "behaviour": {
+    "name": "Frost Needle",
+    "cost": "{U}",
+    "types": [
+      "instant"
+    ],
+    "abilities": [
+      {
+        "kind": "spell",
+        "targets": [
+          {
+            "objects": {
+              "types": [
+                "creature"
+              ]
+            }
+          }
+        ],
+        "effects": [
+          {
+            "damage": {
+              "amount": 2,
+              "to": {
+                "target": 0
+              }
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

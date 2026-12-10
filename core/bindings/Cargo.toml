@@ -1,0 +1,51 @@
+[package]
+name = "riffle-core"
+version = "0.1.0"
+description = "Riffle's core as one library: the functions every host language calls, with no logic of their own"
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[lib]
+name = "riffle_core"
+crate-type = ["cdylib", "staticlib", "rlib"]
+
+[[bin]]
+name = "uniffi-bindgen"
+path = "src/bin/uniffi-bindgen.rs"
+required-features = ["uniffi-cli"]
+
+[features]
+python = ["dep:pyo3", "riffle-core-api/python"]
+uniffi = ["dep:uniffi", "riffle-core-api/uniffi"]
+uniffi-cli = ["uniffi", "uniffi/cli"]
+wasm = ["dep:tsify", "dep:wasm-bindgen", "dep:wasm-bindgen-futures", "riffle-core-api/wasm"]
+
+[dependencies]
+pastey = "0.2"
+pyo3 = { version = "0.30", optional = true, features = ["abi3-py312", "experimental-inspect"] }
+riffle-core-api.workspace = true
+riffle-core-crypto.workspace = true
+riffle-core-imports.workspace = true
+riffle-core-lists.workspace = true
+riffle-core-math.workspace = true
+riffle-core-names.workspace = true
+riffle-core-pairings.workspace = true
+riffle-core-query.workspace = true
+riffle-core-recognition.workspace = true
+riffle-core-scan.workspace = true
+riffle-core-sync.workspace = true
+tsify = { version = "0.5", optional = true, default-features = false, features = ["js"] }
+uniffi = { version = "0.33", optional = true }
+wasm-bindgen = { version = "0.2", optional = true }
+wasm-bindgen-futures = { version = "0.4", optional = true }
+
+[dev-dependencies]
+riffle-core-sync = { workspace = true, features = ["cases"] }
+jsonschema = { version = "0.64", default-features = false }
+serde = "1"
+serde_json = { version = "1", features = ["raw_value"] }
+
+[lints]
+workspace = true

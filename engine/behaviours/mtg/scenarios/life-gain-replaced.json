@@ -1,0 +1,72 @@
+{
+  "name": "life-gain-replaced",
+  "rules": [
+    "614.1a",
+    "614.5"
+  ],
+  "about": "An effect doubles the life its controller would gain, and a second does the same. Each applies once, so 3 life becomes 12. The opponent's gain is not doubled.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Doubling Chalice",
+          "Doubling Chalice",
+          "Plains"
+        ],
+        "hand": [
+          "Pale Verdict"
+        ]
+      },
+      {
+        "battlefield": [
+          "Plains"
+        ],
+        "hand": [
+          "Pale Verdict"
+        ]
+      }
+    ]
+  },
+  "steps": [
+    {
+      "cast": {
+        "player": 0,
+        "card": "Pale Verdict"
+      }
+    },
+    {
+      "resolve": {
+        "choose": [
+          {
+            "object": "Doubling Chalice"
+          }
+        ]
+      }
+    },
+    {
+      "expect": {
+        "life": [
+          32,
+          20
+        ]
+      }
+    },
+    {
+      "cast": {
+        "player": 1,
+        "card": "Pale Verdict"
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "life": [
+          32,
+          23
+        ]
+      }
+    }
+  ]
+}

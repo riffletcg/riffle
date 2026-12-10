@@ -1,0 +1,57 @@
+{
+  "name": "fab-a-subtype-read-by-an-effect",
+  "rules": [
+    "2.10.1",
+    "2.10.3",
+    "2.10.6b",
+    "1.2.2c",
+    "1.8.5d"
+  ],
+  "about": "An effect that targets a sword its player controls reads the subtype: of a club and a sword in the arena only the sword can be its target, and it gets the +1 power counter.",
+  "setup": {
+    "players": [
+      {
+        "hero": "aria-edge-of-dawn",
+        "arena": [
+          "iron-club",
+          "training-blade"
+        ],
+        "hand": [
+          "sword-drill-blue"
+        ]
+      },
+      {
+        "hero": "aria-edge-of-dawn"
+      }
+    ]
+  },
+  "steps": [
+    {
+      "play": {
+        "player": 0,
+        "card": "sword-drill-blue"
+      }
+    },
+    {
+      "pass": {}
+    },
+    {
+      "expect": {
+        "zones": [
+          {
+            "card": "training-blade",
+            "zone": "arena",
+            "counters": {
+              "+1 power": 1
+            }
+          },
+          {
+            "card": "iron-club",
+            "zone": "arena",
+            "counters": {}
+          }
+        ]
+      }
+    }
+  ]
+}

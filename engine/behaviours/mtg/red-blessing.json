@@ -1,0 +1,47 @@
+{
+  "language_version": "0.5.0",
+  "item_id": "red-blessing",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "protection-sheds-attachments"
+  ],
+  "behaviour": {
+    "name": "Red Blessing",
+    "cost": "{R}",
+    "types": [
+      "enchantment"
+    ],
+    "subtypes": [
+      "aura"
+    ],
+    "abilities": [
+      {
+        "kind": "enchant",
+        "target": {
+          "objects": {
+            "types": [
+              "creature"
+            ]
+          }
+        }
+      },
+      {
+        "kind": "static",
+        "effect": {
+          "continuous": {
+            "affects": "attached",
+            "modify": [
+              {
+                "add_power_toughness": [
+                  1,
+                  0
+                ]
+              }
+            ]
+          }
+        }
+      }
+    ]
+  }
+}

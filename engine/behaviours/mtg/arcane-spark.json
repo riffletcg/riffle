@@ -1,0 +1,39 @@
+{
+  "language_version": "0.5.0",
+  "item_id": "arcane-spark",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "splice"
+  ],
+  "behaviour": {
+    "name": "Arcane Spark",
+    "cost": "{R}",
+    "types": [
+      "instant"
+    ],
+    "subtypes": [
+      "arcane"
+    ],
+    "abilities": [
+      {
+        "kind": "spell",
+        "targets": [
+          {
+            "players": true
+          }
+        ],
+        "effects": [
+          {
+            "damage": {
+              "amount": 2,
+              "to": {
+                "target": 0
+              }
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

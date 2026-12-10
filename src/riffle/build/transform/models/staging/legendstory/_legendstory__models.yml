@@ -1,0 +1,8 @@
+version: 2
+
+models:
+  - name: stg_legendstory__documents__v1
+    description: One rules document a row, for every capture of its file, with the day it says it takes effect.
+    columns:
+      - {name: url, data_tests: [present]}
+      - {name: form, data_tests: [present, {"in_domain": {"arguments": {"values": ["text", "pdf"]}}}]}

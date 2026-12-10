@@ -1,0 +1,28 @@
+{
+  "language_version": "0.5.0",
+  "item_id": "mind-tithe",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "multiplayer-choices-in-turn-order"
+  ],
+  "behaviour": {
+    "name": "Mind Tithe",
+    "cost": "{B}",
+    "types": [
+      "instant"
+    ],
+    "abilities": [
+      {
+        "kind": "spell",
+        "effects": [
+          {
+            "discard": {
+              "who": "players"
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

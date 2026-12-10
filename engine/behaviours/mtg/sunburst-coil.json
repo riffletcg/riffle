@@ -1,0 +1,22 @@
+{
+  "language_version": "0.5.0",
+  "item_id": "sunburst-coil",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "keyword-sunburst"
+  ],
+  "behaviour": {
+    "name": "Sunburst Coil",
+    "cost": "{3}",
+    "types": [
+      "artifact"
+    ],
+    "abilities": [
+      {
+        "kind": "keyword",
+        "keyword": "sunburst"
+      }
+    ]
+  }
+}

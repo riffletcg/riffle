@@ -1,0 +1,45 @@
+{
+  "language_version": "0.5.0",
+  "item_id": "disenchant",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "card-types-and-subtypes",
+    "control-by-timestamp",
+    "exile-source-removed-in-response",
+    "exile-until-it-leaves",
+    "exiled-token-does-not-return",
+    "multiplayer-choices-in-turn-order"
+  ],
+  "behaviour": {
+    "name": "Disenchant",
+    "cost": "{1}{W}",
+    "types": [
+      "instant"
+    ],
+    "abilities": [
+      {
+        "kind": "spell",
+        "targets": [
+          {
+            "objects": {
+              "types": [
+                "artifact",
+                "enchantment"
+              ]
+            }
+          }
+        ],
+        "effects": [
+          {
+            "destroy": {
+              "what": {
+                "target": 0
+              }
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -1,0 +1,468 @@
+@import './tokens.css';
+
+*,
+::before,
+::after {
+  box-sizing: border-box;
+}
+
+/* A link to a heading lands below the header that stays at the top. */
+html {
+  scroll-padding-block-start: calc(var(--header-height) + var(--space-2));
+}
+
+body {
+  margin: 0;
+  background: var(--color-page);
+  color: var(--color-text);
+  font: var(--size-text) / var(--leading-text) var(--font-text);
+  font-feature-settings: 'cv11', 'ss01';
+  overflow-wrap: break-word;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+/* The page fills the window, so the footer sits at the bottom of a short one. */
+.app {
+  display: flex;
+  flex-direction: column;
+  min-block-size: 100dvh;
+}
+
+h1,
+h2,
+h3,
+h4 {
+  color: var(--color-text);
+  line-height: var(--leading-heading);
+  letter-spacing: var(--tracking-tight);
+  text-wrap: balance;
+}
+
+h1 {
+  margin-block: 0 var(--space-3);
+  font-size: var(--size-title);
+  font-weight: 700;
+  line-height: var(--leading-tight);
+}
+
+h2 {
+  margin-block: var(--space-5) var(--space-2);
+  font-size: var(--size-heading);
+  font-weight: 650;
+}
+
+h3 {
+  margin-block: var(--space-3) var(--space-1);
+  font-size: var(--size-text);
+  font-weight: 650;
+  letter-spacing: -0.01em;
+}
+
+h4 {
+  margin-block: var(--space-2) var(--space-1);
+  font-size: var(--size-small);
+  font-weight: 650;
+  letter-spacing: 0;
+}
+
+/* Prose keeps a readable line however wide the page is. */
+p,
+ul,
+ol {
+  max-inline-size: var(--measure);
+  margin-block: 0 var(--space-2);
+}
+
+ul,
+ol {
+  padding-inline-start: var(--space-3);
+}
+
+li + li {
+  margin-block-start: var(--space-0-5);
+}
+
+li::marker {
+  color: var(--color-text-muted);
+}
+
+strong,
+b {
+  font-weight: 650;
+}
+
+a {
+  color: var(--color-link);
+  text-decoration-color: color-mix(in srgb, currentColor 40%, transparent);
+  text-decoration-thickness: 0.0625rem;
+  text-underline-offset: 0.2em;
+}
+
+a:hover {
+  color: var(--color-link-hover);
+  text-decoration-color: currentColor;
+  text-decoration-thickness: 0.125rem;
+}
+
+hr {
+  margin-block: var(--space-4);
+  border: 0;
+  border-block-start: 0.0625rem solid var(--color-line);
+}
+
+label {
+  display: block;
+  margin-block-end: var(--space-1);
+  font-size: var(--size-small);
+  font-weight: 600;
+}
+
+/* A field and a button are each tall enough to be an easy target for a finger. */
+input,
+select,
+textarea,
+button,
+.button {
+  min-block-size: var(--target);
+  padding: var(--space-1) var(--space-2);
+  border: 0.0625rem solid var(--color-field);
+  border-radius: var(--radius-small);
+  font: inherit;
+  font-size: var(--size-small);
+}
+
+input,
+select,
+textarea {
+  display: block;
+  inline-size: 100%;
+  max-inline-size: var(--measure);
+  margin-block-end: var(--space-2);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font-size: var(--size-text);
+  transition: border-color 120ms var(--ease);
+}
+
+input:hover,
+select:hover,
+textarea:hover {
+  border-color: var(--color-text-muted);
+}
+
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  border-color: var(--color-link);
+  outline-offset: 0;
+}
+
+input::placeholder,
+textarea::placeholder {
+  color: var(--color-text-muted);
+  opacity: 1;
+}
+
+textarea {
+  min-block-size: 12rem;
+  font: var(--size-small) / var(--leading-text) var(--font-mono);
+}
+
+input[type='checkbox'],
+input[type='radio'] {
+  display: inline-block;
+  inline-size: 1.125rem;
+  min-block-size: 1.125rem;
+  margin: 0 var(--space-1) 0 0;
+  vertical-align: -0.125em;
+  accent-color: var(--color-link);
+}
+
+input[type='file'] {
+  padding-block: var(--space-1-5);
+  border-style: dashed;
+  background: var(--color-shade);
+}
+
+/*
+ * A button, or a link drawn as one. The plain one is the main action; a quiet
+ * one sits beside it for the others.
+ */
+button,
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1);
+  border-color: var(--color-link);
+  background: var(--color-link);
+  box-shadow: var(--shadow);
+  color: var(--color-on-brand);
+  font-weight: 600;
+  line-height: var(--leading-heading);
+  text-decoration: none;
+  cursor: pointer;
+  transition:
+    background-color 120ms var(--ease),
+    border-color 120ms var(--ease);
+}
+
+button:hover,
+.button:hover {
+  border-color: var(--color-link-hover);
+  background: var(--color-link-hover);
+  color: var(--color-on-brand);
+}
+
+button.quiet,
+.button.quiet {
+  border-color: var(--color-line-strong);
+  background: var(--color-surface);
+  color: var(--color-text);
+}
+
+button.quiet:hover,
+.button.quiet:hover {
+  border-color: var(--color-field);
+  background: var(--color-shade);
+  color: var(--color-text);
+}
+
+/* An action that cannot be undone, such as a delete, is drawn in the tone for harm, apart from the others. */
+button.danger {
+  border-color: color-mix(in srgb, var(--tone-bad) 45%, transparent);
+  background: var(--color-surface);
+  color: var(--tone-bad);
+}
+
+button.danger:hover {
+  border-color: var(--tone-bad);
+  background: var(--tone-bad-bg);
+  color: var(--tone-bad);
+}
+
+button:disabled {
+  border-color: var(--color-line-strong);
+  background: var(--color-sunken);
+  box-shadow: none;
+  color: var(--color-text-muted);
+  cursor: not-allowed;
+}
+
+/* A label around a checkbox or a radio is reached by its whole line, which is a finger's height. */
+label:has(> :is(input[type='checkbox'], input[type='radio'])) {
+  display: flex;
+  align-items: center;
+  min-block-size: var(--target);
+  margin: 0;
+  font-weight: 500;
+}
+
+fieldset {
+  margin: 0 0 var(--space-2);
+  padding: 0;
+  border: 0;
+}
+
+legend {
+  margin-block-end: var(--space-1);
+  padding: 0;
+  font-size: var(--size-small);
+  font-weight: 600;
+}
+
+/*
+ * A table wider than the page scrolls inside its own panel, and the keyboard
+ * can reach it. Tables are dense: small type, tight rows, numbers aligned.
+ * Words for a screen reader alone are placed inside the panel, so they cannot
+ * widen the page.
+ */
+.table {
+  position: relative;
+  margin-block-end: var(--space-3);
+  overflow-x: auto;
+  border: 0.0625rem solid var(--color-line);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+  box-shadow: var(--shadow);
+}
+
+table {
+  inline-size: 100%;
+  border-collapse: collapse;
+  font: var(--size-small) / var(--leading-dense) var(--font-text);
+  font-variant-numeric: tabular-nums;
+}
+
+th,
+td {
+  padding: var(--space-1) var(--space-1-5);
+  border-block-end: 0.0625rem solid var(--color-line);
+  text-align: start;
+  vertical-align: top;
+}
+
+thead th {
+  padding-block: var(--space-1);
+  background: var(--color-shade);
+  color: var(--color-text-muted);
+  font-size: var(--size-xs);
+  font-weight: 600;
+  letter-spacing: var(--tracking-caps);
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+/* A row's own heading, such as a card's name, reads as text, not as a column's label. */
+tbody th {
+  font-weight: 600;
+}
+
+:is(th, td):first-child {
+  padding-inline-start: var(--space-2);
+}
+
+:is(th, td):last-child {
+  padding-inline-end: var(--space-2);
+}
+
+tbody tr:last-child > * {
+  border-block-end: 0;
+}
+
+tbody tr:hover > * {
+  background: var(--color-shade);
+}
+
+td.number,
+th.number {
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+caption {
+  padding: var(--space-1-5) var(--space-2) var(--space-1);
+  text-align: start;
+  font-weight: 650;
+}
+
+/* Facts about one thing read as a panel of names and values. */
+dl {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: var(--space-1) var(--space-4);
+  max-inline-size: var(--measure);
+  margin-block: 0 var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  border: 0.0625rem solid var(--color-line);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+  box-shadow: var(--shadow);
+}
+
+dt {
+  color: var(--color-text-muted);
+  font-size: var(--size-small);
+  line-height: 1.85;
+}
+
+dd {
+  margin: 0;
+  font-weight: 500;
+}
+
+code,
+kbd {
+  padding: 0.0625rem 0.3125rem;
+  border-radius: 0.25rem;
+  background: var(--color-sunken);
+  font: 0.875em / 1 var(--font-mono);
+}
+
+kbd {
+  border: 0.0625rem solid var(--color-line-strong);
+  border-block-end-width: 0.125rem;
+  background: var(--color-surface);
+}
+
+/* Text to copy, such as a list written out, reads as written. */
+pre {
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  overflow-x: auto;
+  font: var(--size-small) / var(--leading-text) var(--font-mono);
+}
+
+/* A tone's ink and tint, which a badge, a callout, or a status draws with. */
+.tone-good {
+  --ink: var(--tone-good);
+  --tint: var(--tone-good-bg);
+}
+
+.tone-bad {
+  --ink: var(--tone-bad);
+  --tint: var(--tone-bad-bg);
+}
+
+.tone-warning {
+  --ink: var(--tone-warning);
+  --tint: var(--tone-warning-bg);
+}
+
+.tone-info {
+  --ink: var(--tone-info);
+  --tint: var(--tone-info-bg);
+}
+
+.tone-neutral {
+  --ink: var(--tone-neutral);
+  --tint: var(--tone-neutral-bg);
+}
+
+.tone-brand {
+  --ink: var(--tone-brand);
+  --tint: var(--tone-brand-bg);
+}
+
+/* Text a person wrote, such as a card's rules, keeps its own line breaks. */
+.written {
+  white-space: pre-line;
+}
+
+.small {
+  color: var(--color-text-muted);
+  font: var(--size-small) / var(--leading-text) var(--font-text);
+}
+
+/* Words for a screen reader alone, such as what an edit just did. */
+.visually-hidden {
+  position: absolute;
+  clip-path: inset(50%);
+  block-size: 1px;
+  inline-size: 1px;
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: 0.125rem;
+}
+
+/* The page's content takes focus from the skip link without drawing a ring around all of it. */
+main:focus {
+  outline: none;
+}
+
+/* A reader who asks for less motion gets none, whatever a later page adds. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+}

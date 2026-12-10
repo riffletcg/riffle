@@ -1,0 +1,20 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO account_keys (user_id, key_id, wrapped_by_recovery, recovery_wrapped_by_master, public_key, wrapped_by_passphrase, kdf_params) VALUES ($1, $2, $3, $4, $5, $6, $7) ON CONFLICT (user_id) DO UPDATE SET key_id = EXCLUDED.key_id, wrapped_by_recovery = EXCLUDED.wrapped_by_recovery, recovery_wrapped_by_master = EXCLUDED.recovery_wrapped_by_master, public_key = EXCLUDED.public_key, wrapped_by_passphrase = EXCLUDED.wrapped_by_passphrase, kdf_params = EXCLUDED.kdf_params",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Jsonb"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "d9834bd544f1f1272150e0cb33626c65429621f44371b7776f645683a567104b"
+}

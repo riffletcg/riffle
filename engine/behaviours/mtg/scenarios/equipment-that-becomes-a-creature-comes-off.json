@@ -1,0 +1,79 @@
+{
+  "name": "equipment-that-becomes-a-creature-comes-off",
+  "rules": [
+    "301.5c",
+    "704.5n"
+  ],
+  "about": "An Equipment that becomes a creature may not be attached to anything: it comes off the creature it was on and stays on the battlefield. When it stops being a creature it is still attached to nothing.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          {
+            "card": "Tester's Sword",
+            "attached_to": "Grizzly Bears"
+          },
+          "Grizzly Bears",
+          "Island"
+        ],
+        "hand": [
+          "Animate Tool"
+        ]
+      },
+      {}
+    ]
+  },
+  "steps": [
+    {
+      "cast": {
+        "player": 0,
+        "card": "Animate Tool"
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "battlefield": [
+          {
+            "name": "Tester's Sword",
+            "types": [
+              "artifact",
+              "creature"
+            ],
+            "power": 2,
+            "toughness": 2,
+            "attached_to": ""
+          },
+          {
+            "name": "Grizzly Bears",
+            "power": 2,
+            "toughness": 2
+          }
+        ]
+      }
+    },
+    {
+      "end_turn": {}
+    },
+    {
+      "expect": {
+        "battlefield": [
+          {
+            "name": "Tester's Sword",
+            "types": [
+              "artifact"
+            ],
+            "attached_to": ""
+          },
+          {
+            "name": "Grizzly Bears",
+            "power": 2,
+            "toughness": 2
+          }
+        ]
+      }
+    }
+  ]
+}

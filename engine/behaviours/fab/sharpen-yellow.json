@@ -1,0 +1,52 @@
+{
+  "language_version": "0.5.0",
+  "item_id": "sharpen-yellow",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "fab-a-deck-of-the-hero-s-cards",
+    "fab-a-split-card",
+    "fab-an-attack-reaction",
+    "fab-legendary-and-specialization"
+  ],
+  "behaviour": {
+    "name": "Sharpen",
+    "cost": "{0}",
+    "supertypes": [],
+    "types": [
+      "attack reaction"
+    ],
+    "defense": 2,
+    "pitch": 2,
+    "abilities": [
+      {
+        "kind": "spell",
+        "targets": [
+          {
+            "objects": {
+              "attacking": true,
+              "controller": "you"
+            }
+          }
+        ],
+        "effects": [
+          {
+            "continuous": {
+              "affects": {
+                "target": 0
+              },
+              "modify": [
+                {
+                  "add_power_toughness": [
+                    2,
+                    0
+                  ]
+                }
+              ]
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

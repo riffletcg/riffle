@@ -1,0 +1,13 @@
+{
+  "overlay.title": "Stream overlay",
+  "overlay.description": "A page a broadcast tool shows: one list, or one seat of a draft, as it changes.",
+  "overlay.listOf": "A {game} list, last changed on {updated, date, day}.",
+  "overlay.updated": "Last changed on {updated, date, day}.",
+  "overlay.line": "{count} {name}",
+  "overlay.empty": "This list has no lines yet.",
+  "overlay.draft": "Draft: round {round}, pick {pick}",
+  "overlay.draftDone": "Draft: finished",
+  "overlay.pack": "In the pack: {count, plural, one {# card} other {# cards}}",
+  "overlay.pool": "Taken: {count, plural, one {# card} other {# cards}}",
+  "overlay.off": "This overlay is off, or its address is no longer in use. Its owner can turn it on from their account."
+}

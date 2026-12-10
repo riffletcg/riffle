@@ -1,0 +1,85 @@
+{
+  "language_version": "0.5.0",
+  "item_id": "leveling-tester",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "leveler-card"
+  ],
+  "behaviour": {
+    "name": "Leveling Tester",
+    "cost": "{W}",
+    "types": [
+      "creature"
+    ],
+    "subtypes": [
+      "tester"
+    ],
+    "power": 1,
+    "toughness": 1,
+    "abilities": [
+      {
+        "kind": "keyword",
+        "keyword": "level up",
+        "cost": {
+          "mana": "{1}"
+        }
+      },
+      {
+        "kind": "static",
+        "condition": {
+          "counters": {
+            "of": "this",
+            "counter": "level",
+            "at_least": 1,
+            "at_most": 2
+          }
+        },
+        "effect": {
+          "continuous": {
+            "affects": "this",
+            "modify": [
+              {
+                "set_power_toughness": [
+                  2,
+                  2
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "kind": "static",
+        "condition": {
+          "counters": {
+            "of": "this",
+            "counter": "level",
+            "at_least": 3
+          }
+        },
+        "effect": {
+          "continuous": {
+            "affects": "this",
+            "modify": [
+              {
+                "set_power_toughness": [
+                  4,
+                  4
+                ]
+              },
+              {
+                "gain": [
+                  {
+                    "kind": "keyword",
+                    "keyword": "flying"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      }
+    ]
+  }
+}

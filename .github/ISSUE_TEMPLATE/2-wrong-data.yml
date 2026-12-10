@@ -1,23 +1,37 @@
-name: Wrong data
+name: Data correction
 description: A card, price, decklist, or other fact doesn't match its source.
-labels: [bug]
+labels: [data]
 body:
   - type: input
     id: what
     attributes:
-      label: Which card, list, or price
+      label: The card, list, or price
+      description: Its name, with the set and number for a card, or the page where Riffle shows it.
     validations:
       required: true
-  - type: textarea
-    id: riffle
+  - type: input
+    id: field
     attributes:
-      label: What Riffle shows
+      label: The field that is wrong
+      description: For example, the mana cost, the rarity, the price in one condition, or a player's placing.
     validations:
       required: true
-  - type: textarea
+  - type: input
+    id: wrong
+    attributes:
+      label: The value Riffle shows
+    validations:
+      required: true
+  - type: input
+    id: right
+    attributes:
+      label: The right value
+    validations:
+      required: true
+  - type: input
     id: source
     attributes:
-      label: What the source shows
-      description: The value, and a link to the source.
+      label: The source
+      description: A link to where the right value is published.
     validations:
       required: true

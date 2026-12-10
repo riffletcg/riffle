@@ -1,0 +1,30 @@
+{
+  "language_version": "0.5.0",
+  "item_id": "upkeep-adept",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "keyword-cumulative-upkeep"
+  ],
+  "behaviour": {
+    "name": "Upkeep Adept",
+    "cost": "{1}{G}",
+    "types": [
+      "creature"
+    ],
+    "subtypes": [
+      "adept"
+    ],
+    "power": 4,
+    "toughness": 4,
+    "abilities": [
+      {
+        "kind": "keyword",
+        "keyword": "cumulative upkeep",
+        "cost": {
+          "mana": "{1}"
+        }
+      }
+    ]
+  }
+}

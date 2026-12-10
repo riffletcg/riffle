@@ -1,0 +1,21 @@
+{
+  "language_version": "0.5.0",
+  "item_id": "spirit-adept",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "keyword-soulshift"
+  ],
+  "behaviour": {
+    "name": "Spirit Adept",
+    "cost": "{1}{B}",
+    "types": [
+      "creature"
+    ],
+    "subtypes": [
+      "spirit"
+    ],
+    "power": 1,
+    "toughness": 1
+  }
+}

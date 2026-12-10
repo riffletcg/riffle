@@ -1,0 +1,58 @@
+{
+  "name": "illegal-attachments-come-off",
+  "rules": [
+    "704.5n",
+    "704.5p"
+  ],
+  "about": "An Equipment attached to a land, a Fortification attached to a creature, and a creature attached to a creature each become unattached and stay on the battlefield.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Line Legionary",
+          "Plains",
+          {
+            "card": "Legion Blade",
+            "attached_to": "Plains"
+          },
+          {
+            "card": "Legion Rampart",
+            "attached_to": "Line Legionary"
+          },
+          {
+            "card": "Grizzly Bears",
+            "attached_to": "Line Legionary"
+          }
+        ]
+      },
+      {}
+    ]
+  },
+  "steps": [
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "battlefield": [
+          {
+            "name": "Legion Blade",
+            "attached_to": ""
+          },
+          {
+            "name": "Legion Rampart",
+            "attached_to": ""
+          },
+          {
+            "name": "Grizzly Bears",
+            "attached_to": ""
+          },
+          {
+            "name": "Line Legionary",
+            "power": 2
+          }
+        ]
+      }
+    }
+  ]
+}

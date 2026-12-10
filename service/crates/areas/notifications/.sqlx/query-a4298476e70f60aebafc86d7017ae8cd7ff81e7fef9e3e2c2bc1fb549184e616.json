@@ -1,0 +1,31 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO deliveries (event_id, user_id, kind, payload, channel, state) VALUES ($1, $2, $3, $4, 'in_app', 'delivered') ON CONFLICT (event_id) WHERE channel = 'in_app' DO NOTHING RETURNING delivery_id",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "delivery_id",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "deliveries",
+            "name": "delivery_id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Text",
+        "Jsonb"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "a4298476e70f60aebafc86d7017ae8cd7ff81e7fef9e3e2c2bc1fb549184e616"
+}

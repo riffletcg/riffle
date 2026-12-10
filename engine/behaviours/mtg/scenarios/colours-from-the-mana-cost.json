@@ -1,0 +1,67 @@
+{
+  "name": "colours-from-the-mana-cost",
+  "rules": [
+    "105.2",
+    "105.2c"
+  ],
+  "about": "An object is the colours of the mana symbols in its mana cost. A spell that destroys a black creature may target the creature whose cost is {B}, and not a green one or a colourless artifact creature, so once the black one is gone it has no target and cannot be cast.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Plains",
+          "Plains",
+          "Plains",
+          "Plains"
+        ],
+        "hand": [
+          "Black Bane",
+          "Black Bane"
+        ]
+      },
+      {
+        "battlefield": [
+          "Black Adept",
+          "Grizzly Bears",
+          "Artifact Adept"
+        ]
+      }
+    ]
+  },
+  "steps": [
+    {
+      "cast": {
+        "player": 0,
+        "card": "Black Bane"
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "absent": [
+          "Black Adept"
+        ],
+        "battlefield": [
+          {
+            "name": "Grizzly Bears"
+          },
+          {
+            "name": "Artifact Adept"
+          }
+        ]
+      }
+    },
+    {
+      "expect": {
+        "cannot": [
+          {
+            "player": 0,
+            "cast": "Black Bane"
+          }
+        ]
+      }
+    }
+  ]
+}

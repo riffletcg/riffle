@@ -1,0 +1,15 @@
+{
+  // What runs on this machine: the tests, their helper, and the proof's script.
+  "compilerOptions": {
+    "target": "es2024",
+    "lib": ["es2024"],
+    "module": "esnext",
+    "moduleResolution": "bundler",
+    "allowImportingTsExtensions": true,
+    "types": ["node"],
+    "strict": true,
+    "noEmit": true,
+    "skipLibCheck": true
+  },
+  "include": ["*/tests", "*/proof", "testing", "*.config.ts"]
+}

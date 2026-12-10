@@ -1,0 +1,54 @@
+{
+  "name": "two-token-doublers",
+  "rules": [
+    "614.5",
+    "616.1"
+  ],
+  "about": "Two effects each double the tokens a player would create, so two tokens become eight.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Plains",
+          "Plains",
+          "Parallel Lives",
+          "Parallel Lives"
+        ],
+        "hand": [
+          "Raise the Alarm"
+        ]
+      },
+      {}
+    ]
+  },
+  "steps": [
+    {
+      "cast": {
+        "player": 0,
+        "card": "Raise the Alarm"
+      }
+    },
+    {
+      "resolve": {
+        "choose": [
+          {
+            "object": "Parallel Lives"
+          }
+        ]
+      }
+    },
+    {
+      "expect": {
+        "battlefield": [
+          {
+            "name": "Soldier",
+            "count": 8,
+            "controller": 0,
+            "power": 1,
+            "toughness": 1
+          }
+        ]
+      }
+    }
+  ]
+}

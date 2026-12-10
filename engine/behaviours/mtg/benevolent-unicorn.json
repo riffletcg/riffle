@@ -1,0 +1,40 @@
+{
+  "language_version": "0.5.0",
+  "item_id": "benevolent-unicorn",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "replacement-modifies-replacement"
+  ],
+  "behaviour": {
+    "name": "Benevolent Unicorn",
+    "cost": "{1}{W}",
+    "types": [
+      "creature"
+    ],
+    "subtypes": [
+      "unicorn"
+    ],
+    "power": 1,
+    "toughness": 2,
+    "abilities": [
+      {
+        "kind": "static",
+        "effect": {
+          "replacement": {
+            "event": {
+              "damage": {
+                "source": {
+                  "zone": "stack"
+                }
+              }
+            },
+            "with": {
+              "plus": -1
+            }
+          }
+        }
+      }
+    ]
+  }
+}

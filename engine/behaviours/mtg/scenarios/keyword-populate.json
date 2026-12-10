@@ -1,0 +1,71 @@
+{
+  "name": "keyword-populate",
+  "rules": [
+    "701.36a",
+    "707"
+  ],
+  "about": "To populate is to create a token that is a copy of a creature token its controller controls. A creature card on the battlefield is not a token and cannot be chosen.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Grizzly Bears",
+          "Plains",
+          "Plains",
+          "Forest"
+        ],
+        "hand": [
+          "Raise the Alarm",
+          "Populate Lesson"
+        ]
+      },
+      {}
+    ]
+  },
+  "steps": [
+    {
+      "cast": {
+        "player": 0,
+        "card": "Raise the Alarm"
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "cast": {
+        "player": 0,
+        "card": "Populate Lesson"
+      }
+    },
+    {
+      "resolve": {
+        "choose": [
+          {
+            "object": "Soldier"
+          }
+        ]
+      }
+    },
+    {
+      "expect": {
+        "battlefield": [
+          {
+            "name": "Soldier",
+            "count": 3,
+            "token": true,
+            "power": 1,
+            "toughness": 1,
+            "colours": [
+              "white"
+            ]
+          },
+          {
+            "name": "Grizzly Bears",
+            "count": 1
+          }
+        ]
+      }
+    }
+  ]
+}

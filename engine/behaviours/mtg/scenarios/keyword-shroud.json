@@ -1,0 +1,83 @@
+{
+  "name": "keyword-shroud",
+  "rules": [
+    "702.18a",
+    "115.1"
+  ],
+  "about": "A creature with shroud cannot be the target of any spell or ability, its controller's included. A spell that targets nothing still damages it.",
+  "setup": {
+    "active": 1,
+    "players": [
+      {
+        "battlefield": [
+          "Shroud Adept",
+          "Forest",
+          "Prodding Rod"
+        ],
+        "hand": [
+          "Giant Growth"
+        ]
+      },
+      {
+        "battlefield": [
+          "Forest",
+          "Mountain",
+          "Mountain",
+          "Mountain"
+        ],
+        "hand": [
+          "Giant Growth",
+          "Sweep Lesson"
+        ]
+      }
+    ]
+  },
+  "steps": [
+    {
+      "expect": {
+        "cannot": [
+          {
+            "player": 1,
+            "cast": "Giant Growth"
+          },
+          {
+            "player": 0,
+            "cast": "Giant Growth"
+          },
+          {
+            "player": 0,
+            "activate": "Prodding Rod"
+          }
+        ],
+        "can": [
+          {
+            "player": 1,
+            "cast": "Sweep Lesson"
+          }
+        ]
+      }
+    },
+    {
+      "cast": {
+        "player": 1,
+        "card": "Sweep Lesson"
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "absent": [
+          "Shroud Adept"
+        ],
+        "zones": [
+          {
+            "card": "Shroud Adept",
+            "zone": "graveyard"
+          }
+        ]
+      }
+    }
+  ]
+}

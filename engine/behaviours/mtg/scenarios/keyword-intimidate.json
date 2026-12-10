@@ -1,0 +1,93 @@
+{
+  "name": "keyword-intimidate",
+  "rules": [
+    "702.13b"
+  ],
+  "about": "A creature with intimidate can be blocked only by artifact creatures and creatures that share a colour with it.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Intimidate Adept"
+        ]
+      },
+      {
+        "battlefield": [
+          "Grizzly Bears",
+          "Raging Goblin",
+          "Artifact Adept"
+        ]
+      }
+    ]
+  },
+  "steps": [
+    {
+      "expect": {
+        "can_block": [
+          {
+            "creature": "Artifact Adept",
+            "blocks": "Intimidate Adept"
+          },
+          {
+            "creature": "Raging Goblin",
+            "blocks": "Intimidate Adept"
+          }
+        ],
+        "cannot_block": [
+          {
+            "creature": "Grizzly Bears",
+            "blocks": "Intimidate Adept"
+          }
+        ]
+      }
+    },
+    {
+      "begin": {
+        "step": "declare_attackers",
+        "choose": [
+          {
+            "attack": {
+              "creature": "Intimidate Adept",
+              "attacks": "player 1"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "begin": {
+        "step": "declare_blockers",
+        "choose": [
+          {
+            "block": {
+              "creature": "Raging Goblin",
+              "blocks": "Intimidate Adept"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "begin": {
+        "step": "combat_damage"
+      }
+    },
+    {
+      "expect": {
+        "life": [
+          20,
+          20
+        ],
+        "absent": [
+          "Raging Goblin"
+        ],
+        "battlefield": [
+          {
+            "name": "Intimidate Adept",
+            "damage": 1
+          }
+        ]
+      }
+    }
+  ]
+}

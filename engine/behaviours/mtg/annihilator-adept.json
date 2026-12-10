@@ -1,0 +1,28 @@
+{
+  "language_version": "0.5.0",
+  "item_id": "annihilator-adept",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "keyword-annihilator"
+  ],
+  "behaviour": {
+    "name": "Annihilator Adept",
+    "cost": "{6}",
+    "types": [
+      "creature"
+    ],
+    "subtypes": [
+      "adept"
+    ],
+    "power": 4,
+    "toughness": 4,
+    "abilities": [
+      {
+        "kind": "keyword",
+        "keyword": "annihilator",
+        "amount": 2
+      }
+    ]
+  }
+}

@@ -1,0 +1,55 @@
+{
+  "language_version": "0.5.0",
+  "item_id": "heave-red",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "fab-a-split-card"
+  ],
+  "behaviour": {
+    "name": "Heave",
+    "cost": "{1}",
+    "supertypes": [],
+    "types": [
+      "action"
+    ],
+    "subtypes": [
+      "attack"
+    ],
+    "power": 4,
+    "defense": 2,
+    "pitch": 1,
+    "back": {
+      "name": "Arc Jolt",
+      "supertypes": [
+        "wizard"
+      ],
+      "types": [
+        "instant"
+      ],
+      "cost": "{0}",
+      "abilities": [
+        {
+          "kind": "spell",
+          "targets": [
+            {
+              "players": true
+            }
+          ],
+          "effects": [
+            {
+              "damage": {
+                "amount": 1,
+                "to": {
+                  "target": 0
+                },
+                "arcane": true
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "back_kind": "split"
+  }
+}

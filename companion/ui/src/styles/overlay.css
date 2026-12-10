@@ -1,0 +1,51 @@
+@import '../../../../web/src/lib/styles/site.css';
+
+/* The window itself is see-through: only the panel covers the game. */
+html,
+body {
+  background: transparent;
+}
+
+.panel {
+  margin: 0;
+  padding: var(--space-1) var(--space-2);
+  border: 0.125rem solid var(--color-brand);
+  border-radius: 0.5rem;
+  background: var(--color-surface);
+  font-family: var(--font-small);
+  font-size: var(--size-small);
+  line-height: 1.4;
+}
+
+.panel h1,
+.panel h2 {
+  margin-block: var(--space-1) 0;
+  font-size: var(--size-small);
+}
+
+.panel p,
+.panel ul {
+  margin-block-end: var(--space-1);
+}
+
+table {
+  inline-size: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+th,
+td {
+  padding: 0.125rem var(--space-1) 0.125rem 0;
+  text-align: start;
+}
+
+td.number,
+th.number {
+  text-align: end;
+}
+
+caption {
+  font-weight: bold;
+  text-align: start;
+}

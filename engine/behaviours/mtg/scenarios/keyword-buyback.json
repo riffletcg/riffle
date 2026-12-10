@@ -1,0 +1,126 @@
+{
+  "name": "keyword-buyback",
+  "rules": [
+    "702.27a",
+    "701.6a"
+  ],
+  "about": "A spell cast with its buyback cost paid is put into its owner's hand as it resolves, not into the graveyard. Countered, it does not resolve, and goes to the graveyard all the same.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Mountain",
+          "Mountain",
+          "Mountain",
+          "Mountain",
+          "Mountain",
+          "Mountain",
+          "Mountain",
+          "Mountain"
+        ],
+        "hand": [
+          "Buyback Lesson"
+        ]
+      },
+      {
+        "battlefield": [
+          "Island",
+          "Island"
+        ],
+        "hand": [
+          "Counter Lesson"
+        ]
+      }
+    ]
+  },
+  "steps": [
+    {
+      "cast": {
+        "player": 0,
+        "card": "Buyback Lesson",
+        "choose": [
+          "yes",
+          {
+            "target": "player 1"
+          }
+        ]
+      }
+    },
+    {
+      "expect": {
+        "battlefield": [
+          {
+            "name": "Mountain",
+            "count": 4,
+            "tapped": true
+          }
+        ]
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "life": [
+          20,
+          19
+        ],
+        "hand": [
+          1,
+          1
+        ],
+        "graveyard": [
+          0,
+          0
+        ],
+        "zones": [
+          {
+            "card": "Buyback Lesson",
+            "zone": "hand"
+          }
+        ]
+      }
+    },
+    {
+      "cast": {
+        "player": 0,
+        "card": "Buyback Lesson",
+        "choose": [
+          "yes",
+          {
+            "target": "player 1"
+          }
+        ]
+      }
+    },
+    {
+      "cast": {
+        "player": 1,
+        "card": "Counter Lesson"
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "life": [
+          20,
+          19
+        ],
+        "hand": [
+          0,
+          0
+        ],
+        "stack": [],
+        "zones": [
+          {
+            "card": "Buyback Lesson",
+            "zone": "graveyard"
+          }
+        ]
+      }
+    }
+  ]
+}

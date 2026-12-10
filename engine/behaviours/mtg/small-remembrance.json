@@ -1,0 +1,44 @@
+{
+  "language_version": "0.5.0",
+  "item_id": "small-remembrance",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "double-faced-card-in-a-graveyard"
+  ],
+  "behaviour": {
+    "name": "Small Remembrance",
+    "cost": "{B}",
+    "types": [
+      "sorcery"
+    ],
+    "abilities": [
+      {
+        "kind": "spell",
+        "targets": [
+          {
+            "objects": {
+              "zone": "graveyard",
+              "types": [
+                "creature"
+              ],
+              "power": {
+                "at_most": 1
+              }
+            }
+          }
+        ],
+        "effects": [
+          {
+            "return": {
+              "what": {
+                "target": 0
+              },
+              "to": "hand"
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

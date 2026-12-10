@@ -1,24 +1,43 @@
-"""What every store's watch shares: its log, read back for the checks it made and how long its
-fetches took; one list's failure kept to its own step; and the ETags kept saved however a run
-ends."""
+"""Test what each store's watch shares: its log, its failures kept apart, and its ETags.
+
+Its log, read back for the checks it made and how long its fetches took; one list's
+failure kept to its own step; and the ETags kept saved however a run ends.
+"""
 
 import json
 from dataclasses import replace
 from datetime import UTC, datetime, timedelta
+from pathlib import Path
 
 import pytest
 
 from riffle import runs, times
+from riffle.common.files import append_line
 from riffle.watch import cadence, lateness, watching
 
 NOW = datetime(2026, 9, 29, 12, 0, tzinfo=UTC)
 
 
+def as_is(store: str, entry: dict) -> None:
+    """Log an entry, or write one with no time it can be logged by.
+
+    Such an entry goes into NOW's month as it is.
+    """
+    if runs.parse(str(entry.get("at", ""))) is None:
+        append_line(watching.log_path(store, NOW), json.dumps(entry))
+    else:
+        watching.log(store, entry)
+
+
 def test_a_log_line_that_isnt_an_entry_is_left_out():
     assert watching.entries("tcgcsv") == []
-    watching.log("tcgcsv", {"at": "2026-09-29T115500Z", "list": "last-updated", "result": "same"})
+    watching.log(
+        "tcgcsv", {"at": "2026-09-29T115500Z", "list": "last-updated", "result": "same"}
+    )
     with watching.log_path("tcgcsv", NOW).open("a") as f:
-        f.write('not JSON\n["a list"]\n{"at": "2026-09-29T115')  # the last cut off mid-write
+        f.write(
+            'not JSON\n["a list"]\n{"at": "2026-09-29T115'
+        )  # the last cut off mid-write
     kept = {"at": "2026-09-29T115500Z", "list": "last-updated", "result": "same"}
     assert watching.entries("tcgcsv") == [kept]
 
@@ -28,16 +47,20 @@ def test_each_check_goes_in_the_month_file_of_its_time(monkeypatch):
     for entry in (
         {"at": "2026-10-01T000500Z", "list": "mtg", "result": "kept"},
         {"at": "2026-09-30T235500Z", "list": "mtg", "result": "unchanged"},
-        {"list": "mtg", "result": "failed"},  # no time: now's month
     ):
         watching.log("cardmarket", entry)
     assert [path.name for path in watching.files("cardmarket")] == [
         "2026-09.jsonl",
         "2026-10.jsonl",
-        "2026-11.jsonl",
     ]
-    assert [entry["result"] for entry in watching.entries("cardmarket")] == ["unchanged", "kept", "failed"]
-    assert [entry["result"] for entry in watching.back("cardmarket")] == ["failed", "kept", "unchanged"]
+    assert [entry["result"] for entry in watching.entries("cardmarket")] == [
+        "unchanged",
+        "kept",
+    ]
+    assert [entry["result"] for entry in watching.back("cardmarket")] == [
+        "kept",
+        "unchanged",
+    ]
 
 
 def old_log(data_dir, store: str, text: str) -> None:
@@ -52,37 +75,52 @@ OLD = (
 )
 
 
-def test_the_log_kept_before_month_files_moves_to_its_last_entry_s_month_once_a_run_holds_the_lock(data_dir):
+def test_the_pre_month_log_moves_to_its_last_entry_s_month_once_a_run_holds_the_lock(
+    data_dir,
+):
     old_log(data_dir, "cardmarket", OLD)
     inode = (data_dir / "cardmarket" / "watch.jsonl").stat().st_ino
-    assert [entry["result"] for entry in watching.read("cardmarket", NOW).entries] == ["kept", "unchanged"]
+    assert [entry["result"] for entry in watching.read("cardmarket", NOW).entries] == [
+        "kept",
+        "unchanged",
+    ]
     with watching.held("cardmarket") as mine:
         assert mine
     dest = data_dir / "cardmarket" / "watch" / "2026-10.jsonl"
     assert watching.files("cardmarket") == [dest]
     assert dest.read_text() == OLD and dest.stat().st_ino == inode  # moved, not copied
-    watching.moved("cardmarket")  # nothing left to move
+    watching.moved("cardmarket", NOW)  # nothing left to move
     assert dest.read_text() == OLD
 
 
-def test_a_month_file_there_before_the_move_keeps_its_lines_after_the_old_ones(data_dir):
+def test_a_month_file_there_before_the_move_keeps_its_lines_after_the_old_ones(
+    data_dir,
+):
     old_log(data_dir, "cardmarket", OLD)
     newer = '{"at": "2026-10-05T090000Z", "list": "mtg", "result": "unchanged"}\n'
     dest = data_dir / "cardmarket" / "watch" / "2026-10.jsonl"
     dest.parent.mkdir()
     dest.write_text(newer)
     (dest.parent / "2026-10.jsonl.part").write_text("a move cut off while writing")
-    watching.moved("cardmarket")
-    assert dest.read_text() == OLD + "\n" + newer and not (data_dir / "cardmarket" / "watch.jsonl").exists()
-    old_log(data_dir, "cardmarket", OLD)  # cut off after the month file was written, before the old went
-    watching.moved("cardmarket")
-    assert dest.read_text() == OLD + "\n" + newer and watching.files("cardmarket") == [dest]
+    watching.moved("cardmarket", NOW)
+    assert (
+        dest.read_text() == OLD + "\n" + newer
+        and not (data_dir / "cardmarket" / "watch.jsonl").exists()
+    )
+    old_log(
+        data_dir, "cardmarket", OLD
+    )  # cut off after the month file was written, before the old went
+    watching.moved("cardmarket", NOW)
+    assert dest.read_text() == OLD + "\n" + newer and watching.files("cardmarket") == [
+        dest
+    ]
 
 
-def test_an_old_log_with_no_time_it_can_read_moves_to_now_s_month(data_dir, monkeypatch):
-    monkeypatch.setattr(times, "now", lambda: NOW)
+def test_an_old_log_with_no_time_it_can_read_moves_to_the_month_of_the_run_s_clock(
+    data_dir,
+):
     old_log(data_dir, "tcgcsv", "not JSON\n")
-    watching.moved("tcgcsv")
+    watching.moved("tcgcsv", NOW)
     assert (data_dir / "tcgcsv" / "watch" / "2026-09.jsonl").read_text() == "not JSON\n"
 
 
@@ -90,11 +128,14 @@ START = datetime(2026, 9, 1, tzinfo=UTC)
 
 
 def a_year_of_checks(until: datetime) -> list[dict]:
-    """Three lists' checks from START until a time: daily, made each day at 06:00 and a few
-    minutes, checked every 3 hours, got at the first check after it's made but every fifth day a
-    check later (served late), every 13th check failed, and the day before's kept again on each
-    30th day (once across a month's end); rare, checked every 100 days; missing, answered on day 3
-    that there's none, then failed every 40 days."""
+    """Return three lists' checks from START until a time.
+
+    daily is made each day at 06:00 and a few minutes, checked every 3 hours, got at the
+    first check after it's made but every fifth day a check later (served late), every
+    13th check failed, and the day before's kept again on each 30th day (once across a
+    month's end); rare is checked every 100 days; missing is answered on day 3 that
+    there's none, then failed every 40 days.
+    """
     out: list[dict] = []
     n, before = 0, None
     for day in range((until - START).days + 1):
@@ -119,22 +160,32 @@ def a_year_of_checks(until: datetime) -> list[dict]:
         before = made
         at = runs.name(base + timedelta(hours=1))
         if day % 100 == 0:
-            out.append({"at": at, "list": "rare", "result": "unchanged", "seconds": 1.0})
+            out.append(
+                {"at": at, "list": "rare", "result": "unchanged", "seconds": 1.0}
+            )
         if day == 3:
             out.append({"at": at, "list": "missing", "result": "missing"})
         elif day % 40 == 0:
-            out.append({"at": at, "list": "missing", "result": "failed", "why": "HTTP 503"})
+            out.append(
+                {"at": at, "list": "missing", "result": "failed", "why": "HTTP 503"}
+            )
     return [entry for entry in out if runs.parse(entry["at"]) <= until]
 
 
 @pytest.mark.parametrize(
     ("now", "months"),
     [
-        (datetime(2027, 10, 10, 12, tzinfo=UTC), ["2027-09.jsonl", "2027-10.jsonl"]),  # 2026-09: over a year
-        (datetime(2027, 3, 1, 12, tzinfo=UTC), ["2027-01.jsonl", "2027-02.jsonl", "2027-03.jsonl"]),
+        (
+            datetime(2027, 10, 10, 12, tzinfo=UTC),
+            ["2027-09.jsonl", "2027-10.jsonl"],
+        ),  # 2026-09: over a year
+        (
+            datetime(2027, 3, 1, 12, tzinfo=UTC),
+            ["2027-01.jsonl", "2027-02.jsonl", "2027-03.jsonl"],
+        ),
     ],
 )
-def test_the_schedule_from_month_files_is_the_schedule_from_one_file_holding_the_same_lines(
+def test_the_schedule_from_month_files_equals_that_from_one_file_of_the_same_lines(
     monkeypatch, now, months
 ):
     every = a_year_of_checks(now)
@@ -152,17 +203,26 @@ def test_the_schedule_from_month_files_is_the_schedule_from_one_file_holding_the
         assert busy == watching.longest(every, name, now, lateness.WINDOW)
         asked = watching.checks(every, name)
         assert max(watching.checks(found, name)) == max(asked)
-        assert cadence.plan(kept, watching.checks(found, name), now, busy, online) == cadence.plan(
-            kept, asked, now, busy, alone
-        )
+        assert cadence.plan(
+            kept, watching.checks(found, name), now, busy, online
+        ) == cadence.plan(kept, asked, now, busy, alone)
         answered = [
-            entry["result"] for entry in every if entry["list"] == name and entry["result"] != "failed"
+            entry["result"]
+            for entry in every
+            if entry["list"] == name and entry["result"] != "failed"
         ]
-        assert [entry["result"] for entry in found if entry["result"] != "failed"][-1] == answered[-1]
-    assert cadence.plan(kept, watching.checks(every, "daily"), now).gaps > lateness.LEAST_GAPS  # learned
+        assert [entry["result"] for entry in found if entry["result"] != "failed"][
+            -1
+        ] == answered[-1]
+    assert (
+        cadence.plan(kept, watching.checks(every, "daily"), now).gaps
+        > lateness.LEAST_GAPS
+    )  # learned
     read: list[str] = []
-    lines = watching._lines
-    monkeypatch.setattr(watching, "_lines", lambda path: read.append(path.name) or lines(path))
+    lines = watching.lines
+    monkeypatch.setattr(
+        watching, "lines", lambda path: read.append(path.name) or lines(path)
+    )
     assert watching.read("mtgjson", now, keep=True) == got
     assert [name for name in read if name != "watch.jsonl"] == months
 
@@ -172,24 +232,39 @@ def test_a_month_s_summary_holds_what_a_run_needs_of_it(data_dir):
     for entry in every:
         watching.log("mtgjson", entry)
     watching.read("mtgjson", datetime(2026, 12, 15, tzinfo=UTC), keep=True)
-    september = json.loads((data_dir / "mtgjson" / "watch" / "2026-09.summary.json").read_text())
+    september = json.loads(
+        (data_dir / "mtgjson" / "watch" / "2026-09.summary.json").read_text()
+    )
     daily = september["lists"]["daily"]
     assert (daily["checks"], daily["failures"], daily["longest"]) == (240, 18, 16.5)
-    alone = watching.online([entry for entry in every if entry["at"] < "2026-10"], "daily")
+    alone = watching.online(
+        [entry for entry in every if entry["at"] < "2026-10"], "daily"
+    )
     assert daily["online"] == {runs.name(m): runs.name(b) for m, b in alone.items()}
     assert daily["online"]["2026-09-03T060200Z"] == "2026-09-03T090100Z"  # served late
-    october = json.loads((data_dir / "mtgjson" / "watch" / "2026-10.summary.json").read_text())
-    again = datetime(2026, 9, 30, 6, 1, tzinfo=UTC)  # got again on 1 October: the first bound stands
+    october = json.loads(
+        (data_dir / "mtgjson" / "watch" / "2026-10.summary.json").read_text()
+    )
+    again = datetime(
+        2026, 9, 30, 6, 1, tzinfo=UTC
+    )  # got again on 1 October: the first bound stands
     assert october["lists"]["daily"]["online"][runs.name(again)] == "2026-09-30T210100Z"
     read = watching.read("mtgjson", datetime(2026, 12, 15, tzinfo=UTC))
-    assert read.online["daily"][again] == watching.online(every, "daily")[again] == again
-    assert "rare" not in october["lists"] and october["carry"]["rare"]["last"]["at"] == "2026-09-01T010000Z"
+    assert (
+        read.online["daily"][again] == watching.online(every, "daily")[again] == again
+    )
+    assert (
+        "rare" not in october["lists"]
+        and october["carry"]["rare"]["last"]["at"] == "2026-09-01T010000Z"
+    )
     assert october["carry"]["missing"]["ok"]["result"] == "missing"
     assert october["carry"]["missing"]["last"]["result"] == "failed"
     assert october["carry"]["daily"]["last"]["at"] == "2026-10-31T210100Z"
 
 
-def test_a_summary_missing_or_unreadable_is_made_again_and_written_only_when_the_run_holds_the_lock(data_dir):
+def test_a_missing_or_unreadable_summary_is_remade_and_written_only_under_the_lock(
+    data_dir,
+):
     now = datetime(2027, 9, 10, 12, tzinfo=UTC)
     for entry in a_year_of_checks(now):
         watching.log("mtgjson", entry)
@@ -199,14 +274,25 @@ def test_a_summary_missing_or_unreadable_is_made_again_and_written_only_when_the
     assert watching.read("mtgjson", now, keep=True) == first
     whole = (folder / "2027-06.summary.json").read_text()
     (folder / "2027-06.summary.json").unlink()
-    (folder / "2027-07.summary.json").write_text('{"lists": {"daily": []}, "carry": {}}')
+    (folder / "2027-07.summary.json").write_text(
+        '{"lists": {"daily": []}, "carry": {}}'
+    )
     (folder / "2027-05.summary.json").write_text("not JSON")
     assert watching.read("mtgjson", now, keep=True) == first
     assert (folder / "2027-06.summary.json").read_text() == whole
-    assert json.loads((folder / "2027-07.summary.json").read_text())["lists"]["daily"]["checks"] == 248
-    (folder / "2027-04.summary.json").write_text('{"lists": {"daily": {"online": {"x": "y"}}}, "carry": {}}')
+    assert (
+        json.loads((folder / "2027-07.summary.json").read_text())["lists"]["daily"][
+            "checks"
+        ]
+        == 248
+    )
+    (folder / "2027-04.summary.json").write_text(
+        '{"lists": {"daily": {"online": {"x": "y"}}}, "carry": {}}'
+    )
     online = watching.read("mtgjson", now).online["daily"]
-    assert online and not any(made.strftime("%Y-%m") == "2027-04" for made in online)  # a bound it can't read
+    assert online and not any(
+        made.strftime("%Y-%m") == "2027-04" for made in online
+    )  # a bound it can't read
 
 
 def test_what_a_summary_carries_and_what_it_leaves_out():
@@ -214,7 +300,11 @@ def test_what_a_summary_carries_and_what_it_leaves_out():
         {"at": "2026-09-30T210000Z", "result": "failed"},
         {"at": "2026-09-30T180000Z", "result": "same"},
     )
-    carry = {"a": {"last": last, "ok": ok}, "b": {"last": ok, "ok": ok}, "c": {"ok": "not an entry"}}
+    carry = {
+        "a": {"last": last, "ok": ok},
+        "b": {"last": ok, "ok": ok},
+        "c": {"ok": "not an entry"},
+    }
     assert watching._carried(carry) == [ok, ok, last]
     found = [
         {"at": "2026-10-01T000000Z", "result": "same"},
@@ -233,63 +323,151 @@ def test_what_a_summary_carries_and_what_it_leaves_out():
 def test_a_copy_set_aside_in_an_earlier_month_is_found(tmp_path):
     aside = {"result": "failed", "aside": "a.zip", "publish": "x"}
     watching.log("goatbots", {"at": "2026-08-30T100000Z", "list": "prices"} | aside)
-    watching.log("goatbots", {"at": "2026-09-29T100000Z", "list": "other"} | aside | {"aside": "b.zip"})
-    watching.log("goatbots", {"at": "2026-09-29T100500Z", "list": "prices", "result": "unchanged"})
+    watching.log(
+        "goatbots",
+        {"at": "2026-09-29T100000Z", "list": "other"} | aside | {"aside": "b.zip"},
+    )
+    watching.log(
+        "goatbots",
+        {"at": "2026-09-29T100500Z", "list": "prices", "result": "unchanged"},
+    )
     fresh = tmp_path / "fresh.zip"
     fresh.write_bytes(b"broken")
     e = watching.broken("goatbots", "prices", "x", fresh, "price.zip", NOW, "not a zip")
-    assert str(e) == "not a zip; a copy of this publish is set aside already as a.zip, asked again next run"
+    assert (
+        str(e)
+        == "not a zip; a copy of this publish is set aside already as a.zip, asked "
+        "again next run"
+    )
 
 
 def test_checks_and_the_longest_fetch_come_from_the_log():
     for entry in (
         {"at": "2026-09-29T100000Z", "list": "mtg", "result": "kept", "seconds": 2.5},
-        {"at": "2026-09-29T110000Z", "list": "mtg", "result": "failed", "why": "HTTP 503", "seconds": 60},
-        {"at": "2026-09-29T113000Z", "list": "fab", "result": "unchanged", "seconds": 90},
-        {"at": "2026-08-01T000000Z", "list": "mtg", "result": "kept", "seconds": 600},  # over 30 days old
+        {
+            "at": "2026-09-29T110000Z",
+            "list": "mtg",
+            "result": "failed",
+            "why": "HTTP 503",
+            "seconds": 60,
+        },
+        {
+            "at": "2026-09-29T113000Z",
+            "list": "fab",
+            "result": "unchanged",
+            "seconds": 90,
+        },
+        {
+            "at": "2026-08-01T000000Z",
+            "list": "mtg",
+            "result": "kept",
+            "seconds": 600,
+        },  # over 30 days old
         {"at": "not a time", "list": "mtg", "result": "kept"},
         {"at": "2026-09-29T115000Z", "list": "mtg"},  # no result: not a check
     ):
-        watching.log("cardmarket", entry)
+        as_is("cardmarket", entry)
     found = watching.entries("cardmarket")
     assert watching.checks(found, "mtg") == [
         (datetime(2026, 8, 1, tzinfo=UTC), False),
         (datetime(2026, 9, 29, 10, tzinfo=UTC), False),
         (datetime(2026, 9, 29, 11, tzinfo=UTC), True),
     ]
-    assert watching.longest(found, "mtg", NOW, timedelta(days=30)) == timedelta(seconds=60)
+    assert watching.longest(found, "mtg", NOW, timedelta(days=30)) == timedelta(
+        seconds=60
+    )
     assert watching.longest(found, "op", NOW, timedelta(days=30)) == timedelta(0)
 
 
 def test_when_each_list_could_first_be_online_comes_from_its_checks():
     for entry in (
-        {"at": "2026-09-29T211657Z", "list": "prices-today", "result": "kept", "made": "2026-09-29T061238Z"},
-        {"at": "2026-09-30T050000Z", "list": "prices-today", "result": "unchanged"},  # before it was made
+        {
+            "at": "2026-09-29T211657Z",
+            "list": "prices-today",
+            "result": "kept",
+            "made": "2026-09-29T061238Z",
+        },
+        {
+            "at": "2026-09-30T050000Z",
+            "list": "prices-today",
+            "result": "unchanged",
+        },  # before it was made
         {"at": "2026-09-30T125500Z", "list": "prices-today", "result": "unchanged"},
         {"at": "2026-09-30T125800Z", "list": "other", "result": "unchanged"},
-        {"at": "2026-09-30T130000Z", "list": "prices-today", "result": "failed", "why": "HTTP 503"},
-        {"at": "2026-09-30T130500Z", "list": "prices-today", "result": "kept", "made": "2026-09-30T061200Z"},
-        {"at": "2026-09-30T131000Z", "list": "prices-today", "result": "known", "made": "2026-09-30T061200Z"},
-        {"at": "2026-10-01T061500Z", "list": "prices-today", "result": "kept", "made": "2026-10-01T061200Z"},
-        {"at": "2026-10-01T061600Z", "list": "prices-today", "result": "kept", "made": "2026-10-01T061200Z"},
-        {"at": "2026-10-01T062000Z", "list": "prices-today", "result": "kept", "made": "someday"},
+        {
+            "at": "2026-09-30T130000Z",
+            "list": "prices-today",
+            "result": "failed",
+            "why": "HTTP 503",
+        },
+        {
+            "at": "2026-09-30T130500Z",
+            "list": "prices-today",
+            "result": "kept",
+            "made": "2026-09-30T061200Z",
+        },
+        {
+            "at": "2026-09-30T131000Z",
+            "list": "prices-today",
+            "result": "known",
+            "made": "2026-09-30T061200Z",
+        },
+        {
+            "at": "2026-10-01T061500Z",
+            "list": "prices-today",
+            "result": "kept",
+            "made": "2026-10-01T061200Z",
+        },
+        {
+            "at": "2026-10-01T061600Z",
+            "list": "prices-today",
+            "result": "kept",
+            "made": "2026-10-01T061200Z",
+        },
+        {
+            "at": "2026-10-01T062000Z",
+            "list": "prices-today",
+            "result": "kept",
+            "made": "someday",
+        },
         {"at": "not a time", "list": "prices-today", "result": "unchanged"},
         {"at": "2026-10-01T070000Z", "list": "prices-today"},  # no result: not a check
-        {"at": "2026-09-29T200400Z", "list": "last-updated", "result": "same", "made": "2026-09-28T200554Z"},
-        {"at": "2026-09-29T200800Z", "list": "last-updated", "result": "same", "made": "2026-09-28T200554Z"},
-        {"at": "2026-09-29T201315Z", "list": "last-updated", "result": "new", "made": "2026-09-29T200557Z"},
+        {
+            "at": "2026-09-29T200400Z",
+            "list": "last-updated",
+            "result": "same",
+            "made": "2026-09-28T200554Z",
+        },
+        {
+            "at": "2026-09-29T200800Z",
+            "list": "last-updated",
+            "result": "same",
+            "made": "2026-09-28T200554Z",
+        },
+        {
+            "at": "2026-09-29T201315Z",
+            "list": "last-updated",
+            "result": "new",
+            "made": "2026-09-29T200557Z",
+        },
     ):
-        watching.log("mtgjson", entry)
+        as_is("mtgjson", entry)
     found = watching.entries("mtgjson")
     assert watching.online(found, "prices-today") == {
         datetime(2026, 9, 29, 6, 12, 38, tzinfo=UTC): datetime(
             2026, 9, 29, 6, 12, 38, tzinfo=UTC
         ),  # first check
-        datetime(2026, 9, 30, 6, 12, tzinfo=UTC): datetime(2026, 9, 30, 12, 55, tzinfo=UTC),
-        datetime(2026, 10, 1, 6, 12, tzinfo=UTC): datetime(2026, 10, 1, 6, 12, tzinfo=UTC),
+        datetime(2026, 9, 30, 6, 12, tzinfo=UTC): datetime(
+            2026, 9, 30, 12, 55, tzinfo=UTC
+        ),
+        datetime(2026, 10, 1, 6, 12, tzinfo=UTC): datetime(
+            2026, 10, 1, 6, 12, tzinfo=UTC
+        ),
     }
     assert watching.online(found, "last-updated") == {  # tcgcsv's
-        datetime(2026, 9, 29, 20, 5, 57, tzinfo=UTC): datetime(2026, 9, 29, 20, 8, tzinfo=UTC)
+        datetime(2026, 9, 29, 20, 5, 57, tzinfo=UTC): datetime(
+            2026, 9, 29, 20, 8, tzinfo=UTC
+        )
     }
     assert watching.online(found, "none") == {}
 
@@ -298,6 +476,7 @@ def test_a_list_not_due_says_when_it_goes_online_once_that_s_after_its_expected_
     expected = datetime(2026, 10, 16, 6, 12, tzinfo=UTC)
     late = cadence.Plan(
         False,
+        expected + timedelta(hours=4),
         expected + timedelta(hours=4),
         expected,
         expected + timedelta(hours=6, minutes=48),
@@ -311,28 +490,58 @@ def test_a_list_not_due_says_when_it_goes_online_once_that_s_after_its_expected_
     early = replace(late, opens=expected - timedelta(minutes=2))
     assert (
         watching.waiting(early, "list")
-        == "next asked 2026-10-16 10:12 UTC; its next list expected 2026-10-16 06:12 UTC"
+        == "next asked 2026-10-16 10:12 UTC; its next list expected 2026-10-16 06:12 "
+        "UTC"
     )
 
 
 def test_etags_that_cant_be_read_are_none(data_dir):
     assert watching.load_tags("cardmarket") == {}
     watching.save_tags("cardmarket", {"mtg": '"abc"'})
-    assert json.loads((data_dir / "cardmarket" / "watch-etags.json").read_text()) == {"mtg": '"abc"'}
-    (data_dir / "cardmarket" / "watch-etags.json").write_text('{"mtg": 5, "fab": "\\"x\\""}')
+    assert json.loads((data_dir / "cardmarket" / "watch-etags.json").read_text()) == {
+        "mtg": '"abc"'
+    }
+    (data_dir / "cardmarket" / "watch-etags.json").write_text(
+        '{"mtg": 5, "fab": "\\"x\\""}'
+    )
     assert watching.load_tags("cardmarket") == {"fab": '"x"'}
+    (data_dir / "cardmarket" / "watch-etags.json").write_text('["mtg"]')
+    assert watching.load_tags("cardmarket") == {}
 
 
 def test_the_days_kept_come_from_the_log_and_one_it_cant_read_is_left_out():
     for day in ("2026-09-28", "2026-09-27", "someday", "2026-09-28"):
-        watching.log("goatbots", {"at": "2026-09-29T031600Z", "list": "prices", "result": "kept", "day": day})
+        watching.log(
+            "goatbots",
+            {
+                "at": "2026-09-29T031600Z",
+                "list": "prices",
+                "result": "kept",
+                "day": day,
+            },
+        )
     watching.log(
-        "goatbots", {"at": "2026-09-29T031600Z", "list": "prices", "result": "failed", "day": "2026-09-26"}
+        "goatbots",
+        {
+            "at": "2026-09-29T031600Z",
+            "list": "prices",
+            "result": "failed",
+            "day": "2026-09-26",
+        },
     )
     watching.log(
-        "goatbots", {"at": "2026-09-29T031600Z", "list": "other", "result": "kept", "day": "2026-09-25"}
+        "goatbots",
+        {
+            "at": "2026-09-29T031600Z",
+            "list": "other",
+            "result": "kept",
+            "day": "2026-09-25",
+        },
     )
-    assert [d.isoformat() for d in watching.days("goatbots", "prices")] == ["2026-09-27", "2026-09-28"]
+    assert [d.isoformat() for d in watching.days("goatbots", "prices")] == [
+        "2026-09-27",
+        "2026-09-28",
+    ]
 
 
 def listed(name: str, ask: watching.Ask, folder) -> watching.Listed:
@@ -345,7 +554,9 @@ def kept(tags: dict[str, str], now: datetime, step) -> dict:
     return {"result": "kept"}
 
 
-def test_one_list_s_bug_fails_its_own_step_and_the_lists_after_it_are_asked(data_dir, tracker):
+def test_one_list_s_bug_fails_its_own_step_and_the_lists_after_it_are_asked(
+    data_dir, tracker
+):
     def broken(tags: dict[str, str], now: datetime, step) -> dict:
         raise KeyError("createdAt")
 
@@ -362,8 +573,15 @@ def test_one_list_s_bug_fails_its_own_step_and_the_lists_after_it_are_asked(data
         listed("after", after, data_dir),
     ]
     res = watching.many("store", "Store", lists, tracker, lambda: NOW, always=True)
-    why = f"KeyError: 'createdAt' (unexpected; details in {data_dir / 'errors.log'}); asked again next run"
-    assert res.failed == [("Store broken", why)] and asked == ["after"] and res.same == ["Store after"]
+    why = (
+        f"KeyError: 'createdAt' (unexpected; details in {data_dir / 'errors.log'}); "
+        "asked again next run"
+    )
+    assert (
+        res.failed == [("Store broken", why)]
+        and asked == ["after"]
+        and res.same == ["Store after"]
+    )
     assert tracker.outcomes()["Store broken"] == ("fail", why)
     assert watching.load_tags("store") == {"first": '"1"'}
     entry = next(e for e in watching.entries("store") if e["list"] == "broken")
@@ -376,7 +594,15 @@ def test_the_etags_kept_are_saved_however_the_run_ends(data_dir, tracker):
         raise RuntimeError("a bug after the lists")
 
     with pytest.raises(RuntimeError):
-        watching.many("store", "Store", [listed("first", kept, data_dir)], tracker, lambda: NOW, True, then)
+        watching.many(
+            "store",
+            "Store",
+            [listed("first", kept, data_dir)],
+            tracker,
+            lambda: NOW,
+            True,
+            then,
+        )
     assert watching.load_tags("store") == {"first": '"1"'}
 
 
@@ -396,3 +622,118 @@ def test_a_noted_step_ends_its_ok_and_warn_notes_with_its_own(tracker):
         "3": ("fail", "HTTP 503"),
         "4": ("drop",),
     }
+
+
+def test_an_entry_is_logged_only_with_a_time_of_its_own():
+    with pytest.raises(ValueError, match="no time"):
+        watching.log("goatbots", {"list": "prices", "result": "kept"})
+    assert watching.files("goatbots") == []
+
+
+def test_a_write_cut_off_before_its_rename_leaves_the_etags_as_they_were(
+    data_dir, monkeypatch
+):
+    watching.save_tags("cardmarket", {"mtg": '"1"'})
+
+    def cut_off(self, target):
+        raise OSError("the power went")
+
+    monkeypatch.setattr(Path, "replace", cut_off)
+    with pytest.raises(OSError, match="the power went"):
+        watching.save_tags("cardmarket", {"mtg": '"2"'})
+    assert watching.load_tags("cardmarket") == {"mtg": '"1"'}
+    assert [path.name for path in (data_dir / "cardmarket").iterdir()] == [
+        "watch-etags.json"
+    ]
+
+
+def test_two_files_set_aside_in_the_same_second_get_two_names(data_dir):
+    names = []
+    for body in (b"first", b"second"):
+        fresh = data_dir / "fresh.zip"
+        fresh.parent.mkdir(parents=True, exist_ok=True)
+        fresh.write_bytes(body)
+        names.append(
+            watching.set_aside(
+                "goatbots", fresh, "price-history.zip", NOW.replace(microsecond=5)
+            )
+        )
+    assert names == [
+        "goatbots/aside/price-history-2026-09-29T120000Z.zip",
+        "goatbots/aside/price-history-2026-09-29T120000Z-2.zip",
+    ]
+    assert [(data_dir / name).read_bytes() for name in names] == [b"first", b"second"]
+
+
+def test_a_name_claimed_for_a_file_set_aside_is_never_given_twice(data_dir):
+    first = watching.aside("goatbots", "price-history", ".zip", NOW)
+    assert first.exists()  # claimed before anything is renamed into it
+    assert watching.aside("goatbots", "price-history", ".zip", NOW) != first
+
+
+def test_a_store_s_state_is_kept_with_its_version_and_read_back(data_dir):
+    assert watching.state("cardmarket", "games.json", locked=True) == ({}, "")
+    watching.save_state("cardmarket", "games.json", {"looked": "2026-09-29T120000Z"})
+    saved = json.loads((data_dir / "cardmarket" / "games.json").read_text())
+    assert saved == {
+        "version": watching.VERSION,
+        "data": {"looked": "2026-09-29T120000Z"},
+    }
+    assert watching.state("cardmarket", "games.json", locked=True) == (
+        {"looked": "2026-09-29T120000Z"},
+        "",
+    )
+
+
+def test_a_state_file_saved_before_it_had_a_version_is_read_as_the_first(data_dir):
+    (data_dir / "cardmarket").mkdir(parents=True)
+    (data_dir / "cardmarket" / "games.json").write_text('{"games": {}}')
+    assert watching.state("cardmarket", "games.json", locked=True) == (
+        {"games": {}},
+        "",
+    )
+
+
+def games(data: dict) -> bool:
+    return isinstance(data.get("games", {}), dict)
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "{not json",
+        "[]",
+        '{"version": 99, "data": {}}',
+        '{"version": 1, "data": []}',
+        '{"games": 5}',
+        "\udcff",
+    ],
+    ids=[
+        "not JSON",
+        "not an object",
+        "another version",
+        "no table",
+        "not what it holds",
+        "not text",
+    ],
+)
+def test_a_damaged_state_file_is_set_aside_logged_and_started_again(
+    data_dir, caplog, text
+):
+    path = data_dir / "cardmarket" / "games.json"
+    path.parent.mkdir(parents=True)
+    path.write_bytes(text.encode(errors="surrogateescape"))
+    assert watching.state("cardmarket", "games.json", False, games) == (
+        {},
+        "",
+    )  # a reader with no lock
+    assert path.exists()
+    found, where = watching.state("cardmarket", "games.json", True, games)
+    assert found == {} and where.startswith("games.json.damaged-") and not path.exists()
+    assert (path.parent / where).read_bytes() == text.encode(errors="surrogateescape")
+    (record,) = caplog.records
+    assert (
+        record.levelname == "ERROR"
+        and str(path) in record.getMessage()
+        and where in record.getMessage()
+    )

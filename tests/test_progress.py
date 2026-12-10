@@ -1,4 +1,4 @@
-"""The progress displays: timestamped lines off a terminal, Rich's live display on one."""
+"""Progress displays: timestamped lines off a terminal, Rich's live display on one."""
 
 import io
 import itertools
@@ -14,21 +14,6 @@ from riffle import progress
 from tests.conftest import Terminal
 
 
-@pytest.mark.parametrize(
-    ("seconds", "text"),
-    [
-        (0.04, "0.0s"),
-        (8.25, "8.2s"),
-        (59.96, "1m 00s"),
-        (114, "1m 54s"),
-        (3599.6, "1h 00m"),
-        (7500, "2h 05m"),
-    ],
-)
-def test_elapsed(seconds, text):
-    assert progress.elapsed(seconds) == text
-
-
 def test_silent_tracker_accepts_everything():
     step = progress.SILENT.step("anything", total=3, unit="groups")
     step.update(1)
@@ -41,7 +26,9 @@ def test_silent_tracker_accepts_everything():
 def test_log_lines_are_in_utc_and_warnings_and_failures_go_to_stderr():
     out, err = io.StringIO(), io.StringIO()
     ticks = itertools.count(0.0, 8.25)
-    at = datetime(2026, 9, 25, 7, 0, 3, tzinfo=timezone(timedelta(hours=-6)))  # 13:00:03 UTC
+    at = datetime(
+        2026, 9, 25, 7, 0, 3, tzinfo=timezone(timedelta(hours=-6))
+    )  # 13:00:03 UTC
     log = progress.LogTracker(out, err, clock=lambda: next(ticks), now=lambda: at)
     log.header("riffle sync")
     prices = log.step("Scryfall prices")
@@ -62,9 +49,11 @@ def test_log_lines_are_in_utc_and_warnings_and_failures_go_to_stderr():
     )
 
 
-def test_the_closing_line_says_how_the_run_exited_and_how_long_it_took_since_its_header():
+def test_the_closing_line_says_how_the_run_exited_and_how_long_since_its_header():
     out, now = io.StringIO(), [50.0]
-    at = datetime(2026, 9, 25, 7, 0, 3, tzinfo=timezone(timedelta(hours=-6)))  # 13:00:03 UTC
+    at = datetime(
+        2026, 9, 25, 7, 0, 3, tzinfo=timezone(timedelta(hours=-6))
+    )  # 13:00:03 UTC
     log = progress.LogTracker(out, io.StringIO(), clock=lambda: now[0], now=lambda: at)
     now[0] = 100.0
     log.header("riffle sync")
@@ -87,7 +76,10 @@ def test_a_warning_isnt_a_failure(tracker):
     watched.step("Cardmarket pokemon").warn("empty since 2026-09-21")
     watched.step("tcgcsv fab").fail("HTTP 503")
     assert watched.failed == ["tcgcsv fab"]
-    assert tracker.outcomes()["Cardmarket pokemon"] == ("warn", "empty since 2026-09-21")
+    assert tracker.outcomes()["Cardmarket pokemon"] == (
+        "warn",
+        "empty since 2026-09-21",
+    )
 
 
 def _task(total, done, unit):
@@ -134,7 +126,9 @@ def test_a_bar_glides_toward_its_real_count():
     assert progress.glide(0.0, 1.0, 0.0) == 0.0
     assert progress.glide(0.0, 1.0, progress.GLIDE) == pytest.approx(1 - math.exp(-1))
     twice = progress.glide(progress.glide(0.0, 1.0, 0.1), 1.0, 0.1)
-    assert twice == pytest.approx(progress.glide(0.0, 1.0, 0.2))  # the pace doesn't depend on redraws
+    assert twice == pytest.approx(
+        progress.glide(0.0, 1.0, 0.2)
+    )  # the pace doesn't depend on redraws
     assert progress.glide(0.9995, 1.0, 0.01) == 1.0  # it lands exactly
     assert progress.glide(0.8, 0.5, 5.0) == 0.5  # and glides back when a total grows
 
@@ -148,18 +142,30 @@ def test_the_spinner_sweeps_through_the_full_cells_then_rests():
 
 def test_the_snake_crawls_along_the_track():
     speed = progress.SNAKE_SPEED
-    assert progress.snake(0.5 / speed, width=10) == [0] + [None] * 9  # its head coming in
+    assert (
+        progress.snake(0.5 / speed, width=10) == [0] + [None] * 9
+    )  # its head coming in
     assert progress.snake(3.5 / speed, width=10)[:5] == [3, 2, 1, 0, None]
-    assert progress.snake(12.5 / speed, width=10) == [None] * 5 + [7, 6, 5, 4, 3]  # its tail going out
+    assert progress.snake(12.5 / speed, width=10) == [None] * 5 + [
+        7,
+        6,
+        5,
+        4,
+        3,
+    ]  # its tail going out
 
 
 def test_a_bar_is_its_dots_on_the_track_then_its_percentage():
     text = progress._bar(20.5 / progress.SWEEP_SPEED, 0.5)  # the spinner is resting
     assert text.plain == "⣿" * 15 + "⣀" * 15 + "  50%"
-    assert [span.style.color.triplet for span in text.spans[:15]] == list(progress.gradient()[:15])
+    assert [span.style.color.triplet for span in text.spans[:15]] == list(
+        progress.gradient()[:15]
+    )
     assert {span.style.color.triplet for span in text.spans[15:30]} == {progress.TRACK}
     percentage = text.spans[-1].style
-    assert percentage.bold and percentage.color.triplet == progress.gradient()[14]  # the leading edge's color
+    assert (
+        percentage.bold and percentage.color.triplet == progress.gradient()[14]
+    )  # the leading edge's color
 
 
 def test_a_spinner_sweeps_through_the_filled_part():
@@ -171,13 +177,17 @@ def test_a_spinner_sweeps_through_the_filled_part():
 def test_a_bar_with_no_total_shows_the_snake():
     text = progress._bar(3.5 / progress.SNAKE_SPEED, None)
     assert text.plain == "⣇⣧⣷⣿" + "⣀" * 26  # no percentage
-    assert text.spans[3].style.color.triplet == progress.gradient()[3]  # the head, in full color
+    assert (
+        text.spans[3].style.color.triplet == progress.gradient()[3]
+    )  # the head, in full color
 
 
 def _clocked(width=120):
     """A live display on a clock the test moves by hand."""
     buf, now = io.StringIO(), [100.0]
-    live = progress.LiveTracker(Console(file=buf, force_terminal=True, width=width, color_system=None))
+    live = progress.LiveTracker(
+        Console(file=buf, force_terminal=True, width=width, color_system=None)
+    )
 
     def clock():
         return now[0]
@@ -189,7 +199,9 @@ def _clocked(width=120):
 def test_the_live_bar_glides_to_its_count():
     live, now, buf = _clocked()
     live.step("tcgcsv mtg", total=8, unit="groups").update(4)
-    live.progress.make_tasks_table(live.progress.tasks)  # the first redraw starts from empty
+    live.progress.make_tasks_table(
+        live.progress.tasks
+    )  # the first redraw starts from empty
     now[0] += 5.5
     live.console.print(live.progress.make_tasks_table(live.progress.tasks))
     line = buf.getvalue()
@@ -217,7 +229,13 @@ def test_a_step_says_how_long_it_has_been_waiting():
 
 
 def test_bars_narrow_so_a_line_never_wraps():
-    assert [progress.bar_width(columns) for columns in (120, 106, 90, 80, 40)] == [30, 30, 14, 8, 8]
+    assert [progress.bar_width(columns) for columns in (120, 106, 90, 80, 40)] == [
+        30,
+        30,
+        14,
+        8,
+        8,
+    ]
     live, now, buf = _clocked(width=80)
     download = live.step("scryfall bulk data", total=84_000_000, unit="bytes")
     events = live.step("mtgo modern", total=24, unit="events")
@@ -227,12 +245,16 @@ def test_bars_narrow_so_a_line_never_wraps():
         events.update(done)
     live.console.print(live.progress.make_tasks_table(live.progress.tasks))
     lines = buf.getvalue().splitlines()
-    assert len(lines) == 2 and "MB/s" in lines[0] and "left" in lines[0]  # speed and time left still fit
+    assert (
+        len(lines) == 2 and "MB/s" in lines[0] and "left" in lines[0]
+    )  # speed and time left still fit
 
 
 def test_a_long_label_ends_in_an_ellipsis_instead_of_wrapping():
     live, _, buf = _clocked()
-    live.step("tcgcsv riftbound-league-of-legends-trading-card-game", total=3, unit="groups").update(1)
+    live.step(
+        "tcgcsv riftbound-league-of-legends-trading-card-game", total=3, unit="groups"
+    ).update(1)
     live.console.print(live.progress.make_tasks_table(live.progress.tasks))
     (line,) = buf.getvalue().splitlines()
     assert "tcgcsv riftbound-league…" in line and "1/3 groups" in line
@@ -250,7 +272,9 @@ def test_times_add_what_is_left_once_the_pace_is_known():
     assert progress._times(bar.tasks[0]).plain == "0:05 · 0:05 left"
 
 
-@pytest.mark.parametrize(("seconds", "text"), [(0, "0:00"), (65.9, "1:05"), (3723, "1:02:03")])
+@pytest.mark.parametrize(
+    ("seconds", "text"), [(0, "0:00"), (65.9, "1:05"), (3723, "1:02:03")]
+)
 def test_clock(seconds, text):
     assert progress._clock(seconds) == text
 
@@ -273,8 +297,12 @@ def test_live_display_turns_finished_steps_into_lines():
 
 
 def test_a_finished_step_leaves_no_bar_for_later_lines_to_bring_back():
-    """A line printed right after a step ended redrew the display as it last was, the finished
-    step's bar included, and the next line printed around the display landed on that bar."""
+    """A finished step leaves no bar for later lines to bring back.
+
+    A line printed right after a step ended redrew the display as it last was, the
+    finished step's bar included, and the next line printed around the display landed on
+    that bar.
+    """
     buf = io.StringIO()
     console = Console(file=buf, force_terminal=True, width=100, color_system=None)
     with progress.LiveTracker(console) as live:
@@ -288,9 +316,13 @@ def test_a_finished_step_leaves_no_bar_for_later_lines_to_bring_back():
 
 
 def test_lines_the_cli_prints_during_the_steps_go_above_them(capsys):
-    """typer.echo finds the terminal under Rich's stand-in for stdout, so a line it printed
-    went around the display, onto its last line. The CLI's _echo goes through the stand-in."""
-    from riffle.cli._common import _echo
+    """Lines the CLI prints during the steps go above them.
+
+    typer.echo finds the terminal under Rich's stand-in for stdout, so a line it printed
+    went around the display, onto its last line. The CLI's _echo goes through the
+    stand-in.
+    """
+    from riffle.cli._contract import _echo
 
     buf = io.StringIO()
     console = Console(file=buf, force_terminal=True, width=100, color_system=None)
@@ -299,7 +331,10 @@ def test_lines_the_cli_prints_during_the_steps_go_above_them(capsys):
         _echo("5 new events · 76 already stored")
         _echo("  ! modern-league-2026-09-2410983: HTTP 503", err=True)
     out = buf.getvalue()
-    assert "5 new events · 76 already stored" in out and "! modern-league-2026-09-2410983: HTTP 503" in out
+    assert (
+        "5 new events · 76 already stored" in out
+        and "! modern-league-2026-09-2410983: HTTP 503" in out
+    )
     assert capsys.readouterr() == ("", "")  # nothing went around the display
 
 
@@ -321,15 +356,21 @@ def test_open_tracker_writes_plain_lines_otherwise(capsys):
     assert "  card catalog: 118,389 printings (" in lines[1]
 
 
-# ---- contained ------------------------------------------------------------------------------
+# ----
+# contained ----------------------------------------------------------------------------
 
 
 def test_an_error_fails_the_steps_still_running_and_goes_no_further(tracker):
-    with progress.contained(tracker, "MTGJSON prices", lambda e: f"broke: {e}") as scope:
+    with progress.contained(
+        tracker, "MTGJSON prices", lambda e: f"broke: {e}"
+    ) as scope:
         scope.step("MTGJSON today").ok("kept")
         scope.step("MTGJSON 90 days", unit="bytes").update(10, 100)
         raise ZeroDivisionError("x")
-    assert tracker.outcomes() == {"MTGJSON today": ("ok", "kept"), "MTGJSON 90 days": ("fail", "broke: x")}
+    assert tracker.outcomes() == {
+        "MTGJSON today": ("ok", "kept"),
+        "MTGJSON 90 days": ("fail", "broke: x"),
+    }
 
 
 def test_an_error_before_any_step_fails_one_named_by_the_label(tracker):

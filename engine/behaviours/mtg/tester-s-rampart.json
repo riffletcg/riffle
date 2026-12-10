@@ -1,0 +1,46 @@
+{
+  "language_version": "0.5.0",
+  "item_id": "tester-s-rampart",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "fortify-a-land"
+  ],
+  "behaviour": {
+    "name": "Tester's Rampart",
+    "cost": "{1}",
+    "types": [
+      "artifact"
+    ],
+    "subtypes": [
+      "fortification"
+    ],
+    "abilities": [
+      {
+        "kind": "static",
+        "effect": {
+          "continuous": {
+            "affects": "attached",
+            "modify": [
+              {
+                "gain": [
+                  {
+                    "kind": "keyword",
+                    "keyword": "indestructible"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "kind": "keyword",
+        "keyword": "fortify",
+        "cost": {
+          "mana": "{1}"
+        }
+      }
+    ]
+  }
+}

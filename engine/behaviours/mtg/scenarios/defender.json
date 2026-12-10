@@ -1,0 +1,40 @@
+{
+  "name": "defender",
+  "rules": [
+    "702.3"
+  ],
+  "about": "A creature with defender cannot attack, and may still block.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Wall Legionary",
+          "Line Legionary"
+        ]
+      },
+      {
+        "battlefield": [
+          "Tall Legionary"
+        ]
+      }
+    ]
+  },
+  "steps": [
+    {
+      "expect": {
+        "cannot_attack": [
+          "Wall Legionary"
+        ],
+        "can_attack": [
+          "Line Legionary"
+        ],
+        "can_block": [
+          {
+            "creature": "Wall Legionary",
+            "blocks": "Tall Legionary"
+          }
+        ]
+      }
+    }
+  ]
+}

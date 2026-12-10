@@ -1,0 +1,53 @@
+{
+  "name": "frenzy",
+  "rules": [
+    "702.68a"
+  ],
+  "about": "Whenever a creature with frenzy 2 attacks and isn't blocked, it gets +2/+0 until the end of the turn.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Frenzy Tester"
+        ]
+      },
+      {}
+    ]
+  },
+  "steps": [
+    {
+      "begin": {
+        "step": "declare_attackers",
+        "choose": [
+          {
+            "attack": {
+              "creature": "Frenzy Tester",
+              "attacks": "player 1"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "begin": {
+        "step": "declare_blockers"
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "begin": {
+        "step": "combat_damage"
+      }
+    },
+    {
+      "expect": {
+        "life": [
+          20,
+          17
+        ]
+      }
+    }
+  ]
+}

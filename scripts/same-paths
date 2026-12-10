@@ -1,0 +1,11 @@
+#!/bin/sh
+# Print the rustc flags that give a build's source paths the same names on every machine,
+# for RUSTFLAGS.
+#
+# A panic's message carries the path of the file it is in, so without them the browser's
+# WebAssembly holds the folders of the machine that built it: its size changes from one
+# machine to the next, and the name of the builder's home folder ships with it.
+set -eu
+
+root=$(cd "$(dirname "$0")/.." && pwd)
+printf '%s\n' "--remap-path-prefix=${CARGO_HOME:-$HOME/.cargo}=/cargo --remap-path-prefix=$root=/riffle"

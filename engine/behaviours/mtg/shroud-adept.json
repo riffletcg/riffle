@@ -1,0 +1,27 @@
+{
+  "language_version": "0.5.0",
+  "item_id": "shroud-adept",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "keyword-shroud"
+  ],
+  "behaviour": {
+    "name": "Shroud Adept",
+    "cost": "{1}{G}",
+    "types": [
+      "creature"
+    ],
+    "subtypes": [
+      "adept"
+    ],
+    "power": 2,
+    "toughness": 2,
+    "abilities": [
+      {
+        "kind": "keyword",
+        "keyword": "shroud"
+      }
+    ]
+  }
+}

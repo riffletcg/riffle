@@ -3,6 +3,7 @@
 from datetime import UTC, date, datetime
 
 from riffle import times
+from riffle.common import times as common_times
 
 AT = datetime(2026, 9, 28, 9, 41, tzinfo=UTC)
 
@@ -21,13 +22,17 @@ def test_shown_is_local_on_a_terminal(on_a_terminal):
 
 
 def test_shown_is_utc_anywhere_else(denver):
-    assert times.shown(AT, "%H:%M") == "09:41 UTC"  # pytest's captured stdout isn't a terminal
+    assert (
+        times.shown(AT, "%H:%M") == "09:41 UTC"
+    )  # pytest's captured stdout isn't a terminal
 
 
-def test_now_is_in_utc():
-    assert times.now().tzinfo is UTC
+def test_now_is_the_one_clock():
+    assert times.now is common_times.now
 
 
 def test_today_is_the_utc_date(monkeypatch):
-    monkeypatch.setattr(times, "now", lambda: datetime(2026, 9, 29, 0, 30, tzinfo=UTC))  # 18:30 in Denver
+    monkeypatch.setattr(
+        times, "now", lambda: datetime(2026, 9, 29, 0, 30, tzinfo=UTC)
+    )  # 18:30 in Denver
     assert times.today() == date(2026, 9, 29)

@@ -1,0 +1,105 @@
+{
+  "name": "convoke-and-delve-pay-no-colourless",
+  "rules": [
+    "702.51a",
+    "702.66a",
+    "107.4c"
+  ],
+  "about": "A creature tapped for convoke pays for generic mana or mana of its colour, and a card exiled for delve pays for generic mana; neither pays for a {C} symbol, which only colourless mana pays.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Grizzly Bears",
+          "Grizzly Bears"
+        ],
+        "hand": [
+          "Colourless Convoke",
+          "Colourless Delve",
+          "Barren Tester"
+        ],
+        "graveyard": [
+          "Mountain",
+          "Mountain"
+        ],
+        "library": [
+          "Forest"
+        ]
+      },
+      {}
+    ]
+  },
+  "steps": [
+    {
+      "expect": {
+        "cannot": [
+          {
+            "player": 0,
+            "cast": "Colourless Convoke"
+          },
+          {
+            "player": 0,
+            "cast": "Colourless Delve"
+          }
+        ]
+      }
+    },
+    {
+      "play": {
+        "player": 0,
+        "card": "Barren Tester"
+      }
+    },
+    {
+      "expect": {
+        "can": [
+          {
+            "player": 0,
+            "cast": "Colourless Convoke"
+          },
+          {
+            "player": 0,
+            "cast": "Colourless Delve"
+          }
+        ]
+      }
+    },
+    {
+      "cast": {
+        "player": 0,
+        "card": "Colourless Convoke"
+      }
+    },
+    {
+      "expect": {
+        "battlefield": [
+          {
+            "name": "Barren Tester",
+            "tapped": true
+          },
+          {
+            "name": "Grizzly Bears",
+            "tapped": true
+          }
+        ]
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "life": [
+          22,
+          20
+        ],
+        "cannot": [
+          {
+            "player": 0,
+            "cast": "Colourless Delve"
+          }
+        ]
+      }
+    }
+  ]
+}

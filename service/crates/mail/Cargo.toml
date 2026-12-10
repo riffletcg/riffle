@@ -1,0 +1,20 @@
+[package]
+name = "riffle-service-mail"
+version = "0.1.0"
+description = "The service's one way of sending an email, behind an interface a test can stand in for"
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+async-trait = "0.1"
+lettre = { version = "0.11", default-features = false, features = ["builder", "smtp-transport", "tokio1-rustls", "ring", "webpki-roots"] }
+riffle-service-kernel.workspace = true
+tracing = "0.1"
+
+[dev-dependencies]
+tokio = { version = "1", features = ["macros", "rt"] }
+
+[lints]
+workspace = true

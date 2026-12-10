@@ -1,0 +1,42 @@
+{
+  "name": "replacement-applies-once",
+  "rules": [
+    "614.5"
+  ],
+  "about": "An effect has its controller draw two cards in place of each card the player would draw. The two draws that replace the first are not replaced again, so the player draws two cards and not more.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Twofold Study"
+        ],
+        "library": [
+          "Forest",
+          "Forest",
+          "Forest",
+          "Forest"
+        ]
+      },
+      {}
+    ]
+  },
+  "steps": [
+    {
+      "begin": {
+        "step": "draw"
+      }
+    },
+    {
+      "expect": {
+        "hand": [
+          2,
+          0
+        ],
+        "library": [
+          2,
+          0
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,32 @@
+{
+  "language_version": "0.5.0",
+  "item_id": "heavy-blow-red",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "fab-a-deck-of-the-hero-s-cards",
+    "fab-a-split-card",
+    "fab-dominate",
+    "fab-legendary-and-specialization"
+  ],
+  "behaviour": {
+    "name": "Heavy Blow",
+    "cost": "{2}",
+    "supertypes": [],
+    "types": [
+      "action"
+    ],
+    "subtypes": [
+      "attack"
+    ],
+    "power": 6,
+    "defense": 2,
+    "pitch": 1,
+    "abilities": [
+      {
+        "kind": "keyword",
+        "keyword": "dominate"
+      }
+    ]
+  }
+}

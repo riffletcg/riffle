@@ -1,0 +1,42 @@
+/*
+ * Inter, the site's typeface, served from the site itself.
+ *
+ * Each face is split by script, and a browser fetches only the parts the
+ * page's text uses. Text shows at once in the fallback font and changes to
+ * Inter when it arrives. The font's licence is written into `licences.txt`
+ * with the other packages built into the site.
+ */
+@import '@fontsource-variable/inter/wght.css';
+@import '@fontsource-variable/inter/wght-italic.css';
+
+/*
+ * The fallback for systems whose own font is not close to Inter, such as
+ * Linux: Arial, or a font made to its measures, scaled to Inter's width and
+ * set to Inter's height above and below the line, so the text barely moves
+ * when Inter arrives. Arial's bold stands in for the heavier weights, scaled
+ * to Inter at 650, the headings' weight. The figures were measured in Chromium
+ * from Inter 4 and Arial, the width as the average of the letters and the
+ * space weighted by how often each is used in English.
+ */
+@font-face {
+  font-family: 'Inter Fallback';
+  font-weight: 100 549;
+  src:
+    local('Arial'), local('ArialMT'), local('Arimo'), local('Liberation Sans');
+  size-adjust: 107.47%;
+  ascent-override: 90.16%;
+  descent-override: 22.43%;
+  line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: 'Inter Fallback';
+  font-weight: 550 900;
+  src:
+    local('Arial Bold'), local('Arial-BoldMT'), local('Arimo Bold'),
+    local('Liberation Sans Bold');
+  size-adjust: 101.83%;
+  ascent-override: 95.16%;
+  descent-override: 23.67%;
+  line-gap-override: 0%;
+}

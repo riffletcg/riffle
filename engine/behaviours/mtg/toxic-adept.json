@@ -1,0 +1,28 @@
+{
+  "language_version": "0.5.0",
+  "item_id": "toxic-adept",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "keyword-toxic"
+  ],
+  "behaviour": {
+    "name": "Toxic Adept",
+    "cost": "{G}",
+    "types": [
+      "creature"
+    ],
+    "subtypes": [
+      "adept"
+    ],
+    "power": 1,
+    "toughness": 1,
+    "abilities": [
+      {
+        "kind": "keyword",
+        "keyword": "toxic",
+        "amount": 2
+      }
+    ]
+  }
+}

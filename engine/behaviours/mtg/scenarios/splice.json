@@ -1,0 +1,55 @@
+{
+  "name": "splice",
+  "rules": [
+    "702.47a",
+    "702.47b"
+  ],
+  "about": "As an Arcane spell is cast, its controller may reveal a card with splice onto Arcane from their hand and pay its splice cost; the spell does the spliced card's effects after its own, and the card stays in the hand.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Mountain",
+          "Island"
+        ],
+        "hand": [
+          "Arcane Spark",
+          "Spliced Insight"
+        ],
+        "library": [
+          "Forest"
+        ]
+      },
+      {}
+    ]
+  },
+  "steps": [
+    {
+      "cast": {
+        "player": 0,
+        "card": "Arcane Spark",
+        "choose": [
+          "yes",
+          {
+            "target": "player 1"
+          }
+        ]
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "life": [
+          20,
+          18
+        ],
+        "hand": [
+          2,
+          0
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,33 @@
+{
+  "language_version": "0.5.0",
+  "item_id": "lance-thrust-red",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "fab-a-deck-of-the-hero-s-cards",
+    "fab-a-split-card",
+    "fab-legendary-and-specialization",
+    "fab-piercing"
+  ],
+  "behaviour": {
+    "name": "Lance Thrust",
+    "cost": "{1}",
+    "supertypes": [],
+    "types": [
+      "action"
+    ],
+    "subtypes": [
+      "attack"
+    ],
+    "power": 3,
+    "defense": 2,
+    "pitch": 1,
+    "abilities": [
+      {
+        "kind": "keyword",
+        "keyword": "piercing",
+        "amount": 1
+      }
+    ]
+  }
+}

@@ -1,0 +1,55 @@
+{
+  "language_version": "0.5.0",
+  "item_id": "mirror-adept",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "copy-with-an-exception-copied-again"
+  ],
+  "behaviour": {
+    "name": "Mirror Adept",
+    "cost": "{3}{U}",
+    "types": [
+      "creature"
+    ],
+    "subtypes": [
+      "shapeshifter"
+    ],
+    "power": 0,
+    "toughness": 0,
+    "abilities": [
+      {
+        "kind": "static",
+        "effect": {
+          "replacement": {
+            "event": {
+              "move": {
+                "what": "this",
+                "to": "battlefield"
+              }
+            },
+            "with": {
+              "copy_of": {
+                "filter": {
+                  "types": [
+                    "creature"
+                  ]
+                },
+                "except": [
+                  {
+                    "gain": [
+                      {
+                        "kind": "keyword",
+                        "keyword": "flying"
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    ]
+  }
+}

@@ -1,0 +1,5 @@
+# libFuzzer's instrumentation needs a nightly compiler, which ADR 0051 allows for fuzzing
+# alone. It is pinned so that every run builds the targets the same way; the corpus replay
+# in `tests/` also runs on the stable toolchain the rest of the repository uses.
+[toolchain]
+channel = "nightly-2026-12-07"

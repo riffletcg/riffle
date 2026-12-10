@@ -1,0 +1,157 @@
+name: Release
+
+# Signs a dataset release, or a bucket's index, that the build machine staged, as record 0020
+# has it. The workflow holds no publishing token: it reads what was staged with a read-only
+# token, checks it, signs it keylessly with its own identity, and returns the bundles as the
+# run's artifact `signed`. The build machine fetches them and publishes; only it holds the
+# buckets' and Zenodo's tokens.
+#
+# A release: `riffle release check` recomputes every digest in SHA256SUMS and the manifest and
+# refuses on any difference; manifest.json and SHA256SUMS are signed and provenance.intoto.json
+# is attested; and the release is read back as a reader reads it, which checks each bundle
+# against the identity its channel must be signed by (TRUST in src/riffle/releases/signing.py).
+# An index: the build machine stages it under its own SHA-256, which the workflow checks
+# before checking it against its contract and signing it. The build machine starts an index's
+# run itself, and finds it by its title, `index <sha256>`.
+#
+# The ref picks the environment, and the identity a reader checks names the ref. Releases on
+# latest and the private channel, and every index, run from main in release-latest, with no
+# reviewer. A deposit runs from the release tag its build ran from, in release-deposit, which
+# waits for the owner. Each environment admits only those refs. See
+# docs/how-to/publish-a-release.md.
+
+run-name: ${{ inputs.sign }} ${{ inputs.name }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      sign:
+        description: What to sign
+        required: true
+        type: choice
+        options: [release, index]
+        default: release
+      name:
+        description: The staged release, as catalog/0.20261202.0 or private/catalog/0.20261202.0; or, for an index, its SHA-256
+        required: true
+        type: string
+
+permissions: {}
+
+# One signing of each thing at a time; a second waits.
+concurrency:
+  group: release-${{ inputs.sign }}-${{ inputs.name }}
+  cancel-in-progress: false
+
+jobs:
+  sign:
+    if: >-
+      github.ref == 'refs/heads/main'
+      || (inputs.sign == 'release' && startsWith(github.ref, 'refs/tags/v'))
+    runs-on: ubuntu-latest
+    environment: ${{ startsWith(github.ref, 'refs/tags/') && 'release-deposit' || 'release-latest' }}
+    permissions:
+      contents: read
+      # cosign asks GitHub for this run's identity token, which Sigstore certifies.
+      id-token: write
+    env:
+      SIGN: ${{ inputs.sign }}
+      NAME: ${{ inputs.name }}
+    steps:
+      - name: The name is a staged release's, or an index's digest
+        run: |
+          case "$SIGN" in
+          release) [[ "$NAME" =~ ^(private/)?[a-z][a-z0-9-]*/[0-9]+\.[0-9]+\.[0-9]+$ ]] ;;
+          index) [[ "$NAME" =~ ^[0-9a-f]{64}$ ]] ;;
+          esac || { echo "::error::not a staged release's name or an index's SHA-256: $NAME"; exit 2; }
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
+      - name: Install rclone, checked against its published digest
+        env:
+          RCLONE_VERSION: v1.76.0
+          RCLONE_SHA256: b00f00b3266c3764413afe599d3ec316f6f43b3e0ea8a0bc1d186d2133e46df7
+        run: |
+          zip="rclone-$RCLONE_VERSION-linux-amd64.zip"
+          curl --fail --silent --show-error --location --output "$RUNNER_TEMP/$zip" \
+            "https://downloads.rclone.org/$RCLONE_VERSION/$zip"
+          echo "$RCLONE_SHA256  $RUNNER_TEMP/$zip" | sha256sum --check --strict
+          unzip -q -j "$RUNNER_TEMP/$zip" '*/rclone' -d "$RUNNER_TEMP/bin"
+          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+      # The staging bucket's token reads objects only, so rclone must not ask to list or make
+      # a bucket. It is this step's alone.
+      - name: Fetch what was staged
+        env:
+          RCLONE_CONFIG_STAGING_TYPE: s3
+          RCLONE_CONFIG_STAGING_PROVIDER: Cloudflare
+          RCLONE_CONFIG_STAGING_ACCESS_KEY_ID: ${{ secrets.STAGING_ACCESS_KEY_ID }}
+          RCLONE_CONFIG_STAGING_SECRET_ACCESS_KEY: ${{ secrets.STAGING_SECRET_ACCESS_KEY }}
+          RCLONE_CONFIG_STAGING_ENDPOINT: ${{ secrets.STAGING_ENDPOINT }}
+          RCLONE_CONFIG_STAGING_NO_CHECK_BUCKET: "true"
+        run: |
+          if [ "$SIGN" = release ]; then
+            rclone copy --checksum "staging:riffle-staging/releases/$NAME" "$RUNNER_TEMP/data/releases/$NAME"
+          else
+            rclone copyto "staging:riffle-staging/indexes/$NAME.json" "$RUNNER_TEMP/signed/index.json"
+          fi
+      # Riffle needs the build extra to read a staged release, and nothing of the dev group;
+      # the extra's core is built from the repository's Rust.
+      - run: rustup toolchain install
+      - uses: astral-sh/setup-uv@c18668ad3cf93ea998bef934396af7bb5c839dc7 # v10.2.0
+        with:
+          enable-cache: false
+      - run: uv sync --locked --no-dev --extra build
+
+      - name: Check the release
+        if: inputs.sign == 'release'
+        run: uv run --no-sync riffle release check "$NAME" --data-dir "$RUNNER_TEMP/data"
+      - name: The release's channel matches the ref, and a deposit's tag is its build's
+        if: inputs.sign == 'release'
+        run: |
+          manifest="$RUNNER_TEMP/data/releases/$NAME/manifest.json"
+          channel=$(jq -r .channel "$manifest")
+          built=$(jq -r .environment.code.tag "$manifest")
+          if [ "$channel" = deposit ]; then
+            [ "$GITHUB_REF" = "refs/tags/$built" ] \
+              || { echo "::error::a deposit is signed from the tag its build ran from, $built"; exit 1; }
+          else
+            [ "$GITHUB_REF" = refs/heads/main ] \
+              || { echo "::error::a release on $channel is signed from main"; exit 1; }
+          fi
+      - name: Sign the manifest and the checksums, and attest the provenance
+        if: inputs.sign == 'release'
+        working-directory: ${{ runner.temp }}/data/releases/${{ inputs.name }}
+        run: |
+          for file in manifest.json SHA256SUMS; do
+            cosign sign-blob --yes --bundle "$file.sigstore.json" "$file"
+          done
+          cosign attest-blob --yes --statement provenance.intoto.json \
+            --bundle provenance.intoto.json.sigstore.json
+      # A copy away from the staging path, so the reader checks the signatures and every file
+      # but looks for no index, which is listed only after publishing.
+      - name: Read the release back as a reader does
+        if: inputs.sign == 'release'
+        run: |
+          mkdir -p "$RUNNER_TEMP/read"
+          cp -R "$RUNNER_TEMP/data/releases/$NAME" "$RUNNER_TEMP/read/release"
+          uv run --no-sync riffle release read "$RUNNER_TEMP/read/release"
+          mkdir -p "$RUNNER_TEMP/signed"
+          cp "$RUNNER_TEMP"/read/release/*.sigstore.json "$RUNNER_TEMP/signed/"
+
+      - name: Check and sign the index
+        if: inputs.sign == 'index'
+        working-directory: ${{ runner.temp }}/signed
+        run: |
+          echo "$NAME  index.json" | sha256sum --check --strict
+          uv run --no-sync python -I -c \
+            'import json, sys; from riffle.releases import validation; validation.check(json.load(open(sys.argv[1])), validation.INDEX)' \
+            index.json
+          cosign sign-blob --yes --bundle index.json.sigstore.json index.json
+          rm index.json
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: signed
+          path: ${{ runner.temp }}/signed
+          if-no-files-found: error

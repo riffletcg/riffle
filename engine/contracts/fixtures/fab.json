@@ -1,0 +1,746 @@
+{
+  "names": [
+    {
+      "item_id": "ember-strike-red",
+      "name": "Ember Strike",
+      "qualifier": "red"
+    },
+    {
+      "item_id": "ember-strike-yellow",
+      "name": "Ember Strike",
+      "qualifier": "yellow"
+    },
+    {
+      "item_id": "ember-strike-blue",
+      "name": "Ember Strike",
+      "qualifier": "blue"
+    },
+    {
+      "item_id": "aria-edge-of-dawn",
+      "name": "Aria, Edge of Dawn"
+    },
+    {
+      "item_id": "gilded-wing-yellow",
+      "name": "Gilded Wing",
+      "qualifier": "yellow"
+    },
+    {
+      "item_id": "spark",
+      "name": "Spark"
+    },
+    {
+      "item_id": "overreach-blue",
+      "name": "Overreach",
+      "qualifier": "blue"
+    },
+    {
+      "item_id": "plated-gauntlet",
+      "name": "Plated Gauntlet"
+    },
+    {
+      "item_id": "steel-saber",
+      "name": "Steel Saber"
+    },
+    {
+      "item_id": "brisk-recruit",
+      "name": "Brisk Recruit"
+    },
+    {
+      "item_id": "quick-jab-red",
+      "name": "Quick Jab",
+      "qualifier": "red"
+    },
+    {
+      "item_id": "heavy-blow-red",
+      "name": "Heavy Blow",
+      "qualifier": "red"
+    },
+    {
+      "item_id": "steady-guard-blue",
+      "name": "Steady Guard",
+      "qualifier": "blue"
+    },
+    {
+      "item_id": "sharpen-yellow",
+      "name": "Sharpen",
+      "qualifier": "yellow"
+    },
+    {
+      "item_id": "second-wind-blue",
+      "name": "Second Wind",
+      "qualifier": "blue"
+    },
+    {
+      "item_id": "training-blade",
+      "name": "Training Blade"
+    },
+    {
+      "item_id": "brittle-helm",
+      "name": "Brittle Helm"
+    },
+    {
+      "item_id": "worn-vambrace",
+      "name": "Worn Vambrace"
+    },
+    {
+      "item_id": "tempered-greaves",
+      "name": "Tempered Greaves"
+    },
+    {
+      "item_id": "flick-blue",
+      "name": "Flick",
+      "qualifier": "blue"
+    },
+    {
+      "item_id": "twin-flare-blue",
+      "name": "Twin Flare",
+      "qualifier": "blue"
+    },
+    {
+      "item_id": "kindle-yellow",
+      "name": "Kindle",
+      "qualifier": "yellow"
+    },
+    {
+      "item_id": "scholar-s-rite-blue",
+      "name": "Scholar's Rite",
+      "qualifier": "blue"
+    },
+    {
+      "item_id": "great-maul",
+      "name": "Great Maul"
+    },
+    {
+      "item_id": "stout-cuirass",
+      "name": "Stout Cuirass"
+    },
+    {
+      "item_id": "quick-greaves",
+      "name": "Quick Greaves"
+    },
+    {
+      "item_id": "brace-blue",
+      "name": "Brace",
+      "qualifier": "blue"
+    },
+    {
+      "item_id": "hone-blue",
+      "name": "Hone",
+      "qualifier": "blue"
+    },
+    {
+      "item_id": "glower-red",
+      "name": "Glower",
+      "qualifier": "red"
+    },
+    {
+      "item_id": "bull-rush-red",
+      "name": "Bull Rush",
+      "qualifier": "red"
+    },
+    {
+      "item_id": "lance-thrust-red",
+      "name": "Lance Thrust",
+      "qualifier": "red"
+    },
+    {
+      "item_id": "arcane-bolt-blue",
+      "name": "Arcane Bolt",
+      "qualifier": "blue"
+    },
+    {
+      "item_id": "follow-through-red",
+      "name": "Follow Through",
+      "qualifier": "red"
+    },
+    {
+      "item_id": "sudden-strike-red",
+      "name": "Sudden Strike",
+      "qualifier": "red"
+    },
+    {
+      "item_id": "iron-club",
+      "name": "Iron Club"
+    },
+    {
+      "item_id": "sword-drill-blue",
+      "name": "Sword Drill",
+      "qualifier": "blue"
+    },
+    {
+      "item_id": "cinder-shard-blue",
+      "name": "Cinder Shard",
+      "qualifier": "blue"
+    },
+    {
+      "item_id": "rally-banner-blue",
+      "name": "Rally Banner",
+      "qualifier": "blue"
+    },
+    {
+      "item_id": "sift-blue",
+      "name": "Sift",
+      "qualifier": "blue"
+    },
+    {
+      "item_id": "scour-blue",
+      "name": "Scour",
+      "qualifier": "blue"
+    },
+    {
+      "item_id": "shatter-blue",
+      "name": "Shatter",
+      "qualifier": "blue"
+    },
+    {
+      "item_id": "seek-the-edge-blue",
+      "name": "Seek the Edge",
+      "qualifier": "blue"
+    },
+    {
+      "item_id": "bulwark-sigil-blue",
+      "name": "Bulwark Sigil",
+      "qualifier": "blue"
+    },
+    {
+      "item_id": "lucky-charm-blue",
+      "name": "Lucky Charm",
+      "qualifier": "blue"
+    },
+    {
+      "item_id": "hunter-s-mark-blue",
+      "name": "Hunter's Mark",
+      "qualifier": "blue"
+    },
+    {
+      "item_id": "shieldbearer-blue",
+      "name": "Shieldbearer",
+      "qualifier": "blue"
+    },
+    {
+      "item_id": "invoke-ember-drake-blue",
+      "name": "Invoke Ember Drake",
+      "qualifier": "blue"
+    },
+    {
+      "item_id": "heave-red",
+      "name": "Heave",
+      "qualifier": "red"
+    },
+    {
+      "item_id": "dawn-s-vow-yellow",
+      "name": "Dawn's Vow",
+      "qualifier": "yellow"
+    },
+    {
+      "item_id": "aria-s-radiance-red",
+      "name": "Aria's Radiance",
+      "qualifier": "red"
+    },
+    {
+      "item_id": "dawn-ward-blue",
+      "name": "Dawn Ward",
+      "qualifier": "blue"
+    }
+  ],
+  "products": [],
+  "rows": [
+    {
+      "id": "ember-strike-red",
+      "fields": {
+        "name": "Ember Strike",
+        "type": "Generic Action Attack",
+        "component": "card",
+        "lang": "en",
+        "pitch": 1
+      }
+    },
+    {
+      "id": "ember-strike-yellow",
+      "fields": {
+        "name": "Ember Strike",
+        "type": "Generic Action Attack",
+        "component": "card",
+        "lang": "en",
+        "pitch": 2
+      }
+    },
+    {
+      "id": "ember-strike-blue",
+      "fields": {
+        "name": "Ember Strike",
+        "type": "Generic Action Attack",
+        "component": "card",
+        "lang": "en",
+        "pitch": 3
+      }
+    },
+    {
+      "id": "aria-edge-of-dawn",
+      "fields": {
+        "name": "Aria, Edge of Dawn",
+        "type": "Light Warrior Hero",
+        "component": "card",
+        "lang": "en"
+      }
+    },
+    {
+      "id": "gilded-wing-yellow",
+      "fields": {
+        "name": "Gilded Wing",
+        "type": "Light Warrior Action",
+        "component": "card",
+        "lang": "en",
+        "pitch": 2
+      }
+    },
+    {
+      "id": "spark",
+      "fields": {
+        "name": "Spark",
+        "type": "Generic Token Aura",
+        "component": "card",
+        "lang": "en"
+      }
+    },
+    {
+      "id": "overreach-blue",
+      "fields": {
+        "name": "Overreach",
+        "type": "Generic Instant",
+        "component": "card",
+        "lang": "en",
+        "pitch": 3
+      }
+    },
+    {
+      "id": "plated-gauntlet",
+      "fields": {
+        "name": "Plated Gauntlet",
+        "type": "Generic Equipment Arms",
+        "component": "card",
+        "lang": "en"
+      }
+    },
+    {
+      "id": "steel-saber",
+      "fields": {
+        "name": "Steel Saber",
+        "type": "Warrior Weapon Sword 1H",
+        "component": "card",
+        "lang": "en"
+      }
+    },
+    {
+      "id": "brisk-recruit",
+      "fields": {
+        "name": "Brisk Recruit",
+        "type": "Light Warrior Hero Young",
+        "component": "card",
+        "lang": "en"
+      }
+    },
+    {
+      "id": "quick-jab-red",
+      "fields": {
+        "name": "Quick Jab",
+        "type": "Generic Action Attack",
+        "component": "card",
+        "lang": "en",
+        "pitch": 1
+      }
+    },
+    {
+      "id": "heavy-blow-red",
+      "fields": {
+        "name": "Heavy Blow",
+        "type": "Generic Action Attack",
+        "component": "card",
+        "lang": "en",
+        "pitch": 1
+      }
+    },
+    {
+      "id": "steady-guard-blue",
+      "fields": {
+        "name": "Steady Guard",
+        "type": "Generic Defense Reaction",
+        "component": "card",
+        "lang": "en",
+        "pitch": 3
+      }
+    },
+    {
+      "id": "sharpen-yellow",
+      "fields": {
+        "name": "Sharpen",
+        "type": "Generic Attack Reaction",
+        "component": "card",
+        "lang": "en",
+        "pitch": 2
+      }
+    },
+    {
+      "id": "second-wind-blue",
+      "fields": {
+        "name": "Second Wind",
+        "type": "Generic Action",
+        "component": "card",
+        "lang": "en",
+        "pitch": 3
+      }
+    },
+    {
+      "id": "training-blade",
+      "fields": {
+        "name": "Training Blade",
+        "type": "Generic Weapon Sword 1H",
+        "component": "card",
+        "lang": "en"
+      }
+    },
+    {
+      "id": "brittle-helm",
+      "fields": {
+        "name": "Brittle Helm",
+        "type": "Generic Equipment Head",
+        "component": "card",
+        "lang": "en"
+      }
+    },
+    {
+      "id": "worn-vambrace",
+      "fields": {
+        "name": "Worn Vambrace",
+        "type": "Generic Equipment Arms",
+        "component": "card",
+        "lang": "en"
+      }
+    },
+    {
+      "id": "tempered-greaves",
+      "fields": {
+        "name": "Tempered Greaves",
+        "type": "Generic Equipment Legs",
+        "component": "card",
+        "lang": "en"
+      }
+    },
+    {
+      "id": "flick-blue",
+      "fields": {
+        "name": "Flick",
+        "type": "Generic Instant",
+        "component": "card",
+        "lang": "en",
+        "pitch": 3
+      }
+    },
+    {
+      "id": "twin-flare-blue",
+      "fields": {
+        "name": "Twin Flare",
+        "type": "Generic Instant",
+        "component": "card",
+        "lang": "en",
+        "pitch": 3
+      }
+    },
+    {
+      "id": "kindle-yellow",
+      "fields": {
+        "name": "Kindle",
+        "type": "Generic Action",
+        "component": "card",
+        "lang": "en",
+        "pitch": 2
+      }
+    },
+    {
+      "id": "scholar-s-rite-blue",
+      "fields": {
+        "name": "Scholar's Rite",
+        "type": "Wizard Action",
+        "component": "card",
+        "lang": "en",
+        "pitch": 3
+      }
+    },
+    {
+      "id": "great-maul",
+      "fields": {
+        "name": "Great Maul",
+        "type": "Generic Weapon Hammer 2H",
+        "component": "card",
+        "lang": "en"
+      }
+    },
+    {
+      "id": "stout-cuirass",
+      "fields": {
+        "name": "Stout Cuirass",
+        "type": "Generic Equipment Chest",
+        "component": "card",
+        "lang": "en"
+      }
+    },
+    {
+      "id": "quick-greaves",
+      "fields": {
+        "name": "Quick Greaves",
+        "type": "Generic Equipment Legs",
+        "component": "card",
+        "lang": "en"
+      }
+    },
+    {
+      "id": "brace-blue",
+      "fields": {
+        "name": "Brace",
+        "type": "Generic Instant",
+        "component": "card",
+        "lang": "en",
+        "pitch": 3
+      }
+    },
+    {
+      "id": "hone-blue",
+      "fields": {
+        "name": "Hone",
+        "type": "Generic Action",
+        "component": "card",
+        "lang": "en",
+        "pitch": 3
+      }
+    },
+    {
+      "id": "glower-red",
+      "fields": {
+        "name": "Glower",
+        "type": "Generic Action Attack",
+        "component": "card",
+        "lang": "en",
+        "pitch": 1
+      }
+    },
+    {
+      "id": "bull-rush-red",
+      "fields": {
+        "name": "Bull Rush",
+        "type": "Generic Action Attack",
+        "component": "card",
+        "lang": "en",
+        "pitch": 1
+      }
+    },
+    {
+      "id": "lance-thrust-red",
+      "fields": {
+        "name": "Lance Thrust",
+        "type": "Generic Action Attack",
+        "component": "card",
+        "lang": "en",
+        "pitch": 1
+      }
+    },
+    {
+      "id": "arcane-bolt-blue",
+      "fields": {
+        "name": "Arcane Bolt",
+        "type": "Wizard Instant",
+        "component": "card",
+        "lang": "en",
+        "pitch": 3
+      }
+    },
+    {
+      "id": "follow-through-red",
+      "fields": {
+        "name": "Follow Through",
+        "type": "Generic Action Attack",
+        "component": "card",
+        "lang": "en",
+        "pitch": 1
+      }
+    },
+    {
+      "id": "sudden-strike-red",
+      "fields": {
+        "name": "Sudden Strike",
+        "type": "Generic Action Attack",
+        "component": "card",
+        "lang": "en",
+        "pitch": 1
+      }
+    },
+    {
+      "id": "iron-club",
+      "fields": {
+        "name": "Iron Club",
+        "type": "Generic Weapon Club 1H",
+        "component": "card",
+        "lang": "en"
+      }
+    },
+    {
+      "id": "sword-drill-blue",
+      "fields": {
+        "name": "Sword Drill",
+        "type": "Generic Instant",
+        "component": "card",
+        "lang": "en",
+        "pitch": 3
+      }
+    },
+    {
+      "id": "cinder-shard-blue",
+      "fields": {
+        "name": "Cinder Shard",
+        "type": "Generic Resource",
+        "component": "card",
+        "lang": "en",
+        "pitch": 3
+      }
+    },
+    {
+      "id": "rally-banner-blue",
+      "fields": {
+        "name": "Rally Banner",
+        "type": "Generic Action Aura",
+        "component": "card",
+        "lang": "en",
+        "pitch": 3
+      }
+    },
+    {
+      "id": "sift-blue",
+      "fields": {
+        "name": "Sift",
+        "type": "Generic Action",
+        "component": "card",
+        "lang": "en",
+        "pitch": 3
+      }
+    },
+    {
+      "id": "scour-blue",
+      "fields": {
+        "name": "Scour",
+        "type": "Generic Instant",
+        "component": "card",
+        "lang": "en",
+        "pitch": 3
+      }
+    },
+    {
+      "id": "shatter-blue",
+      "fields": {
+        "name": "Shatter",
+        "type": "Generic Instant",
+        "component": "card",
+        "lang": "en",
+        "pitch": 3
+      }
+    },
+    {
+      "id": "seek-the-edge-blue",
+      "fields": {
+        "name": "Seek the Edge",
+        "type": "Generic Action",
+        "component": "card",
+        "lang": "en",
+        "pitch": 3
+      }
+    },
+    {
+      "id": "bulwark-sigil-blue",
+      "fields": {
+        "name": "Bulwark Sigil",
+        "type": "Generic Action Aura",
+        "component": "card",
+        "lang": "en",
+        "pitch": 3
+      }
+    },
+    {
+      "id": "lucky-charm-blue",
+      "fields": {
+        "name": "Lucky Charm",
+        "type": "Generic Action Item",
+        "component": "card",
+        "lang": "en",
+        "pitch": 3
+      }
+    },
+    {
+      "id": "hunter-s-mark-blue",
+      "fields": {
+        "name": "Hunter's Mark",
+        "type": "Generic Instant",
+        "component": "card",
+        "lang": "en",
+        "pitch": 3
+      }
+    },
+    {
+      "id": "shieldbearer-blue",
+      "fields": {
+        "name": "Shieldbearer",
+        "type": "Generic Action Ally",
+        "component": "card",
+        "lang": "en",
+        "pitch": 3
+      }
+    },
+    {
+      "id": "invoke-ember-drake-blue",
+      "fields": {
+        "name": "Invoke Ember Drake",
+        "type": "Light Action Invocation",
+        "component": "card",
+        "lang": "en",
+        "pitch": 3
+      }
+    },
+    {
+      "id": "heave-red",
+      "fields": {
+        "name": "Heave",
+        "type": "Generic Action Attack",
+        "component": "card",
+        "lang": "en",
+        "pitch": 1
+      }
+    },
+    {
+      "id": "dawn-s-vow-yellow",
+      "fields": {
+        "name": "Dawn's Vow",
+        "type": "Generic Action",
+        "component": "card",
+        "lang": "en",
+        "pitch": 2
+      }
+    },
+    {
+      "id": "aria-s-radiance-red",
+      "fields": {
+        "name": "Aria's Radiance",
+        "type": "Light Warrior Action",
+        "component": "card",
+        "lang": "en",
+        "pitch": 1
+      }
+    },
+    {
+      "id": "dawn-ward-blue",
+      "fields": {
+        "name": "Dawn Ward",
+        "type": "Generic Action Aura",
+        "component": "card",
+        "lang": "en",
+        "pitch": 3
+      }
+    }
+  ]
+}

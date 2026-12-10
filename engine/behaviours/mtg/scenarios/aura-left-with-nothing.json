@@ -1,0 +1,63 @@
+{
+  "name": "aura-left-with-nothing",
+  "rules": [
+    "704.5m",
+    "704.3"
+  ],
+  "about": "When the creature an Aura enchants dies, the Aura is attached to nothing and is put into its owner's graveyard the next time state-based actions are checked.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Line Legionary",
+          {
+            "card": "Legion Banner",
+            "attached_to": "Line Legionary"
+          }
+        ]
+      },
+      {
+        "battlefield": [
+          "Mountain"
+        ],
+        "hand": [
+          "Red Strike"
+        ]
+      }
+    ]
+  },
+  "steps": [
+    {
+      "expect": {
+        "battlefield": [
+          {
+            "name": "Line Legionary",
+            "power": 3,
+            "toughness": 3
+          }
+        ]
+      }
+    },
+    {
+      "cast": {
+        "player": 1,
+        "card": "Red Strike"
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "absent": [
+          "Line Legionary",
+          "Legion Banner"
+        ],
+        "graveyard": [
+          2,
+          1
+        ]
+      }
+    }
+  ]
+}

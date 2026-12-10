@@ -1,0 +1,57 @@
+{
+  "language_version": "0.5.0",
+  "item_id": "teferi-s-protection",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "teferis-protection",
+    "teferis-protection-against-curses",
+    "teferis-protection-against-targets"
+  ],
+  "behaviour": {
+    "name": "Teferi's Protection",
+    "cost": "{2}{W}",
+    "types": [
+      "instant"
+    ],
+    "abilities": [
+      {
+        "kind": "spell",
+        "effects": [
+          {
+            "continuous": {
+              "affects": "you",
+              "modify": [
+                "life_cant_change",
+                {
+                  "gain": [
+                    {
+                      "kind": "keyword",
+                      "keyword": "protection",
+                      "filter": {}
+                    }
+                  ]
+                }
+              ],
+              "duration": "until_your_next_turn"
+            }
+          },
+          {
+            "phase_out": {
+              "what": {
+                "each": {
+                  "controller": "you"
+                }
+              }
+            }
+          },
+          {
+            "exile": {
+              "what": "this"
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

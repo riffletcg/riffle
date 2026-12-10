@@ -1,0 +1,58 @@
+{
+  "name": "keyword-triple",
+  "rules": [
+    "701.11a",
+    "701.11b"
+  ],
+  "about": "To triple a creature's power is to give it +X/+0, where X is twice its power as the effect begins: a 2/2 becomes a 6/2 until the end of the turn.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Grizzly Bears",
+          "Mountain"
+        ],
+        "hand": [
+          "Triple Lesson"
+        ]
+      },
+      {}
+    ]
+  },
+  "steps": [
+    {
+      "cast": {
+        "player": 0,
+        "card": "Triple Lesson"
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "battlefield": [
+          {
+            "name": "Grizzly Bears",
+            "power": 6,
+            "toughness": 2
+          }
+        ]
+      }
+    },
+    {
+      "end_turn": {}
+    },
+    {
+      "expect": {
+        "battlefield": [
+          {
+            "name": "Grizzly Bears",
+            "power": 2,
+            "toughness": 2
+          }
+        ]
+      }
+    }
+  ]
+}

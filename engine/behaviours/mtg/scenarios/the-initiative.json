@@ -1,0 +1,198 @@
+{
+  "name": "the-initiative",
+  "rules": [
+    "727.1",
+    "727.2",
+    "727.3",
+    "309.2a",
+    "309.4a",
+    "309.4c",
+    "309.5a",
+    "701.49a"
+  ],
+  "about": "A player who takes the initiative ventures into Undercity: it is put into the command zone with its venture marker in its top room, whose ability triggers. A creature that deals combat damage to the player with the initiative gives it to its controller, who ventures; and the player with it ventures again as their upkeep begins, choosing a room where the arrows fork.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Plains",
+          "Plains"
+        ],
+        "hand": [
+          "Initiative Lesson"
+        ],
+        "library": [
+          "Plains",
+          "Plains",
+          "Plains"
+        ]
+      },
+      {
+        "battlefield": [
+          "Grizzly Bears"
+        ],
+        "library": [
+          "Forest",
+          "Forest",
+          "Forest"
+        ]
+      }
+    ]
+  },
+  "steps": [
+    {
+      "cast": {
+        "player": 0,
+        "card": "Initiative Lesson"
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "stack": [
+          "ability of initiative"
+        ],
+        "zones": [
+          {
+            "card": "initiative",
+            "zone": "command",
+            "owner": 0
+          }
+        ]
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "stack": [
+          "ability of Undercity"
+        ],
+        "zones": [
+          {
+            "card": "Undercity",
+            "zone": "command",
+            "owner": 0,
+            "room": 0
+          }
+        ]
+      }
+    },
+    {
+      "resolve": {
+        "choose": [
+          {
+            "object": "Plains"
+          }
+        ]
+      }
+    },
+    {
+      "expect": {
+        "hand": [
+          1,
+          0
+        ],
+        "library": [
+          2,
+          3
+        ]
+      }
+    },
+    {
+      "turn": {
+        "player": 1,
+        "until": "end",
+        "choose": [
+          {
+            "attack": {
+              "creature": "Grizzly Bears",
+              "attacks": "player 0"
+            }
+          },
+          {
+            "object": "Forest"
+          }
+        ]
+      }
+    },
+    {
+      "expect": {
+        "life": [
+          18,
+          20
+        ],
+        "hand": [
+          1,
+          2
+        ],
+        "zones": [
+          {
+            "card": "initiative",
+            "zone": "command",
+            "owner": 1
+          },
+          {
+            "card": "Undercity",
+            "zone": "command",
+            "owner": 1,
+            "room": 0
+          }
+        ]
+      }
+    },
+    {
+      "turn": {
+        "player": 0
+      }
+    },
+    {
+      "turn": {
+        "player": 1,
+        "until": "upkeep"
+      }
+    },
+    {
+      "expect": {
+        "stack": [
+          "ability of initiative"
+        ]
+      }
+    },
+    {
+      "resolve": {
+        "choose": [
+          {
+            "number": 1
+          }
+        ]
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "zones": [
+          {
+            "card": "Undercity",
+            "zone": "command",
+            "owner": 1,
+            "room": 1
+          }
+        ],
+        "battlefield": [
+          {
+            "name": "Grizzly Bears",
+            "counters": {
+              "+1/+1": 2
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

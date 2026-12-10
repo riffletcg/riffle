@@ -1,0 +1,103 @@
+{
+  "language_version": "0.5.0",
+  "item_id": "karn-liberated",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "karn-liberated-restarts-the-game"
+  ],
+  "behaviour": {
+    "name": "Karn Liberated",
+    "cost": "{7}",
+    "supertypes": [
+      "legendary"
+    ],
+    "types": [
+      "planeswalker"
+    ],
+    "subtypes": [
+      "karn"
+    ],
+    "loyalty": 6,
+    "abilities": [
+      {
+        "kind": "activated",
+        "cost": {
+          "loyalty": 4
+        },
+        "targets": [
+          {
+            "players": true
+          }
+        ],
+        "effects": [
+          {
+            "exile": {
+              "what": {
+                "chosen_by": {
+                  "who": {
+                    "target": 0
+                  },
+                  "filter": {
+                    "zone": "hand",
+                    "controller": "you"
+                  }
+                }
+              },
+              "link": "karn"
+            }
+          }
+        ]
+      },
+      {
+        "kind": "activated",
+        "cost": {
+          "loyalty": -3
+        },
+        "targets": [
+          {
+            "objects": {}
+          }
+        ],
+        "effects": [
+          {
+            "exile": {
+              "what": {
+                "target": 0
+              },
+              "link": "karn"
+            }
+          }
+        ]
+      },
+      {
+        "kind": "activated",
+        "cost": {
+          "loyalty": -14
+        },
+        "effects": [
+          {
+            "restart": {
+              "keep": "karn",
+              "enter": {
+                "types": [
+                  "artifact",
+                  "battle",
+                  "creature",
+                  "enchantment",
+                  "land",
+                  "planeswalker"
+                ],
+                "not": {
+                  "subtypes": [
+                    "aura"
+                  ]
+                }
+              }
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

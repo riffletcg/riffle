@@ -1,0 +1,250 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://riffle.gg/contracts/build-manifest.schema.json",
+  "title": "A build manifest",
+  "description": "What one build read, what ran it, what it made, and how its quality gates judged it. The same captures, code, curation, engine, and writer settings give the same tables, so a build can be made again from its manifest and compared. A manifest names private inputs and is never part of a release.",
+  "type": "object",
+  "properties": {
+    "schema_version": {
+      "description": "The version of this schema the manifest is written in.",
+      "const": 1
+    },
+    "build_id": {
+      "description": "The build's name: when it started, in UTC, and the commit or version of the code that ran it.",
+      "type": "string",
+      "pattern": "^[0-9]{8}T[0-9]{6}Z-[0-9A-Za-z.+_-]+$"
+    },
+    "created": { "$ref": "#/$defs/time" },
+    "code": {
+      "description": "The code that ran the build: where its checkout is published, its full commit, the tag at that commit, and the package's version. Each is null outside a checkout, and the tag is null where no tag points at the commit.",
+      "type": "object",
+      "properties": {
+        "repository": { "type": ["string", "null"] },
+        "commit": { "$ref": "#/$defs/commit" },
+        "tag": { "type": ["string", "null"] },
+        "version": { "type": "string" }
+      },
+      "required": ["repository", "commit", "tag", "version"],
+      "additionalProperties": false
+    },
+    "engine": {
+      "description": "The version of everything that decides a file's bytes.",
+      "type": "object",
+      "properties": {
+        "python": { "type": "string" },
+        "duckdb": { "type": "string" },
+        "pyarrow": { "type": "string" },
+        "dbt-core": { "type": "string" },
+        "dbt-duckdb": { "type": "string" }
+      },
+      "required": ["python", "duckdb", "pyarrow", "dbt-core", "dbt-duckdb"],
+      "additionalProperties": false
+    },
+    "environment": {
+      "description": "Where the build ran.",
+      "type": "object",
+      "properties": {
+        "image": {
+          "description": "The container image, by digest; null outside one.",
+          "type": ["string", "null"]
+        },
+        "threads": { "type": "integer", "minimum": 1 },
+        "platform": {
+          "description": "The operating system, the machine's architecture, and the kernel's release, as the system names them.",
+          "type": "object",
+          "properties": {
+            "os": { "type": "string" },
+            "arch": { "type": "string" },
+            "kernel": { "type": "string" }
+          },
+          "required": ["os", "arch", "kernel"],
+          "additionalProperties": false
+        },
+        "lockfile_sha256": {
+          "description": "The digest of the lockfile the build's packages were installed from; null where the build ran from no checkout.",
+          "type": ["string", "null"],
+          "pattern": "^[0-9a-f]{64}$"
+        }
+      },
+      "required": ["image", "threads", "platform", "lockfile_sha256"],
+      "additionalProperties": false
+    },
+    "parquet": {
+      "description": "Every setting the Parquet writer was given.",
+      "type": "object",
+      "properties": {
+        "version": { "type": "string" },
+        "data_page_version": { "type": "string" },
+        "compression": { "type": "string" },
+        "compression_level": { "type": "integer" },
+        "use_dictionary": { "type": "boolean" },
+        "write_statistics": { "type": "boolean" },
+        "write_page_index": { "type": "boolean" },
+        "row_group_size": { "type": "integer", "minimum": 1 },
+        "data_page_size": { "type": "integer", "minimum": 1 },
+        "store_schema": { "type": "boolean" }
+      },
+      "required": [
+        "version",
+        "data_page_version",
+        "compression",
+        "compression_level",
+        "use_dictionary",
+        "write_statistics",
+        "write_page_index",
+        "row_group_size",
+        "data_page_size",
+        "store_schema"
+      ],
+      "additionalProperties": false
+    },
+    "curation": {
+      "description": "The curation the build read: its checkout, its full commit, and the digest of its files.",
+      "type": "object",
+      "properties": {
+        "repository": { "type": ["string", "null"] },
+        "commit": { "$ref": "#/$defs/commit" },
+        "sha256": { "$ref": "#/$defs/sha256" }
+      },
+      "required": ["repository", "commit", "sha256"],
+      "additionalProperties": false
+    },
+    "inputs": {
+      "description": "The captures the build read, each by its identity, with the fingerprint of its shape.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "source": { "type": "string" },
+          "feed": { "type": "string" },
+          "stamp": { "$ref": "#/$defs/time" },
+          "sha256": { "$ref": "#/$defs/sha256" },
+          "shape": { "$ref": "#/$defs/sha256" }
+        },
+        "required": ["source", "feed", "stamp", "sha256", "shape"],
+        "additionalProperties": false
+      }
+    },
+    "tables": {
+      "description": "The tables the build made.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "dataset": { "type": "string" },
+          "table": { "type": "string" },
+          "path": {
+            "description": "The file, from the build's folder.",
+            "type": "string"
+          },
+          "rows": { "type": "integer", "minimum": 0 },
+          "bytes": { "type": "integer", "minimum": 1 },
+          "sha256": {
+            "description": "The digest of the file: equal only where the engine that wrote it is the same.",
+            "$ref": "#/$defs/sha256"
+          },
+          "content_sha256": {
+            "description": "The digest of the rows in key order, each as canonical JSON: equal wherever the rows are.",
+            "$ref": "#/$defs/sha256"
+          },
+          "schema_version": { "type": "integer", "minimum": 0 }
+        },
+        "required": ["dataset", "table", "path", "rows", "bytes", "sha256", "content_sha256", "schema_version"],
+        "additionalProperties": false
+      }
+    },
+    "quality": {
+      "description": "What the quality gates came to, by dataset.",
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "properties": {
+          "tests": {
+            "description": "The tests that guard the dataset, all of which ran.",
+            "type": "integer",
+            "minimum": 0
+          },
+          "findings": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "test": { "type": "string" },
+                "gate": { "type": "string" },
+                "dimension": { "type": "string" },
+                "level": { "enum": ["warn", "hold"] },
+                "failures": { "type": "integer", "minimum": 0 },
+                "message": { "type": "string" }
+              },
+              "required": ["test", "gate", "dimension", "level", "failures", "message"],
+              "additionalProperties": false
+            }
+          },
+          "held": {
+            "description": "Whether a gate at hold failed, so the dataset stays on the build before.",
+            "type": "boolean"
+          },
+          "current": {
+            "description": "The build the dataset is read from once this one is done; null when it has never passed.",
+            "type": ["string", "null"]
+          }
+        },
+        "required": ["tests", "findings", "held", "current"],
+        "additionalProperties": false
+      }
+    },
+    "matching": {
+      "description": "How many of each other source's ids were matched to a row.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "source": { "type": "string" },
+          "ids": { "type": "integer", "minimum": 0 },
+          "matched": { "type": "integer", "minimum": 0 },
+          "unmatched": { "type": "integer", "minimum": 0 },
+          "ambiguous": { "type": "integer", "minimum": 0 }
+        },
+        "required": ["source", "ids", "matched", "unmatched", "ambiguous"],
+        "additionalProperties": false
+      }
+    },
+    "notices": {
+      "description": "What changed in the shape of a capture against the one before it, without breaking it.",
+      "type": "array",
+      "items": { "type": "string" }
+    }
+  },
+  "required": [
+    "schema_version",
+    "build_id",
+    "created",
+    "code",
+    "engine",
+    "environment",
+    "parquet",
+    "curation",
+    "inputs",
+    "tables",
+    "quality",
+    "matching",
+    "notices"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "commit": {
+      "description": "A full git commit; null outside a checkout.",
+      "type": ["string", "null"],
+      "pattern": "^[0-9a-f]{40}$"
+    },
+    "sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "time": {
+      "description": "A time in UTC, to the second, or to a part of one where its source gave one.",
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]{1,6})?Z$"
+    }
+  }
+}

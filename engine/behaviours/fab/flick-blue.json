@@ -1,0 +1,44 @@
+{
+  "language_version": "0.5.0",
+  "item_id": "flick-blue",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "fab-a-deck-of-the-hero-s-cards",
+    "fab-a-split-card",
+    "fab-an-instant-at-any-priority",
+    "fab-legendary-and-specialization",
+    "fab-marked",
+    "fab-search-and-shuffle"
+  ],
+  "behaviour": {
+    "name": "Flick",
+    "cost": "{1}",
+    "supertypes": [],
+    "types": [
+      "instant"
+    ],
+    "defense": 2,
+    "pitch": 3,
+    "abilities": [
+      {
+        "kind": "spell",
+        "targets": [
+          {
+            "players": true
+          }
+        ],
+        "effects": [
+          {
+            "damage": {
+              "amount": 1,
+              "to": {
+                "target": 0
+              }
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

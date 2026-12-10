@@ -1,0 +1,46 @@
+{
+  "language_version": "0.5.0",
+  "item_id": "haunt-tester",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "haunt"
+  ],
+  "behaviour": {
+    "name": "Haunt Tester",
+    "cost": "{1}{B}",
+    "types": [
+      "creature"
+    ],
+    "subtypes": [
+      "tester"
+    ],
+    "power": 1,
+    "toughness": 1,
+    "abilities": [
+      {
+        "kind": "keyword",
+        "keyword": "haunt"
+      },
+      {
+        "kind": "triggered",
+        "when": {
+          "moves": {
+            "what": "haunted",
+            "from": "battlefield",
+            "to": "graveyard"
+          }
+        },
+        "effects": [
+          {
+            "lose_life": {
+              "who": "opponents",
+              "amount": 2
+            }
+          }
+        ],
+        "zone": "exile"
+      }
+    ]
+  }
+}

@@ -1,0 +1,27 @@
+{
+  "language_version": "0.5.0",
+  "item_id": "towering-tester",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "commander-damage"
+  ],
+  "behaviour": {
+    "name": "Towering Tester",
+    "cost": "{6}{G}{G}",
+    "types": [
+      "creature"
+    ],
+    "subtypes": [
+      "tester"
+    ],
+    "power": 8,
+    "toughness": 8,
+    "abilities": [
+      {
+        "kind": "keyword",
+        "keyword": "vigilance"
+      }
+    ]
+  }
+}

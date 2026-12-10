@@ -1,0 +1,28 @@
+{
+  "language_version": "0.5.0",
+  "item_id": "poisonous-adept",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "keyword-poisonous"
+  ],
+  "behaviour": {
+    "name": "Poisonous Adept",
+    "cost": "{G}",
+    "types": [
+      "creature"
+    ],
+    "subtypes": [
+      "adept"
+    ],
+    "power": 1,
+    "toughness": 1,
+    "abilities": [
+      {
+        "kind": "keyword",
+        "keyword": "poisonous",
+        "amount": 3
+      }
+    ]
+  }
+}

@@ -1,0 +1,44 @@
+{
+  "language_version": "0.5.0",
+  "item_id": "sluggish-gate",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "enters-tapped"
+  ],
+  "behaviour": {
+    "name": "Sluggish Gate",
+    "types": [
+      "land"
+    ],
+    "abilities": [
+      {
+        "kind": "static",
+        "effect": {
+          "replacement": {
+            "event": {
+              "move": {
+                "what": "this",
+                "to": "battlefield"
+              }
+            },
+            "with": "tapped"
+          }
+        }
+      },
+      {
+        "kind": "activated",
+        "cost": {
+          "tap": true
+        },
+        "effects": [
+          {
+            "add_mana": {
+              "mana": "{C}"
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

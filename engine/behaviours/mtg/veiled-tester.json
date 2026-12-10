@@ -1,0 +1,27 @@
+{
+  "language_version": "0.5.0",
+  "item_id": "veiled-tester",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "aura-enters-without-being-cast"
+  ],
+  "behaviour": {
+    "name": "Veiled Tester",
+    "cost": "{U}",
+    "types": [
+      "creature"
+    ],
+    "subtypes": [
+      "tester"
+    ],
+    "power": 1,
+    "toughness": 1,
+    "abilities": [
+      {
+        "kind": "keyword",
+        "keyword": "shroud"
+      }
+    ]
+  }
+}

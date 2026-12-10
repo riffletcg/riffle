@@ -1,0 +1,29 @@
+[package]
+name = "riffle-service-collection"
+version = "0.1.0"
+description = "The collection area of Riffle's service: lots, locations, binders, and the books that count them, synced from devices, and the matching of imported files"
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+async-trait = "0.1"
+axum = { version = "0.8", default-features = false, features = ["json", "query", "tokio"] }
+riffle-core-api.workspace = true
+riffle-core-math.workspace = true
+riffle-core-names.workspace = true
+riffle-service-catalog.workspace = true
+riffle-service-changes.workspace = true
+riffle-service-kernel.workspace = true
+riffle-service-limits.workspace = true
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sqlx = { version = "0.9", default-features = false, features = ["json", "macros", "migrate", "postgres", "runtime-tokio", "sqlx-toml", "time", "uuid"] }
+time = { version = "0.3", features = ["serde-well-known"] }
+utoipa = { version = "6", features = ["axum_extras", "time", "uuid"] }
+utoipa-axum = "0.3"
+uuid = { version = "1", features = ["serde", "v7"] }
+
+[lints]
+workspace = true

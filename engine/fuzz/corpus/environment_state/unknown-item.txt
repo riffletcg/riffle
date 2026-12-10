@@ -1,0 +1,2 @@
+0
+{"version": "0.1.0", "game": "mtg", "seed": 7, "table": {"game": "mtg", "seats": [{"deck": [{"item_id": "mountain", "count": 10}, {"item_id": "missing", "count": 2}], "plays": {"policy": "person"}}], "behaviours": [{"language_version": "0.2.0", "item_id": "mountain", "source": "hand-written", "status": "tested", "tests": [], "behaviour": {"name": "Mountain", "supertypes": ["basic"], "types": ["land"], "subtypes": ["mountain"]}}], "turns": 3, "goldfish": true}, "log": []}

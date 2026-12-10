@@ -1,0 +1,40 @@
+{
+  "language_version": "0.5.0",
+  "item_id": "spliced-insight",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "splice"
+  ],
+  "behaviour": {
+    "name": "Spliced Insight",
+    "cost": "{1}{U}",
+    "types": [
+      "instant"
+    ],
+    "subtypes": [
+      "arcane"
+    ],
+    "abilities": [
+      {
+        "kind": "spell",
+        "effects": [
+          {
+            "draw": {}
+          }
+        ]
+      },
+      {
+        "kind": "splice",
+        "onto": {
+          "subtypes": [
+            "arcane"
+          ]
+        },
+        "cost": {
+          "mana": "{U}"
+        }
+      }
+    ]
+  }
+}

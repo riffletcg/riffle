@@ -1,0 +1,88 @@
+{
+  "name": "copiable-values-leave-out-status-and-effects",
+  "rules": [
+    "707.2",
+    "110.5"
+  ],
+  "about": "A creature enters as a copy of a tapped 2/2 that has a +1/+1 counter, 1 damage, and +3/+3 from a spell. None of these is a copiable value: the copy is an untapped 2/2 with no counter and no damage.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Island",
+          "Island",
+          "Island",
+          "Island"
+        ],
+        "hand": [
+          "Clone"
+        ]
+      },
+      {
+        "battlefield": [
+          {
+            "card": "Grizzly Bears",
+            "tapped": true,
+            "damage": 1,
+            "counters": {
+              "+1/+1": 1
+            }
+          },
+          "Forest"
+        ],
+        "hand": [
+          "Giant Growth"
+        ]
+      }
+    ]
+  },
+  "steps": [
+    {
+      "cast": {
+        "player": 1,
+        "card": "Giant Growth"
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "cast": {
+        "player": 0,
+        "card": "Clone"
+      }
+    },
+    {
+      "resolve": {
+        "choose": [
+          {
+            "object": "Grizzly Bears"
+          }
+        ]
+      }
+    },
+    {
+      "expect": {
+        "battlefield": [
+          {
+            "name": "Grizzly Bears",
+            "controller": 0,
+            "power": 2,
+            "toughness": 2,
+            "tapped": false,
+            "damage": 0,
+            "counters": {}
+          },
+          {
+            "name": "Grizzly Bears",
+            "controller": 1,
+            "power": 6,
+            "toughness": 6,
+            "tapped": true,
+            "damage": 1
+          }
+        ]
+      }
+    }
+  ]
+}

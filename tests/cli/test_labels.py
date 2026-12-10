@@ -1,5 +1,8 @@
-"""Every launchd job is labelled under the project's domain: in the plist names, in what the
-schedule commands print, and in status's job names."""
+"""Every launchd job is labelled under the project's domain.
+
+The label shows in the plist names, in what the schedule commands print, and in status's
+job names.
+"""
 
 from pathlib import Path
 
@@ -19,8 +22,14 @@ def test_every_job_is_labelled_under_the_project_s_domain(tmp_path):
         f"{PREFIX}-sync",
     )
     assert sched.watch_job("manapool").label == f"{PREFIX}-watch-manapool"
-    assert sched.plist_path() == Path.home() / "Library" / "LaunchAgents" / f"{PREFIX}-sync.plist"
-    assert sched.build([(7, 0)], tmp_path / "riffle", tmp_path / "sync.log")["Label"] == f"{PREFIX}-sync"
+    assert (
+        sched.plist_path()
+        == Path.home() / "Library" / "LaunchAgents" / f"{PREFIX}-sync.plist"
+    )
+    assert (
+        sched.build([(7, 0)], tmp_path / "riffle", tmp_path / "sync.log")["Label"]
+        == f"{PREFIX}-sync"
+    )
 
 
 def test_status_names_each_job_by_what_follows_the_prefix():
@@ -38,11 +47,21 @@ def test_the_schedule_commands_name_the_jobs_by_the_new_labels(launchd_cli):
     watched = run("schedule", "watch")
     assert all(f"{PREFIX}-watch-{store}\n" in watched for store in stores)
     assert sorted(p.name for p in agents.iterdir()) == sorted(
-        [f"{PREFIX}-sync.plist", f"{PREFIX}-mtgo.plist", *(f"{PREFIX}-watch-{s}.plist" for s in stores)]
+        [
+            f"{PREFIX}-sync.plist",
+            f"{PREFIX}-mtgo.plist",
+            *(f"{PREFIX}-watch-{s}.plist" for s in stores),
+        ]
     )
     every = run("schedule")
     assert "com.keltzbm" not in every
-    assert every.index(f"{PREFIX}-sync") < every.index(f"{PREFIX}-mtgo") < every.index(f"{PREFIX}-watch-")
+    assert (
+        every.index(f"{PREFIX}-sync")
+        < every.index(f"{PREFIX}-mtgo")
+        < every.index(f"{PREFIX}-watch-")
+    )
     assert run("schedule", "remove") == f"removed {PREFIX}-sync\n"
     assert run("schedule", "trickle", "--remove") == f"removed {PREFIX}-mtgo\n"
-    assert run("schedule", "watch", "--remove") == "".join(f"removed {PREFIX}-watch-{s}\n" for s in stores)
+    assert run("schedule", "watch", "--remove") == "".join(
+        f"removed {PREFIX}-watch-{s}\n" for s in stores
+    )

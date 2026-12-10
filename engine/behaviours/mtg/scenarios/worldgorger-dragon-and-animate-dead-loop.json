@@ -1,0 +1,42 @@
+{
+  "name": "worldgorger-dragon-and-animate-dead-loop",
+  "rules": [
+    "104.4b",
+    "303.4f",
+    "603.10a"
+  ],
+  "about": "Animate Dead returns Worldgorger Dragon, the Dragon exiles Animate Dead and the lands, the Dragon is sacrificed and returns them, and Animate Dead, entering without being cast, enchants the Dragon's card again. With no other creature card to choose, no player can stop the loop, and the game is a draw.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Swamp",
+          "Swamp"
+        ],
+        "hand": [
+          "Animate Dead"
+        ],
+        "graveyard": [
+          "Worldgorger Dragon"
+        ]
+      },
+      {}
+    ]
+  },
+  "steps": [
+    {
+      "cast": {
+        "player": 0,
+        "card": "Animate Dead"
+      }
+    },
+    {
+      "pass": {}
+    },
+    {
+      "expect": {
+        "drawn": true
+      }
+    }
+  ]
+}

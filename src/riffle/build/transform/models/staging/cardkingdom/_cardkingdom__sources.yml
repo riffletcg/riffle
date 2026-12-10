@@ -1,0 +1,20 @@
+version: 2
+
+sources:
+  - name: cardkingdom
+    description: Card Kingdom's prices.
+    tables:
+      - name: pricelist__v1
+        description: One item for sale a row, with its prices by condition and what the store pays for it.
+        config: {meta: {feed: "pricelist", version: 1, rows: "$.data[*]"}}
+        columns:
+          - {name: sku, data_type: varchar, config: {meta: {required: true}}}
+          - {name: scryfall_id, data_type: varchar}
+          - {name: is_foil, data_type: varchar}
+          - {name: variation, data_type: varchar}
+          - {name: price_retail, data_type: varchar}
+          - {name: qty_retail, data_type: bigint}
+          - {name: price_buy, data_type: varchar}
+          - {name: qty_buying, data_type: bigint}
+          - name: condition_values
+            data_type: "struct(nm_price varchar, nm_qty bigint, ex_price varchar, ex_qty bigint, vg_price varchar, vg_qty bigint, g_price varchar, g_qty bigint)"

@@ -1,0 +1,70 @@
+{
+  "name": "keyword-poisonous",
+  "rules": [
+    "702.70a"
+  ],
+  "about": "Poisonous is a triggered ability: when the creature deals combat damage to a player, that player gets three poison counters as the ability resolves, whatever the damage was.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Poisonous Adept"
+        ]
+      },
+      {}
+    ]
+  },
+  "steps": [
+    {
+      "begin": {
+        "step": "declare_attackers",
+        "choose": [
+          {
+            "attack": {
+              "creature": "Poisonous Adept",
+              "attacks": "player 1"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "begin": {
+        "step": "combat_damage"
+      }
+    },
+    {
+      "expect": {
+        "life": [
+          20,
+          19
+        ],
+        "counters": [
+          {},
+          {}
+        ],
+        "stack": [
+          "ability of Poisonous Adept"
+        ]
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "life": [
+          20,
+          19
+        ],
+        "counters": [
+          {},
+          {
+            "poison": 3
+          }
+        ],
+        "stack": []
+      }
+    }
+  ]
+}

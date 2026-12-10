@@ -1,0 +1,51 @@
+{
+  "name": "behold",
+  "rules": [
+    "701.4a",
+    "701.4b"
+  ],
+  "about": "To behold a creature is to choose one its controller has on the battlefield or to reveal one from their hand. A card revealed this way stays in the hand, known to every player.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Forest"
+        ],
+        "hand": [
+          "Beholding Study",
+          "Giant Tester"
+        ],
+        "library": [
+          "Island"
+        ]
+      },
+      {}
+    ]
+  },
+  "steps": [
+    {
+      "cast": {
+        "player": 0,
+        "card": "Beholding Study"
+      }
+    },
+    {
+      "expect": {
+        "revealed": [
+          "Giant Tester"
+        ]
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "hand": [
+          2,
+          0
+        ]
+      }
+    }
+  ]
+}

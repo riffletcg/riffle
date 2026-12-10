@@ -1,0 +1,107 @@
+{
+  "name": "banding",
+  "rules": [
+    "702.22a",
+    "702.22c",
+    "702.22h",
+    "702.22k"
+  ],
+  "about": "Attackers may form a band with a creature with banding. A creature that blocks one of the band blocks it all, and the attacking player divides its combat damage among the band.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Banding Tester",
+          "Grizzly Bears"
+        ]
+      },
+      {
+        "battlefield": [
+          "Giant Tester"
+        ]
+      }
+    ]
+  },
+  "steps": [
+    {
+      "begin": {
+        "step": "declare_attackers",
+        "choose": [
+          {
+            "attack": {
+              "creature": "Banding Tester",
+              "attacks": "player 1"
+            }
+          },
+          {
+            "attack": {
+              "creature": "Grizzly Bears",
+              "attacks": "player 1"
+            }
+          },
+          {
+            "object": "Grizzly Bears"
+          }
+        ]
+      }
+    },
+    {
+      "begin": {
+        "step": "declare_blockers",
+        "choose": [
+          {
+            "block": {
+              "creature": "Giant Tester",
+              "blocks": "Banding Tester"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "expect": {
+        "battlefield": [
+          {
+            "name": "Banding Tester",
+            "attacking": true
+          },
+          {
+            "name": "Grizzly Bears",
+            "attacking": true
+          }
+        ]
+      }
+    },
+    {
+      "begin": {
+        "step": "combat_damage",
+        "choose": [
+          {
+            "assign": {
+              "from": "Giant Tester",
+              "to": "Banding Tester",
+              "amount": 0
+            }
+          }
+        ]
+      }
+    },
+    {
+      "expect": {
+        "battlefield": [
+          {
+            "name": "Banding Tester",
+            "damage": 0
+          },
+          {
+            "name": "Giant Tester",
+            "damage": 3
+          }
+        ],
+        "absent": [
+          "Grizzly Bears"
+        ]
+      }
+    }
+  ]
+}

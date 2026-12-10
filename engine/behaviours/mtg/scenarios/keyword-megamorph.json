@@ -1,0 +1,72 @@
+{
+  "name": "keyword-megamorph",
+  "rules": [
+    "702.37b"
+  ],
+  "about": "Megamorph is morph, and a permanent turned face up for its megamorph cost gets a +1/+1 counter as it is turned face up.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Forest",
+          "Forest",
+          "Forest",
+          "Forest",
+          "Forest"
+        ],
+        "hand": [
+          "Megamorph Adept"
+        ]
+      },
+      {}
+    ]
+  },
+  "steps": [
+    {
+      "cast": {
+        "player": 0,
+        "card": "Megamorph Adept",
+        "alternative": "megamorph"
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "battlefield": [
+          {
+            "name": "",
+            "power": 2,
+            "toughness": 2,
+            "types": [
+              "creature"
+            ],
+            "subtypes": [],
+            "abilities": 0
+          }
+        ]
+      }
+    },
+    {
+      "turn_face_up": {
+        "player": 0,
+        "card": "Megamorph Adept"
+      }
+    },
+    {
+      "expect": {
+        "battlefield": [
+          {
+            "name": "Megamorph Adept",
+            "power": 4,
+            "toughness": 4,
+            "counters": {
+              "+1/+1": 1
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

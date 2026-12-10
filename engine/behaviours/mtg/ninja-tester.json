@@ -1,0 +1,30 @@
+{
+  "language_version": "0.5.0",
+  "item_id": "ninja-tester",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "ninjutsu"
+  ],
+  "behaviour": {
+    "name": "Ninja Tester",
+    "cost": "{2}{U}",
+    "types": [
+      "creature"
+    ],
+    "subtypes": [
+      "tester"
+    ],
+    "power": 3,
+    "toughness": 3,
+    "abilities": [
+      {
+        "kind": "keyword",
+        "keyword": "ninjutsu",
+        "cost": {
+          "mana": "{U}"
+        }
+      }
+    ]
+  }
+}

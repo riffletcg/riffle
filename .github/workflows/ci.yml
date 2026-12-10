@@ -12,26 +12,48 @@ concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
+env:
+  # Node at the version the packages' engines field names, and pnpm by its major version.
+  # Rust is the toolchain rust-toolchain.toml pins, which `rustup toolchain install` reads.
+  NODE_VERSION: "24"
+  PNPM_VERSION: "12"
+
 jobs:
+  # The platform's Python. Its dev group includes the shared core's wheel, built from the
+  # repository's Rust, so every Python job installs the pinned toolchain first.
   lint:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: rustup toolchain install
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          save-if: ${{ github.ref == 'refs/heads/main' }}
       - uses: astral-sh/setup-uv@c18668ad3cf93ea998bef934396af7bb5c839dc7 # v10.2.0
       - run: uv sync --locked
-      - run: uv run ruff check src tests
-      - run: uv run ruff format --check src tests
+      - run: uv run ruff check .
+      - run: uv run ruff format --check .
       - run: uv run mypy src
+      - run: uv run lint-imports
+      - run: uv run sqlfluff lint src/riffle/build/transform
 
   # Linux runs the database tests against a Postgres service container, set up
   # like compose.yaml; RIFFLE_REQUIRE_POSTGRES makes them fail rather than skip
   # if it isn't reachable. macOS runners have no Docker, so they skip there.
+  # Hypothesis runs its ci profile on every runner, since GitHub sets CI: the same
+  # examples each run, no deadline, and no example database.
   test-linux:
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
         python-version: ["3.12", "3.13", "3.14"]
+        # One run of a pull request checks the lines it changes.
+        include:
+          - python-version: "3.14"
+            changed-lines: true
     services:
       postgres:
         image: postgres:18
@@ -50,12 +72,27 @@ jobs:
       PGPASSWORD: tcg
       RIFFLE_REQUIRE_POSTGRES: "1"
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          # Every commit, so diff-cover finds where the pull request left main.
+          fetch-depth: 0
+      - run: rustup toolchain install
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          save-if: ${{ github.ref == 'refs/heads/main' }}
       - uses: astral-sh/setup-uv@c18668ad3cf93ea998bef934396af7bb5c839dc7 # v10.2.0
         with:
           python-version: ${{ matrix.python-version }}
       - run: uv sync --locked
       - run: uv run pytest --cov-fail-under=90
+      # Lines the pull request adds or edits are held to pyproject.toml's [tool.diff_cover]
+      # floor, against origin/main, from the coverage the tests just measured.
+      - name: The changed lines are covered
+        if: matrix.changed-lines && github.event_name == 'pull_request'
+        run: |
+          uv run coverage xml
+          uv run diff-cover .coverage.xml --config-file pyproject.toml
 
   test-macos:
     runs-on: macos-latest
@@ -64,7 +101,13 @@ jobs:
       matrix:
         python-version: ["3.12", "3.13", "3.14"]
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: rustup toolchain install
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          save-if: ${{ github.ref == 'refs/heads/main' }}
       - uses: astral-sh/setup-uv@c18668ad3cf93ea998bef934396af7bb5c839dc7 # v10.2.0
         with:
           python-version: ${{ matrix.python-version }}
@@ -73,6 +116,403 @@ jobs:
       # unmeasured. The coverage floor is held by test-linux, which runs every test.
       - run: uv run pytest
 
+  # The Rust workspace's formatting and lints, once for every crate. The companion's window
+  # is linted in its own job, which has the system libraries and the built pages it needs.
+  rust-lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: rustup toolchain install
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+      - run: cargo fmt --all --check
+      - run: cargo clippy --workspace --exclude riffle-companion-app --all-targets -- -D warnings
+      # The engine's code behind its features: the schema writer and the native bindings. The
+      # browser's builds are linted in the wasm job.
+      - run: cargo clippy -p 'riffle-engine*' --all-targets --features riffle-engine/schema -- -D warnings
+      - run: cargo clippy -p riffle-engine-bindings --all-targets --features python,uniffi -- -D warnings
+
+  # Licences in what ships through the app stores: the core's and the engine's bindings and
+  # every crate they build from, held to deny.toml's list. Everything else is held to the
+  # dependency-review workflow's wider list.
+  licences:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: rustup toolchain install
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+      - run: cargo install cargo-deny --version 0.22.2 --locked
+      - name: The store builds carry no third-party strong copyleft
+        run: |
+          for binding in core/bindings engine/bindings; do
+            cargo deny --manifest-path "$binding/Cargo.toml" check licenses
+          done
+
+  # The core's rule crates and every contract vector they hold.
+  core:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: rustup toolchain install
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+      - run: cargo test -p 'riffle-core*'
+
+  # The browser's builds of the core and the engine, their lints, and their tests under Node.
+  # The packages are handed to the website's job and to the bindings' job.
+  wasm:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: rustup toolchain install
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+      - uses: ./.github/actions/wasm
+      - run: node --test core/bindings/wasm/tests/*.test.mjs
+      - run: node --test engine/bindings/wasm/tests/*.test.mjs
+      # Only the libraries: the core's contract tests open a file index, which the browser's
+      # build has no file system for. SQLite's C is archived by the toolchain's llvm-ar, as
+      # core/bindings/generate does.
+      - name: Lint the browser builds
+        run: |
+          host=$(rustc --version --verbose | sed -n 's/^host: //p')
+          archiver=$(rustc --print sysroot)/lib/rustlib/$host/bin/llvm-ar
+          AR_wasm32_unknown_unknown=$archiver \
+            cargo clippy -p riffle-core --features wasm --target wasm32-unknown-unknown --lib -- -D warnings
+          cargo clippy -p riffle-engine-bindings --features wasm --target wasm32-unknown-unknown --lib -- -D warnings
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: wasm
+          path: |
+            core/bindings/wasm/pkg
+            engine/bindings/wasm/pkg
+          if-no-files-found: error
+
+  # The core's binding contract tests in every language, on a Mac, where all five run. Each
+  # language's test writes the core's JSON for every vector to target/contracts/<language>,
+  # which must be Rust's bytes, and seals rows that every other language opens. The first
+  # round writes every language's sealed rows; the second opens them all.
+  bindings:
+    needs: wasm
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: rustup toolchain install
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+      - uses: astral-sh/setup-uv@c18668ad3cf93ea998bef934396af7bb5c839dc7 # v10.2.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "21"
+      - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: wasm
+      - run: core/bindings/generate swift
+      - run: core/bindings/generate kotlin
+      - run: uv sync --locked
+      - name: Run every language's contract tests twice
+        run: |
+          for round in 1 2; do
+            echo "::group::Round $round"
+            cargo test -p riffle-core
+            uv run pytest core/bindings/python/tests --no-cov
+            node --test core/bindings/wasm/tests/*.test.mjs
+            (cd core/bindings/swift && swift test)
+            android/gradlew -p core/bindings/kotlin test --rerun
+            echo "::endgroup::"
+          done
+      # Every result's stamp names the build's version: core/bindings/generate names the
+      # commit in the builds it makes, and Rust's and Python's tests build the core as it is.
+      # So the stamps are blanked in copies, and the copies are compared.
+      - name: Every language wrote Rust's bytes
+        run: |
+          blank() {
+            mkdir -p target/compared
+            cp -R "target/contracts/$1" "target/compared/$1"
+            find "target/compared/$1" -type f -exec perl -pi -e 's/"core_version":"[^"]*"/"core_version":""/g' {} +
+          }
+          blank rust
+          for language in python wasm swift kotlin; do
+            blank "$language"
+            diff -r target/compared/rust "target/compared/$language"
+            echo "$language wrote the same bytes as Rust"
+          done
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: swift-core
+          path: |
+            core/bindings/swift/Sources
+            core/bindings/swift/RiffleCoreFFI.xcframework
+          if-no-files-found: error
+
+  # The engine's Python, Swift, and Kotlin packages and their tests, on a Mac, where all three
+  # run, as engine/README.md's "Python, Swift, and Kotlin" runs them. Each reads the cases and
+  # golden calls in engine/bindings/tests, so each gives the native build's answers.
+  engine-bindings:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: rustup toolchain install
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+      - uses: astral-sh/setup-uv@c18668ad3cf93ea998bef934396af7bb5c839dc7 # v10.2.0
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "21"
+      - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+      - name: Python
+        run: uv run --locked --project engine/bindings/python --extra pettingzoo pytest engine/bindings/python/tests
+      - name: Swift
+        run: |
+          engine/bindings/generate swift
+          (cd engine/bindings/swift && swift test)
+      - name: Kotlin
+        run: |
+          engine/bindings/generate kotlin
+          android/gradlew -p engine/bindings/kotlin test
+
+  # The engine's own checks: its release and README written from their tables, every test
+  # (each game's scenarios and properties among them), the search policy's strength test in
+  # a release build, and the release script's tests.
+  engine:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: rustup toolchain install
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+      - uses: astral-sh/setup-uv@c18668ad3cf93ea998bef934396af7bb5c839dc7 # v10.2.0
+      - name: The written files match their tables
+        run: |
+          python3 engine/scripts/write.py
+          git diff --exit-code -- engine
+      - run: cargo test -p 'riffle-engine*'
+      - run: cargo test --release -p riffle-engine-runner --test experiments -- --ignored
+      - run: uv sync --locked
+      - name: The release script's tests
+        run: uv run python -m pytest engine/scripts/test_release.py --no-cov
+
+  # The service's tests run against Postgres, as its README says, and fail rather than skip
+  # here (RIFFLE_SERVICE_REQUIRE_POSTGRES): preparing the queries needs the database and checks
+  # the saved answers are current.
+  service:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_USER: tcg
+          POSTGRES_PASSWORD: tcg
+          POSTGRES_DB: tcg
+          POSTGRES_INITDB_ARGS: --encoding=UTF8 --locale-provider=builtin --locale=C.UTF-8
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U tcg -d tcg"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+    env:
+      RIFFLE_SERVICE_TEST_POSTGRES: postgres://tcg:tcg@localhost:5432/postgres
+      RIFFLE_SERVICE_REQUIRE_POSTGRES: "1"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: rustup toolchain install
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+      - run: cargo run -p riffle-service-testing --bin prepare-queries -- --check
+      - run: cargo test -p 'riffle-service*'
+
+  web:
+    needs: wasm
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: wasm
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          version: ${{ env.PNPM_VERSION }}
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: pnpm
+          cache-dependency-path: web/pnpm-lock.yaml
+      - run: pnpm install --frozen-lockfile
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('web/pnpm-lock.yaml') }}
+      - run: pnpm exec playwright install --with-deps chromium
+      - run: pnpm lint
+      - run: pnpm check
+      - run: pnpm test:unit
+      - run: pnpm test:e2e
+
+  # The companion's library and window, and its pages. Tauri builds against WebKitGTK on
+  # Linux, and the window's crate builds the pages in ui/dist into the program.
+  companion:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install Tauri's system libraries
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev build-essential libssl-dev librsvg2-dev libxdo-dev
+      - run: rustup toolchain install
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          version: ${{ env.PNPM_VERSION }}
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: pnpm
+          cache-dependency-path: companion/pnpm-lock.yaml
+      - run: pnpm install --frozen-lockfile
+        working-directory: companion
+      - run: pnpm build
+        working-directory: companion
+      - run: cargo clippy -p riffle-companion -p riffle-companion-app --all-targets -- -D warnings
+      - run: cargo test -p riffle-companion -p riffle-companion-app
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('companion/pnpm-lock.yaml') }}
+      # The pages run in Chromium and in WebKit, the two engines the program's web view uses.
+      - run: pnpm exec playwright install --with-deps chromium webkit
+        working-directory: companion
+      - run: pnpm lint
+        working-directory: companion
+      - run: pnpm check
+        working-directory: companion
+      - run: pnpm test
+        working-directory: companion
+
+  workers:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: workers
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          version: ${{ env.PNPM_VERSION }}
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: pnpm
+          cache-dependency-path: workers/pnpm-lock.yaml
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm lint
+      - run: pnpm check
+      - run: pnpm test
+
+  # The iPhone and iPad app, with the core's Swift package the bindings' job generated. It is
+  # built for a device without signing; no simulator runs here.
+  ios:
+    needs: bindings
+    runs-on: macos-latest
+    defaults:
+      run:
+        working-directory: ios
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: swift-core
+          path: core/bindings/swift
+      - run: swift format lint --strict -r Sources Tests App scripts Package.swift
+      - run: swift test
+      - run: >-
+          xcodebuild -project App/Riffle.xcodeproj -scheme Riffle -destination 'generic/platform=iOS'
+          -derivedDataPath DerivedData CODE_SIGNING_ALLOWED=NO build-for-testing
+      - run: >-
+          xcodebuild -project App/Riffle.xcodeproj -scheme Riffle -configuration Release
+          -destination 'generic/platform=iOS' -derivedDataPath DerivedData CODE_SIGNING_ALLOWED=NO build
+      - run: scripts/check-no-network.sh DerivedData/Build/Products/Release-iphoneos/Riffle.app
+
+  # The Android scan flow's tests on the JVM, and the app compiled against the Android SDK,
+  # with the core built for phones by the NDK. Setting up the SDK accepts its licences.
+  android:
+    runs-on: ubuntu-latest
+    env:
+      NDK_VERSION: 30.0.16248370
+    defaults:
+      run:
+        working-directory: android
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "21"
+      - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+      - name: Set up the Android SDK
+        run: |
+          sdkmanager="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          yes | "$sdkmanager" --licenses > /dev/null
+          "$sdkmanager" "platforms;android-37.2" "build-tools;37.0.0" "ndk;$NDK_VERSION"
+          echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/$NDK_VERSION" >> "$GITHUB_ENV"
+      - run: rustup toolchain install
+      - run: rustup target add aarch64-linux-android x86_64-linux-android
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+      - run: cargo install cargo-ndk --version 4.1.2 --locked
+      - run: scripts/build-core
+      - run: ./gradlew :scan:test :app:assembleDebug :app:assembleDebugAndroidTest
+
   # The one check main requires. It runs even when a job above failed (a job
   # skipped because its needs failed would count as passing), and succeeds only
   # if every job succeeded, so pull requests merge themselves (gh pr merge
@@ -80,7 +520,23 @@ jobs:
   ci-passed:
     name: CI passed
     if: always()
-    needs: [lint, test-linux, test-macos]
+    needs:
+      - lint
+      - test-linux
+      - test-macos
+      - rust-lint
+      - licences
+      - core
+      - wasm
+      - bindings
+      - engine-bindings
+      - engine
+      - service
+      - web
+      - companion
+      - workers
+      - ios
+      - android
     runs-on: ubuntu-latest
     steps:
       - name: Every job succeeded

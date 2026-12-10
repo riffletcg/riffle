@@ -1,0 +1,40 @@
+{
+  "language_version": "0.5.0",
+  "item_id": "knit-flesh",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "destroy-that-cannot-be-regenerated",
+    "regeneration-shield"
+  ],
+  "behaviour": {
+    "name": "Knit Flesh",
+    "cost": "{G}",
+    "types": [
+      "instant"
+    ],
+    "abilities": [
+      {
+        "kind": "spell",
+        "targets": [
+          {
+            "objects": {
+              "types": [
+                "creature"
+              ]
+            }
+          }
+        ],
+        "effects": [
+          {
+            "regenerate": {
+              "what": {
+                "target": 0
+              }
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

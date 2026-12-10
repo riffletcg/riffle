@@ -1,0 +1,64 @@
+{
+  "name": "kindred",
+  "rules": [
+    "308.1",
+    "308.2"
+  ],
+  "about": "A kindred instant is cast and resolves as an instant, at any time its caster has priority, and goes to the graveyard. It has the creature type on its type line, so an ability that watches a Goblin spell being cast triggers.",
+  "setup": {
+    "active": 1,
+    "players": [
+      {
+        "battlefield": [
+          "Goblin Herald",
+          "Mountain"
+        ],
+        "hand": [
+          "Kindred Bolt"
+        ]
+      },
+      {}
+    ]
+  },
+  "steps": [
+    {
+      "cast": {
+        "player": 0,
+        "card": "Kindred Bolt",
+        "choose": [
+          {
+            "target": "player 1"
+          }
+        ]
+      }
+    },
+    {
+      "expect": {
+        "stack": [
+          "ability of Goblin Herald",
+          "Kindred Bolt"
+        ]
+      }
+    },
+    {
+      "resolve": {
+        "times": 2
+      }
+    },
+    {
+      "expect": {
+        "life": [
+          21,
+          19
+        ],
+        "stack": [],
+        "zones": [
+          {
+            "card": "Kindred Bolt",
+            "zone": "graveyard"
+          }
+        ]
+      }
+    }
+  ]
+}

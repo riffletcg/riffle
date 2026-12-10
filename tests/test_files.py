@@ -1,10 +1,12 @@
-"""Read cache objects and keep replacements from exposing partial files."""
+"""Read caches, replace files durably and whole, and lock between runs."""
 
+import os
+import stat
 from pathlib import Path
 
 import pytest
 
-from riffle import files, runs
+from riffle import files, locks
 from riffle.export import obsidian
 
 
@@ -18,9 +20,21 @@ from riffle.export import obsidian
         (b"[]", {}),
         (b"null", {}),
         (b"false", {}),
-        ('{"name": "é", "nested": {"count": 2}}'.encode(), {"name": "é", "nested": {"count": 2}}),
+        (
+            '{"name": "é", "nested": {"count": 2}}'.encode(),
+            {"name": "é", "nested": {"count": 2}},
+        ),
     ],
-    ids=["missing", "empty", "truncated", "invalid UTF-8", "array", "null", "boolean", "object"],
+    ids=[
+        "missing",
+        "empty",
+        "truncated",
+        "invalid UTF-8",
+        "array",
+        "null",
+        "boolean",
+        "object",
+    ],
 )
 def test_read_json_object_returns_only_readable_objects(tmp_path, content, expected):
     path = tmp_path / "cache.json"
@@ -29,7 +43,9 @@ def test_read_json_object_returns_only_readable_objects(tmp_path, content, expec
     assert files.read_json_object(path) == expected
 
 
-def test_a_cache_that_cannot_be_opened_returns_a_fresh_empty_object(tmp_path, monkeypatch):
+def test_a_cache_that_cannot_be_opened_returns_a_fresh_empty_object(
+    tmp_path, monkeypatch
+):
     def unreadable(path, **kwargs):
         raise PermissionError("not readable")
 
@@ -46,42 +62,67 @@ def test_replacement_becomes_visible_only_after_the_block_finishes(tmp_path, bef
         path.parent.mkdir()
         path.write_bytes(before)
     with files.replacing(path) as part:
-        assert part == path.with_name("cache.json.part")
+        assert part == path.with_name(f".cache.json.{os.getpid()}.part")
         part.write_bytes(b"new")
         assert (path.read_bytes() if path.exists() else None) == before
     assert path.read_bytes() == b"new"
     assert not part.exists()
 
 
-@pytest.mark.parametrize("cleanup", [False, True], ids=["keep partial", "discard partial"])
-@pytest.mark.parametrize("error", [ValueError, KeyboardInterrupt], ids=["failure", "interrupted"])
-def test_failed_replacements_preserve_the_target_and_the_callers_partial_policy(tmp_path, cleanup, error):
-    path = tmp_path / "cache.json"
+def test_a_replacement_syncs_the_file_and_then_its_folder(tmp_path, monkeypatch):
+    synced = []
+    monkeypatch.setattr(
+        "os.fsync", lambda fd: synced.append(stat.S_ISDIR(os.fstat(fd).st_mode))
+    )
+    with files.replacing(tmp_path / "state.json") as part:
+        part.write_text("{}")
+    assert synced == [False, True]
+
+
+def _refused(part, destination):
+    raise OSError("rename refused")
+
+
+def _unsynced(fd):
+    raise OSError("sync failed")
+
+
+@pytest.mark.parametrize(
+    ("error", "patch"),
+    [
+        (ValueError, None),
+        (KeyboardInterrupt, None),
+        (OSError, ("pathlib.Path.replace", _refused)),
+        (OSError, ("os.fsync", _unsynced)),
+    ],
+    ids=["failure", "interrupted", "rename refused", "sync failed"],
+)
+def test_a_write_stopped_before_its_rename_leaves_the_old_file_and_no_part(
+    tmp_path, monkeypatch, error, patch
+):
+    path = tmp_path / "state.json"
     path.write_bytes(b"old")
-    with pytest.raises(error), files.replacing(path, cleanup=cleanup) as part:
+    if patch is not None:
+        monkeypatch.setattr(*patch)
+    with pytest.raises(error), files.replacing(path) as part:  # noqa: PT012
         part.write_bytes(b"partial")
-        raise error("stopped")
+        if patch is None:
+            raise error("stopped")
     assert path.read_bytes() == b"old"
-    assert part.exists() is not cleanup
-    if not cleanup:
-        assert part.read_bytes() == b"partial"
+    assert [p.name for p in tmp_path.iterdir()] == ["state.json"]
 
 
-@pytest.mark.parametrize("cleanup", [False, True])
-def test_a_failed_rename_does_not_replace_the_target(tmp_path, monkeypatch, cleanup):
-    def refused(part, destination):
-        raise OSError("rename refused")
-
-    path = tmp_path / "cache.json"
-    path.write_bytes(b"old")
-    monkeypatch.setattr(Path, "replace", refused)
-    with pytest.raises(OSError, match="rename refused"), files.replacing(path, cleanup=cleanup) as part:
-        part.write_bytes(b"new")
-    assert path.read_bytes() == b"old"
-    assert part.exists() is not cleanup
+def test_a_lock_names_its_holder_and_a_run_that_finds_it_held_leaves_it_so(tmp_path):
+    path = tmp_path / "jobs" / "trickle.lock"
+    with locks.held(path) as first:
+        with locks.held(path) as second:
+            assert (first, second) == (True, False)
+        assert path.read_text() == f"{os.getpid()}\n"
 
 
-def test_notes_keep_the_hidden_temporary_name_and_skip_unchanged_content(tmp_path, monkeypatch):
+def test_notes_keep_the_hidden_temporary_name_and_skip_unchanged_content(
+    tmp_path, monkeypatch
+):
     path = tmp_path / "note.md"
     replaced = []
     replace = Path.replace
@@ -94,19 +135,6 @@ def test_notes_keep_the_hidden_temporary_name_and_skip_unchanged_content(tmp_pat
     assert obsidian.write_whole(path, "é\n")
     changed_at = path.stat().st_mtime_ns
     assert not obsidian.write_whole(path, "é\n")
-    assert replaced == [".note.md.part"]
+    assert replaced == [f".note.md.{os.getpid()}.part"]
     assert path.stat().st_mtime_ns == changed_at
     assert path.read_bytes() == "é\n".encode()
-
-
-def test_a_durability_failure_leaves_the_old_file_and_cleans_up(tmp_path, monkeypatch):
-    def failed(fd):
-        raise OSError("sync failed")
-
-    path = tmp_path / "backup.dump"
-    path.write_bytes(b"old")
-    monkeypatch.setattr(runs.os, "fsync", failed)
-    with pytest.raises(OSError, match="sync failed"):
-        runs.write(path, b"new")
-    assert path.read_bytes() == b"old"
-    assert [p.name for p in tmp_path.iterdir()] == ["backup.dump"]

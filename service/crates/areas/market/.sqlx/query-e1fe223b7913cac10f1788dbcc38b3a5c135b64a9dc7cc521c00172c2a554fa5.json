@@ -1,0 +1,17 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO price_link_clicks (date, vendor, product_id, clicks) SELECT (now() AT TIME ZONE 'UTC')::date, $2, $3, 1 WHERE EXISTS (SELECT FROM prices WHERE release = $1 AND game_id = $4 AND vendor = $2 AND product_id = $3) ON CONFLICT (date, vendor, product_id) DO UPDATE SET clicks = price_link_clicks.clicks + 1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "e1fe223b7913cac10f1788dbcc38b3a5c135b64a9dc7cc521c00172c2a554fa5"
+}

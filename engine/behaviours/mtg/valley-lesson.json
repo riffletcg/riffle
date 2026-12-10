@@ -1,0 +1,50 @@
+{
+  "language_version": "0.5.0",
+  "item_id": "valley-lesson",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "modal-double-faced-land"
+  ],
+  "behaviour": {
+    "name": "Valley Lesson",
+    "cost": "{1}{U}",
+    "types": [
+      "sorcery"
+    ],
+    "abilities": [
+      {
+        "kind": "spell",
+        "effects": [
+          {
+            "draw": {
+              "count": 2
+            }
+          }
+        ]
+      }
+    ],
+    "back": {
+      "name": "Valley Pool",
+      "types": [
+        "land"
+      ],
+      "abilities": [
+        {
+          "kind": "activated",
+          "cost": {
+            "tap": true
+          },
+          "effects": [
+            {
+              "add_mana": {
+                "mana": "{U}"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "back_kind": "modal"
+  }
+}

@@ -1,0 +1,32 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT (SELECT gauntlet_id FROM gauntlets WHERE group_id = $1 AND format = $2) AS gauntlet_id,\n                              EXISTS (SELECT FROM playgroups WHERE group_id = $1 AND owner_id = $3) AS \"owned!\"",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "gauntlet_id",
+        "type_info": "Uuid",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 1,
+        "name": "owned!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      null,
+      null
+    ]
+  },
+  "hash": "00b0a986ea1e50725947cabafdc1ca6101990dced17d655026c2fcbf240bbeeb"
+}

@@ -1,0 +1,20 @@
+# Warhammer 40,000, as Riffle covers it: what the game is made of, where a copy exists, and
+# what Riffle is declared to do for the game. No source is chosen: its rows are written by
+# hand from the publisher's documents.
+version = 1
+code = "wh40k"
+name = "Warhammer 40,000"
+components = ["unit", "wargear", "upgrade", "mission"]
+markets = ["paper"]
+finishes = []
+capabilities = ["identity", "parts", "list_rules", "resources"]
+
+# The identifier scheme each kind of row is seeded from. A unit is its faction keyword and
+# datasheet name, normalised; a piece of wargear or an upgrade, such as an enhancement, is
+# its name; an edition of the rules is the edition and the day its points document holds
+# from; and a profile is its type and name.
+[seeds]
+unit = "wh40k_unit"
+wargear = "wh40k_wargear"
+edition = "wh40k_edition"
+profile = "wh40k_profile"

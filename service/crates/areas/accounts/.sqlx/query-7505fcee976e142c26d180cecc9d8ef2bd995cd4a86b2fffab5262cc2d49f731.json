@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE authorization_codes SET redeemed_at = now(), session_id = $2 WHERE code_sha256 = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "7505fcee976e142c26d180cecc9d8ef2bd995cd4a86b2fffab5262cc2d49f731"
+}

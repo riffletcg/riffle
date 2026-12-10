@@ -1,0 +1,723 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "%@ (build %@)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ (build %2$@)"
+          }
+        }
+      }
+    },
+    "%@: %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@: %2$lld"
+          }
+        }
+      }
+    },
+    "%lld copies" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld copy"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld copies"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "1st edition" : {
+
+    },
+    "A card from another set or in another language is asked about, never saved without a question. The choices are the sets and languages of the loaded index." : {
+
+    },
+    "A card is saved as its best match even when another printing is close, so more cards are saved wrongly. Any saved card can be corrected on the Saved tab." : {
+
+    },
+    "A card is saved at once only when one printing clearly leads. When two are close, the scanner asks which it is." : {
+
+    },
+    "A change below moves one copy at a time." : {
+
+    },
+    "A file with no name" : {
+
+    },
+    "A gain is what you got for copies less what they cost. Copies are taken from a lot oldest first (first in, first out), unless a sale names the purchase its copies came from. Other countries may count differently, for example by the average cost of the copies held. Copies held for more than a year are long term. Copies sold or bought without a price have an unknown cost or gain, never zero. It is worked out on your device from what you recorded." : {
+
+    },
+    "A test build for Flesh and Blood cards." : {
+
+    },
+    "About Riffle" : {
+
+    },
+    "Accessibility" : {
+
+    },
+    "Acquired %@" : {
+
+    },
+    "Acquired on a day not recorded" : {
+
+    },
+    "Adds copies you bought or takes out copies you sold, with the price." : {
+
+    },
+    "Alpha" : {
+
+    },
+    "An automated audit checks the screens in Riffle's tests. An automated check finds only some barriers, so a person also goes through the app by hand before each release." : {
+
+    },
+    "Another app is using the camera. Scanning goes on when it lets go." : {
+
+    },
+    "Another game" : {
+
+    },
+    "Any language" : {
+
+    },
+    "Any set" : {
+
+    },
+    "Anything saved can be corrected afterwards, on the Saved tab." : {
+
+    },
+    "Archidekt" : {
+
+    },
+    "Art variation, if it is not the normal art" : {
+
+    },
+    "As printed on the card" : {
+
+    },
+    "Ask which printing it is" : {
+
+    },
+    "Bought or sold" : {
+
+    },
+    "Camera. Hold a card inside the outline." : {
+
+    },
+    "Cancel" : {
+
+    },
+    "Card id, such as WTR001" : {
+
+    },
+    "Cards are entered by hand in this state. Load an index on the Saved tab to scan with the camera." : {
+
+    },
+    "Cards you scan or import are saved on this phone and listed here, where you can correct and export them." : {
+
+    },
+    "Change the printing" : {
+
+    },
+    "Changes the condition." : {
+
+    },
+    "Changes the finish." : {
+
+    },
+    "Changes which printing one copy is, or removes a copy." : {
+
+    },
+    "Choose a collection.csv from Riffle, or a collection exported by ManaBox, the TCGplayer app, a TCGplayer seller's inventory, Dragon Shield, Moxfield, or Archidekt. From Delver Lens, export with its Moxfield or TCGplayer preset. Its rows are matched against the printings of the index in use." : {
+
+    },
+    "Choose a file" : {
+
+    },
+    "Choose photos" : {
+
+    },
+    "Choose the card" : {
+
+    },
+    "Choose the printing" : {
+
+    },
+    "Chooses the two files of a recognition index from Files." : {
+
+    },
+    "Cold foil" : {
+
+    },
+    "Collection" : {
+
+    },
+    "Collector number, if it has one" : {
+
+    },
+    "Condition" : {
+
+    },
+    "Condition not set" : {
+
+    },
+    "Condition: %@" : {
+
+    },
+    "Copies" : {
+
+    },
+    "Copies it adds: %lld" : {
+
+    },
+    "Copies of a lot no longer kept" : {
+
+    },
+    "Correct one copy" : {
+
+    },
+    "Could not be read" : {
+
+    },
+    "Counts the card in the outline, even if it is the same card again." : {
+
+    },
+    "Currency of the file's prices" : {
+
+    },
+    "Currency, such as USD" : {
+
+    },
+    "Damaged" : {
+
+    },
+    "Done" : {
+
+    },
+    "Dragon Shield" : {
+
+    },
+    "Each sale" : {
+
+    },
+    "Edition" : {
+
+    },
+    "Enter a card by hand" : {
+
+    },
+    "Enter it by hand" : {
+
+    },
+    "Enter the card" : {
+
+    },
+    "Etched" : {
+
+    },
+    "Every copy it added is taken out of the collection. Nothing is done if some were sold or moved since." : {
+
+    },
+    "Every feature is free." : {
+
+    },
+    "Every feature is free. No photo is kept, and nothing leaves this phone unless you export it." : {
+
+    },
+    "Everything stays on this phone. There is no account, no photo is kept, and nothing is sent anywhere. You take your list out with Export." : {
+
+    },
+    "Everything you save stays on this device. There is no account, and the app has no code that can open a network connection. No photo is kept: a frame from the camera or a photo you choose is read and let go. Your list leaves the device only when you export it." : {
+
+    },
+    "Export" : {
+
+    },
+    "Finish" : {
+
+    },
+    "Finish: %@" : {
+
+    },
+    "Fits %@." : {
+
+    },
+    "Fits several cards" : {
+
+    },
+    "Foil" : {
+
+    },
+    "Gain or loss" : {
+
+    },
+    "Gains and losses" : {
+
+    },
+    "Getting the scanner ready" : {
+
+    },
+    "Got for all of them" : {
+
+    },
+    "Got for them" : {
+
+    },
+    "Heavily played" : {
+
+    },
+    "Held a year or less" : {
+
+    },
+    "Held for a time not known" : {
+
+    },
+    "Held more than a year" : {
+
+    },
+    "Hold a card in the frame. A card the scanner is sure of is saved at once." : {
+
+    },
+    "Hold a card inside the outline." : {
+
+    },
+    "I bought more" : {
+
+    },
+    "I sold some" : {
+
+    },
+    "If something is hard or impossible for you to use, open an issue at %@/issues and say which screen it was and what happened." : {
+
+    },
+    "If this is wrong, change it here." : {
+
+    },
+    "Import" : {
+
+    },
+    "Imported. Rows matched: %lld. Copies added: %lld." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Imported. Rows matched: %1$lld. Copies added: %2$lld."
+          }
+        }
+      }
+    },
+    "Imports" : {
+
+    },
+    "Imports a collection file, or shows the gains and losses of what you sold." : {
+
+    },
+    "It will be saved with the finish %@. Nothing is saved until you choose." : {
+
+    },
+    "Its set and number fit several printings of the card." : {
+
+    },
+    "Language" : {
+
+    },
+    "Leave it out" : {
+
+    },
+    "Leave the price empty when you do not know it. A gain or loss is worked out only for copies whose cost and sale price are both known." : {
+
+    },
+    "Licence" : {
+
+    },
+    "Lightly played" : {
+
+    },
+    "Line %lld" : {
+
+    },
+    "Load a recognition index first, on the Saved tab. A file's rows are matched against the printings of the index in use." : {
+
+    },
+    "Load index" : {
+
+    },
+    "ManaBox" : {
+
+    },
+    "Matched" : {
+
+    },
+    "Matches nothing" : {
+
+    },
+    "Matches the rows that fit several cards or none against the index in use again." : {
+
+    },
+    "Moderately played" : {
+
+    },
+    "Moxfield" : {
+
+    },
+    "Moxfield and Archidekt files do not say what currency their prices are in. Name it, such as USD, to keep each price as what one copy cost; leave it empty to import the copies without a cost. Other files name their own currency, or give market prices, which are never kept as a cost." : {
+
+    },
+    "Name" : {
+
+    },
+    "Near mint" : {
+
+    },
+    "No edition" : {
+
+    },
+    "No recognition index is loaded" : {
+
+    },
+    "None" : {
+
+    },
+    "None of these" : {
+
+    },
+    "Normal" : {
+
+    },
+    "Not in the index. Nothing was saved." : {
+
+    },
+    "Not known" : {
+
+    },
+    "Not set" : {
+
+    },
+    "Nothing has been sold yet. Record a sale with Bought or sold on a card's row, with its price, and its gain or loss is worked out here." : {
+
+    },
+    "Nothing is kept until you import it. An import can be undone." : {
+
+    },
+    "Nothing is saved yet" : {
+
+    },
+    "Nothing was changed. Close the app and open it again." : {
+
+    },
+    "OK" : {
+
+    },
+    "On" : {
+
+    },
+    "Open Settings" : {
+
+    },
+    "Opens Riffle's page in the Settings app." : {
+
+    },
+    "Paid for all of them" : {
+
+    },
+    "Pitch" : {
+
+    },
+    "Price" : {
+
+    },
+    "Privacy" : {
+
+    },
+    "Rainbow foil" : {
+
+    },
+    "Read as %@, imported %@." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Read as %1$@, imported %2$@."
+          }
+        }
+      }
+    },
+    "Read as %@." : {
+
+    },
+    "Read the prices in this currency" : {
+
+    },
+    "Reading the photos you chose" : {
+
+    },
+    "Remove one copy" : {
+
+    },
+    "Riffle aims to meet the Web Content Accessibility Guidelines (WCAG) 2.2 at level AA on every screen. It works with VoiceOver and with every text size, and it tells you each scan's result by speech, sound, and touch, never by colour alone." : {
+
+    },
+    "Riffle is free software under the GNU Affero General Public License, version 3 or later. You may share it and change it under that licence, and its source is open to everyone." : {
+
+    },
+    "Riffle scanner" : {
+
+    },
+    "Riffle's collection.csv" : {
+
+    },
+    "Rows with no copies, left out: %lld" : {
+
+    },
+    "Rows: %lld" : {
+
+    },
+    "Run again" : {
+
+    },
+    "Run again %@." : {
+
+    },
+    "Save" : {
+
+    },
+    "Save needs the card id, the name, and the set code." : {
+
+    },
+    "Save needs the name and the set code." : {
+
+    },
+    "Save the best match" : {
+
+    },
+    "Saved" : {
+
+    },
+    "Saved: %@, %@, %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Saved: %1$@, %2$@, %3$@"
+          }
+        }
+      }
+    },
+    "Saves the card as this printing." : {
+
+    },
+    "Scan" : {
+
+    },
+    "Scan only" : {
+
+    },
+    "Scan this card now" : {
+
+    },
+    "Scans cards from photos you choose. Riffle sees only the photos you choose." : {
+
+    },
+    "Set" : {
+
+    },
+    "Set code, such as WTR" : {
+
+    },
+    "Settings" : {
+
+    },
+    "Sold %@" : {
+
+    },
+    "Something went wrong" : {
+
+    },
+    "Source" : {
+
+    },
+    "Start" : {
+
+    },
+    "Stop reading photos" : {
+
+    },
+    "Takes every copy this file added out of the collection." : {
+
+    },
+    "That change could not be saved. Try again." : {
+
+    },
+    "That file was not imported." : {
+
+    },
+    "That import was not changed." : {
+
+    },
+    "That setting could not be saved. Try again." : {
+
+    },
+    "The camera cannot be used while another app is beside Riffle. Make Riffle full screen to scan." : {
+
+    },
+    "The camera is paused. Scanning goes on when the system lets go of it." : {
+
+    },
+    "The camera is turned off for Riffle" : {
+
+    },
+    "The camera's picture could not be read. Hold the card in view again." : {
+
+    },
+    "The code printed on the card names another printing than the picture matches." : {
+
+    },
+    "The collection" : {
+
+    },
+    "The collection and the scan trace" : {
+
+    },
+    "The file's name fits several cards. Its copies are added as the one you choose." : {
+
+    },
+    "The file's set and number fit several printings. Its copies are moved to the one you choose." : {
+
+    },
+    "The next cards are saved as" : {
+
+    },
+    "The phone is too warm to use the camera. Scanning goes on when it has cooled." : {
+
+    },
+    "The picture matches a printing outside the set or language scans are limited to. The limits are in Settings." : {
+
+    },
+    "The recognition index could not be loaded, so cards are entered by hand." : {
+
+    },
+    "The saved cards could not be opened" : {
+
+    },
+    "The saved cards could not be read. Close the app and open it again." : {
+
+    },
+    "These printings look alike, and the scanner cannot tell them apart." : {
+
+    },
+    "They cost" : {
+
+    },
+    "This card is not in the index. Nothing was saved." : {
+
+    },
+    "This copy" : {
+
+    },
+    "This device has no camera Riffle can use" : {
+
+    },
+    "This is a record of what you entered, worked out as described above. It is not tax advice. Tax rules differ by country, and many treat collectibles differently from shares, so check with your tax authority or a tax professional before you file." : {
+
+    },
+    "Those files could not be used as a recognition index. Choose the two files of one index, recognition.index and printings.json." : {
+
+    },
+    "Totals by year" : {
+
+    },
+    "Turn it on in Settings to scan. Until then you can enter cards by hand." : {
+
+    },
+    "Type the printing" : {
+
+    },
+    "Undo the import" : {
+
+    },
+    "Undo this import?" : {
+
+    },
+    "Undone %@." : {
+
+    },
+    "Unlimited" : {
+
+    },
+    "Version" : {
+
+    },
+    "What could not be worked out" : {
+
+    },
+    "What happened" : {
+
+    },
+    "When it is not sure which printing a card is, it asks you. It never guesses in silence." : {
+
+    },
+    "When two printings are close" : {
+
+    },
+    "Which printing is this?" : {
+
+    },
+    "Which printing is this? Nothing is saved yet." : {
+
+    },
+    "You can enter cards by hand." : {
+
+    },
+    "Your settings could not be read, so the usual ones are in use." : {
+
+    },
+    "a TCGplayer seller's inventory" : {
+
+    },
+    "border %@" : {
+
+    },
+    "frame %@" : {
+
+    },
+    "not set" : {
+
+    },
+    "number %@" : {
+
+    },
+    "pitch %lld" : {
+
+    },
+    "promo" : {
+
+    },
+    "set %@" : {
+
+    },
+    "the TCGplayer app" : {
+
+    },
+    "×%lld" : {
+
+    }
+  },
+  "version" : "1.0"
+}

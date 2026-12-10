@@ -1,0 +1,64 @@
+{
+  "language_version": "0.5.0",
+  "item_id": "converting-adept",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "keyword-convert"
+  ],
+  "behaviour": {
+    "name": "Converting Adept",
+    "cost": "{2}{R}",
+    "types": [
+      "artifact",
+      "creature"
+    ],
+    "subtypes": [
+      "robot"
+    ],
+    "power": 2,
+    "toughness": 2,
+    "abilities": [
+      {
+        "kind": "activated",
+        "cost": {
+          "mana": "{2}"
+        },
+        "effects": [
+          {
+            "transform": {
+              "what": "this"
+            }
+          }
+        ]
+      }
+    ],
+    "back": {
+      "name": "Converted Adept",
+      "colours": [
+        "red"
+      ],
+      "types": [
+        "artifact"
+      ],
+      "subtypes": [
+        "vehicle"
+      ],
+      "abilities": [
+        {
+          "kind": "activated",
+          "cost": {
+            "mana": "{2}"
+          },
+          "effects": [
+            {
+              "transform": {
+                "what": "this"
+              }
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

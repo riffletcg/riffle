@@ -1,0 +1,7 @@
+version: 2
+
+models:
+  - name: int_rules__documents
+    description: Each version of every publisher's rules document once, read from the newest capture that holds it.
+    columns:
+      - {name: document_id, data_tests: [present]}

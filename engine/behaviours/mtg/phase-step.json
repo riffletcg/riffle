@@ -1,0 +1,39 @@
+{
+  "language_version": "0.5.0",
+  "item_id": "phase-step",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "phasing"
+  ],
+  "behaviour": {
+    "name": "Phase Step",
+    "cost": "{U}",
+    "types": [
+      "instant"
+    ],
+    "abilities": [
+      {
+        "kind": "spell",
+        "targets": [
+          {
+            "objects": {
+              "types": [
+                "creature"
+              ]
+            }
+          }
+        ],
+        "effects": [
+          {
+            "phase_out": {
+              "what": {
+                "target": 0
+              }
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -1,0 +1,70 @@
+{
+  "name": "keyword-afflict-attacking-a-battle",
+  "rules": [
+    "702.130a",
+    "310",
+    "508.5"
+  ],
+  "about": "A creature that attacks a battle has the battle's protector as its defending player, not the battle's controller. So when it is blocked, afflict makes the protector lose the life, and the attacking player, who controls the battle, loses none.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Afflict Adept",
+          "Plain Battle"
+        ]
+      },
+      {
+        "battlefield": [
+          "Grizzly Bears"
+        ]
+      }
+    ]
+  },
+  "steps": [
+    {
+      "begin": {
+        "step": "declare_attackers",
+        "choose": [
+          {
+            "attack": {
+              "creature": "Afflict Adept",
+              "attacks": "Plain Battle"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "begin": {
+        "step": "declare_blockers",
+        "choose": [
+          {
+            "block": {
+              "creature": "Grizzly Bears",
+              "blocks": "Afflict Adept"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "expect": {
+        "stack": [
+          "ability of Afflict Adept"
+        ]
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "life": [
+          20,
+          17
+        ]
+      }
+    }
+  ]
+}

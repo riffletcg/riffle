@@ -1,0 +1,487 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$comment": "Scryfall's card object, list, and error, as its API documentation describes them (https://scryfall.com/docs/api). The pages refused automated reading on 2026-12-07, so this follows the documentation as known before that day. Every documented field is allowed and nothing else; the fields required are those Scryfall documents as always present that Riffle's releases hold.",
+  "$defs": {
+    "card": {
+      "type": "object",
+      "properties": {
+        "object": {
+          "const": "card"
+        },
+        "id": {
+          "type": "string"
+        },
+        "oracle_id": {
+          "type": "string"
+        },
+        "arena_id": {
+          "type": "integer"
+        },
+        "mtgo_id": {
+          "type": "integer"
+        },
+        "multiverse_ids": {
+          "type": "array",
+          "items": {
+            "type": "integer"
+          }
+        },
+        "tcgplayer_id": {
+          "type": "integer"
+        },
+        "cardmarket_id": {
+          "type": "integer"
+        },
+        "lang": {
+          "type": "string"
+        },
+        "prints_search_uri": {
+          "type": "string"
+        },
+        "rulings_uri": {
+          "type": "string"
+        },
+        "scryfall_uri": {
+          "type": "string"
+        },
+        "uri": {
+          "type": "string"
+        },
+        "all_parts": {
+          "type": "array"
+        },
+        "card_faces": {
+          "type": "array"
+        },
+        "cmc": {
+          "type": "number"
+        },
+        "color_identity": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "W",
+              "U",
+              "B",
+              "R",
+              "G"
+            ]
+          }
+        },
+        "color_indicator": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "W",
+              "U",
+              "B",
+              "R",
+              "G"
+            ]
+          }
+        },
+        "colors": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "W",
+              "U",
+              "B",
+              "R",
+              "G"
+            ]
+          }
+        },
+        "defense": {
+          "type": "string"
+        },
+        "edhrec_rank": {
+          "type": "integer"
+        },
+        "game_changer": {
+          "type": "boolean"
+        },
+        "hand_modifier": {
+          "type": "string"
+        },
+        "keywords": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "layout": {
+          "type": "string"
+        },
+        "legalities": {
+          "type": "object",
+          "additionalProperties": {
+            "enum": [
+              "legal",
+              "not_legal",
+              "restricted",
+              "banned"
+            ]
+          }
+        },
+        "life_modifier": {
+          "type": "string"
+        },
+        "loyalty": {
+          "type": "string"
+        },
+        "mana_cost": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "oracle_text": {
+          "type": "string"
+        },
+        "penny_rank": {
+          "type": "integer"
+        },
+        "power": {
+          "type": "string"
+        },
+        "produced_mana": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "reserved": {
+          "type": "boolean"
+        },
+        "toughness": {
+          "type": "string"
+        },
+        "type_line": {
+          "type": "string"
+        },
+        "artist": {
+          "type": "string"
+        },
+        "artist_ids": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "attraction_lights": {
+          "type": "array"
+        },
+        "booster": {
+          "type": "boolean"
+        },
+        "border_color": {
+          "type": "string"
+        },
+        "card_back_id": {
+          "type": "string"
+        },
+        "collector_number": {
+          "type": "string"
+        },
+        "content_warning": {
+          "type": "boolean"
+        },
+        "digital": {
+          "type": "boolean"
+        },
+        "finishes": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "foil",
+              "nonfoil",
+              "etched"
+            ]
+          }
+        },
+        "flavor_name": {
+          "type": "string"
+        },
+        "flavor_text": {
+          "type": "string"
+        },
+        "frame_effects": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "frame": {
+          "type": "string"
+        },
+        "full_art": {
+          "type": "boolean"
+        },
+        "games": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "highres_image": {
+          "type": "boolean"
+        },
+        "illustration_id": {
+          "type": "string"
+        },
+        "image_status": {
+          "type": "string"
+        },
+        "image_uris": {
+          "type": "object",
+          "properties": {
+            "png": {
+              "type": "string"
+            },
+            "border_crop": {
+              "type": "string"
+            },
+            "art_crop": {
+              "type": "string"
+            },
+            "large": {
+              "type": "string"
+            },
+            "normal": {
+              "type": "string"
+            },
+            "small": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": false
+        },
+        "oversized": {
+          "type": "boolean"
+        },
+        "prices": {
+          "type": "object",
+          "properties": {
+            "usd": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "usd_foil": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "usd_etched": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "eur": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "eur_foil": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "eur_etched": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "tix": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          "additionalProperties": false
+        },
+        "printed_name": {
+          "type": "string"
+        },
+        "printed_text": {
+          "type": "string"
+        },
+        "printed_type_line": {
+          "type": "string"
+        },
+        "promo": {
+          "type": "boolean"
+        },
+        "promo_types": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "purchase_uris": {
+          "type": "object"
+        },
+        "rarity": {
+          "enum": [
+            "common",
+            "uncommon",
+            "rare",
+            "special",
+            "mythic",
+            "bonus"
+          ]
+        },
+        "related_uris": {
+          "type": "object"
+        },
+        "released_at": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "reprint": {
+          "type": "boolean"
+        },
+        "scryfall_set_uri": {
+          "type": "string"
+        },
+        "set_name": {
+          "type": "string"
+        },
+        "set_search_uri": {
+          "type": "string"
+        },
+        "set_type": {
+          "type": "string"
+        },
+        "set_uri": {
+          "type": "string"
+        },
+        "set": {
+          "type": "string"
+        },
+        "set_id": {
+          "type": "string"
+        },
+        "story_spotlight": {
+          "type": "boolean"
+        },
+        "textless": {
+          "type": "boolean"
+        },
+        "variation": {
+          "type": "boolean"
+        },
+        "variation_of": {
+          "type": "string"
+        },
+        "security_stamp": {
+          "type": "string"
+        },
+        "watermark": {
+          "type": "string"
+        },
+        "preview": {
+          "type": "object"
+        },
+        "foil": {
+          "type": "boolean"
+        },
+        "nonfoil": {
+          "type": "boolean"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "object",
+        "id",
+        "lang",
+        "uri",
+        "name",
+        "set",
+        "set_id",
+        "set_name",
+        "collector_number",
+        "rarity",
+        "released_at",
+        "legalities",
+        "prices"
+      ]
+    },
+    "list": {
+      "type": "object",
+      "properties": {
+        "object": {
+          "const": "list"
+        },
+        "data": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/card"
+          }
+        },
+        "has_more": {
+          "type": "boolean"
+        },
+        "next_page": {
+          "type": "string"
+        },
+        "total_cards": {
+          "type": "integer"
+        },
+        "warnings": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "object",
+        "data",
+        "has_more"
+      ],
+      "additionalProperties": false
+    },
+    "error": {
+      "type": "object",
+      "properties": {
+        "object": {
+          "const": "error"
+        },
+        "code": {
+          "type": "string"
+        },
+        "status": {
+          "type": "integer"
+        },
+        "details": {
+          "type": "string"
+        },
+        "type": {
+          "type": "string"
+        },
+        "warnings": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "object",
+        "code",
+        "status",
+        "details"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

@@ -1,0 +1,66 @@
+{
+  "language_version": "0.5.0",
+  "item_id": "giant-growth",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "a-graveyard-keeps-its-order",
+    "aura-on-what-it-may-no-longer-enchant",
+    "aura-spell-with-illegal-target",
+    "cleanup-damage-and-effects-end-together",
+    "copiable-values-leave-out-status-and-effects",
+    "copy-with-characteristic-defining-ability",
+    "cost-increase-and-reduction",
+    "keyword-double",
+    "keyword-evolve",
+    "keyword-forage",
+    "keyword-hexproof",
+    "keyword-shroud",
+    "keyword-skulk",
+    "keyword-split-second",
+    "last-in-first-out",
+    "multiplayer-choices-in-turn-order",
+    "resolved-amounts-fixed-for-each-creature",
+    "split-second",
+    "target-gone-on-resolution",
+    "the-ending-phase-in-order"
+  ],
+  "behaviour": {
+    "name": "Giant Growth",
+    "cost": "{G}",
+    "types": [
+      "instant"
+    ],
+    "abilities": [
+      {
+        "kind": "spell",
+        "targets": [
+          {
+            "objects": {
+              "types": [
+                "creature"
+              ]
+            }
+          }
+        ],
+        "effects": [
+          {
+            "continuous": {
+              "affects": {
+                "target": 0
+              },
+              "modify": [
+                {
+                  "add_power_toughness": [
+                    3,
+                    3
+                  ]
+                }
+              ]
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

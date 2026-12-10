@@ -1,0 +1,51 @@
+{
+  "language_version": "0.5.0",
+  "item_id": "double-lesson",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "keyword-double"
+  ],
+  "behaviour": {
+    "name": "Double Lesson",
+    "cost": "{R}",
+    "types": [
+      "instant"
+    ],
+    "abilities": [
+      {
+        "kind": "spell",
+        "targets": [
+          {
+            "objects": {
+              "types": [
+                "creature"
+              ]
+            }
+          }
+        ],
+        "effects": [
+          {
+            "continuous": {
+              "affects": {
+                "target": 0
+              },
+              "modify": [
+                {
+                  "add_power_toughness": [
+                    {
+                      "power": {
+                        "target": 0
+                      }
+                    },
+                    0
+                  ]
+                }
+              ]
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

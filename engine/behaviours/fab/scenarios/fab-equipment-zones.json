@@ -1,0 +1,63 @@
+{
+  "name": "fab-equipment-zones",
+  "rules": [
+    "4.1.4a",
+    "3.0.2",
+    "3.2.2",
+    "3.5.2",
+    "3.10.2",
+    "3.12.2",
+    "3.16.2a",
+    "8.5.41c",
+    "3.1.1"
+  ],
+  "about": "A player starts the game with at most one equipment in each of the head, chest, arms, and legs zones and two weapon zones' worth of weapons, a two-handed weapon filling both: a second head equipment, and a two-handed weapon once both weapon zones are full, stay out of the arena.",
+  "setup": {
+    "players": [
+      {
+        "hero": "brisk-recruit",
+        "arena": [
+          "brittle-helm",
+          "brittle-helm",
+          "plated-gauntlet",
+          "stout-cuirass",
+          "quick-greaves",
+          "training-blade",
+          "steel-saber",
+          "great-maul"
+        ]
+      },
+      {
+        "hero": "aria-edge-of-dawn",
+        "arena": [
+          "great-maul",
+          "training-blade"
+        ]
+      }
+    ]
+  },
+  "steps": [
+    {
+      "expect": {
+        "arena": [
+          7,
+          2
+        ],
+        "zones": [
+          {
+            "card": "stout-cuirass",
+            "zone": "arena"
+          },
+          {
+            "card": "quick-greaves",
+            "zone": "arena"
+          },
+          {
+            "card": "great-maul",
+            "zone": "arena"
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,7 @@
+Lightning Bolt
+{R}
+Instant
+
+
+
+Lightning Bolt deals 3 damage to any target.

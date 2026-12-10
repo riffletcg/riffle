@@ -1,0 +1,124 @@
+{
+  "name": "keyword-fight",
+  "rules": [
+    "701.14a",
+    "701.14b"
+  ],
+  "about": "Two creatures that fight each deal damage equal to their power to the other. A creature told to fight that has left the battlefield deals no damage, and neither does the other creature.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Stout Adept",
+          "Forest",
+          "Forest",
+          "Forest",
+          "Forest"
+        ],
+        "hand": [
+          "Fight Lesson",
+          "Fierce Adept"
+        ]
+      },
+      {
+        "battlefield": [
+          "Grizzly Bears",
+          "Guard Adept",
+          "Mountain"
+        ],
+        "hand": [
+          "Lightning Bolt"
+        ]
+      }
+    ]
+  },
+  "steps": [
+    {
+      "cast": {
+        "player": 0,
+        "card": "Fight Lesson",
+        "choose": [
+          {
+            "target": "Grizzly Bears"
+          }
+        ]
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "absent": [
+          "Grizzly Bears"
+        ],
+        "battlefield": [
+          {
+            "name": "Stout Adept",
+            "damage": 2
+          }
+        ]
+      }
+    },
+    {
+      "cast": {
+        "player": 0,
+        "card": "Fierce Adept"
+      }
+    },
+    {
+      "resolve": {
+        "choose": [
+          {
+            "target": "Guard Adept"
+          }
+        ]
+      }
+    },
+    {
+      "expect": {
+        "stack": [
+          "ability of Fierce Adept"
+        ]
+      }
+    },
+    {
+      "cast": {
+        "player": 1,
+        "card": "Lightning Bolt",
+        "choose": [
+          {
+            "target": "Fierce Adept"
+          }
+        ]
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "absent": [
+          "Fierce Adept"
+        ],
+        "stack": [
+          "ability of Fierce Adept"
+        ]
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "stack": [],
+        "battlefield": [
+          {
+            "name": "Guard Adept",
+            "damage": 0
+          }
+        ]
+      }
+    }
+  ]
+}

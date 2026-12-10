@@ -1,0 +1,51 @@
+{
+  "name": "fab-a-replacement-effect",
+  "rules": [
+    "6.4.1",
+    "6.4.2",
+    "6.4.9",
+    "6.4.10",
+    "6.4.10a",
+    "7.5.5b"
+  ],
+  "about": "An aura that prevents 1 of the damage each time its player would be dealt damage replaces the hit of the red Ember Strike with one of 3, which is still a hit.",
+  "setup": {
+    "players": [
+      {
+        "hero": "aria-edge-of-dawn",
+        "hand": [
+          "ember-strike-red",
+          "ember-strike-blue"
+        ]
+      },
+      {
+        "hero": "aria-edge-of-dawn",
+        "arena": [
+          "bulwark-sigil-blue"
+        ]
+      }
+    ]
+  },
+  "steps": [
+    {
+      "play": {
+        "player": 0,
+        "card": "ember-strike-red"
+      }
+    },
+    {
+      "pass": {
+        "times": 4
+      }
+    },
+    {
+      "expect": {
+        "step": "damage",
+        "life": [
+          40,
+          37
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,30 @@
+{
+  "language_version": "0.5.0",
+  "item_id": "tall-legionary",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "attack-a-battle",
+    "attack-a-planeswalker",
+    "blocker-leaves",
+    "deathtouch",
+    "declare-attackers",
+    "defender",
+    "end-of-combat",
+    "trample-counts-marked-damage",
+    "trample-with-deathtouch",
+    "two-blockers-divided-damage"
+  ],
+  "behaviour": {
+    "name": "Tall Legionary",
+    "cost": "{2}{W}",
+    "types": [
+      "creature"
+    ],
+    "subtypes": [
+      "soldier"
+    ],
+    "power": 3,
+    "toughness": 3
+  }
+}

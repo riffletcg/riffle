@@ -1,0 +1,9 @@
+{
+  "extends": "$app/tsconfig",
+  "compilerOptions": {
+    "strict": true,
+    "resolveJsonModule": true
+  },
+  "include": ["src", "tests", "*.ts", "*.js"],
+  "exclude": ["src/service-worker"]
+}

@@ -1,0 +1,72 @@
+{
+  "name": "keyword-transmute",
+  "rules": [
+    "702.53a"
+  ],
+  "about": "Transmute is activated from the hand at the time a sorcery could be cast, discarding the card: its controller searches for a card with the same mana value and puts it into their hand.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Island",
+          "Island",
+          "Island"
+        ],
+        "hand": [
+          "Transmute Lesson"
+        ],
+        "library": [
+          "Lightning Bolt",
+          "Grizzly Bears",
+          "Stout Adept"
+        ]
+      },
+      {}
+    ]
+  },
+  "steps": [
+    {
+      "activate": {
+        "player": 0,
+        "card": "Transmute Lesson"
+      }
+    },
+    {
+      "expect": {
+        "zones": [
+          {
+            "card": "Transmute Lesson",
+            "zone": "graveyard"
+          }
+        ]
+      }
+    },
+    {
+      "resolve": {
+        "choose": [
+          {
+            "object": "Grizzly Bears"
+          }
+        ]
+      }
+    },
+    {
+      "expect": {
+        "hand": [
+          1,
+          0
+        ],
+        "library": [
+          2,
+          0
+        ],
+        "zones": [
+          {
+            "card": "Grizzly Bears",
+            "zone": "hand"
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,147 @@
+# The quality gates a build runs after its tables are built, and the limits on a published
+# cell of shared rows.
+#
+# Each gate names the dimension of quality it measures and its level: a gate at "warn" is
+# reported, and a gate at "hold" keeps its dataset on the last build that passed while every
+# other dataset moves on. A threshold is the most the gate lets through.
+version = 1
+
+# The share of a catalog table's rows a build may lose against the build before it.
+[gates.catalog_rows_lost]
+dimension = "completeness"
+level = "hold"
+threshold = 0.02
+
+# The rows the price table may lose for a feed that was captured.
+[gates.price_rows_lost]
+dimension = "completeness"
+level = "hold"
+threshold = 0
+
+# The share of a metagame table's rows a build may lose: events are only ever added.
+[gates.metagame_rows_lost]
+dimension = "completeness"
+level = "hold"
+threshold = 0
+
+# The share of a metagame count's rows over the last days a build may lose. Such a count loses
+# the archetypes and cards that leave the span as the days pass, so this warns, and only past a
+# share that is a judgement, kept here to change.
+[gates.metagame_count_rows_lost]
+dimension = "completeness"
+level = "warn"
+threshold = 0.5
+
+# The share of a metagame count's rows over every event a build may lose: events are only ever
+# added, so none.
+[gates.metagame_alltime_rows_lost]
+dimension = "completeness"
+level = "hold"
+threshold = 0
+
+# The share of a search table's rows a build may lose. A card folded into another or retired
+# leaves the search, and the catalog's own gate holds a loss that is not one, so this warns.
+[gates.search_rows_lost]
+dimension = "completeness"
+level = "warn"
+threshold = 0.02
+
+# The empty values a required column may hold.
+[gates.required_values_missing]
+dimension = "completeness"
+level = "hold"
+threshold = 0
+
+# The rows that may share one key.
+[gates.duplicate_keys]
+dimension = "uniqueness"
+level = "hold"
+threshold = 0
+
+# The values that may fall outside their domain: an unknown finish, status, or currency, a
+# date out of range, a negative number.
+[gates.values_out_of_domain]
+dimension = "validity"
+level = "hold"
+threshold = 0
+
+# The rows that may point at a row that is not there, or carry an id the id function does
+# not give.
+[gates.unresolved_rows]
+dimension = "consistency"
+level = "hold"
+threshold = 0
+
+# The known items, of a fixed list, that may differ from their expected name, set, and number.
+[gates.known_items_wrong]
+dimension = "accuracy"
+level = "hold"
+threshold = 0
+
+# How many times the day before's price a sampled price may be, up or down.
+[gates.price_moved]
+dimension = "accuracy"
+level = "hold"
+threshold = 10
+
+# A feed whose newest capture is older than its cadence allows. The build goes on with the
+# capture it has and says so.
+[gates.feed_stale]
+dimension = "timeliness"
+level = "warn"
+
+# A rules document whose capture gave no section: the publisher changed the file's shape past
+# what the reader knows. The document is listed with its link alone until the reader is fixed.
+[gates.document_unread]
+dimension = "validity"
+level = "warn"
+
+# A format a source gives statuses in that has no definition in curation. Its statuses are
+# left out of the legality tables until it has one.
+[gates.format_undefined]
+dimension = "validity"
+level = "warn"
+
+# How far a source's share of matched ids may fall between builds.
+[gates.match_rate_fell]
+dimension = "accuracy"
+level = "warn"
+threshold = 0
+
+# The rows whose seed is in doubt, so that their ids might not last: two things a game's
+# seed would give one id, a code the game's vocabulary has no value for, or a printed name
+# the build cannot normalise as the core does. These are a game's seed checks: its ids are
+# minted only while they find nothing.
+[gates.seeds_in_doubt]
+dimension = "validity"
+level = "hold"
+threshold = 0
+
+# The transactions of the owner's books the core's ledger rule refuses.
+[gates.ledger_refused]
+dimension = "consistency"
+level = "hold"
+threshold = 0
+
+# A cell built from rows people chose to share is published only when it draws on at least
+# this many distinct contributors and no one of them holds more than this share of it.
+[cells]
+min_contributors = 10
+max_share = 0.5
+
+# Items every build must hold under their name and in their set, with their number where one
+# is given: a build that lacks one of them has read its source wrongly.
+[[known]]
+game = "mtg"
+name = "Sol Ring"
+set = "lea"
+
+[[known]]
+game = "mtg"
+name = "Black Lotus"
+set = "lea"
+
+[[known]]
+game = "mtg"
+name = "Lightning Bolt"
+set = "lea"

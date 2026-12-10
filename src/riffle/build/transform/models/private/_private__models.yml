@@ -1,0 +1,205 @@
+# The contract of every table of the private dataset, which no contract file holds and no release
+# holds but the players dataset, released to the private channel alone for the service.
+# Its columns are the service's own, so the owner's data reads the same here as there.
+version: 2
+
+models:
+  - name: holdings
+    description: "The lots of the owner's collection, from the first export that held each."
+    config: {meta: {key: [holding_id], schema_version: 0}}
+    data_tests:
+      - key_is_unique
+    columns:
+      - {name: holding_id, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}}
+      - {name: space_id, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "The owner's space."}
+      - {name: product_id, data_type: varchar, config: {meta: {origin: riffle}}, description: "The printing; empty where the served catalog knows none the export names."}
+      - {name: market, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, data_tests: [{"in_domain": {"arguments": {"values": ["paper", "mtgo", "arena"]}}}]}
+      - {name: finish, data_type: varchar, config: {meta: {origin: manabox}}}
+      - {name: lang, data_type: varchar, config: {meta: {origin: manabox}}}
+      - {name: condition_scale, data_type: varchar, config: {meta: {origin: riffle}}}
+      - {name: condition, data_type: varchar, config: {meta: {origin: manabox}}}
+      - {name: grader, data_type: varchar, config: {meta: {origin: riffle}}}
+      - {name: grade, data_type: varchar, config: {meta: {origin: riffle}}}
+      - {name: cert, data_type: varchar, config: {meta: {origin: riffle}}}
+      - {name: serial, data_type: varchar, config: {meta: {origin: riffle}}}
+      - {name: proxy, data_type: boolean, constraints: [{type: not_null}], config: {meta: {origin: riffle}}}
+      - {name: signed, data_type: boolean, config: {meta: {origin: riffle}}}
+      - {name: altered, data_type: boolean, config: {meta: {origin: riffle}}}
+      - {name: misprint, data_type: boolean, config: {meta: {origin: riffle}}}
+      - {name: location_id, data_type: varchar, config: {meta: {origin: riffle}}, data_tests: [{"resolves": {"arguments": {"to": "ref('locations')", "field": "location_id"}}}]}
+      - {name: lent_to, data_type: varchar, config: {meta: {origin: riffle}}}
+      - {name: lent_at, data_type: timestamp, config: {meta: {origin: riffle}}}
+      - {name: note, data_type: varchar, config: {meta: {origin: manabox}}}
+      - {name: source, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, data_tests: [{"in_domain": {"arguments": {"values": ["scan_session", "import", "opening", "hand"]}}}]}
+      - {name: created_at, data_type: timestamp, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "The stamp of the first export that held the lot."}
+      - {name: emptied_at, data_type: timestamp, config: {meta: {origin: riffle}}, description: "The stamp of the export that first held none of it, where none holds it now."}
+
+  - name: locations
+    description: "Where the owner keeps his copies."
+    config: {meta: {key: [location_id], schema_version: 0}}
+    data_tests:
+      - key_is_unique
+    columns:
+      - {name: location_id, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}}
+      - {name: space_id, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "The owner's space."}
+      - {name: parent_id, data_type: varchar, config: {meta: {origin: riffle}}}
+      - {name: name, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: manabox}}}
+      - {name: kind, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, data_tests: [{"in_domain": {"arguments": {"values": ["box", "shelf", "binder", "deck", "other"]}}}]}
+
+  - name: binders
+    description: "The owner's binders."
+    config: {meta: {key: [binder_id], schema_version: 0}}
+    data_tests:
+      - key_is_unique
+    columns:
+      - {name: binder_id, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}}
+      - {name: space_id, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "The owner's space."}
+      - {name: name, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: manabox}}}
+      - {name: visibility, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, data_tests: [{"in_domain": {"arguments": {"values": ["private", "friends", "public"]}}}]}
+      - {name: open_to_trade, data_type: boolean, constraints: [{type: not_null}], config: {meta: {origin: riffle}}}
+
+  - name: binder_holdings
+    description: "The lots each binder holds now."
+    config: {meta: {key: [binder_id, holding_id], schema_version: 0}}
+    data_tests:
+      - key_is_unique
+    columns:
+      - {name: binder_id, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, data_tests: [{"resolves": {"arguments": {"to": "ref('binders')", "field": "binder_id"}}}]}
+      - {name: holding_id, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, data_tests: [{"resolves": {"arguments": {"to": "ref('holdings')", "field": "holding_id"}}}]}
+
+  - name: ledger_accounts
+    description: "The accounts of the owner's books."
+    config: {meta: {key: [account_id], schema_version: 0}}
+    data_tests:
+      - key_is_unique
+    columns:
+      - {name: account_id, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}}
+      - {name: space_id, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "The owner's space."}
+      - {name: name, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}}
+      - {name: type, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, data_tests: [{"in_domain": {"arguments": {"values": ["cash", "inventory", "fees", "income", "expense", "gains", "exchange", "counterparty", "unknown_source", "equity"]}}}]}
+      - {name: currency, data_type: varchar, config: {meta: {origin: riffle}}}
+
+  - name: ledger_transactions
+    description: "The changes between exports of the owner's collection, a card at a time."
+    config: {meta: {key: [transaction_id], schema_version: 0}}
+    data_tests:
+      - key_is_unique
+    columns:
+      - {name: transaction_id, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}}
+      - {name: space_id, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "The owner's space."}
+      - {name: date, data_type: date, constraints: [{type: not_null}], config: {meta: {origin: riffle}}}
+      - {name: kind, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, data_tests: [{"in_domain": {"arguments": {"values": ["acquire", "dispose", "trade", "fee", "split", "merge", "adjust", "transfer", "opening_balance"]}}}]}
+      - {name: inferred, data_type: boolean, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "Whether it was split from one card's day of priced gains and other losses: the copies lost and as many gained moved, the rest bought."}
+      - {name: note, data_type: varchar, config: {meta: {origin: riffle}}}
+      - {name: source, data_type: varchar, config: {meta: {origin: riffle}}}
+      - {name: recorded_at, data_type: timestamp, constraints: [{type: not_null}], config: {meta: {origin: riffle}}}
+      - {name: scan_id, data_type: varchar, config: {meta: {origin: riffle}}, description: "The scan whose copy it moves; empty, since the exports are not scans."}
+      - {name: import_id, data_type: varchar, config: {meta: {origin: riffle}}, description: "The import of the core's it belongs to; empty, since the exports are read whole rather than imported."}
+
+  - name: ledger_entries
+    description: "The lines of each transaction, as the core's ledger keeps them: money, where stated, sums to zero in each currency."
+    config: {meta: {key: [transaction_id, line], schema_version: 0}}
+    data_tests:
+      - key_is_unique
+    columns:
+      - {name: transaction_id, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, data_tests: [{"resolves": {"arguments": {"to": "ref('ledger_transactions')", "field": "transaction_id"}}}]}
+      - {name: line, data_type: smallint, constraints: [{type: not_null}], config: {meta: {origin: riffle}}}
+      - {name: account_id, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, data_tests: [{"resolves": {"arguments": {"to": "ref('ledger_accounts')", "field": "account_id"}}}]}
+      - {name: amount, data_type: "decimal(18,6)", config: {meta: {origin: manabox}}, description: "The money: what copies added cost, or what was got for copies taken, or what the account gained; empty when unknown, and then on every line of the transaction."}
+      - {name: currency, data_type: varchar, config: {meta: {origin: riffle}}, description: "The amount's currency; empty with the amount."}
+      - {name: holding_id, data_type: varchar, config: {meta: {origin: riffle}}, data_tests: [{"resolves": {"arguments": {"to": "ref('holdings')", "field": "holding_id"}}}]}
+      - {name: qty, data_type: integer, config: {meta: {origin: riffle}}, description: "Copies added, or taken when negative; empty on a line that names only an account."}
+      - {name: acquired_on, data_type: date, config: {meta: {origin: riffle}}}
+      - {name: acquired_in, data_type: varchar, config: {meta: {origin: riffle}}, description: "For copies taken, the transaction that acquired them, when it is named."}
+      - {name: basis_home, data_type: "decimal(18,6)", config: {meta: {origin: riffle}}, description: "The amount in the home currency, fixed on the day the money moved."}
+      - {name: home_currency, data_type: varchar, config: {meta: {origin: riffle}}}
+      - {name: rate, data_type: "decimal(20,8)", config: {meta: {origin: riffle}}, description: "The rate the home amount was worked out at."}
+      - {name: rate_source, data_type: varchar, config: {meta: {origin: riffle}}}
+      - {name: rate_date, data_type: date, config: {meta: {origin: riffle}}}
+
+  - name: private_lists
+    description: "The owner's lists, one a file."
+    config: {meta: {key: [list_id], schema_version: 0, table: lists}}
+    data_tests:
+      - key_is_unique
+    columns:
+      - {name: list_id, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}}
+      - {name: space_id, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "The owner's space."}
+      - {name: kind, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, data_tests: [{"in_domain": {"arguments": {"values": ["deck", "army", "cube"]}}}]}
+      - {name: game_id, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}}
+      - {name: format, data_type: varchar, config: {meta: {origin: riffle}}}
+      - {name: name, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: lists}}}
+      - {name: folder_id, data_type: varchar, config: {meta: {origin: riffle}}}
+      - {name: visibility, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}}
+      - {name: printing_rule, data_type: varchar, config: {meta: {origin: riffle}}}
+      - {name: current_version, data_type: integer, constraints: [{type: not_null}], config: {meta: {origin: riffle}}}
+      - {name: path, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: lists}}, description: "The list's file, by its path under the owner's lists."}
+
+  - name: list_versions
+    description: "Each version of each of the owner's lists."
+    config: {meta: {key: [list_id, version], schema_version: 0}}
+    data_tests:
+      - key_is_unique
+    columns:
+      - {name: list_id, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, data_tests: [{"resolves": {"arguments": {"to": "ref('private_lists')", "field": "list_id"}}}]}
+      - {name: version, data_type: integer, constraints: [{type: not_null}], config: {meta: {origin: riffle}}}
+      - {name: created_at, data_type: timestamp, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "The stamp of the file's version."}
+      - {name: note, data_type: varchar, config: {meta: {origin: riffle}}}
+      - {name: parent_version, data_type: integer, config: {meta: {origin: riffle}}}
+
+  - name: list_sections
+    description: "The sections of each version of the owner's lists."
+    config: {meta: {key: [list_id, version, section_id], schema_version: 0}}
+    data_tests:
+      - key_is_unique
+    columns:
+      - {name: list_id, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}}
+      - {name: version, data_type: integer, constraints: [{type: not_null}], config: {meta: {origin: riffle}}}
+      - {name: section_id, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}}
+      - {name: parent_id, data_type: varchar, config: {meta: {origin: riffle}}}
+      - {name: name, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: lists}}}
+      - {name: counts, data_type: boolean, constraints: [{type: not_null}], config: {meta: {origin: riffle}}}
+      - {name: target_count, data_type: integer, config: {meta: {origin: riffle}}}
+      - {name: tag_rule, data_type: varchar, config: {meta: {origin: riffle}}}
+      - {name: visibility, data_type: varchar, config: {meta: {origin: riffle}}}
+
+  - name: list_entries
+    description: "The lines of each version of the owner's lists."
+    config: {meta: {key: [list_id, version, line], schema_version: 0}}
+    data_tests:
+      - key_is_unique
+    columns:
+      - {name: list_id, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}}
+      - {name: version, data_type: integer, constraints: [{type: not_null}], config: {meta: {origin: riffle}}}
+      - {name: line, data_type: integer, constraints: [{type: not_null}], config: {meta: {origin: riffle}}}
+      - {name: section_id, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}}
+      - {name: also_in, data_type: "varchar[]", constraints: [{type: not_null}], config: {meta: {origin: riffle}}}
+      - {name: item_id, data_type: varchar, config: {meta: {origin: riffle}}, description: "The card the core's list reader resolved the line to."}
+      - {name: custom_item_id, data_type: varchar, config: {meta: {origin: riffle}}}
+      - {name: product_id, data_type: varchar, config: {meta: {origin: riffle}}}
+      - {name: qty, data_type: integer, constraints: [{type: not_null}], config: {meta: {origin: lists}}}
+      - {name: options, data_type: "varchar[]", constraints: [{type: not_null}], config: {meta: {origin: lists}}}
+      - {name: user_tags, data_type: "varchar[]", constraints: [{type: not_null}], config: {meta: {origin: lists}}}
+
+  - name: player_sources
+    description: "Each source that names players, with what the service needs of it to show a handle: the private players dataset, released to the private channel alone."
+    config: {meta: {key: [source], schema_version: 0, sourced_by: source}}
+    data_tests:
+      - key_is_unique
+    columns:
+      - {name: source, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}}
+      - {name: show_handle, data_type: boolean, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "Whether its players' handles may be shown: its show_handle in curation, false where it says nothing."}
+      - {name: profile_url, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "The address of a player's profile page, with {handle} where the handle goes; empty where the source has none a player can edit."}
+      - {name: title, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "The source's own name, as it writes it, such as Magic Online: its title in curation, the source's id where it gives none."}
+      - {name: games, data_type: "varchar[]", constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "The games its results are of, by game id: its games in curation, none where it names none."}
+
+  - name: players
+    description: "Each player a source names, with the handle no public table holds: the private players dataset, released to the private channel alone."
+    config: {meta: {key: [player_id], schema_version: 0, sourced_by: source}}
+    data_tests:
+      - key_is_unique
+    columns:
+      - {name: player_id, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "The keyed pseudonym the metagame's tables carry."}
+      - {name: source, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}}
+      - {name: handle, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: mtgo}}}
+      - {name: show_handle, data_type: boolean, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "Whether the handle may be shown: its source's show_handle in curation, false where it says nothing."}

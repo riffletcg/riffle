@@ -1,0 +1,23 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT judges_told($1) AS \"judge!\"",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "judge!",
+        "type_info": "Uuid",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "2d4531d00db8c97449c0c4929b277bb263884407f845a5ab41b253c4a56deca5"
+}

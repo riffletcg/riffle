@@ -1,0 +1,33 @@
+{
+  "language_version": "0.5.0",
+  "item_id": "grim-tithe",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "indestructible"
+  ],
+  "behaviour": {
+    "name": "Grim Tithe",
+    "cost": "{B}",
+    "types": [
+      "sorcery"
+    ],
+    "abilities": [
+      {
+        "kind": "spell",
+        "effects": [
+          {
+            "sacrifice": {
+              "who": "players",
+              "what": {
+                "types": [
+                  "creature"
+                ]
+              }
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

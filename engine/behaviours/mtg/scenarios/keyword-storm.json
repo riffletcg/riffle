@@ -1,0 +1,135 @@
+{
+  "name": "keyword-storm",
+  "rules": [
+    "702.40a",
+    "707"
+  ],
+  "about": "When a spell with storm is cast, it is copied once for each other spell cast before it this turn, by any player. A spell cast in response to the storm ability came after it and adds no copy, and the copies are not cast, so they do not trigger storm again.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Mountain",
+          "Mountain",
+          "Mountain"
+        ],
+        "hand": [
+          "Lightning Bolt",
+          "Storm Lesson"
+        ]
+      },
+      {
+        "battlefield": [
+          "Mountain",
+          "Mountain"
+        ],
+        "hand": [
+          "Lightning Bolt",
+          "Lightning Bolt"
+        ]
+      }
+    ]
+  },
+  "steps": [
+    {
+      "cast": {
+        "player": 0,
+        "card": "Lightning Bolt",
+        "choose": [
+          {
+            "target": "player 1"
+          }
+        ]
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "cast": {
+        "player": 1,
+        "card": "Lightning Bolt",
+        "choose": [
+          {
+            "target": "player 0"
+          }
+        ]
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "cast": {
+        "player": 0,
+        "card": "Storm Lesson",
+        "choose": [
+          {
+            "target": "player 1"
+          }
+        ]
+      }
+    },
+    {
+      "expect": {
+        "stack": [
+          "ability of Storm Lesson",
+          "Storm Lesson"
+        ]
+      }
+    },
+    {
+      "cast": {
+        "player": 1,
+        "card": "Lightning Bolt",
+        "choose": [
+          {
+            "target": "player 0"
+          }
+        ]
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "resolve": {
+        "choose": [
+          "no",
+          "no"
+        ]
+      }
+    },
+    {
+      "expect": {
+        "stack": [
+          "Storm Lesson",
+          "Storm Lesson",
+          "Storm Lesson"
+        ],
+        "life": [
+          14,
+          17
+        ]
+      }
+    },
+    {
+      "resolve": {
+        "times": 3
+      }
+    },
+    {
+      "expect": {
+        "stack": [],
+        "life": [
+          14,
+          14
+        ],
+        "graveyard": [
+          2,
+          2
+        ]
+      }
+    }
+  ]
+}

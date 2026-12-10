@@ -1,0 +1,55 @@
+{
+  "language_version": "0.5.0",
+  "item_id": "hardening-fire",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "no-checks-while-resolving"
+  ],
+  "behaviour": {
+    "name": "Hardening Fire",
+    "cost": "{R}",
+    "types": [
+      "instant"
+    ],
+    "abilities": [
+      {
+        "kind": "spell",
+        "targets": [
+          {
+            "objects": {
+              "types": [
+                "creature"
+              ]
+            }
+          }
+        ],
+        "effects": [
+          {
+            "damage": {
+              "amount": 2,
+              "to": {
+                "target": 0
+              }
+            }
+          },
+          {
+            "continuous": {
+              "affects": {
+                "target": 0
+              },
+              "modify": [
+                {
+                  "add_power_toughness": [
+                    0,
+                    2
+                  ]
+                }
+              ]
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

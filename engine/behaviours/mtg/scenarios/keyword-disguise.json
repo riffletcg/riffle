@@ -1,0 +1,53 @@
+{
+  "name": "keyword-disguise",
+  "rules": [
+    "702.168a",
+    "708.2"
+  ],
+  "about": "A card with disguise is cast face down like a card with morph, but the face-down creature has ward {2}.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Forest",
+          "Forest",
+          "Forest"
+        ],
+        "hand": [
+          "Disguise Adept"
+        ]
+      },
+      {}
+    ]
+  },
+  "steps": [
+    {
+      "cast": {
+        "player": 0,
+        "card": "Disguise Adept",
+        "alternative": "disguise"
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "battlefield": [
+          {
+            "name": "",
+            "power": 2,
+            "toughness": 2,
+            "types": [
+              "creature"
+            ],
+            "subtypes": [],
+            "keywords": [
+              "ward"
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -10,7 +10,7 @@ def _rows(text):
 
 
 @pytest.mark.parametrize(
-    "line, qty, name, set_code, num",
+    ("line", "qty", "name", "set_code", "num"),
     [
         ("1 Sol Ring", 1, "Sol Ring", None, None),
         ("1x Sol Ring", 1, "Sol Ring", None, None),
@@ -33,11 +33,16 @@ def _rows(text):
 )
 def test_line_shapes(line, qty, name, set_code, num):
     (e,) = parse_text(line).entries
-    assert (e.quantity, e.name, e.set_code, e.collector_number) == (qty, name, set_code, num)
+    assert (e.quantity, e.name, e.set_code, e.collector_number) == (
+        qty,
+        name,
+        set_code,
+        num,
+    )
 
 
 @pytest.mark.parametrize(
-    "header, board",
+    ("header", "board"),
     [
         ("Commander", "commander"),
         ("COMMANDER", "commander"),
@@ -55,14 +60,19 @@ def test_headers(header, board):
     assert _rows(f"{header}\n1 Sol Ring\n") == [(board, 1, "Sol Ring")]
 
 
-@pytest.mark.parametrize("section", ["Maybeboard", "MAYBEBOARD:", "Considering", "Tokens", "Maybe"])
+@pytest.mark.parametrize(
+    "section", ["Maybeboard", "MAYBEBOARD:", "Considering", "Tokens", "Maybe"]
+)
 def test_skipped_sections_never_count(section):
     text = f"Deck\n1 Sol Ring\n\n{section}\n1 Cyclonic Rift\n\nSideboard\n1 Forest\n"
     assert _rows(text) == [("main", 1, "Sol Ring"), ("sideboard", 1, "Forest")]
 
 
 def test_byte_order_mark_does_not_eat_the_first_card():
-    assert _rows("\ufeff1 Sol Ring\n2 Forest\n") == [("main", 1, "Sol Ring"), ("main", 2, "Forest")]
+    assert _rows("\ufeff1 Sol Ring\n2 Forest\n") == [
+        ("main", 1, "Sol Ring"),
+        ("main", 2, "Forest"),
+    ]
 
 
 def test_zero_quantity_lines_are_ignored():
@@ -70,13 +80,20 @@ def test_zero_quantity_lines_are_ignored():
 
 
 def test_comments_and_noise_are_ignored():
-    text = "# my list\n// comment\nAbout\nName My Deck\n\nDeck\n4 Sol Ring\nnot a card line\n"
+    text = (
+        "# my list\n// comment\nAbout\nName My Deck\n\nDeck\n4 Sol Ring\nnot a card "
+        "line\n"
+    )
     assert _rows(text) == [("main", 4, "Sol Ring")]
 
 
 def test_mtgo_style_first_blank_line_starts_sideboard_later_ones_dont_matter():
     text = "4 Bolt\n\n\n2 Duress\n\n1 Negate\n"
-    assert _rows(text) == [("main", 4, "Bolt"), ("sideboard", 2, "Duress"), ("sideboard", 1, "Negate")]
+    assert _rows(text) == [
+        ("main", 4, "Bolt"),
+        ("sideboard", 2, "Duress"),
+        ("sideboard", 1, "Negate"),
+    ]
 
 
 def test_leading_blank_lines_do_not_start_a_sideboard():

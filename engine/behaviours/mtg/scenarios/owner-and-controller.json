@@ -1,0 +1,80 @@
+{
+  "name": "owner-and-controller",
+  "rules": [
+    "108.3",
+    "109.4"
+  ],
+  "about": "A creature that one player gains control of is controlled by that player and still owned by the player who started the game with it. When it dies, it goes to its owner's graveyard, not its controller's.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Island",
+          "Island",
+          "Island",
+          "Island",
+          "Mountain"
+        ],
+        "hand": [
+          "Control Magic",
+          "Lightning Bolt"
+        ]
+      },
+      {
+        "battlefield": [
+          "Grizzly Bears"
+        ]
+      }
+    ]
+  },
+  "steps": [
+    {
+      "cast": {
+        "player": 0,
+        "card": "Control Magic"
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "battlefield": [
+          {
+            "name": "Grizzly Bears",
+            "controller": 0
+          }
+        ]
+      }
+    },
+    {
+      "cast": {
+        "player": 0,
+        "card": "Lightning Bolt",
+        "choose": [
+          {
+            "target": "Grizzly Bears"
+          }
+        ]
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "graveyard": [
+          2,
+          1
+        ],
+        "zones": [
+          {
+            "card": "Grizzly Bears",
+            "zone": "graveyard",
+            "owner": 1
+          }
+        ]
+      }
+    }
+  ]
+}

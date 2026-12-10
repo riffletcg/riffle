@@ -1,0 +1,56 @@
+{
+  "language_version": "0.5.0",
+  "item_id": "opalescence",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "humility-then-opalescence",
+    "opalescence-then-humility"
+  ],
+  "behaviour": {
+    "name": "Opalescence",
+    "cost": "{2}{W}{W}",
+    "types": [
+      "enchantment"
+    ],
+    "abilities": [
+      {
+        "kind": "static",
+        "effect": {
+          "continuous": {
+            "affects": {
+              "each": {
+                "types": [
+                  "enchantment"
+                ],
+                "other": true,
+                "not": {
+                  "subtypes": [
+                    "aura"
+                  ]
+                }
+              }
+            },
+            "modify": [
+              {
+                "add_types": [
+                  "creature"
+                ]
+              },
+              {
+                "set_power_toughness": [
+                  {
+                    "mana_value": "it"
+                  },
+                  {
+                    "mana_value": "it"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      }
+    ]
+  }
+}

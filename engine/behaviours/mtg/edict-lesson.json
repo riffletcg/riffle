@@ -1,0 +1,40 @@
+{
+  "language_version": "0.5.0",
+  "item_id": "edict-lesson",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "keyword-sacrifice"
+  ],
+  "behaviour": {
+    "name": "Edict Lesson",
+    "cost": "{B}",
+    "types": [
+      "sorcery"
+    ],
+    "abilities": [
+      {
+        "kind": "spell",
+        "targets": [
+          {
+            "players": true
+          }
+        ],
+        "effects": [
+          {
+            "sacrifice": {
+              "who": {
+                "target": 0
+              },
+              "what": {
+                "types": [
+                  "creature"
+                ]
+              }
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

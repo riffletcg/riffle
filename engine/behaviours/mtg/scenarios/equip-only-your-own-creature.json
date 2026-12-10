@@ -1,0 +1,34 @@
+{
+  "name": "equip-only-your-own-creature",
+  "rules": [
+    "702.6a"
+  ],
+  "about": "Equip targets a creature the Equipment's controller controls. With only an opponent's creature on the battlefield, it may not be activated.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Tester's Sword",
+          "Forest"
+        ]
+      },
+      {
+        "battlefield": [
+          "Grizzly Bears"
+        ]
+      }
+    ]
+  },
+  "steps": [
+    {
+      "expect": {
+        "cannot": [
+          {
+            "player": 0,
+            "activate": "Tester's Sword"
+          }
+        ]
+      }
+    }
+  ]
+}

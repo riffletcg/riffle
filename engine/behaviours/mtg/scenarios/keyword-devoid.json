@@ -1,0 +1,44 @@
+{
+  "name": "keyword-devoid",
+  "rules": [
+    "702.114a",
+    "105.2c"
+  ],
+  "about": "A creature with devoid is colourless whatever its mana cost, so a spell that destroys a black creature has no target.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Plains",
+          "Plains"
+        ],
+        "hand": [
+          "Black Bane"
+        ]
+      },
+      {
+        "battlefield": [
+          "Devoid Adept"
+        ]
+      }
+    ]
+  },
+  "steps": [
+    {
+      "expect": {
+        "battlefield": [
+          {
+            "name": "Devoid Adept",
+            "colours": []
+          }
+        ],
+        "cannot": [
+          {
+            "player": 0,
+            "cast": "Black Bane"
+          }
+        ]
+      }
+    }
+  ]
+}

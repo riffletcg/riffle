@@ -1,0 +1,110 @@
+{
+  "name": "multiplayer-each-opponent-and-each-player",
+  "rules": [
+    "102",
+    "806",
+    "800.4",
+    "800.4a"
+  ],
+  "about": "In a game of four, each opponent of a player is each of the other three, and each player is all four. A player who has left the game is no longer an opponent or a player to an effect.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Swamp",
+          "Swamp",
+          "Swamp",
+          "Mountain"
+        ],
+        "hand": [
+          "Tithe of Blood",
+          "Rolling Tremor",
+          "Doom Writ",
+          "Tithe of Blood"
+        ]
+      },
+      {},
+      {},
+      {}
+    ]
+  },
+  "steps": [
+    {
+      "cast": {
+        "player": 0,
+        "card": "Tithe of Blood"
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "life": [
+          22,
+          18,
+          18,
+          18
+        ]
+      }
+    },
+    {
+      "cast": {
+        "player": 0,
+        "card": "Rolling Tremor"
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "life": [
+          21,
+          17,
+          17,
+          17
+        ]
+      }
+    },
+    {
+      "cast": {
+        "player": 0,
+        "card": "Doom Writ",
+        "choose": [
+          {
+            "target": "player 3"
+          }
+        ]
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "cast": {
+        "player": 0,
+        "card": "Tithe of Blood"
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "life": [
+          23,
+          15,
+          15,
+          17
+        ],
+        "lost": [
+          false,
+          false,
+          false,
+          true
+        ]
+      }
+    }
+  ]
+}

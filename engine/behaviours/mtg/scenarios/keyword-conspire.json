@@ -1,0 +1,81 @@
+{
+  "name": "keyword-conspire",
+  "rules": [
+    "702.78a"
+  ],
+  "about": "Its caster may tap two untapped creatures they control that each share a colour with a spell with conspire as it is cast, and a copy of the spell is made. A green creature cannot be tapped for a red spell.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Raging Goblin",
+          "Raging Goblin",
+          "Grizzly Bears",
+          "Mountain",
+          "Mountain"
+        ],
+        "hand": [
+          "Conspire Lesson"
+        ]
+      },
+      {}
+    ]
+  },
+  "steps": [
+    {
+      "cast": {
+        "player": 0,
+        "card": "Conspire Lesson",
+        "choose": [
+          "yes",
+          {
+            "target": "player 1"
+          },
+          {
+            "object": "Raging Goblin"
+          }
+        ]
+      }
+    },
+    {
+      "expect": {
+        "stack": [
+          "ability of Conspire Lesson",
+          "Conspire Lesson"
+        ],
+        "battlefield": [
+          {
+            "name": "Raging Goblin",
+            "count": 2,
+            "tapped": true
+          },
+          {
+            "name": "Grizzly Bears",
+            "tapped": false
+          }
+        ]
+      }
+    },
+    {
+      "resolve": {
+        "choose": [
+          "no"
+        ]
+      }
+    },
+    {
+      "resolve": {
+        "times": 2
+      }
+    },
+    {
+      "expect": {
+        "life": [
+          20,
+          16
+        ],
+        "stack": []
+      }
+    }
+  ]
+}

@@ -1,0 +1,28 @@
+{
+  "language_version": "0.5.0",
+  "item_id": "bloodthirst-adept",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "keyword-bloodthirst"
+  ],
+  "behaviour": {
+    "name": "Bloodthirst Adept",
+    "cost": "{1}{R}",
+    "types": [
+      "creature"
+    ],
+    "subtypes": [
+      "adept"
+    ],
+    "power": 2,
+    "toughness": 2,
+    "abilities": [
+      {
+        "kind": "keyword",
+        "keyword": "bloodthirst",
+        "amount": 2
+      }
+    ]
+  }
+}

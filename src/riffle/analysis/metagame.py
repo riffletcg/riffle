@@ -7,13 +7,18 @@ from riffle.models.metagame import Event, MtgoDeck
 
 @dataclass
 class CardStat:
+    """How the decks play one card."""
+
     name: str
-    decks: int = 0  # decks playing it anywhere
+    decks: int = 0
+    """The decks that play it anywhere."""
     main_decks: int = 0
     side_decks: int = 0
-    copies: int = 0  # total, main + side
+    copies: int = 0
+    """Its copies in every deck, main and side together."""
 
     def share(self, total_decks: int) -> float:
+        """Return the share of the decks that play it."""
         return self.decks / total_decks if total_decks else 0.0
 
     @property
@@ -23,13 +28,19 @@ class CardStat:
 
 
 def all_decks(events: list[Event]) -> list[tuple[Event, MtgoDeck]]:
+    """Return every deck of every event, each beside its event."""
     return [(e, d) for e in events for d in e.decks]
 
 
 def card_stats(events: list[Event], board: str = "all") -> list[CardStat]:
-    """Every card seen, most-played first. board: all | main | side."""
+    """Return every card seen, the most played first.
+
+    Args:
+        events: The events read.
+        board: Which cards of a deck count: ``all``, ``main``, or ``side``.
+    """
     stats: dict[str, CardStat] = {}
-    for _, deck in all_decks(events):
+    for _v, deck in all_decks(events):
         seen: dict[str, tuple[int, int]] = {}
         if board in {"all", "main"}:
             for c in deck.main:
@@ -53,14 +64,15 @@ def find_decks(
     card: str | None = None,
     player: str | None = None,
 ) -> list[tuple[Event, MtgoDeck]]:
-    """Decks containing `card` (main or side) and/or piloted by `player`, case-insensitive."""
+    """Return the decks that play a card, main or side, or a player piloted, or both.
+
+    Names match in any case.
+    """
     card_lc = card.lower() if card else None
     player_lc = player.lower() if player else None
-    out = []
-    for e, d in all_decks(events):
-        if player_lc and d.player.lower() != player_lc:
-            continue
-        if card_lc and not any(c.name.lower() == card_lc for c in d.main + d.side):
-            continue
-        out.append((e, d))
-    return out
+    return [
+        (e, d)
+        for e, d in all_decks(events)
+        if (not player_lc or d.player.lower() == player_lc)
+        and (not card_lc or any(c.name.lower() == card_lc for c in d.main + d.side))
+    ]

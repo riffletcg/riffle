@@ -1,0 +1,71 @@
+{
+  "name": "equipment-stays-when-its-creature-leaves",
+  "rules": [
+    "301.5",
+    "704.5n"
+  ],
+  "about": "When the equipped creature is destroyed, the Equipment stays on the battlefield, attached to nothing and under the same player's control.",
+  "setup": {
+    "active": 1,
+    "players": [
+      {
+        "battlefield": [
+          {
+            "card": "Tester's Sword",
+            "attached_to": "Grizzly Bears"
+          },
+          "Grizzly Bears"
+        ]
+      },
+      {
+        "battlefield": [
+          "Mountain"
+        ],
+        "hand": [
+          "Lightning Bolt"
+        ]
+      }
+    ]
+  },
+  "steps": [
+    {
+      "expect": {
+        "battlefield": [
+          {
+            "name": "Grizzly Bears",
+            "power": 4,
+            "toughness": 3
+          }
+        ]
+      }
+    },
+    {
+      "cast": {
+        "player": 1,
+        "card": "Lightning Bolt",
+        "choose": [
+          {
+            "target": "Grizzly Bears"
+          }
+        ]
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "absent": [
+          "Grizzly Bears"
+        ],
+        "battlefield": [
+          {
+            "name": "Tester's Sword",
+            "controller": 0,
+            "attached_to": ""
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,25 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT EXISTS (SELECT FROM list_collaborators WHERE space_id = $1 AND list_id = $2 AND user_id = $3)\n           AS \"editor!\"",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "editor!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "8df4f0e3c38abab8cabad11fd59049090a4d5711e51106724a5db33354155d3a"
+}

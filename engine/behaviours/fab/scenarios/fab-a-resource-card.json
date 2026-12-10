@@ -1,0 +1,57 @@
+{
+  "name": "fab-a-resource-card",
+  "rules": [
+    "8.1.7",
+    "8.1.7a",
+    "1.3.2c",
+    "2.15.1",
+    "2.15.6"
+  ],
+  "about": "A resource card is a deck-card that cannot be played, but it may be pitched: it pays for the red Ember Strike and leaves 2 resource points.",
+  "setup": {
+    "players": [
+      {
+        "hero": "aria-edge-of-dawn",
+        "hand": [
+          "cinder-shard-blue",
+          "ember-strike-red"
+        ]
+      },
+      {
+        "hero": "aria-edge-of-dawn"
+      }
+    ]
+  },
+  "steps": [
+    {
+      "expect": {
+        "cannot": [
+          {
+            "player": 0,
+            "play": "cinder-shard-blue"
+          }
+        ]
+      }
+    },
+    {
+      "play": {
+        "player": 0,
+        "card": "ember-strike-red"
+      }
+    },
+    {
+      "expect": {
+        "resources": [
+          2,
+          0
+        ],
+        "zones": [
+          {
+            "card": "cinder-shard-blue",
+            "zone": "pitch"
+          }
+        ]
+      }
+    }
+  ]
+}

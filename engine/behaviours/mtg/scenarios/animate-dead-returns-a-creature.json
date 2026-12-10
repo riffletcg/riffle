@@ -1,0 +1,70 @@
+{
+  "name": "animate-dead-returns-a-creature",
+  "rules": [
+    "303.4a",
+    "702.5a",
+    "704.5m"
+  ],
+  "about": "Animate Dead enchants a creature card in a graveyard, where it stays attached until its ability returns the card. The card returns under Animate Dead's controller's control, and Animate Dead is attached to the creature it became, which gets -1/-0.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Swamp",
+          "Swamp"
+        ],
+        "hand": [
+          "Animate Dead"
+        ]
+      },
+      {
+        "graveyard": [
+          "Grizzly Bears"
+        ]
+      }
+    ]
+  },
+  "steps": [
+    {
+      "cast": {
+        "player": 0,
+        "card": "Animate Dead"
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "stack": [
+          "ability of Animate Dead"
+        ],
+        "battlefield": [
+          {
+            "name": "Animate Dead",
+            "attached_to": "Grizzly Bears"
+          }
+        ]
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "battlefield": [
+          {
+            "name": "Grizzly Bears",
+            "controller": 0,
+            "power": 1,
+            "toughness": 2
+          },
+          {
+            "name": "Animate Dead",
+            "attached_to": "Grizzly Bears"
+          }
+        ]
+      }
+    }
+  ]
+}

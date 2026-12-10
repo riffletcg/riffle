@@ -1,0 +1,29 @@
+{
+  "language_version": "0.5.0",
+  "item_id": "bushido-adept",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "keyword-bushido",
+    "keyword-bushido-blocks"
+  ],
+  "behaviour": {
+    "name": "Bushido Adept",
+    "cost": "{1}{W}",
+    "types": [
+      "creature"
+    ],
+    "subtypes": [
+      "adept"
+    ],
+    "power": 2,
+    "toughness": 2,
+    "abilities": [
+      {
+        "kind": "keyword",
+        "keyword": "bushido",
+        "amount": 2
+      }
+    ]
+  }
+}

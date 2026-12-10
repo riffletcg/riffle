@@ -1,0 +1,20 @@
+{
+  "language_version": "0.5.0",
+  "item_id": "quick-greaves",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "fab-equipment-zones"
+  ],
+  "behaviour": {
+    "name": "Quick Greaves",
+    "supertypes": [],
+    "types": [
+      "equipment"
+    ],
+    "subtypes": [
+      "legs"
+    ],
+    "defense": 1
+  }
+}

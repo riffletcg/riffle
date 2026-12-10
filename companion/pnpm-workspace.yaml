@@ -1,0 +1,6 @@
+# A new version of a dependency is installed only once it has been public for seven days.
+minimumReleaseAge: 10080
+# gts 7 reaches tmp through inquirer 7's external-editor, which asks for tmp 0.0.x; tmp 0.2.6
+# is the first without its advisories, and keeps the calls external-editor makes.
+overrides:
+  tmp: ^0.2.6

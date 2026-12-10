@@ -1,0 +1,65 @@
+{
+  "name": "ripple",
+  "rules": [
+    "702.60a"
+  ],
+  "about": "As a spell with ripple 4 is cast, its controller may reveal the top four cards of the library and cast any with the same name without paying their mana cost; the rest go to the bottom.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Mountain"
+        ],
+        "hand": [
+          "Ripple Tester"
+        ],
+        "library": [
+          "Ripple Tester",
+          "Forest",
+          "Island"
+        ]
+      },
+      {}
+    ]
+  },
+  "steps": [
+    {
+      "cast": {
+        "player": 0,
+        "card": "Ripple Tester"
+      }
+    },
+    {
+      "resolve": {
+        "choose": [
+          "yes",
+          "yes"
+        ]
+      }
+    },
+    {
+      "resolve": {
+        "choose": [
+          "no"
+        ]
+      }
+    },
+    {
+      "resolve": {
+        "times": 2
+      }
+    },
+    {
+      "expect": {
+        "life": [
+          20,
+          18
+        ],
+        "library": [
+          2,
+          0
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,50 @@
+{
+  "language_version": "0.5.0",
+  "item_id": "buyback-lesson",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "keyword-buyback"
+  ],
+  "behaviour": {
+    "name": "Buyback Lesson",
+    "cost": "{R}",
+    "types": [
+      "instant"
+    ],
+    "abilities": [
+      {
+        "kind": "spell",
+        "targets": [
+          {
+            "players": true,
+            "objects": {
+              "types": [
+                "creature",
+                "planeswalker",
+                "battle"
+              ]
+            }
+          }
+        ],
+        "effects": [
+          {
+            "damage": {
+              "amount": 1,
+              "to": {
+                "target": 0
+              }
+            }
+          }
+        ]
+      },
+      {
+        "kind": "keyword",
+        "keyword": "buyback",
+        "cost": {
+          "mana": "{3}"
+        }
+      }
+    ]
+  }
+}

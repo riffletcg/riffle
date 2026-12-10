@@ -1,0 +1,150 @@
+{
+  "name": "keyword-kicker",
+  "rules": [
+    "702.33a",
+    "702.33d",
+    "601.2b",
+    "614.12"
+  ],
+  "about": "A spell with kicker may be cast with its kicker cost paid as well. A creature that enters with two +1/+1 counters if it was kicked enters with none when it was not, and a kicked instant does what it says for a kicked spell.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Forest",
+          "Forest",
+          "Forest",
+          "Forest",
+          "Forest",
+          "Forest",
+          "Mountain",
+          "Mountain",
+          "Mountain"
+        ],
+        "hand": [
+          "Kicker Adept",
+          "Kicker Adept",
+          "Kicker Lesson"
+        ]
+      },
+      {}
+    ]
+  },
+  "steps": [
+    {
+      "cast": {
+        "player": 0,
+        "card": "Kicker Adept",
+        "choose": [
+          "no"
+        ]
+      }
+    },
+    {
+      "expect": {
+        "battlefield": [
+          {
+            "name": "Forest",
+            "count": 2,
+            "tapped": true
+          }
+        ]
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "battlefield": [
+          {
+            "name": "Kicker Adept",
+            "count": 1,
+            "power": 2,
+            "toughness": 2,
+            "counters": {}
+          }
+        ]
+      }
+    },
+    {
+      "cast": {
+        "player": 0,
+        "card": "Kicker Adept",
+        "choose": [
+          "yes"
+        ]
+      }
+    },
+    {
+      "expect": {
+        "battlefield": [
+          {
+            "name": "Forest",
+            "count": 6,
+            "tapped": true
+          }
+        ]
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "battlefield": [
+          {
+            "name": "Kicker Adept",
+            "count": 1,
+            "power": 2,
+            "toughness": 2,
+            "counters": {}
+          },
+          {
+            "name": "Kicker Adept",
+            "count": 1,
+            "power": 4,
+            "toughness": 4,
+            "counters": {
+              "+1/+1": 2
+            }
+          }
+        ]
+      }
+    },
+    {
+      "cast": {
+        "player": 0,
+        "card": "Kicker Lesson",
+        "choose": [
+          "yes",
+          {
+            "target": "player 1"
+          }
+        ]
+      }
+    },
+    {
+      "expect": {
+        "battlefield": [
+          {
+            "name": "Mountain",
+            "count": 3,
+            "tapped": true
+          }
+        ]
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "life": [
+          20,
+          16
+        ]
+      }
+    }
+  ]
+}

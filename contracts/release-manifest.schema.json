@@ -1,0 +1,298 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://data.riffle.gg/schemas/release-manifest/2.0.0.json",
+  "title": "Riffle release manifest",
+  "description": "One dataset at one version: what is in it, where it came from, what is missing and why, the environment that rebuilds it, and how to verify it. A release never changes; a withdrawal and a successor are recorded in the signed index, not here.",
+  "type": "object",
+  "required": ["manifest_version", "dataset", "version", "channel", "created", "build_id", "license", "attributions", "inputs", "coverage", "environment", "tables", "other_files", "schemas", "compatibility", "diff", "datasheet", "citation", "croissant", "datapackage", "provenance", "signatures"],
+  "additionalProperties": false,
+  "$defs": {
+    "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "doi": {"type": "string", "pattern": "^10\\.\\d{4,9}/\\S+$"},
+    "version": {"type": "string", "pattern": "^(0|[1-9]\\d*)\\.(20\\d{6})\\.(0|[1-9]\\d*)$", "description": "MAJOR.YYYYMMDD.N: the dataset's stability promise, the build's UTC date, and the count of the dataset's releases that day from 0"},
+    "semver": {"type": "string", "pattern": "^\\d+\\.\\d+\\.\\d+$"},
+    "release_ref": {
+      "type": "object",
+      "required": ["dataset", "version"],
+      "additionalProperties": false,
+      "properties": {
+        "dataset": {"type": "string"},
+        "version": {"$ref": "#/$defs/version"},
+        "doi": {"$ref": "#/$defs/doi"},
+        "manifest_sha256": {"$ref": "#/$defs/sha256"}
+      }
+    }
+  },
+  "properties": {
+    "manifest_version": {"$ref": "#/$defs/semver"},
+    "dataset": {"type": "string", "pattern": "^(catalog|search|market|metagame|players|recognition|behaviours|benchmark-[a-z0-9]+(-[a-z0-9]+)*)$", "description": "the dataset; private is a dataset of the build and is never released, but its players table is released to the private channel as players"},
+    "version": {"$ref": "#/$defs/version"},
+    "channel": {"type": "string", "enum": ["latest", "deposit", "private"], "description": "latest: every build, signed, with no DOI; deposit: with a DOI, kept for good; private: read only by the service, never public"},
+    "created": {"type": "string", "format": "date-time"},
+    "build_id": {"type": "string", "pattern": "^\\d{8}T\\d{6}Z-[0-9a-f]{7,40}$"},
+    "doi": {"$ref": "#/$defs/doi", "description": "reserved before the files are signed, so the signed files carry it; required on the deposit channel and absent on the others"},
+    "predecessor": {"$ref": "#/$defs/version", "description": "the previous version in the same channel"},
+    "predecessor_doi": {"$ref": "#/$defs/doi", "description": "the previous deposit's DOI, in a field of its own"},
+    "built_from": {
+      "type": "array",
+      "description": "the releases this one was built from, such as the catalog release the engine's behaviours were made from; a reader pairs them as stated",
+      "items": {"$ref": "#/$defs/release_ref"}
+    },
+    "license": {
+      "type": "object",
+      "required": ["spdx", "url", "covers"],
+      "additionalProperties": false,
+      "description": "the licence of Riffle's own contribution only; third-party material is listed under attributions",
+      "properties": {
+        "spdx": {"type": "string", "pattern": "^[A-Za-z0-9.+-]+$"},
+        "url": {"type": "string", "format": "uri"},
+        "covers": {"type": "string", "description": "in words, what Riffle contributes"}
+      }
+    },
+    "attributions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["source", "text", "columns", "used_under"],
+        "additionalProperties": false,
+        "properties": {
+          "source": {"type": "string"},
+          "text": {"type": "string", "description": "the notice the source asks for"},
+          "url": {"type": "string", "format": "uri"},
+          "columns": {"type": "array", "items": {"type": "string"}, "description": "table.column names whose origin is this source"},
+          "used_under": {"type": "string", "description": "the terms or policy the material is used under"},
+          "notices": {"type": "array", "items": {"type": "string"}, "description": "further notices the material carries, such as a publisher's"}
+        }
+      }
+    },
+    "permissions": {
+      "type": "array",
+      "description": "what the release step applied, per source whose data this release carries: release (may be redistributed) on the public channels, and release or show (shown by the service, not redistributed) on the private channel. A source kept internal is named in no manifest. The service and the edge read this field",
+      "items": {
+        "type": "object",
+        "required": ["source", "permission"],
+        "additionalProperties": false,
+        "properties": {
+          "source": {"type": "string"},
+          "permission": {"type": "string", "enum": ["release", "show"]},
+          "register_row": {"type": "string", "description": "the register row's id"}
+        }
+      }
+    },
+    "inputs": {
+      "type": "array",
+      "description": "the release's own inputs only: nothing private and no source kept internal",
+      "items": {
+        "type": "object",
+        "required": ["source", "feeds", "first_stamp", "last_stamp", "captures"],
+        "additionalProperties": false,
+        "properties": {
+          "source": {"type": "string"},
+          "feeds": {"type": "array", "items": {"type": "string"}},
+          "first_stamp": {"type": "string", "format": "date-time"},
+          "last_stamp": {"type": "string", "format": "date-time"},
+          "captures": {"type": "integer", "minimum": 1},
+          "public_captures": {
+            "type": "array",
+            "description": "for public files: each capture's source URL, stamp, and digest, so anyone who fetched the same file can check it",
+            "items": {
+              "type": "object",
+              "required": ["url", "stamp", "sha256"],
+              "additionalProperties": false,
+              "properties": {"url": {"type": "string", "format": "uri"}, "stamp": {"type": "string", "format": "date-time"}, "sha256": {"$ref": "#/$defs/sha256"}}
+            }
+          }
+        }
+      }
+    },
+    "coverage": {
+      "type": "object",
+      "required": ["feeds", "excluded"],
+      "additionalProperties": false,
+      "description": "computed from the attempt log, never from the absence of rows",
+      "properties": {
+        "feeds": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["source", "feed", "from", "to", "expected", "published", "not_published", "not_fetched", "fetch_failed", "excluded_by_terms"],
+            "additionalProperties": false,
+            "properties": {
+              "source": {"type": "string"},
+              "feed": {"type": "string"},
+              "from": {"type": "string", "format": "date"},
+              "to": {"type": "string", "format": "date"},
+              "cadence": {"type": "string", "description": "the feed's learned cadence in words"},
+              "expected": {"type": "integer", "minimum": 0, "description": "publications expected in the period from the learned cadence"},
+              "published": {"type": "integer", "minimum": 0, "description": "days the source published and the capture is kept"},
+              "not_published": {"type": "integer", "minimum": 0, "description": "days the source was asked and published nothing"},
+              "not_fetched": {"type": "integer", "minimum": 0, "description": "days the source was not asked"},
+              "fetch_failed": {"type": "integer", "minimum": 0},
+              "excluded_by_terms": {"type": "integer", "minimum": 0},
+              "games": {"type": "array", "items": {"type": "string"}}
+            }
+          }
+        },
+        "excluded": {
+          "type": "array",
+          "description": "each input the register held back from this release, named without the reason; a source kept internal is never named here",
+          "items": {"type": "object", "required": ["source"], "additionalProperties": false, "properties": {"source": {"type": "string"}, "feeds": {"type": "array", "items": {"type": "string"}}, "tables": {"type": "array", "items": {"type": "string"}}}}
+        },
+        "behaviours": {
+          "type": "object",
+          "description": "for the behaviours dataset: per game, the share of items at or above each status",
+          "additionalProperties": {"type": "object", "additionalProperties": {"type": "number", "minimum": 0, "maximum": 1}}
+        }
+      }
+    },
+    "consented_cells": {
+      "type": "object",
+      "required": ["min_contributors", "max_contributor_share", "difference_check"],
+      "additionalProperties": false,
+      "description": "present where a table holds rows with basis = consented: the limits the release step applied to every such cell",
+      "properties": {
+        "min_contributors": {"type": "integer", "minimum": 1, "description": "distinct contributors a published cell must draw on"},
+        "max_contributor_share": {"type": "number", "exclusiveMinimum": 0, "maximum": 1, "description": "the largest share of a cell one contributor may account for"},
+        "difference_check": {"type": "boolean", "description": "whether cells whose change from the previous release comes from too few contributors were suppressed"},
+        "suppressed": {"type": "integer", "minimum": 0, "description": "how many cells were left out"}
+      }
+    },
+    "environment": {
+      "type": "object",
+      "required": ["image", "threads", "platform", "code"],
+      "additionalProperties": false,
+      "description": "the published environment: anyone who rebuilds in it gets the same bytes; elsewhere, the content digests say whether any value differs",
+      "properties": {
+        "image": {"type": "string", "pattern": "^[^@\\s]+@sha256:[0-9a-f]{64}$", "description": "the container image by digest"},
+        "threads": {"type": "integer", "minimum": 1},
+        "platform": {
+          "type": "object",
+          "required": ["os", "arch"],
+          "additionalProperties": false,
+          "properties": {"os": {"type": "string"}, "arch": {"type": "string"}, "kernel": {"type": "string"}}
+        },
+        "lockfile_sha256": {"$ref": "#/$defs/sha256"},
+        "engines": {"type": "object", "additionalProperties": {"type": "string"}, "description": "library name to version"},
+        "parquet": {"type": "object", "description": "the pinned writer settings"},
+        "code": {
+          "type": "object",
+          "required": ["repository", "tag", "commit"],
+          "additionalProperties": false,
+          "properties": {
+            "repository": {"type": "string", "format": "uri"},
+            "tag": {"type": "string"},
+            "commit": {"type": "string", "pattern": "^[0-9a-f]{40}$"},
+            "doi": {"$ref": "#/$defs/doi", "description": "the software DOI of that tag"}
+          }
+        },
+        "curation_commit": {"type": "string", "pattern": "^[0-9a-f]{40}$"}
+      }
+    },
+    "models": {
+      "type": "array",
+      "description": "trained artefacts the release read, each a hashed input",
+      "items": {
+        "type": "object",
+        "required": ["name", "version", "sha256"],
+        "additionalProperties": false,
+        "properties": {
+          "name": {"type": "string"},
+          "version": {"type": "string"},
+          "sha256": {"$ref": "#/$defs/sha256"},
+          "license": {"type": "string"},
+          "url": {"type": "string", "format": "uri"},
+          "run": {"$ref": "#/$defs/sha256", "description": "the run record of the training run, when Riffle trained it"}
+        }
+      }
+    },
+    "tables": {
+      "type": "array",
+      "minItems": 1,
+      "description": "every Parquet file, with two digests: the bytes, and the content (the rows in key order, each in RFC 8785 canonical JSON)",
+      "items": {
+        "type": "object",
+        "required": ["path", "bytes", "sha256", "content_sha256", "rows", "table", "schema_version"],
+        "additionalProperties": false,
+        "properties": {
+          "path": {"type": "string"},
+          "bytes": {"type": "integer", "minimum": 0},
+          "sha256": {"$ref": "#/$defs/sha256"},
+          "content_sha256": {"$ref": "#/$defs/sha256"},
+          "rows": {"type": "integer", "minimum": 0},
+          "table": {"type": "string"},
+          "schema_version": {"$ref": "#/$defs/semver"}
+        }
+      }
+    },
+    "other_files": {
+      "type": "array",
+      "description": "every other file in the release but the manifest, SHA256SUMS, and the signature bundles: schemas, CSV copies, per-item and per-set JSON, descriptors",
+      "items": {
+        "type": "object",
+        "required": ["path", "bytes", "sha256"],
+        "additionalProperties": false,
+        "properties": {"path": {"type": "string"}, "bytes": {"type": "integer", "minimum": 0}, "sha256": {"$ref": "#/$defs/sha256"}}
+      }
+    },
+    "schemas": {"type": "object", "additionalProperties": {"type": "string"}, "description": "table name to the path of its Arrow schema JSON, with every column's description"},
+    "compatibility": {"type": "object", "additionalProperties": {"type": "integer", "minimum": 0}, "description": "table name to the oldest schema major a reader may assume; 0 while a table's schema may still change at any time"},
+    "diff": {
+      "type": "object",
+      "required": ["data", "changelog"],
+      "additionalProperties": false,
+      "description": "the difference from the predecessor: added, retired, removed, and changed keys, each change classed world, correction, or schema",
+      "properties": {
+        "data": {"type": "string", "description": "path of diff.json"},
+        "changelog": {"type": "string", "description": "path of CHANGELOG.md"},
+        "against": {"$ref": "#/$defs/version"}
+      }
+    },
+    "datasheet": {"type": "string", "description": "path of datasheet.md"},
+    "citation": {"type": "string", "description": "path of the dataset's CITATION.cff"},
+    "croissant": {"type": "string", "description": "path of croissant.json"},
+    "datapackage": {"type": "string", "description": "path of datapackage.json; all four descriptors are rendered from the dataset's one description"},
+    "provenance": {
+      "type": "object",
+      "required": ["statement", "predicate_type", "level"],
+      "additionalProperties": false,
+      "properties": {
+        "statement": {"type": "string", "description": "path of provenance.intoto.json, an in-toto statement"},
+        "predicate_type": {"const": "https://slsa.dev/provenance/v1"},
+        "level": {"type": "string", "description": "the claim in words"}
+      }
+    },
+    "signatures": {"type": "object", "additionalProperties": {"type": "string"}, "description": "signed file name to its Sigstore bundle; at least manifest.json and SHA256SUMS, and the provenance statement, whose bundle attests it rather than signs it"},
+    "deposit": {
+      "type": "object",
+      "required": ["archives"],
+      "additionalProperties": false,
+      "description": "the layout of a deposit, which keeps no folders: the top-level files, and one deterministic archive per table",
+      "properties": {
+        "archives": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["path", "bytes", "sha256", "table", "members"],
+            "additionalProperties": false,
+            "properties": {
+              "path": {"type": "string"},
+              "bytes": {"type": "integer", "minimum": 0},
+              "sha256": {"$ref": "#/$defs/sha256"},
+              "table": {"type": "string"},
+              "members": {
+                "type": "array",
+                "items": {"type": "object", "required": ["path", "sha256"], "additionalProperties": false, "properties": {"path": {"type": "string"}, "sha256": {"$ref": "#/$defs/sha256"}}}
+              }
+            }
+          }
+        },
+        "slice": {"type": "string", "description": "for a time series deposited by year: the year, or 'open year', this deposit holds"}
+      }
+    }
+  },
+  "allOf": [
+    {"if": {"properties": {"channel": {"const": "deposit"}}}, "then": {"required": ["doi", "deposit"]}},
+    {"if": {"properties": {"channel": {"enum": ["latest", "private"]}}}, "then": {"not": {"required": ["doi"]}}},
+    {"if": {"properties": {"channel": {"enum": ["latest", "deposit"]}}}, "then": {"properties": {"permissions": {"items": {"properties": {"permission": {"const": "release"}}}}}}}
+  ]
+}

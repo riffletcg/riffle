@@ -1,0 +1,15 @@
+# How the metagame dataset is described in each release: its title, summary, makers, and terms.
+version = 1
+title = "Riffle metagame"
+summary = "Published tournament events, their deck lists, the cards in each list, and archetype labels, with every player named only by a keyed pseudonym."
+creators = [{ "family-names" = "Keltz", "given-names" = "Brandon M." }]
+# Riffle licenses only its own contribution; every column taken from a source names it as its origin.
+licence = "CC-BY-4.0"
+cadence = "after every nightly build that passes its gates, and quarterly as a deposit"
+# Requests about the data, a player's withdrawal among them, go to the legal address, not a public tracker.
+contact = "legal@riffle.gg"
+keywords = ["trading card games", "metagame", "deck lists", "open data", "Magic: The Gathering"]
+caveats = [
+    "No table names a player; the same player has the same pseudonym in every release.",
+    "Rows from a source whose terms do not allow publishing are left out.",
+]

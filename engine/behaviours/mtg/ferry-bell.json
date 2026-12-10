@@ -1,0 +1,35 @@
+{
+  "language_version": "0.5.0",
+  "item_id": "ferry-bell",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "returning-a-permanent-as-a-cost"
+  ],
+  "behaviour": {
+    "name": "Ferry Bell",
+    "cost": "{1}",
+    "types": [
+      "artifact"
+    ],
+    "abilities": [
+      {
+        "kind": "activated",
+        "cost": {
+          "return_to_hand": {
+            "filter": {
+              "types": [
+                "creature"
+              ]
+            }
+          }
+        },
+        "effects": [
+          {
+            "draw": {}
+          }
+        ]
+      }
+    ]
+  }
+}

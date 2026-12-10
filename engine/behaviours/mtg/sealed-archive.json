@@ -1,0 +1,33 @@
+{
+  "language_version": "0.5.0",
+  "item_id": "sealed-archive",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "step-skipped"
+  ],
+  "behaviour": {
+    "name": "Sealed Archive",
+    "cost": "{1}{U}",
+    "types": [
+      "enchantment"
+    ],
+    "subtypes": [],
+    "abilities": [
+      {
+        "kind": "static",
+        "effect": {
+          "replacement": {
+            "event": {
+              "begin": {
+                "step": "draw",
+                "whose": "you"
+              }
+            },
+            "with": "nothing"
+          }
+        }
+      }
+    ]
+  }
+}

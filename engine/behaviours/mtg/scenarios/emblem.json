@@ -1,0 +1,82 @@
+{
+  "name": "emblem",
+  "rules": [
+    "114.1",
+    "114.2",
+    "114.4"
+  ],
+  "about": "An effect may give a player an emblem: an object in the command zone that is no card, whose abilities work from there for the rest of the game, unaffected by what happens on the battlefield.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Plains",
+          "Plains",
+          "Grizzly Bears"
+        ],
+        "hand": [
+          "Emblem Lesson"
+        ],
+        "library": [
+          "Plains"
+        ]
+      },
+      {
+        "library": [
+          "Plains"
+        ]
+      }
+    ]
+  },
+  "steps": [
+    {
+      "cast": {
+        "player": 0,
+        "card": "Emblem Lesson"
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "zones": [
+          {
+            "card": "Emblem",
+            "zone": "command"
+          }
+        ],
+        "battlefield": [
+          {
+            "name": "Grizzly Bears",
+            "power": 3,
+            "toughness": 3
+          }
+        ],
+        "graveyard": [
+          1,
+          0
+        ]
+      }
+    },
+    {
+      "turn": {
+        "player": 1
+      }
+    },
+    {
+      "turn": {
+        "player": 0,
+        "until": "draw"
+      }
+    },
+    {
+      "expect": {
+        "life": [
+          21,
+          20
+        ]
+      }
+    }
+  ]
+}

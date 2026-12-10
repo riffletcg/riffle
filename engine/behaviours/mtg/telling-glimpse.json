@@ -1,0 +1,54 @@
+{
+  "language_version": "0.5.0",
+  "item_id": "telling-glimpse",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "reveal-top-card"
+  ],
+  "behaviour": {
+    "name": "Telling Glimpse",
+    "cost": "{U}",
+    "types": [
+      "sorcery"
+    ],
+    "abilities": [
+      {
+        "kind": "spell",
+        "effects": [
+          {
+            "reveal": {
+              "what": {
+                "top": "you"
+              },
+              "then": [
+                {
+                  "if": {
+                    "condition": {
+                      "matches": {
+                        "what": "it",
+                        "filter": {
+                          "types": [
+                            "land"
+                          ]
+                        }
+                      }
+                    },
+                    "then": [
+                      {
+                        "return": {
+                          "what": "it",
+                          "to": "hand"
+                        }
+                      }
+                    ]
+                  }
+                }
+              ]
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

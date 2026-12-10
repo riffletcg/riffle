@@ -1,0 +1,48 @@
+{
+  "language_version": "0.5.0",
+  "item_id": "verdant-chorus",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "triggered-mana-of-a-counted-amount"
+  ],
+  "behaviour": {
+    "name": "Verdant Chorus",
+    "cost": "{G}",
+    "types": [
+      "enchantment"
+    ],
+    "abilities": [
+      {
+        "kind": "triggered",
+        "when": {
+          "tapped_for_mana": {
+            "what": {
+              "each": {
+                "subtypes": [
+                  "forest"
+                ],
+                "controller": "you"
+              }
+            }
+          }
+        },
+        "effects": [
+          {
+            "add_mana": {
+              "mana": "{G}",
+              "times": {
+                "count": {
+                  "types": [
+                    "creature"
+                  ],
+                  "controller": "you"
+                }
+              }
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

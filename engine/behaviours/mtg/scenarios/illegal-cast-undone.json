@@ -1,0 +1,98 @@
+{
+  "name": "illegal-cast-undone",
+  "rules": [
+    "734.1",
+    "734.2"
+  ],
+  "about": "A player who starts to cast a spell and cannot finish undoes the whole of it: Lotus Petal sacrificed for green mana cannot pay for Lightning Bolt with a Forest beside it, so the Petal is back and the Bolt is in hand. The player keeps priority and casts it again the legal way.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Lotus Petal",
+          "Forest"
+        ],
+        "hand": [
+          "Lightning Bolt"
+        ]
+      },
+      {}
+    ]
+  },
+  "steps": [
+    {
+      "cast": {
+        "player": 0,
+        "card": "Lightning Bolt",
+        "choose": [
+          {
+            "target": "player 1"
+          },
+          {
+            "tap": "Lotus Petal"
+          },
+          {
+            "colour": "G"
+          }
+        ],
+        "illegal": true
+      }
+    },
+    {
+      "expect": {
+        "life": [
+          20,
+          20
+        ],
+        "hand": [
+          1,
+          0
+        ],
+        "pool": [
+          0,
+          0
+        ],
+        "battlefield": [
+          {
+            "name": "Lotus Petal"
+          },
+          {
+            "name": "Forest",
+            "tapped": false
+          }
+        ]
+      }
+    },
+    {
+      "cast": {
+        "player": 0,
+        "card": "Lightning Bolt",
+        "choose": [
+          {
+            "target": "player 1"
+          },
+          {
+            "tap": "Lotus Petal"
+          },
+          {
+            "colour": "R"
+          }
+        ]
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "life": [
+          20,
+          17
+        ],
+        "absent": [
+          "Lotus Petal"
+        ]
+      }
+    }
+  ]
+}

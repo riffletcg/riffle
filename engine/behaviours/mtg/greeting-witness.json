@@ -1,0 +1,46 @@
+{
+  "language_version": "0.5.0",
+  "item_id": "greeting-witness",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "entering-together-see-each-other-enter"
+  ],
+  "behaviour": {
+    "name": "Greeting Witness",
+    "cost": "{1}{W}",
+    "types": [
+      "creature"
+    ],
+    "subtypes": [
+      "cleric"
+    ],
+    "power": 1,
+    "toughness": 3,
+    "abilities": [
+      {
+        "kind": "triggered",
+        "when": {
+          "moves": {
+            "what": {
+              "each": {
+                "types": [
+                  "creature"
+                ],
+                "other": true
+              }
+            },
+            "to": "battlefield"
+          }
+        },
+        "effects": [
+          {
+            "gain_life": {
+              "amount": 1
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

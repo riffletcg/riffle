@@ -1,0 +1,94 @@
+{
+  "name": "aura-on-what-it-may-no-longer-enchant",
+  "rules": [
+    "303.4c",
+    "303.4e",
+    "704.5m"
+  ],
+  "about": "An Aura's controller and the enchanted creature's controller are different players. When the creature grows past what the Aura may enchant, the Aura is put into its owner's graveyard, and the creature loses what the Aura gave it.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Plains"
+        ],
+        "hand": [
+          "Featherweight Charm"
+        ]
+      },
+      {
+        "battlefield": [
+          "Grizzly Bears",
+          "Forest"
+        ],
+        "hand": [
+          "Giant Growth"
+        ]
+      }
+    ]
+  },
+  "steps": [
+    {
+      "cast": {
+        "player": 0,
+        "card": "Featherweight Charm"
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "battlefield": [
+          {
+            "name": "Featherweight Charm",
+            "controller": 0,
+            "attached_to": "Grizzly Bears"
+          },
+          {
+            "name": "Grizzly Bears",
+            "controller": 1,
+            "keywords": [
+              "flying"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "cast": {
+        "player": 1,
+        "card": "Giant Growth"
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "absent": [
+          "Featherweight Charm"
+        ],
+        "zones": [
+          {
+            "card": "Featherweight Charm",
+            "zone": "graveyard"
+          }
+        ],
+        "hand": [
+          0,
+          0
+        ],
+        "battlefield": [
+          {
+            "name": "Grizzly Bears",
+            "power": 5,
+            "not_keywords": [
+              "flying"
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,1 @@
+{{ shared('booster_sheets') }}

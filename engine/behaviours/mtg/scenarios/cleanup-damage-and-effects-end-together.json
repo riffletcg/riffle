@@ -1,0 +1,75 @@
+{
+  "name": "cleanup-damage-and-effects-end-together",
+  "rules": [
+    "514.2"
+  ],
+  "about": "A 2/2 made 5/5 until the end of the turn has 4 damage marked on it. In the cleanup step the damage is removed and the effect ends at the same moment, so it survives.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Grizzly Bears",
+          "Forest"
+        ],
+        "hand": [
+          "Giant Growth"
+        ]
+      },
+      {
+        "battlefield": [
+          "Mountain",
+          "Mountain"
+        ],
+        "hand": [
+          "Heavy Strike"
+        ]
+      }
+    ]
+  },
+  "steps": [
+    {
+      "cast": {
+        "player": 0,
+        "card": "Giant Growth"
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "cast": {
+        "player": 1,
+        "card": "Heavy Strike"
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "battlefield": [
+          {
+            "name": "Grizzly Bears",
+            "power": 5,
+            "damage": 4
+          }
+        ]
+      }
+    },
+    {
+      "end_turn": {}
+    },
+    {
+      "expect": {
+        "battlefield": [
+          {
+            "name": "Grizzly Bears",
+            "power": 2,
+            "toughness": 2,
+            "damage": 0
+          }
+        ]
+      }
+    }
+  ]
+}

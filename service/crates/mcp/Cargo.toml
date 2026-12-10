@@ -1,0 +1,25 @@
+[package]
+name = "riffle-service-mcp"
+version = "0.1.0"
+description = "The agent-tool server: Riffle's API offered to agents as tools under the Model Context Protocol, served beside the API and held to its accounts, scopes, and limits"
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+axum = { version = "0.8", default-features = false, features = ["json", "matched-path", "tokio"] }
+percent-encoding = "2"
+riffle-service-accounts.workspace = true
+riffle-service-kernel.workspace = true
+riffle-service-limits.workspace = true
+serde_json = "1"
+tower = { version = "0.5", default-features = false, features = ["util"] }
+url = "2"
+utoipa = "6"
+
+[dev-dependencies]
+tokio = { version = "1", features = ["macros", "rt"] }
+
+[lints]
+workspace = true

@@ -1,0 +1,43 @@
+{
+  "name": "beginning-of-combat-trigger",
+  "rules": [
+    "507.2",
+    "506.1"
+  ],
+  "about": "An ability that triggers at the beginning of combat on its controller's turn triggers as the beginning of combat step begins, and the active player gets priority with it on the stack.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Battle Herald"
+        ]
+      },
+      {}
+    ]
+  },
+  "steps": [
+    {
+      "begin": {
+        "step": "beginning_of_combat"
+      }
+    },
+    {
+      "expect": {
+        "stack": [
+          "ability of Battle Herald"
+        ]
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "life": [
+          21,
+          20
+        ]
+      }
+    }
+  ]
+}

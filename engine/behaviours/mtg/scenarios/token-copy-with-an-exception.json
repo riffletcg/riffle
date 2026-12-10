@@ -1,0 +1,112 @@
+{
+  "name": "token-copy-with-an-exception",
+  "rules": [
+    "707.2",
+    "707.9b",
+    "111.1"
+  ],
+  "about": "A spell creates a token that is a copy of a creature, except that it is an artifact and has haste. A creature that then enters as a copy of the token is an artifact with haste as well, but it is not a token, since being a token is not a copiable value.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Island",
+          "Island",
+          "Island",
+          "Island",
+          "Island",
+          "Island"
+        ],
+        "hand": [
+          "Reflection Rite",
+          "Clone"
+        ]
+      },
+      {
+        "battlefield": [
+          "Grizzly Bears"
+        ]
+      }
+    ]
+  },
+  "steps": [
+    {
+      "cast": {
+        "player": 0,
+        "card": "Reflection Rite"
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "battlefield": [
+          {
+            "name": "Grizzly Bears",
+            "controller": 0,
+            "token": true,
+            "keywords": [
+              "haste"
+            ],
+            "types": [
+              "artifact",
+              "creature"
+            ]
+          }
+        ],
+        "can_attack": [
+          "Grizzly Bears (player 0)"
+        ]
+      }
+    },
+    {
+      "cast": {
+        "player": 0,
+        "card": "Clone"
+      }
+    },
+    {
+      "resolve": {
+        "choose": [
+          {
+            "object": "Grizzly Bears (player 0)"
+          }
+        ]
+      }
+    },
+    {
+      "expect": {
+        "battlefield": [
+          {
+            "name": "Grizzly Bears",
+            "controller": 0,
+            "count": 1,
+            "token": false,
+            "keywords": [
+              "haste"
+            ],
+            "types": [
+              "artifact",
+              "creature"
+            ]
+          },
+          {
+            "name": "Grizzly Bears",
+            "controller": 0,
+            "count": 1,
+            "token": true
+          },
+          {
+            "name": "Grizzly Bears",
+            "controller": 1,
+            "count": 1,
+            "types": [
+              "creature"
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

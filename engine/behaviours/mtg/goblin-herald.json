@@ -1,0 +1,43 @@
+{
+  "language_version": "0.5.0",
+  "item_id": "goblin-herald",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "kindred"
+  ],
+  "behaviour": {
+    "name": "Goblin Herald",
+    "cost": "{1}{R}",
+    "types": [
+      "creature"
+    ],
+    "subtypes": [
+      "goblin"
+    ],
+    "power": 1,
+    "toughness": 1,
+    "abilities": [
+      {
+        "kind": "triggered",
+        "when": {
+          "casts": {
+            "who": "you",
+            "what": {
+              "subtypes": [
+                "goblin"
+              ]
+            }
+          }
+        },
+        "effects": [
+          {
+            "gain_life": {
+              "amount": 1
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

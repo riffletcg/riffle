@@ -1,0 +1,55 @@
+{
+  "name": "as-much-as-possible",
+  "rules": [
+    "609.3"
+  ],
+  "about": "An effect that tells a player to discard two cards when they hold one does as much as it can: the player discards the one.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Swamp",
+          "Swamp"
+        ],
+        "hand": [
+          "Discard Lesson"
+        ]
+      },
+      {
+        "hand": [
+          "Grizzly Bears"
+        ]
+      }
+    ]
+  },
+  "steps": [
+    {
+      "cast": {
+        "player": 0,
+        "card": "Discard Lesson",
+        "choose": [
+          {
+            "target": "player 1"
+          }
+        ]
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "hand": [
+          0,
+          0
+        ],
+        "zones": [
+          {
+            "card": "Grizzly Bears",
+            "zone": "graveyard"
+          }
+        ]
+      }
+    }
+  ]
+}

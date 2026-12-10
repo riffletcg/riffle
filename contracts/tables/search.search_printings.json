@@ -1,0 +1,389 @@
+{
+ "fields": [
+  {
+   "children": [],
+   "metadata": [
+    {
+     "key": "origin",
+     "value": "riffle"
+    }
+   ],
+   "name": "product_id",
+   "nullable": false,
+   "type": {
+    "name": "utf8"
+   }
+  },
+  {
+   "children": [],
+   "metadata": [
+    {
+     "key": "origin",
+     "value": "riffle"
+    }
+   ],
+   "name": "item_id",
+   "nullable": false,
+   "type": {
+    "name": "utf8"
+   }
+  },
+  {
+   "children": [],
+   "metadata": [
+    {
+     "key": "description",
+     "value": "The game the row belongs to."
+    },
+    {
+     "key": "origin",
+     "value": "riffle"
+    }
+   ],
+   "name": "game_id",
+   "nullable": false,
+   "type": {
+    "name": "utf8"
+   }
+  },
+  {
+   "children": [],
+   "metadata": [
+    {
+     "key": "description",
+     "value": "The set's code, in lower case."
+    },
+    {
+     "key": "origin",
+     "value": "catalog"
+    }
+   ],
+   "name": "set",
+   "nullable": true,
+   "type": {
+    "name": "utf8"
+   }
+  },
+  {
+   "children": [],
+   "metadata": [
+    {
+     "key": "origin",
+     "value": "catalog"
+    }
+   ],
+   "name": "number",
+   "nullable": false,
+   "type": {
+    "name": "utf8"
+   }
+  },
+  {
+   "children": [],
+   "metadata": [
+    {
+     "key": "description",
+     "value": "The publisher's id for the card, as printed and as collection.csv writes it, which its editions share; empty for a game that prints none."
+    },
+    {
+     "key": "origin",
+     "value": "catalog"
+    }
+   ],
+   "name": "card_id",
+   "nullable": true,
+   "type": {
+    "name": "utf8"
+   }
+  },
+  {
+   "children": [],
+   "metadata": [
+    {
+     "key": "description",
+     "value": "The edition, as collection.csv writes it: alpha, unlimited, first, or none for a set printed in one edition; empty for a game that prints none."
+    },
+    {
+     "key": "origin",
+     "value": "catalog"
+    }
+   ],
+   "name": "edition",
+   "nullable": true,
+   "type": {
+    "name": "utf8"
+   }
+  },
+  {
+   "children": [],
+   "metadata": [
+    {
+     "key": "description",
+     "value": "The art variations joined by +, such as extended_art, as collection.csv writes them; empty for the normal art and for a game that prints none."
+    },
+    {
+     "key": "origin",
+     "value": "catalog"
+    }
+   ],
+   "name": "art_variation",
+   "nullable": true,
+   "type": {
+    "name": "utf8"
+   }
+  },
+  {
+   "children": [],
+   "metadata": [
+    {
+     "key": "description",
+     "value": "Magic's frame, as Scryfall gives it, such as 1997, 2015, or future; empty for a game that prints none."
+    },
+    {
+     "key": "origin",
+     "value": "catalog"
+    }
+   ],
+   "name": "frame",
+   "nullable": true,
+   "type": {
+    "name": "utf8"
+   }
+  },
+  {
+   "children": [],
+   "metadata": [
+    {
+     "key": "description",
+     "value": "Magic's border colour, as Scryfall gives it: black, white, borderless, silver, yellow, or gold; empty for a game that prints none."
+    },
+    {
+     "key": "origin",
+     "value": "catalog"
+    }
+   ],
+   "name": "border",
+   "nullable": true,
+   "type": {
+    "name": "utf8"
+   }
+  },
+  {
+   "children": [],
+   "metadata": [
+    {
+     "key": "description",
+     "value": "Whether Scryfall marks the Magic printing a promo; empty for a game that prints none."
+    },
+    {
+     "key": "origin",
+     "value": "catalog"
+    }
+   ],
+   "name": "promo",
+   "nullable": true,
+   "type": {
+    "name": "bool"
+   }
+  },
+  {
+   "children": [],
+   "metadata": [
+    {
+     "key": "origin",
+     "value": "riffle"
+    }
+   ],
+   "name": "lang",
+   "nullable": false,
+   "type": {
+    "name": "utf8"
+   }
+  },
+  {
+   "children": [],
+   "metadata": [
+    {
+     "key": "origin",
+     "value": "catalog"
+    }
+   ],
+   "name": "rarity",
+   "nullable": true,
+   "type": {
+    "name": "utf8"
+   }
+  },
+  {
+   "children": [
+    {
+     "children": [],
+     "metadata": [],
+     "name": "item",
+     "nullable": true,
+     "type": {
+      "name": "utf8"
+     }
+    }
+   ],
+   "metadata": [
+    {
+     "key": "origin",
+     "value": "catalog"
+    }
+   ],
+   "name": "finishes",
+   "nullable": false,
+   "type": {
+    "name": "list"
+   }
+  },
+  {
+   "children": [],
+   "metadata": [
+    {
+     "key": "origin",
+     "value": "riffle"
+    }
+   ],
+   "name": "illustration_id",
+   "nullable": true,
+   "type": {
+    "name": "utf8"
+   }
+  },
+  {
+   "children": [
+    {
+     "children": [],
+     "metadata": [],
+     "name": "item",
+     "nullable": true,
+     "type": {
+      "name": "utf8"
+     }
+    }
+   ],
+   "metadata": [
+    {
+     "key": "origin",
+     "value": "riffle"
+    }
+   ],
+   "name": "art_tags",
+   "nullable": false,
+   "type": {
+    "name": "list"
+   }
+  },
+  {
+   "children": [],
+   "metadata": [
+    {
+     "key": "description",
+     "value": "The day the printing was released."
+    },
+    {
+     "key": "origin",
+     "value": "catalog"
+    }
+   ],
+   "name": "date",
+   "nullable": true,
+   "type": {
+    "name": "date",
+    "unit": "DAY"
+   }
+  },
+  {
+   "children": [
+    {
+     "children": [
+      {
+       "children": [],
+       "metadata": [],
+       "name": "key",
+       "nullable": false,
+       "type": {
+        "name": "utf8"
+       }
+      },
+      {
+       "children": [],
+       "metadata": [],
+       "name": "value",
+       "nullable": true,
+       "type": {
+        "name": "utf8"
+       }
+      }
+     ],
+     "metadata": [],
+     "name": "entries",
+     "nullable": false,
+     "type": {
+      "name": "struct"
+     }
+    }
+   ],
+   "metadata": [
+    {
+     "key": "description",
+     "value": "The lowest price on the newest day it has one, as a decimal, by currency for a nonfoil and by currency and finish for another, as usd_foil; only from sources that may be published."
+    },
+    {
+     "key": "origin",
+     "value": "market"
+    }
+   ],
+   "name": "prices",
+   "nullable": false,
+   "type": {
+    "keysSorted": false,
+    "name": "map"
+   }
+  },
+  {
+   "children": [],
+   "metadata": [
+    {
+     "key": "description",
+     "value": "The stamp of the capture where the row last changed."
+    },
+    {
+     "key": "origin",
+     "value": "riffle"
+    }
+   ],
+   "name": "updated_at",
+   "nullable": false,
+   "type": {
+    "name": "timestamp",
+    "timezone": "UTC",
+    "unit": "MICROSECOND"
+   }
+  }
+ ],
+ "metadata": [
+  {
+   "key": "dataset",
+   "value": "search"
+  },
+  {
+   "key": "description",
+   "value": "Each printing with every printing-level field the search language asks about, what collection.csv names it by, a Magic printing's frame, border, and promo, and the newest day's lowest price."
+  },
+  {
+   "key": "key",
+   "value": "[\"product_id\"]"
+  },
+  {
+   "key": "schema_version",
+   "value": "1"
+  },
+  {
+   "key": "table",
+   "value": "search_printings"
+  }
+ ]
+}

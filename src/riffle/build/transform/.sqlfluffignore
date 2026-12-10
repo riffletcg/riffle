@@ -1,0 +1,4 @@
+# Macros, the generic tests included, are Jinja that dbt expands into the models, which are
+# linted in their place; sqlfluff skips them anyway, with a warning for each.
+macros/
+tests/generic/

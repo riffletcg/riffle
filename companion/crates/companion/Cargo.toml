@@ -1,0 +1,23 @@
+[package]
+name = "riffle-companion"
+version = "0.1.0"
+description = "Everything Riffle's desktop companion does without a window: following a game client's log, keeping the person's games, and analysing them"
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+riffle-core-api.workspace = true
+riffle-core-imports.workspace = true
+riffle-core-math.workspace = true
+riffle-core-store.workspace = true
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sha2 = "0.11"
+
+[dev-dependencies]
+tempfile = "3"
+
+[lints]
+workspace = true

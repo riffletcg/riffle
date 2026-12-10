@@ -1,0 +1,75 @@
+{
+  "name": "keyword-convoke",
+  "rules": [
+    "702.51a",
+    "601.2h"
+  ],
+  "about": "Each creature its controller taps while casting a spell with convoke pays for one generic mana or one mana of that creature's colour.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Exalted Adept",
+          "Grizzly Bears",
+          "Raging Goblin",
+          "Llanowar Elves"
+        ],
+        "hand": [
+          "Convoke Lesson"
+        ]
+      },
+      {}
+    ]
+  },
+  "steps": [
+    {
+      "expect": {
+        "can": [
+          {
+            "player": 0,
+            "cast": "Convoke Lesson"
+          }
+        ]
+      }
+    },
+    {
+      "cast": {
+        "player": 0,
+        "card": "Convoke Lesson"
+      }
+    },
+    {
+      "expect": {
+        "battlefield": [
+          {
+            "name": "Exalted Adept",
+            "tapped": true
+          },
+          {
+            "name": "Grizzly Bears",
+            "tapped": true
+          },
+          {
+            "name": "Raging Goblin",
+            "tapped": true
+          },
+          {
+            "name": "Llanowar Elves",
+            "tapped": true
+          }
+        ]
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "life": [
+          24,
+          20
+        ]
+      }
+    }
+  ]
+}

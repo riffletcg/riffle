@@ -1,0 +1,10 @@
+{
+  "threshold": 0.9,
+  "margin": 0.05,
+  "picture_weight": 0.6,
+  "code_weight": 0.2,
+  "number_weight": 0.15,
+  "language_weight": 0.05,
+  "code_vetoes": true,
+  "measured": false
+}

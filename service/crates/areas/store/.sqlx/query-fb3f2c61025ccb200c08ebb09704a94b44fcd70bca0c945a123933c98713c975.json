@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "WITH sent AS (\n               SELECT DISTINCT ON (game_id, product_id, finish, lang, condition) *\n               FROM ROWS FROM (jsonb_to_recordset($2) AS (game_id text, product_id text, finish text, lang text,\n                   condition text, quantity integer, price numeric))\n                   WITH ORDINALITY AS l(game_id, product_id, finish, lang, condition, quantity, price, n)\n               ORDER BY game_id, product_id, finish, lang, condition, n DESC\n           ), taken AS (\n               DELETE FROM stock k USING sent\n               WHERE k.store_id = $1 AND sent.quantity = 0\n                 AND (k.game_id, k.product_id, k.finish, k.lang, k.condition)\n                   = (sent.game_id, sent.product_id, sent.finish, sent.lang, sent.condition)\n           )\n           INSERT INTO stock (store_id, game_id, product_id, finish, lang, condition, quantity, price)\n           SELECT $1, game_id, product_id, finish, lang, condition, quantity, price FROM sent\n           WHERE quantity IS DISTINCT FROM 0\n           ON CONFLICT (store_id, game_id, product_id, finish, lang, condition)\n           DO UPDATE SET quantity = excluded.quantity, price = excluded.price",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Jsonb"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "fb3f2c61025ccb200c08ebb09704a94b44fcd70bca0c945a123933c98713c975"
+}

@@ -1,0 +1,115 @@
+{
+  "name": "layer-dependency",
+  "rules": [
+    "613.1d",
+    "613.8a",
+    "613.8b",
+    "305.7"
+  ],
+  "about": "One effect makes every land a Swamp as well; a newer one makes nonbasic lands Mountains. Both change types, and by age the older would apply first. But the newer effect takes away the ability that makes the older one, so the older depends on it and waits: the land that made every land a Swamp is a Mountain with one mana ability, and no land is a Swamp.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Urborg, Tomb of Yawgmoth",
+          "Forest",
+          "Crystal Vein",
+          "Mountain",
+          "Mountain",
+          "Mountain"
+        ],
+        "hand": [
+          "Blood Moon"
+        ]
+      },
+      {
+        "battlefield": [
+          "Island"
+        ]
+      }
+    ]
+  },
+  "steps": [
+    {
+      "expect": {
+        "battlefield": [
+          {
+            "name": "Urborg, Tomb of Yawgmoth",
+            "subtypes": [
+              "swamp"
+            ],
+            "abilities": 2
+          },
+          {
+            "name": "Forest",
+            "subtypes": [
+              "forest",
+              "swamp"
+            ],
+            "abilities": 2
+          },
+          {
+            "name": "Crystal Vein",
+            "subtypes": [
+              "swamp"
+            ],
+            "abilities": 3
+          },
+          {
+            "name": "Island",
+            "controller": 1,
+            "subtypes": [
+              "island",
+              "swamp"
+            ],
+            "abilities": 2
+          }
+        ]
+      }
+    },
+    {
+      "cast": {
+        "player": 0,
+        "card": "Blood Moon"
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "battlefield": [
+          {
+            "name": "Urborg, Tomb of Yawgmoth",
+            "subtypes": [
+              "mountain"
+            ],
+            "abilities": 1
+          },
+          {
+            "name": "Forest",
+            "subtypes": [
+              "forest"
+            ],
+            "abilities": 1
+          },
+          {
+            "name": "Crystal Vein",
+            "subtypes": [
+              "mountain"
+            ],
+            "abilities": 1
+          },
+          {
+            "name": "Island",
+            "controller": 1,
+            "subtypes": [
+              "island"
+            ],
+            "abilities": 1
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,52 @@
+{
+  "language_version": "0.5.0",
+  "item_id": "ashen-remnant",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "exile-as-a-cost"
+  ],
+  "behaviour": {
+    "name": "Ashen Remnant",
+    "cost": "{1}{R}",
+    "types": [
+      "creature"
+    ],
+    "subtypes": [
+      "spirit"
+    ],
+    "power": 2,
+    "toughness": 1,
+    "abilities": [
+      {
+        "kind": "activated",
+        "cost": {
+          "exile_this": true
+        },
+        "effects": [
+          {
+            "damage": {
+              "amount": 1,
+              "to": {
+                "target": 0
+              }
+            }
+          }
+        ],
+        "zone": "graveyard",
+        "targets": [
+          {
+            "players": true,
+            "objects": {
+              "types": [
+                "creature",
+                "planeswalker",
+                "battle"
+              ]
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -1,0 +1,43 @@
+{
+  "language_version": "0.5.0",
+  "item_id": "spirit-banner",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "keyword-changeling"
+  ],
+  "behaviour": {
+    "name": "Spirit Banner",
+    "cost": "{1}{W}",
+    "types": [
+      "enchantment"
+    ],
+    "abilities": [
+      {
+        "kind": "static",
+        "effect": {
+          "continuous": {
+            "affects": {
+              "each": {
+                "types": [
+                  "creature"
+                ],
+                "subtypes": [
+                  "spirit"
+                ]
+              }
+            },
+            "modify": [
+              {
+                "add_power_toughness": [
+                  1,
+                  1
+                ]
+              }
+            ]
+          }
+        }
+      }
+    ]
+  }
+}

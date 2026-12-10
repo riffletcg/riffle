@@ -1,0 +1,71 @@
+{
+  "name": "combat-damage-at-once",
+  "rules": [
+    "510.2",
+    "704.5g"
+  ],
+  "about": "An attacker and its blocker deal their combat damage at the same moment, so each deals its damage though the other's is lethal, and both are destroyed.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Line Legionary"
+        ]
+      },
+      {
+        "battlefield": [
+          "Grizzly Bears"
+        ]
+      }
+    ]
+  },
+  "steps": [
+    {
+      "begin": {
+        "step": "declare_attackers",
+        "choose": [
+          {
+            "attack": {
+              "creature": "Line Legionary",
+              "attacks": "player 1"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "begin": {
+        "step": "declare_blockers",
+        "choose": [
+          {
+            "block": {
+              "creature": "Grizzly Bears",
+              "blocks": "Line Legionary"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "begin": {
+        "step": "combat_damage"
+      }
+    },
+    {
+      "expect": {
+        "absent": [
+          "Line Legionary",
+          "Grizzly Bears"
+        ],
+        "graveyard": [
+          1,
+          1
+        ],
+        "life": [
+          20,
+          20
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,125 @@
+{
+  "name": "flip-card",
+  "rules": [
+    "710",
+    "707.2",
+    "701.27"
+  ],
+  "about": "A flipped permanent has its flipped half's name and power and toughness, and keeps the card's mana value. It is not double-faced, so it cannot transform, and a copy of it copies the flipped half.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Apprentice Tester",
+          "Forest",
+          "Island",
+          "Island",
+          "Island",
+          "Island",
+          "Island"
+        ],
+        "hand": [
+          "Moonlit Turn",
+          "Measuring Gift",
+          "Clone"
+        ]
+      },
+      {}
+    ]
+  },
+  "steps": [
+    {
+      "activate": {
+        "player": 0,
+        "card": "Apprentice Tester"
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "battlefield": [
+          {
+            "name": "Master Tester",
+            "power": 3,
+            "toughness": 3
+          }
+        ],
+        "absent": [
+          "Apprentice Tester"
+        ]
+      }
+    },
+    {
+      "cast": {
+        "player": 0,
+        "card": "Moonlit Turn"
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "battlefield": [
+          {
+            "name": "Master Tester",
+            "power": 3,
+            "toughness": 3
+          }
+        ],
+        "absent": [
+          "Apprentice Tester"
+        ]
+      }
+    },
+    {
+      "cast": {
+        "player": 0,
+        "card": "Measuring Gift"
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "life": [
+          22,
+          20
+        ]
+      }
+    },
+    {
+      "cast": {
+        "player": 0,
+        "card": "Clone"
+      }
+    },
+    {
+      "resolve": {
+        "choose": [
+          {
+            "object": "Master Tester"
+          }
+        ]
+      }
+    },
+    {
+      "expect": {
+        "battlefield": [
+          {
+            "name": "Master Tester",
+            "count": 2,
+            "power": 3,
+            "toughness": 3
+          }
+        ],
+        "absent": [
+          "Apprentice Tester"
+        ]
+      }
+    }
+  ]
+}

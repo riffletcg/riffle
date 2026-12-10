@@ -1,0 +1,92 @@
+{
+  "name": "keyword-wither",
+  "rules": [
+    "702.80a",
+    "120.3",
+    "704.5f",
+    "702.79a"
+  ],
+  "about": "Damage from a source with wither puts that many -1/-1 counters on a creature. A 2/2 with persist dealt 2 such damage dies for having no toughness, with the counters on it, so persist does not return it. Damage from the same source takes life from a player as usual.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Wither Adept",
+          "Wither Adept"
+        ]
+      },
+      {
+        "battlefield": [
+          "Persist Adept"
+        ]
+      }
+    ]
+  },
+  "steps": [
+    {
+      "begin": {
+        "step": "declare_attackers",
+        "choose": [
+          {
+            "attack": {
+              "creature": "Wither Adept",
+              "attacks": "player 1"
+            }
+          },
+          {
+            "attack": {
+              "creature": "Wither Adept",
+              "attacks": "player 1"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "begin": {
+        "step": "declare_blockers",
+        "choose": [
+          {
+            "block": {
+              "creature": "Persist Adept",
+              "blocks": "Wither Adept"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "begin": {
+        "step": "combat_damage"
+      }
+    },
+    {
+      "expect": {
+        "life": [
+          20,
+          18
+        ],
+        "counters": [
+          {},
+          {}
+        ],
+        "stack": [],
+        "absent": [
+          "Persist Adept"
+        ],
+        "zones": [
+          {
+            "card": "Persist Adept",
+            "zone": "graveyard"
+          }
+        ],
+        "battlefield": [
+          {
+            "name": "Wither Adept",
+            "count": 1
+          }
+        ]
+      }
+    }
+  ]
+}

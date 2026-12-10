@@ -1,0 +1,23 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT jsonb_build_object(\n                'blocks', (SELECT coalesce(jsonb_agg(jsonb_build_object('blocked_id', blocked_id,\n                        'created_at', created_at)), '[]')\n                    FROM blocks WHERE blocker_id = $1),\n                'reports', (SELECT coalesce(jsonb_agg(jsonb_build_object('kind', kind, 'target_id', target_id,\n                        'reason', reason, 'created_at', created_at, 'resolved_at', resolved_at,\n                        'upheld', upheld)), '[]')\n                    FROM reports WHERE reporter_id = $1),\n                'takedowns', (SELECT coalesce(jsonb_agg(jsonb_build_object('takedown_id', takedown_id,\n                        'kind', kind, 'target_id', target_id, 'claimant_name', claimant_name, 'work', work,\n                        'received_at', received_at, 'state', state, 'countered_at', countered_at,\n                        'restore_after', restore_after)), '[]')\n                    FROM takedowns WHERE author_id = $1)\n            ) AS \"exported!\"",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "exported!",
+        "type_info": "Jsonb",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "aaf7314e2b914a4985e8027f31e04bac108fb9ffd19dd9ae303eb80819a08cd6"
+}

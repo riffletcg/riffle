@@ -1,0 +1,56 @@
+{
+  "name": "modal-double-faced-land",
+  "rules": [
+    "712",
+    "305.1"
+  ],
+  "about": "A modal double-faced card whose back face is a land may be played as that land, and it is the land drop of the turn. It enters with that face up.",
+  "setup": {
+    "players": [
+      {
+        "hand": [
+          "Valley Lesson"
+        ]
+      },
+      {}
+    ]
+  },
+  "steps": [
+    {
+      "expect": {
+        "can": [
+          {
+            "player": 0,
+            "play": "Valley Lesson"
+          }
+        ]
+      }
+    },
+    {
+      "play": {
+        "player": 0,
+        "card": "Valley Lesson",
+        "back": true
+      }
+    },
+    {
+      "expect": {
+        "battlefield": [
+          {
+            "name": "Valley Pool",
+            "types": [
+              "land"
+            ]
+          }
+        ],
+        "absent": [
+          "Valley Lesson"
+        ],
+        "hand": [
+          0,
+          0
+        ]
+      }
+    }
+  ]
+}

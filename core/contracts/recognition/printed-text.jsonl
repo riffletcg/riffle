@@ -1,0 +1,8 @@
+{"name":"a Flesh and Blood card id in the footer","game":"fab","lines":["Stand-in One","Go again","WTR001 · C"],"expected":{"signals":{"code":"WTR","number":"001"}}}
+{"name":"a Flesh and Blood set code that starts with a digit","game":"fab","lines":["1HP012"],"expected":{"signals":{"code":"1HP","number":"012"}}}
+{"name":"a Flesh and Blood card id followed by an edition mark","game":"fab","lines":["tst004 a"],"expected":{"signals":{"code":"TST","number":"004"}}}
+{"name":"six digits are not a Flesh and Blood card id","game":"fab","lines":["123456","Deal 3 damage"],"expected":{"signals":{}}}
+{"name":"Magic's number over its total, and its set and language","game":"mtg","lines":["Lightning Bolt","0123/0281 R","MH3 • EN"],"expected":{"signals":{"code":"MH3","language":"en","number":"0123"}}}
+{"name":"Magic's number beside its rarity, and a language printed by another code","game":"mtg","lines":["R 0045","LCI · JP Artist Name"],"expected":{"signals":{"code":"LCI","language":"ja","number":"0045"}}}
+{"name":"Magic's footer with nothing legible","game":"mtg","lines":["Flying","Illus. by Someone"],"expected":{"signals":{}}}
+{"name":"a game whose printed text is not read","game":"swl","lines":["WTR001","0123/0281 R"],"expected":{"signals":{}}}

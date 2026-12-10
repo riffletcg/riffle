@@ -1,0 +1,38 @@
+{
+  "language_version": "0.5.0",
+  "item_id": "search-lesson",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "keyword-search",
+    "panglacial-wurm-cast-while-searching"
+  ],
+  "behaviour": {
+    "name": "Search Lesson",
+    "cost": "{1}",
+    "types": [
+      "sorcery"
+    ],
+    "abilities": [
+      {
+        "kind": "spell",
+        "effects": [
+          {
+            "search": {
+              "filter": {
+                "supertypes": [
+                  "basic"
+                ],
+                "types": [
+                  "land"
+                ]
+              },
+              "to": "battlefield",
+              "tapped": true
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

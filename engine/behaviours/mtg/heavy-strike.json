@@ -1,0 +1,41 @@
+{
+  "language_version": "0.5.0",
+  "item_id": "heavy-strike",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "cleanup-damage-and-effects-end-together",
+    "indestructible"
+  ],
+  "behaviour": {
+    "name": "Heavy Strike",
+    "cost": "{1}{R}",
+    "types": [
+      "instant"
+    ],
+    "abilities": [
+      {
+        "kind": "spell",
+        "targets": [
+          {
+            "objects": {
+              "types": [
+                "creature"
+              ]
+            }
+          }
+        ],
+        "effects": [
+          {
+            "damage": {
+              "amount": 4,
+              "to": {
+                "target": 0
+              }
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

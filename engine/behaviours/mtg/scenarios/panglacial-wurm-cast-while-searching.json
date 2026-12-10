@@ -1,0 +1,82 @@
+{
+  "name": "panglacial-wurm-cast-while-searching",
+  "rules": [
+    "601.2",
+    "608.2",
+    "701.23",
+    "701.24"
+  ],
+  "about": "While its owner searches their library, Panglacial Wurm may be cast from it, in the middle of the searching spell's resolution. It is cast as any spell is, its cost paid, and it resolves after the spell that searched.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Forest",
+          "Forest",
+          "Forest",
+          "Forest",
+          "Forest",
+          "Forest",
+          "Forest",
+          "Forest"
+        ],
+        "hand": [
+          "Search Lesson"
+        ],
+        "library": [
+          "Panglacial Wurm",
+          "Forest"
+        ]
+      },
+      {}
+    ]
+  },
+  "steps": [
+    {
+      "cast": {
+        "player": 0,
+        "card": "Search Lesson"
+      }
+    },
+    {
+      "resolve": {
+        "choose": [
+          {
+            "object": "Forest"
+          },
+          "yes"
+        ]
+      }
+    },
+    {
+      "expect": {
+        "stack": [
+          "Panglacial Wurm"
+        ],
+        "zones": [
+          {
+            "card": "Search Lesson",
+            "zone": "graveyard"
+          }
+        ]
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "battlefield": [
+          {
+            "name": "Panglacial Wurm",
+            "power": 9
+          },
+          {
+            "name": "Forest",
+            "count": 9
+          }
+        ]
+      }
+    }
+  ]
+}

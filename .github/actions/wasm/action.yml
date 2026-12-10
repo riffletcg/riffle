@@ -1,0 +1,26 @@
+name: Build the browser packages
+description: >-
+  Build the core and the engine for WebAssembly into core/bindings/wasm/pkg and
+  engine/bindings/wasm/pkg, as ci.yml and tag-release.yml both do. Runs on Linux, after
+  checkout and `rustup toolchain install`.
+
+runs:
+  using: composite
+  steps:
+    - name: Install wasm-bindgen at the version in Cargo.lock
+      shell: bash
+      run: |
+        version=$(cargo metadata --format-version 1 --locked \
+          | jq -r '.packages[] | select(.name == "wasm-bindgen") | .version')
+        cargo install wasm-bindgen-cli --version "$version" --locked
+    - name: Build the core for the browser
+      shell: bash
+      run: core/bindings/generate wasm
+    - name: Build the engine's crates for the browser
+      shell: bash
+      run: >-
+        cargo build -p riffle-engine -p riffle-engine-mtg -p riffle-engine-fab
+        -p riffle-engine-runner -p riffle-engine-parser --target wasm32-unknown-unknown
+    - name: Build the engine for the browser
+      shell: bash
+      run: engine/bindings/generate

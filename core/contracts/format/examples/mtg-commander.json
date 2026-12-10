@@ -1,0 +1,52 @@
+{
+  "schema": 1,
+  "game": "mtg",
+  "format": "commander",
+  "name": "Commander",
+  "version": "1.0.0",
+  "author": "riffle",
+  "kind": "deck",
+  "markets": [
+    "paper",
+    "mtgo"
+  ],
+  "sections": [
+    {
+      "name": "commander",
+      "min": 1,
+      "max": 2
+    },
+    {
+      "name": "main",
+      "min": 1
+    }
+  ],
+  "limits": [
+    {
+      "limit": "count",
+      "min": 100,
+      "max": 100
+    },
+    {
+      "limit": "copies",
+      "max": 1,
+      "where": "-t:basic -o:\"a deck can have any number of cards named\""
+    },
+    {
+      "limit": "count",
+      "where": "section:commander -(t:legendary t:creature)",
+      "max": 0
+    }
+  ],
+  "banned": "legalities",
+  "restricted": "legalities",
+  "requires": [
+    {
+      "rule": "identity",
+      "params": {
+        "section": "commander",
+        "field": "color_identity"
+      }
+    }
+  ]
+}

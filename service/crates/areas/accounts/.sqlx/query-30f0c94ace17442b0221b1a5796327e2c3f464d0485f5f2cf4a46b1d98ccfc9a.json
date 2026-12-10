@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE email_links SET used_at = now() WHERE link_sha256 = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "30f0c94ace17442b0221b1a5796327e2c3f464d0485f5f2cf4a46b1d98ccfc9a"
+}

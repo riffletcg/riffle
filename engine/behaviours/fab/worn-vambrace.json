@@ -1,0 +1,26 @@
+{
+  "language_version": "0.5.0",
+  "item_id": "worn-vambrace",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "fab-battleworn-and-temper"
+  ],
+  "behaviour": {
+    "name": "Worn Vambrace",
+    "supertypes": [],
+    "types": [
+      "equipment"
+    ],
+    "subtypes": [
+      "arms"
+    ],
+    "defense": 2,
+    "abilities": [
+      {
+        "kind": "keyword",
+        "keyword": "battleworn"
+      }
+    ]
+  }
+}

@@ -1,0 +1,94 @@
+{
+  "name": "keyword-horsemanship",
+  "rules": [
+    "702.31b"
+  ],
+  "about": "A creature with horsemanship can be blocked only by creatures with horsemanship. Unlike shadow, it may itself block a creature without it.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Horsemanship Adept",
+          "Raging Goblin"
+        ]
+      },
+      {
+        "battlefield": [
+          "Horsemanship Adept",
+          "Grizzly Bears"
+        ]
+      }
+    ]
+  },
+  "steps": [
+    {
+      "expect": {
+        "can_block": [
+          {
+            "creature": "Horsemanship Adept (player 1)",
+            "blocks": "Horsemanship Adept (player 0)"
+          },
+          {
+            "creature": "Horsemanship Adept (player 1)",
+            "blocks": "Raging Goblin"
+          }
+        ],
+        "cannot_block": [
+          {
+            "creature": "Grizzly Bears",
+            "blocks": "Horsemanship Adept (player 0)"
+          }
+        ]
+      }
+    },
+    {
+      "begin": {
+        "step": "declare_attackers",
+        "choose": [
+          {
+            "attack": {
+              "creature": "Raging Goblin",
+              "attacks": "player 1"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "begin": {
+        "step": "declare_blockers",
+        "choose": [
+          {
+            "block": {
+              "creature": "Horsemanship Adept (player 1)",
+              "blocks": "Raging Goblin"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "begin": {
+        "step": "combat_damage"
+      }
+    },
+    {
+      "expect": {
+        "life": [
+          20,
+          20
+        ],
+        "absent": [
+          "Raging Goblin"
+        ],
+        "battlefield": [
+          {
+            "name": "Horsemanship Adept",
+            "controller": 1,
+            "damage": 1
+          }
+        ]
+      }
+    }
+  ]
+}

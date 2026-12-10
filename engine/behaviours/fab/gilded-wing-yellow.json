@@ -1,0 +1,27 @@
+{
+  "language_version": "0.5.0",
+  "item_id": "gilded-wing-yellow",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "fab-a-deck-of-the-hero-s-cards",
+    "fab-a-split-card",
+    "fab-an-action-costs-an-action-point",
+    "fab-go-again-on-an-action",
+    "fab-go-again-on-an-attack",
+    "fab-legendary-and-specialization",
+    "fab-the-end-phase"
+  ],
+  "behaviour": {
+    "name": "Gilded Wing",
+    "cost": "{1}",
+    "supertypes": [
+      "light",
+      "warrior"
+    ],
+    "types": [
+      "action"
+    ],
+    "pitch": 2
+  }
+}

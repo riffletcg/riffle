@@ -1,0 +1,68 @@
+{
+  "name": "teferis-protection-against-targets",
+  "rules": [
+    "702.16b",
+    "702.16j"
+  ],
+  "about": "A player with protection from everything can't be the target of an opponent's spell: Lightning Bolt may target its caster, and not the protected player.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Plains",
+          "Plains",
+          "Plains"
+        ],
+        "hand": [
+          "Teferi's Protection"
+        ]
+      },
+      {
+        "battlefield": [
+          "Mountain"
+        ],
+        "hand": [
+          "Lightning Bolt"
+        ],
+        "library": [
+          "Mountain"
+        ]
+      }
+    ]
+  },
+  "steps": [
+    {
+      "cast": {
+        "player": 0,
+        "card": "Teferi's Protection"
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "turn": {
+        "player": 1,
+        "until": "precombat_main"
+      }
+    },
+    {
+      "expect": {
+        "can": [
+          {
+            "player": 1,
+            "cast": "Lightning Bolt",
+            "target": "player 1"
+          }
+        ],
+        "cannot": [
+          {
+            "player": 1,
+            "cast": "Lightning Bolt",
+            "target": "player 0"
+          }
+        ]
+      }
+    }
+  ]
+}

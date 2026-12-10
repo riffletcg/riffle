@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO ledger_entries (space_id, transaction_id, line, holding_id, qty, account_id, amount, currency,\n                basis_home, home_currency, rate, rate_source, rate_date, acquired_on, acquired_in)\n            SELECT $1, $2, line::smallint, holding_id, qty, account_id, amount, currency, basis_home, home_currency,\n                rate, rate_source, rate_date, acquired_on, acquired_in\n            FROM ROWS FROM (jsonb_to_recordset($3) AS (holding_id text, qty integer, account_id text, amount numeric,\n                currency text, basis_home numeric, home_currency text, rate numeric, rate_source text, rate_date date,\n                acquired_on date, acquired_in text))\n                WITH ORDINALITY AS l(holding_id, qty, account_id, amount, currency, basis_home, home_currency, rate,\n                rate_source, rate_date, acquired_on, acquired_in, line)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text",
+        "Jsonb"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "a0d34ba616c533cbb056a1049a08d7ed5287db4fbc03ff63707e1f0192ffcc7f"
+}

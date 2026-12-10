@@ -1,0 +1,50 @@
+{
+  "name": "static-amount-for-each-creature",
+  "rules": [
+    "604.2",
+    "611.3a",
+    "613.4c"
+  ],
+  "about": "Each creature its controller controls gets +X/+0, where X is that creature's own mana value. A creature with mana value 2 gets +2/+0 and one with mana value 1 gets +1/+0; the artifact's own mana value of 3 plays no part, and the opponent's creature gets nothing.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Measured Banner",
+          "Grizzly Bears",
+          "Raging Goblin"
+        ]
+      },
+      {
+        "battlefield": [
+          "Grizzly Bears"
+        ]
+      }
+    ]
+  },
+  "steps": [
+    {
+      "expect": {
+        "battlefield": [
+          {
+            "name": "Grizzly Bears",
+            "controller": 0,
+            "power": 4,
+            "toughness": 2
+          },
+          {
+            "name": "Raging Goblin",
+            "power": 2,
+            "toughness": 1
+          },
+          {
+            "name": "Grizzly Bears",
+            "controller": 1,
+            "power": 2,
+            "toughness": 2
+          }
+        ]
+      }
+    }
+  ]
+}

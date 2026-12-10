@@ -1,0 +1,44 @@
+# Statuses read by hand from the bulk file beside this one, a card and a format at a time.
+file = "becc762a4f94b511eb4234afbe6e9ae925c20d16f1f7def824eaa71b9089247b.json"
+
+# A banned card.
+[[answers]]
+card = "Mana Crypt"
+format = "commander"
+status = "banned"
+
+# A restricted card. Its collector's edition printing says not_legal, and the other one counts.
+[[answers]]
+card = "Black Lotus"
+format = "vintage"
+status = "restricted"
+
+# Another name for a format: EDH is Commander.
+[[answers]]
+card = "Sol Ring"
+format = "EDH"
+status = "legal"
+
+# A format the file has no status for.
+[[answers]]
+card = "Lightning Bolt"
+format = "tribal wars"
+status = "unknown"
+
+# A card the file does not hold.
+[[answers]]
+card = "Storm Crow"
+format = "modern"
+status = "unknown"
+
+# A printing that names its card only on its faces is still that card.
+[[answers]]
+card = "Sol Ring"
+format = "duel-commander"
+status = "banned"
+
+# A card legal nowhere has a status all the same.
+[[answers]]
+card = "Goblin"
+format = "legacy"
+status = "not_legal"

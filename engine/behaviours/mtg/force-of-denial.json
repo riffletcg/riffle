@@ -1,0 +1,53 @@
+{
+  "language_version": "0.5.0",
+  "item_id": "force-of-denial",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "alternative-cost-cannot-be-paid",
+    "alternative-cost-without-mana"
+  ],
+  "behaviour": {
+    "name": "Force of Denial",
+    "cost": "{3}{U}{U}",
+    "types": [
+      "instant"
+    ],
+    "abilities": [
+      {
+        "kind": "alternative_cost",
+        "name": "pitch",
+        "cost": {
+          "life": 1,
+          "exile": {
+            "filter": {
+              "zone": "hand",
+              "colours": [
+                "blue"
+              ]
+            }
+          }
+        }
+      },
+      {
+        "kind": "spell",
+        "targets": [
+          {
+            "objects": {
+              "zone": "stack"
+            }
+          }
+        ],
+        "effects": [
+          {
+            "counter": {
+              "what": {
+                "target": 0
+              }
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -1,0 +1,39 @@
+{
+  "language_version": "0.5.0",
+  "item_id": "scour-blue",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "fab-banish"
+  ],
+  "behaviour": {
+    "name": "Scour",
+    "cost": "{0}",
+    "supertypes": [],
+    "types": [
+      "instant"
+    ],
+    "pitch": 3,
+    "abilities": [
+      {
+        "kind": "spell",
+        "targets": [
+          {
+            "objects": {
+              "zone": "graveyard"
+            }
+          }
+        ],
+        "effects": [
+          {
+            "exile": {
+              "what": {
+                "target": 0
+              }
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

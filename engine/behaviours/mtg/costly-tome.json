@@ -1,0 +1,30 @@
+{
+  "language_version": "0.5.0",
+  "item_id": "costly-tome",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "additional-cost-required",
+    "life-as-a-cost"
+  ],
+  "behaviour": {
+    "name": "Costly Tome",
+    "cost": "{2}",
+    "types": [
+      "artifact"
+    ],
+    "abilities": [
+      {
+        "kind": "activated",
+        "cost": {
+          "life": 2
+        },
+        "effects": [
+          {
+            "draw": {}
+          }
+        ]
+      }
+    ]
+  }
+}

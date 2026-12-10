@@ -1,0 +1,22 @@
+{
+  "schema_version": "0.5.0",
+  "name": "Two Flesh and Blood decks against each other",
+  "description": "The share of games an attacking deck for Brisk Recruit wins against a defending one when a search plays the attacking deck and the defending deck chooses at random.",
+  "game": "fab",
+  "list": "lists/recruit.txt",
+  "releases": {
+    "catalog": {"path": "../fixtures/fab.json", "dataset": "catalog", "version": "fixture.2"},
+    "behaviours": "../../behaviours/fab"
+  },
+  "seed": 20261202,
+  "games": 24,
+  "run": {
+    "kind": "matchup",
+    "opponent": "lists/guard.txt",
+    "turns": 40,
+    "policies": [
+      {"name": "search", "version": "1", "playouts": 16},
+      {"name": "random", "version": "1"}
+    ]
+  }
+}

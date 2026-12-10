@@ -1,0 +1,38 @@
+{
+  "language_version": "0.5.0",
+  "item_id": "horn-legionary",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "attack-trigger"
+  ],
+  "behaviour": {
+    "name": "Horn Legionary",
+    "cost": "{1}{W}",
+    "types": [
+      "creature"
+    ],
+    "subtypes": [
+      "soldier"
+    ],
+    "power": 2,
+    "toughness": 2,
+    "abilities": [
+      {
+        "kind": "triggered",
+        "when": {
+          "attacks": {
+            "what": "this"
+          }
+        },
+        "effects": [
+          {
+            "gain_life": {
+              "amount": 1
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

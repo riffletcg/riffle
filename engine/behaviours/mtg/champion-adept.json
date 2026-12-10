@@ -1,0 +1,32 @@
+{
+  "language_version": "0.5.0",
+  "item_id": "champion-adept",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "keyword-champion"
+  ],
+  "behaviour": {
+    "name": "Champion Adept",
+    "cost": "{2}{W}",
+    "types": [
+      "creature"
+    ],
+    "subtypes": [
+      "adept"
+    ],
+    "power": 4,
+    "toughness": 4,
+    "abilities": [
+      {
+        "kind": "keyword",
+        "keyword": "champion",
+        "filter": {
+          "types": [
+            "creature"
+          ]
+        }
+      }
+    ]
+  }
+}

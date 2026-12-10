@@ -1,0 +1,35 @@
+Commander
+1 Legion Captain
+
+Deck
+1 Disenchant
+1 Raise the Alarm
+1 Benevolent Unicorn
+1 Oblivion Ring
+1 Graveyard Appraisal
+1 Pale Verdict
+1 Chorus Banner
+1 Bolstered Recruit
+1 Lasting Measure
+1 Crimson Ward Knight
+1 Mending Salve
+1 Small Mending
+1 Final Rest
+1 Mourning Witness
+1 Greeting Witness
+1 Total Ruin
+1 Echoing Spring
+1 Emblem Lesson
+1 Crowning Lesson
+1 Line Legionary
+1 Tall Legionary
+1 Wall Legionary
+1 Keen Legionary
+1 Twin Legionary
+1 Vital Legionary
+1 Twice-Vital Legionary
+1 Winged Legionary
+1 Watchful Legionary
+1 Unyielding Legionary
+1 Pure Legionary
+69 Plains

@@ -1,0 +1,58 @@
+{
+  "language_version": "0.5.0",
+  "item_id": "study-session",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "learn"
+  ],
+  "behaviour": {
+    "name": "Study Session",
+    "cost": "{U}",
+    "types": [
+      "sorcery"
+    ],
+    "abilities": [
+      {
+        "kind": "spell",
+        "effects": [
+          {
+            "one_of": {
+              "options": [
+                [
+                  {
+                    "return": {
+                      "what": {
+                        "choose": {
+                          "zone": "sideboard",
+                          "owner": "you",
+                          "subtypes": [
+                            "lesson"
+                          ]
+                        }
+                      },
+                      "to": "hand"
+                    }
+                  }
+                ],
+                [
+                  {
+                    "discard": {
+                      "who": "you",
+                      "then": [
+                        {
+                          "draw": {}
+                        }
+                      ]
+                    }
+                  }
+                ],
+                []
+              ]
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

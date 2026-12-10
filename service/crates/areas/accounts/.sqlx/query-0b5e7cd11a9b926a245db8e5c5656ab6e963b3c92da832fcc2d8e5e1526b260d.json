@@ -1,0 +1,64 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT source, title, games, profile_url FROM player_sources WHERE release = $1 AND profile_url <> '' ORDER BY source",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "source",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "player_sources",
+            "name": "source"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "title",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "player_sources",
+            "name": "title"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "games",
+        "type_info": "TextArray",
+        "origin": {
+          "Table": {
+            "table": "player_sources",
+            "name": "games"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "profile_url",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "player_sources",
+            "name": "profile_url"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "0b5e7cd11a9b926a245db8e5c5656ab6e963b3c92da832fcc2d8e5e1526b260d"
+}

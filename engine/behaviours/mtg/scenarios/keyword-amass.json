@@ -1,0 +1,78 @@
+{
+  "name": "keyword-amass",
+  "rules": [
+    "701.47a",
+    "704.5f"
+  ],
+  "about": "To amass Orcs 2 is to create a 0/0 black Orc Army creature token if its controller controls no Army, then put two +1/+1 counters on an Army they control. The token gets its counters before state-based actions are checked, so it survives; amassing again adds to the same Army.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Swamp",
+          "Swamp"
+        ],
+        "hand": [
+          "Amass Lesson",
+          "Amass Lesson"
+        ]
+      },
+      {}
+    ]
+  },
+  "steps": [
+    {
+      "cast": {
+        "player": 0,
+        "card": "Amass Lesson"
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "battlefield": [
+          {
+            "name": "Orc Army",
+            "count": 1,
+            "power": 2,
+            "toughness": 2,
+            "token": true,
+            "subtypes": [
+              "orc",
+              "army"
+            ],
+            "counters": {
+              "+1/+1": 2
+            }
+          }
+        ]
+      }
+    },
+    {
+      "cast": {
+        "player": 0,
+        "card": "Amass Lesson"
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "battlefield": [
+          {
+            "name": "Orc Army",
+            "count": 1,
+            "power": 4,
+            "toughness": 4,
+            "counters": {
+              "+1/+1": 4
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

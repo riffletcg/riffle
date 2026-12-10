@@ -1,0 +1,45 @@
+{
+  "language_version": "0.5.0",
+  "item_id": "morph-adept",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "keyword-morph"
+  ],
+  "behaviour": {
+    "name": "Morph Adept",
+    "cost": "{4}{G}",
+    "types": [
+      "creature"
+    ],
+    "subtypes": [
+      "shapeshifter"
+    ],
+    "power": 4,
+    "toughness": 4,
+    "abilities": [
+      {
+        "kind": "keyword",
+        "keyword": "morph",
+        "cost": {
+          "mana": "{1}{G}"
+        }
+      },
+      {
+        "kind": "triggered",
+        "when": {
+          "turned_face_up": {
+            "what": "this"
+          }
+        },
+        "effects": [
+          {
+            "gain_life": {
+              "amount": 2
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

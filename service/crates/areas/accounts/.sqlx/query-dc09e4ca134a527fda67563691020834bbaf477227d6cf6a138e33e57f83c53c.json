@@ -1,0 +1,30 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE consents SET revoked_at = now() WHERE user_id = $1 AND purpose = ANY($2) AND revoked_at IS NULL AND NOT ($3 AND by_user) RETURNING purpose",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "purpose",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "consents",
+            "name": "purpose"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "TextArray",
+        "Bool"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "dc09e4ca134a527fda67563691020834bbaf477227d6cf6a138e33e57f83c53c"
+}

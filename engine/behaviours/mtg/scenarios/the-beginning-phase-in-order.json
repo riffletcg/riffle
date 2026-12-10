@@ -1,0 +1,59 @@
+{
+  "name": "the-beginning-phase-in-order",
+  "rules": [
+    "501.1",
+    "502.3",
+    "503.1",
+    "504.1"
+  ],
+  "about": "The beginning phase is the untap, upkeep, and draw steps, in that order. An ability that triggers at the beginning of the upkeep gains life for each untapped land and loses life for each card in hand: the two lands untapped before it and the card drawn after it make it a gain of 2.",
+  "setup": {
+    "active": 1,
+    "players": [
+      {
+        "battlefield": [
+          "Morning Ledger",
+          {
+            "card": "Plains",
+            "tapped": true
+          },
+          {
+            "card": "Plains",
+            "tapped": true
+          }
+        ],
+        "library": [
+          "Island"
+        ]
+      },
+      {}
+    ]
+  },
+  "steps": [
+    {
+      "turn": {
+        "player": 0,
+        "until": "precombat_main"
+      }
+    },
+    {
+      "expect": {
+        "life": [
+          22,
+          20
+        ],
+        "hand": [
+          1,
+          0
+        ],
+        "battlefield": [
+          {
+            "name": "Plains",
+            "count": 2,
+            "tapped": false
+          }
+        ]
+      }
+    }
+  ]
+}

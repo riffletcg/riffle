@@ -1,0 +1,27 @@
+{
+  "language_version": "0.5.0",
+  "item_id": "battle-cry-adept",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "keyword-battle-cry"
+  ],
+  "behaviour": {
+    "name": "Battle Cry Adept",
+    "cost": "{1}{R}",
+    "types": [
+      "creature"
+    ],
+    "subtypes": [
+      "adept"
+    ],
+    "power": 2,
+    "toughness": 2,
+    "abilities": [
+      {
+        "kind": "keyword",
+        "keyword": "battle cry"
+      }
+    ]
+  }
+}

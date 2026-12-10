@@ -1,0 +1,5536 @@
+{
+  "$defs": {
+    "Ability": {
+      "description": "One ability.",
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "description": "A word the game's rules give meaning to, such as `haste` or `flash`, with what the\nword is followed by: a cost (`ward {2}`, `equip {1}`), a number (`toxic 1`), or\nwhat it is from or of (`protection` from red, a kind of landwalk).",
+          "properties": {
+            "amount": {
+              "format": "uint32",
+              "minimum": 0,
+              "type": [
+                "integer",
+                "null"
+              ]
+            },
+            "cost": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/Cost"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "filter": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/Filter"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "keyword": {
+              "type": "string"
+            },
+            "kind": {
+              "const": "keyword",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "keyword"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "What an instant or sorcery does as it resolves. With modes, the modes chosen as it\nis cast add their targets after these and their effects after these.",
+          "properties": {
+            "effects": {
+              "default": [],
+              "items": {
+                "$ref": "#/$defs/Effect"
+              },
+              "type": "array"
+            },
+            "kind": {
+              "const": "spell",
+              "type": "string"
+            },
+            "modes": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/Modes"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "targets": {
+              "default": [],
+              "items": {
+                "$ref": "#/$defs/TargetSpec"
+              },
+              "type": "array"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "What a permanent spell targets as it is cast and is attached to as it resolves.",
+          "properties": {
+            "kind": {
+              "const": "enchant",
+              "type": "string"
+            },
+            "target": {
+              "$ref": "#/$defs/TargetSpec"
+            }
+          },
+          "required": [
+            "kind",
+            "target"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "\"Cost: effect.\" It is a mana ability when it has no target and could add mana.",
+          "properties": {
+            "condition": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/Condition"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Only while this holds."
+            },
+            "cost": {
+              "$ref": "#/$defs/Cost"
+            },
+            "effects": {
+              "items": {
+                "$ref": "#/$defs/Effect"
+              },
+              "type": "array"
+            },
+            "kind": {
+              "const": "activated",
+              "type": "string"
+            },
+            "once_per_turn": {
+              "description": "At most once each turn.",
+              "type": "boolean"
+            },
+            "sorcery": {
+              "default": false,
+              "description": "Only when its controller could cast a sorcery: in Flesh and Blood, an action\nability.",
+              "type": "boolean"
+            },
+            "special": {
+              "description": "A special action (116): once its cost is paid it is done at once, without using\nthe stack.",
+              "type": "boolean"
+            },
+            "targets": {
+              "default": [],
+              "items": {
+                "$ref": "#/$defs/TargetSpec"
+              },
+              "type": "array"
+            },
+            "zone": {
+              "$ref": "#/$defs/Zone",
+              "default": "battlefield",
+              "description": "The zone the object is in when the ability may be activated."
+            }
+          },
+          "required": [
+            "kind",
+            "cost",
+            "effects"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "\"When, whenever, or at\": put on the stack the next time a player would get priority.\nOne that triggers on mana being made and only adds mana resolves at once instead.",
+          "properties": {
+            "condition": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/Condition"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "description": "An \"if\" checked both when the event happens and as the ability resolves."
+            },
+            "effects": {
+              "items": {
+                "$ref": "#/$defs/Effect"
+              },
+              "type": "array"
+            },
+            "kind": {
+              "const": "triggered",
+              "type": "string"
+            },
+            "targets": {
+              "default": [],
+              "items": {
+                "$ref": "#/$defs/TargetSpec"
+              },
+              "type": "array"
+            },
+            "when": {
+              "$ref": "#/$defs/Trigger"
+            },
+            "zone": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/Zone"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The zone the object must be in for the ability to trigger, where it works from\nanother zone than the battlefield: suspend from exile, an emblem from the command\nzone. Unless said, it works from the battlefield, and an object that has moved\nout of view is also asked about its own move."
+            }
+          },
+          "required": [
+            "kind",
+            "when",
+            "effects"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "An ability that is simply true while the object is in the zone it works from.",
+          "properties": {
+            "characteristic_defining": {
+              "default": false,
+              "description": "Whether it defines the object's own characteristics, and so works everywhere\nand applies before other effects of its layer.",
+              "type": "boolean"
+            },
+            "condition": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/Condition"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null
+            },
+            "effect": {
+              "$ref": "#/$defs/StaticEffect"
+            },
+            "kind": {
+              "const": "static",
+              "type": "string"
+            },
+            "zone": {
+              "$ref": "#/$defs/Zone",
+              "default": "battlefield",
+              "description": "Where the ability works; the battlefield unless said."
+            }
+          },
+          "required": [
+            "kind",
+            "effect"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "A cost that may be paid in place of the mana cost, perhaps from another zone.",
+          "properties": {
+            "cost": {
+              "$ref": "#/$defs/Cost"
+            },
+            "face_down": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/FaceDown"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The spell is cast face down (708), as a nameless 2/2 creature."
+            },
+            "from": {
+              "$ref": "#/$defs/Zone",
+              "default": "hand",
+              "description": "The zone the spell is cast from this way."
+            },
+            "kind": {
+              "const": "alternative_cost",
+              "type": "string"
+            },
+            "name": {
+              "type": "string"
+            },
+            "permitted": {
+              "description": "Only for a card that an effect has given leave to be cast this way, from the turn\nthe leave begins (`permit` on exiling), or that an effect casts this way as it\nresolves; never otherwise.",
+              "type": "boolean"
+            },
+            "sorcery": {
+              "description": "Only when its controller could cast a sorcery, whatever the card's type.",
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "kind",
+            "name",
+            "cost"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "A cost paid on top of whichever cost is paid: required, or chosen as the spell is\ncast.",
+          "properties": {
+            "cost": {
+              "$ref": "#/$defs/Cost"
+            },
+            "kind": {
+              "const": "additional_cost",
+              "type": "string"
+            },
+            "name": {
+              "type": "string"
+            },
+            "optional": {
+              "default": false,
+              "type": "boolean"
+            },
+            "repeat": {
+              "description": "It may be paid any number of times, as replicate's is.",
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "kind",
+            "name",
+            "cost"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "As a spell that passes the filter is cast, its controller may reveal this card from\ntheir hand and pay this cost too, and the spell gets this card's effects after its\nown; the card stays in the hand (702.47).",
+          "properties": {
+            "cost": {
+              "$ref": "#/$defs/Cost"
+            },
+            "kind": {
+              "const": "splice",
+              "type": "string"
+            },
+            "onto": {
+              "$ref": "#/$defs/Filter"
+            }
+          },
+          "required": [
+            "kind",
+            "onto",
+            "cost"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "A cost its controller may pay, while it is a face-down permanent, to turn it face up\nas a special action (116.2b): morph's and disguise's.",
+          "properties": {
+            "cost": {
+              "$ref": "#/$defs/Cost"
+            },
+            "effects": {
+              "description": "What happens as it is turned face up this way, as megamorph's +1/+1 counter.",
+              "items": {
+                "$ref": "#/$defs/Effect"
+              },
+              "type": "array"
+            },
+            "kind": {
+              "const": "turn_face_up",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "cost"
+          ],
+          "type": "object"
+        }
+      ]
+    },
+    "Amount": {
+      "anyOf": [
+        {
+          "format": "int32",
+          "type": "integer"
+        },
+        {
+          "$ref": "#/$defs/Counted"
+        }
+      ],
+      "description": "A whole number, fixed or counted from the game."
+    },
+    "BackKind": {
+      "description": "What a card's other face is to it.",
+      "oneOf": [
+        {
+          "const": "transforms",
+          "description": "The face a double-faced permanent transforms into.",
+          "type": "string"
+        },
+        {
+          "const": "modal",
+          "description": "A face a modal double-faced card may be cast or played as instead of its front.",
+          "type": "string"
+        },
+        {
+          "const": "flips",
+          "description": "The half a flip card's permanent shows once it is flipped. It repeats the card's\nmana cost, which the flipped permanent keeps.",
+          "type": "string"
+        },
+        {
+          "const": "adventure",
+          "description": "An Adventurer card's Adventure: an instant or sorcery it may be cast as from a hand.",
+          "type": "string"
+        },
+        {
+          "const": "split",
+          "description": "A split card's second half. Either half may be cast from a hand; everywhere but on\nthe stack the card has both halves' characteristics together, but for its name,\nwhich is its first half's.",
+          "type": "string"
+        },
+        {
+          "const": "melds",
+          "description": "The half of a melded permanent's face this card holds: the whole face is written on\nthe card of the pair whose ability melds them, and the permanent shows it once they\nare melded (713).",
+          "type": "string"
+        }
+      ]
+    },
+    "Behaviour": {
+      "additionalProperties": false,
+      "description": "The values an object is printed with, and its abilities.",
+      "properties": {
+        "abilities": {
+          "items": {
+            "$ref": "#/$defs/Ability"
+          },
+          "type": "array"
+        },
+        "back": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Behaviour"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The other face of a double-faced card, which the permanent has once transformed."
+        },
+        "back_kind": {
+          "$ref": "#/$defs/BackKind",
+          "description": "What the other face is to the card: a face it transforms into unless said."
+        },
+        "colours": {
+          "description": "The colours, where the cost does not give them.",
+          "items": {
+            "type": "string"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "cost": {
+          "description": "The mana cost, in the core's notation: symbols in braces, such as `{1}{G}`,\n`{X}{R}`, `{W/U}`, `{2/W}`, `{G/P}`, `{W/U/P}`, and `{S}`, or the short form without\nthem, `1G`, with letters in either case. An item with none has no cost.",
+          "pattern": "^\\s*(?:(?:\\{\\s*(?:[0-9]+|[WUBRGCXSwubrgcxs]|(?:(?:[0-9]+|[Pp])\\s*/\\s*)*[WUBRGCwubrgc](?:\\s*/\\s*(?:[0-9]+|[WUBRGCwubrgc]|[Pp]))+|(?:(?:[0-9]+|[Pp])\\s*/\\s*)+[WUBRGCwubrgc](?:\\s*/\\s*(?:[0-9]+|[WUBRGCwubrgc]|[Pp]))*)\\s*\\}|[0-9]+|[WUBRGCXSwubrgcxs])\\s*)*$",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "defense": {
+          "description": "The defense counters a battle enters with in Magic; in Flesh and Blood, what the\ncard adds to the defense of a chain link it defends.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "intellect": {
+          "description": "The number of cards a player whose hero this is draws up to.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "life": {
+          "description": "The life a player starts the game with when this card is their hero.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "loyalty": {
+          "description": "The loyalty counters a planeswalker enters with.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "name": {
+          "type": "string"
+        },
+        "pitch": {
+          "description": "The generic mana a card in hand makes when it is given up to pay a cost: Flesh and\nBlood's pitch, its resource points.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "power": {
+          "format": "int32",
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "subtypes": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "supertypes": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "toughness": {
+          "format": "int32",
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "types": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "name",
+        "types"
+      ],
+      "type": "object"
+    },
+    "Condition": {
+      "description": "Something that must hold.",
+      "oneOf": [
+        {
+          "enum": [
+            "night"
+          ],
+          "type": "string"
+        },
+        {
+          "additionalProperties": false,
+          "description": "The spell was cast with the named alternative or additional cost.",
+          "properties": {
+            "cast_with": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "cast_with"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "The number of counters of a kind on the selected object is within the bounds. An\nobject that has left the battlefield is judged as it last was there.",
+          "properties": {
+            "counters": {
+              "additionalProperties": false,
+              "properties": {
+                "at_least": {
+                  "default": 0,
+                  "format": "uint32",
+                  "minimum": 0,
+                  "type": "integer"
+                },
+                "at_most": {
+                  "default": null,
+                  "format": "uint32",
+                  "minimum": 0,
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                },
+                "counter": {
+                  "type": "string"
+                },
+                "of": {
+                  "$ref": "#/$defs/Selector"
+                }
+              },
+              "required": [
+                "of",
+                "counter"
+              ],
+              "type": "object"
+            }
+          },
+          "required": [
+            "counters"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "The controller controls at least this many objects matching the filter.",
+          "properties": {
+            "controls": {
+              "additionalProperties": false,
+              "properties": {
+                "at_least": {
+                  "default": 1,
+                  "format": "uint32",
+                  "minimum": 0,
+                  "type": "integer"
+                },
+                "filter": {
+                  "$ref": "#/$defs/Filter"
+                }
+              },
+              "required": [
+                "filter"
+              ],
+              "type": "object"
+            }
+          },
+          "required": [
+            "controls"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "An amount is within the bounds given.",
+          "properties": {
+            "is": {
+              "additionalProperties": false,
+              "properties": {
+                "amount": {
+                  "$ref": "#/$defs/Amount"
+                },
+                "at_least": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/$defs/Amount"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "default": null
+                },
+                "at_most": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/$defs/Amount"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "default": null
+                }
+              },
+              "required": [
+                "amount"
+              ],
+              "type": "object"
+            }
+          },
+          "required": [
+            "is"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Every object the selector picks out passes the filter, and it picks at least one.",
+          "properties": {
+            "matches": {
+              "additionalProperties": false,
+              "properties": {
+                "filter": {
+                  "$ref": "#/$defs/Filter"
+                },
+                "what": {
+                  "$ref": "#/$defs/Selector"
+                }
+              },
+              "required": [
+                "what",
+                "filter"
+              ],
+              "type": "object"
+            }
+          },
+          "required": [
+            "matches"
+          ],
+          "type": "object"
+        },
+        {
+          "const": "your_turn",
+          "description": "It is the controller's turn.",
+          "type": "string"
+        },
+        {
+          "const": "resolving",
+          "description": "The spell the ability is on is resolving, and has not yet left the stack.",
+          "type": "string"
+        },
+        {
+          "additionalProperties": false,
+          "description": "A player named, or any player, was dealt damage this turn.",
+          "properties": {
+            "damaged": {
+              "additionalProperties": false,
+              "properties": {
+                "who": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/$defs/Who"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "default": null
+                }
+              },
+              "type": "object"
+            }
+          },
+          "required": [
+            "damaged"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "The last attack on the combat chain before the object the ability is on has one of\nthese names: Flesh and Blood's combo.",
+          "properties": {
+            "last_attack": {
+              "additionalProperties": false,
+              "properties": {
+                "names": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                }
+              },
+              "required": [
+                "names"
+              ],
+              "type": "object"
+            }
+          },
+          "required": [
+            "last_attack"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "The object the ability is on has leave of this name, as a revealed companion has.",
+          "properties": {
+            "permitted": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "permitted"
+          ],
+          "type": "object"
+        },
+        {
+          "const": "control_kept",
+          "description": "The object's controller has controlled it without a break since it became the\nspell or the permanent it is, or the spell it was cast as.",
+          "type": "string"
+        },
+        {
+          "additionalProperties": false,
+          "description": "It is this step of the turn.",
+          "properties": {
+            "step": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "step"
+          ],
+          "type": "object"
+        },
+        {
+          "const": "day",
+          "description": "It is day, or night (732).",
+          "type": "string"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "not": {
+              "$ref": "#/$defs/Condition"
+            }
+          },
+          "required": [
+            "not"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "all": {
+              "items": {
+                "$ref": "#/$defs/Condition"
+              },
+              "type": "array"
+            }
+          },
+          "required": [
+            "all"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "any": {
+              "items": {
+                "$ref": "#/$defs/Condition"
+              },
+              "type": "array"
+            }
+          },
+          "required": [
+            "any"
+          ],
+          "type": "object"
+        }
+      ]
+    },
+    "Cost": {
+      "additionalProperties": false,
+      "description": "What a cost asks for. Every part named is paid.",
+      "properties": {
+        "behold": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Filter"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Behold an object that passes the filter (701.4): choose a permanent the payer\ncontrols, or reveal a card from their hand, that passes it."
+        },
+        "discard": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Pick"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Discard cards from the payer's hand."
+        },
+        "discard_this": {
+          "description": "Discard the card the ability is on.",
+          "type": "boolean"
+        },
+        "exile": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Pick"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Exile the payer's cards from the zone the filter names."
+        },
+        "exile_this": {
+          "description": "Exile the card the ability is on.",
+          "type": "boolean"
+        },
+        "life": {
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "loyalty": {
+          "description": "Add this many loyalty counters, or remove them when it is negative. A cost in\nloyalty makes the ability a loyalty ability.",
+          "format": "int32",
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "mana": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "put_counters": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Counters"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Put counters on the object the ability is on."
+        },
+        "remove_counters": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Counters"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Remove counters from the object the ability is on."
+        },
+        "return_to_hand": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Pick"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Return permanents the payer controls to their owners' hands."
+        },
+        "sacrifice": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Selector"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Sacrifice what is selected: `this`, or one of the payer's permanents chosen with\n`choose`."
+        },
+        "tap": {
+          "description": "Tap the object the ability is on.",
+          "type": "boolean"
+        },
+        "tap_others": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Pick"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Tap untapped permanents the payer controls."
+        },
+        "untap": {
+          "description": "Untap the object the ability is on.",
+          "type": "boolean"
+        }
+      },
+      "type": "object"
+    },
+    "Counted": {
+      "description": "A number found by looking at the game.",
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "description": "How many objects match the filter.",
+          "properties": {
+            "count": {
+              "$ref": "#/$defs/Filter"
+            }
+          },
+          "required": [
+            "count"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "The mana value of the selected object.",
+          "properties": {
+            "mana_value": {
+              "$ref": "#/$defs/Selector"
+            }
+          },
+          "required": [
+            "mana_value"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "power": {
+              "$ref": "#/$defs/Selector"
+            }
+          },
+          "required": [
+            "power"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "toughness": {
+              "$ref": "#/$defs/Selector"
+            }
+          },
+          "required": [
+            "toughness"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "The counters of a kind on the selected objects, or that the selected players have.",
+          "properties": {
+            "counters": {
+              "additionalProperties": false,
+              "properties": {
+                "counter": {
+                  "type": "string"
+                },
+                "of": {
+                  "$ref": "#/$defs/Selector"
+                }
+              },
+              "required": [
+                "of",
+                "counter"
+              ],
+              "type": "object"
+            }
+          },
+          "required": [
+            "counters"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "The life total of the selected player.",
+          "properties": {
+            "life": {
+              "$ref": "#/$defs/Selector"
+            }
+          },
+          "required": [
+            "life"
+          ],
+          "type": "object"
+        },
+        {
+          "const": "x",
+          "description": "The value chosen for X as the spell or ability was put on the stack.",
+          "type": "string"
+        },
+        {
+          "const": "colours_spent",
+          "description": "The number of colours of mana spent to cast the spell the ability is on, or the\nspell the permanent was: sunburst's and converge's count.",
+          "type": "string"
+        },
+        {
+          "const": "event_amount",
+          "description": "The amount of the event: the damage dealt, the life gained, the counters put.",
+          "type": "string"
+        },
+        {
+          "additionalProperties": false,
+          "description": "The level of the selected permanent: 1 for one that has none (717.2d).",
+          "properties": {
+            "level": {
+              "$ref": "#/$defs/Selector"
+            }
+          },
+          "required": [
+            "level"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "The number of times the spell the ability is on, or the spell the permanent was, was\ncast with the additional cost of this name paid.",
+          "properties": {
+            "paid": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "paid"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "sum": {
+              "items": {
+                "$ref": "#/$defs/Amount"
+              },
+              "type": "array"
+            }
+          },
+          "required": [
+            "sum"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "The amount, negated.",
+          "properties": {
+            "minus": {
+              "$ref": "#/$defs/Amount"
+            }
+          },
+          "required": [
+            "minus"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "The amount, multiplied.",
+          "properties": {
+            "times": {
+              "maxItems": 2,
+              "minItems": 2,
+              "prefixItems": [
+                {
+                  "$ref": "#/$defs/Amount"
+                },
+                {
+                  "format": "int32",
+                  "type": "integer"
+                }
+              ],
+              "type": "array"
+            }
+          },
+          "required": [
+            "times"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "The least the amount comes to for any object that passes the filter, each named as\n`it`; nothing when none passes.",
+          "properties": {
+            "least": {
+              "additionalProperties": false,
+              "properties": {
+                "each": {
+                  "$ref": "#/$defs/Filter"
+                },
+                "value": {
+                  "$ref": "#/$defs/Amount"
+                }
+              },
+              "required": [
+                "each",
+                "value"
+              ],
+              "type": "object"
+            }
+          },
+          "required": [
+            "least"
+          ],
+          "type": "object"
+        },
+        {
+          "const": "to_graveyards",
+          "description": "The permanents put into a graveyard from the battlefield this turn, as gravestorm\ncounts them (702.69).",
+          "type": "string"
+        }
+      ]
+    },
+    "Counters": {
+      "additionalProperties": false,
+      "description": "A number of counters of a kind.",
+      "properties": {
+        "count": {
+          "default": 1,
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "counter": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "counter"
+      ],
+      "type": "object"
+    },
+    "Duration": {
+      "description": "How long a continuous effect from a spell or ability lasts.",
+      "oneOf": [
+        {
+          "enum": [
+            "end_of_turn",
+            "forever"
+          ],
+          "type": "string"
+        },
+        {
+          "const": "while_on_battlefield",
+          "description": "For as long as the object that made it stays on the battlefield.",
+          "type": "string"
+        },
+        {
+          "const": "until_your_next_turn",
+          "description": "Until the controller's next turn begins.",
+          "type": "string"
+        }
+      ]
+    },
+    "Effect": {
+      "description": "One thing a spell or ability does as it resolves.",
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "description": "Deal damage, the object the ability is on being its source unless one is named.",
+          "properties": {
+            "damage": {
+              "additionalProperties": false,
+              "properties": {
+                "amount": {
+                  "$ref": "#/$defs/Amount"
+                },
+                "arcane": {
+                  "description": "Flesh and Blood's arcane damage, which arcane barrier can prevent.",
+                  "type": "boolean"
+                },
+                "source": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/$defs/Selector"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "to": {
+                  "$ref": "#/$defs/Selector"
+                }
+              },
+              "required": [
+                "amount",
+                "to"
+              ],
+              "type": "object"
+            }
+          },
+          "required": [
+            "damage"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "draw": {
+              "additionalProperties": false,
+              "properties": {
+                "count": {
+                  "$ref": "#/$defs/Amount",
+                  "default": 1
+                },
+                "who": {
+                  "$ref": "#/$defs/Selector",
+                  "default": "you"
+                }
+              },
+              "type": "object"
+            }
+          },
+          "required": [
+            "draw"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "gain_life": {
+              "additionalProperties": false,
+              "properties": {
+                "amount": {
+                  "$ref": "#/$defs/Amount"
+                },
+                "who": {
+                  "$ref": "#/$defs/Selector",
+                  "default": "you"
+                }
+              },
+              "required": [
+                "amount"
+              ],
+              "type": "object"
+            }
+          },
+          "required": [
+            "gain_life"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "lose_life": {
+              "additionalProperties": false,
+              "properties": {
+                "amount": {
+                  "$ref": "#/$defs/Amount"
+                },
+                "who": {
+                  "$ref": "#/$defs/Selector"
+                }
+              },
+              "required": [
+                "who",
+                "amount"
+              ],
+              "type": "object"
+            }
+          },
+          "required": [
+            "lose_life"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Add mana to the controller's pool: symbols in braces, or `{any}` for one mana of a\ncolour the controller chooses; the whole of it as many times as said.",
+          "properties": {
+            "add_mana": {
+              "additionalProperties": false,
+              "properties": {
+                "mana": {
+                  "type": "string"
+                },
+                "times": {
+                  "$ref": "#/$defs/Amount",
+                  "default": 1
+                }
+              },
+              "required": [
+                "mana"
+              ],
+              "type": "object"
+            }
+          },
+          "required": [
+            "add_mana"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "destroy": {
+              "additionalProperties": false,
+              "properties": {
+                "no_regeneration": {
+                  "default": false,
+                  "description": "\"It can't be regenerated.\"",
+                  "type": "boolean"
+                },
+                "what": {
+                  "$ref": "#/$defs/Selector"
+                }
+              },
+              "required": [
+                "what"
+              ],
+              "type": "object"
+            }
+          },
+          "required": [
+            "destroy"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Exile objects. With `link`, the object the ability is on remembers what it exiled\nunder that name. With `until_leaves`, the cards return to where they were when the\nobject the ability is on leaves the battlefield. With `permit`, each card's owner may\ncast it from exile for the alternative cost of that name from the next turn on, as\nforetell and plot allow. With `face_down`, the cards are exiled face down.",
+          "properties": {
+            "exile": {
+              "additionalProperties": false,
+              "properties": {
+                "face_down": {
+                  "type": "boolean"
+                },
+                "link": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "permit": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "until_leaves": {
+                  "default": false,
+                  "type": "boolean"
+                },
+                "what": {
+                  "$ref": "#/$defs/Selector"
+                }
+              },
+              "required": [
+                "what"
+              ],
+              "type": "object"
+            }
+          },
+          "required": [
+            "exile"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Put cards from where they are into another zone: onto the battlefield, into a hand,\nor on a library, under their owners' control unless said.",
+          "properties": {
+            "return": {
+              "additionalProperties": false,
+              "properties": {
+                "attach": {
+                  "description": "The object the ability is on, an Aura on the battlefield, is attached to the\npermanent the card becomes, and from then on enchants only that permanent, as\nAnimate Dead's does. With the Aura gone from the battlefield, nothing returns.",
+                  "type": "boolean"
+                },
+                "attacking": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/$defs/Selector"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "description": "Onto the battlefield attacking what the object this selects attacks, or last\nattacked, as ninjutsu puts a creature in (702.49)."
+                },
+                "bottom": {
+                  "default": false,
+                  "description": "To the bottom of a library, not the top.",
+                  "type": "boolean"
+                },
+                "counters": {
+                  "additionalProperties": {
+                    "format": "uint32",
+                    "minimum": 0,
+                    "type": "integer"
+                  },
+                  "default": {},
+                  "type": "object"
+                },
+                "tapped": {
+                  "default": false,
+                  "type": "boolean"
+                },
+                "to": {
+                  "$ref": "#/$defs/Zone",
+                  "default": "battlefield"
+                },
+                "under_your_control": {
+                  "default": false,
+                  "type": "boolean"
+                },
+                "what": {
+                  "$ref": "#/$defs/Selector"
+                }
+              },
+              "required": [
+                "what"
+              ],
+              "type": "object"
+            }
+          },
+          "required": [
+            "return"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Put counters on objects or give them to players.",
+          "properties": {
+            "put_counters": {
+              "additionalProperties": false,
+              "properties": {
+                "count": {
+                  "$ref": "#/$defs/Amount",
+                  "default": 1
+                },
+                "counter": {
+                  "type": "string"
+                },
+                "what": {
+                  "$ref": "#/$defs/Selector"
+                }
+              },
+              "required": [
+                "what",
+                "counter"
+              ],
+              "type": "object"
+            }
+          },
+          "required": [
+            "put_counters"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "remove_counters": {
+              "additionalProperties": false,
+              "properties": {
+                "count": {
+                  "$ref": "#/$defs/Amount",
+                  "default": 1
+                },
+                "counter": {
+                  "type": "string"
+                },
+                "what": {
+                  "$ref": "#/$defs/Selector"
+                }
+              },
+              "required": [
+                "what",
+                "counter"
+              ],
+              "type": "object"
+            }
+          },
+          "required": [
+            "remove_counters"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "create_tokens": {
+              "additionalProperties": false,
+              "properties": {
+                "count": {
+                  "$ref": "#/$defs/Amount",
+                  "default": 1
+                },
+                "counters": {
+                  "additionalProperties": {
+                    "format": "uint32",
+                    "minimum": 0,
+                    "type": "integer"
+                  },
+                  "description": "The counters each token enters with, as an Incubator token does (701.53).",
+                  "type": "object"
+                },
+                "tapped": {
+                  "default": false,
+                  "type": "boolean"
+                },
+                "token": {
+                  "$ref": "#/$defs/Behaviour"
+                }
+              },
+              "required": [
+                "token"
+              ],
+              "type": "object"
+            }
+          },
+          "required": [
+            "create_tokens"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Create tokens that are copies of an object.",
+          "properties": {
+            "copy_tokens": {
+              "additionalProperties": false,
+              "properties": {
+                "count": {
+                  "$ref": "#/$defs/Amount",
+                  "default": 1
+                },
+                "except": {
+                  "default": [],
+                  "items": {
+                    "$ref": "#/$defs/Modification"
+                  },
+                  "type": "array"
+                },
+                "of": {
+                  "$ref": "#/$defs/Selector"
+                }
+              },
+              "required": [
+                "of"
+              ],
+              "type": "object"
+            }
+          },
+          "required": [
+            "copy_tokens"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Start a continuous effect on the objects and players selected now.",
+          "properties": {
+            "continuous": {
+              "additionalProperties": false,
+              "properties": {
+                "affects": {
+                  "$ref": "#/$defs/Selector"
+                },
+                "duration": {
+                  "$ref": "#/$defs/Duration",
+                  "default": "end_of_turn"
+                },
+                "modify": {
+                  "items": {
+                    "$ref": "#/$defs/Modification"
+                  },
+                  "type": "array"
+                }
+              },
+              "required": [
+                "affects",
+                "modify"
+              ],
+              "type": "object"
+            }
+          },
+          "required": [
+            "continuous"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "tap": {
+              "additionalProperties": false,
+              "properties": {
+                "what": {
+                  "$ref": "#/$defs/Selector"
+                }
+              },
+              "required": [
+                "what"
+              ],
+              "type": "object"
+            }
+          },
+          "required": [
+            "tap"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "untap": {
+              "additionalProperties": false,
+              "properties": {
+                "what": {
+                  "$ref": "#/$defs/Selector"
+                }
+              },
+              "required": [
+                "what"
+              ],
+              "type": "object"
+            }
+          },
+          "required": [
+            "untap"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Do the effects only if the condition holds as the ability resolves.",
+          "properties": {
+            "if": {
+              "additionalProperties": false,
+              "properties": {
+                "condition": {
+                  "$ref": "#/$defs/Condition"
+                },
+                "otherwise": {
+                  "default": [],
+                  "items": {
+                    "$ref": "#/$defs/Effect"
+                  },
+                  "type": "array"
+                },
+                "then": {
+                  "items": {
+                    "$ref": "#/$defs/Effect"
+                  },
+                  "type": "array"
+                }
+              },
+              "required": [
+                "condition",
+                "then"
+              ],
+              "type": "object"
+            }
+          },
+          "required": [
+            "if"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Each selected player sacrifices permanents of their choice that pass the filter.",
+          "properties": {
+            "sacrifice": {
+              "additionalProperties": false,
+              "properties": {
+                "count": {
+                  "$ref": "#/$defs/Amount",
+                  "default": 1
+                },
+                "what": {
+                  "$ref": "#/$defs/Filter",
+                  "default": {}
+                },
+                "who": {
+                  "$ref": "#/$defs/Selector",
+                  "default": "you"
+                }
+              },
+              "type": "object"
+            }
+          },
+          "required": [
+            "sacrifice"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "The controller sacrifices the selected permanents, those of them the controller\ncontrols.",
+          "properties": {
+            "sacrifice_these": {
+              "additionalProperties": false,
+              "properties": {
+                "what": {
+                  "$ref": "#/$defs/Selector"
+                }
+              },
+              "required": [
+                "what"
+              ],
+              "type": "object"
+            }
+          },
+          "required": [
+            "sacrifice_these"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Each selected player discards cards; then the effects are done once for each card\ndiscarded, which they name as `it`, as conniving reads the card (701.50).",
+          "properties": {
+            "discard": {
+              "additionalProperties": false,
+              "properties": {
+                "count": {
+                  "$ref": "#/$defs/Amount",
+                  "default": 1
+                },
+                "random": {
+                  "default": false,
+                  "type": "boolean"
+                },
+                "then": {
+                  "items": {
+                    "$ref": "#/$defs/Effect"
+                  },
+                  "type": "array"
+                },
+                "who": {
+                  "$ref": "#/$defs/Selector"
+                }
+              },
+              "required": [
+                "who"
+              ],
+              "type": "object"
+            }
+          },
+          "required": [
+            "discard"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Put cards from the top of a library into its owner's graveyard.",
+          "properties": {
+            "mill": {
+              "additionalProperties": false,
+              "properties": {
+                "count": {
+                  "$ref": "#/$defs/Amount"
+                },
+                "who": {
+                  "$ref": "#/$defs/Selector"
+                }
+              },
+              "required": [
+                "who",
+                "count"
+              ],
+              "type": "object"
+            }
+          },
+          "required": [
+            "mill"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Look at cards from the top of a library, the controller's unless said, and put any\nof them on the bottom: scry, and with another player's library, fateseal (701.29).",
+          "properties": {
+            "scry": {
+              "additionalProperties": false,
+              "properties": {
+                "count": {
+                  "$ref": "#/$defs/Amount"
+                },
+                "of": {
+                  "$ref": "#/$defs/Selector"
+                }
+              },
+              "required": [
+                "count"
+              ],
+              "type": "object"
+            }
+          },
+          "required": [
+            "scry"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Look at cards from the top of the library and put any of them into the graveyard.",
+          "properties": {
+            "surveil": {
+              "additionalProperties": false,
+              "properties": {
+                "count": {
+                  "$ref": "#/$defs/Amount"
+                }
+              },
+              "required": [
+                "count"
+              ],
+              "type": "object"
+            }
+          },
+          "required": [
+            "surveil"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Search the controller's library for a card that passes the filter, put it where\nsaid, and shuffle.",
+          "properties": {
+            "search": {
+              "additionalProperties": false,
+              "properties": {
+                "counters": {
+                  "additionalProperties": {
+                    "format": "uint32",
+                    "minimum": 0,
+                    "type": "integer"
+                  },
+                  "description": "The counters the card is put onto the battlefield with.",
+                  "type": "object"
+                },
+                "filter": {
+                  "$ref": "#/$defs/Filter"
+                },
+                "tapped": {
+                  "default": false,
+                  "type": "boolean"
+                },
+                "then": {
+                  "description": "What happens to the card found, which the effects name as `it`.",
+                  "items": {
+                    "$ref": "#/$defs/Effect"
+                  },
+                  "type": "array"
+                },
+                "to": {
+                  "$ref": "#/$defs/Zone",
+                  "default": "hand"
+                },
+                "top": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/$defs/Amount"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "description": "Only among this many cards from the top of the library."
+                }
+              },
+              "required": [
+                "filter"
+              ],
+              "type": "object"
+            }
+          },
+          "required": [
+            "search"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "shuffle": {
+              "additionalProperties": false,
+              "properties": {
+                "who": {
+                  "$ref": "#/$defs/Selector",
+                  "default": "you"
+                }
+              },
+              "type": "object"
+            }
+          },
+          "required": [
+            "shuffle"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Counter a spell or ability, unless its controller pays a cost when one is given.",
+          "properties": {
+            "counter": {
+              "additionalProperties": false,
+              "properties": {
+                "unless": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/$defs/Cost"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "what": {
+                  "$ref": "#/$defs/Selector"
+                }
+              },
+              "required": [
+                "what"
+              ],
+              "type": "object"
+            }
+          },
+          "required": [
+            "counter"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Copy a spell, as many times as said; its controller may choose new targets for\neach copy.",
+          "properties": {
+            "copy_spell": {
+              "additionalProperties": false,
+              "properties": {
+                "count": {
+                  "$ref": "#/$defs/Amount",
+                  "default": 1
+                },
+                "what": {
+                  "$ref": "#/$defs/Selector"
+                }
+              },
+              "required": [
+                "what"
+              ],
+              "type": "object"
+            }
+          },
+          "required": [
+            "copy_spell"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Each of two creatures deals damage equal to its power to the other.",
+          "properties": {
+            "fight": {
+              "additionalProperties": false,
+              "properties": {
+                "one": {
+                  "$ref": "#/$defs/Selector"
+                },
+                "other": {
+                  "$ref": "#/$defs/Selector"
+                }
+              },
+              "required": [
+                "one",
+                "other"
+              ],
+              "type": "object"
+            }
+          },
+          "required": [
+            "fight"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "attach": {
+              "additionalProperties": false,
+              "properties": {
+                "to": {
+                  "$ref": "#/$defs/Selector"
+                },
+                "what": {
+                  "$ref": "#/$defs/Selector"
+                }
+              },
+              "required": [
+                "what",
+                "to"
+              ],
+              "type": "object"
+            }
+          },
+          "required": [
+            "attach"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "transform": {
+              "additionalProperties": false,
+              "properties": {
+                "what": {
+                  "$ref": "#/$defs/Selector"
+                }
+              },
+              "required": [
+                "what"
+              ],
+              "type": "object"
+            }
+          },
+          "required": [
+            "transform"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Turn a flip card's permanent so that its flipped half is up, for good.",
+          "properties": {
+            "flip_card": {
+              "additionalProperties": false,
+              "properties": {
+                "what": {
+                  "$ref": "#/$defs/Selector"
+                }
+              },
+              "required": [
+                "what"
+              ],
+              "type": "object"
+            }
+          },
+          "required": [
+            "flip_card"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "The next time each selected permanent would be destroyed this turn, it regenerates.",
+          "properties": {
+            "regenerate": {
+              "additionalProperties": false,
+              "properties": {
+                "what": {
+                  "$ref": "#/$defs/Selector"
+                }
+              },
+              "required": [
+                "what"
+              ],
+              "type": "object"
+            }
+          },
+          "required": [
+            "regenerate"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Prevent damage that would be dealt this turn to what is selected: the next damage up\nto the amount, or all of it when no amount is given.",
+          "properties": {
+            "prevent": {
+              "additionalProperties": false,
+              "properties": {
+                "amount": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/$defs/Amount"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "to": {
+                  "$ref": "#/$defs/Selector"
+                }
+              },
+              "required": [
+                "to"
+              ],
+              "type": "object"
+            }
+          },
+          "required": [
+            "prevent"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Make a triggered ability that triggers once, the next time its event happens. It\nkeeps the targets and the event of the ability that made it.",
+          "properties": {
+            "delayed": {
+              "additionalProperties": false,
+              "properties": {
+                "effects": {
+                  "items": {
+                    "$ref": "#/$defs/Effect"
+                  },
+                  "type": "array"
+                },
+                "this_turn": {
+                  "default": false,
+                  "description": "Whether it is forgotten when the turn ends without its event.",
+                  "type": "boolean"
+                },
+                "when": {
+                  "$ref": "#/$defs/Trigger"
+                }
+              },
+              "required": [
+                "when",
+                "effects"
+              ],
+              "type": "object"
+            }
+          },
+          "required": [
+            "delayed"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Do the effects once for each object or player selected, which they name as `it`.",
+          "properties": {
+            "for_each": {
+              "additionalProperties": false,
+              "properties": {
+                "effects": {
+                  "items": {
+                    "$ref": "#/$defs/Effect"
+                  },
+                  "type": "array"
+                },
+                "what": {
+                  "$ref": "#/$defs/Selector"
+                }
+              },
+              "required": [
+                "what",
+                "effects"
+              ],
+              "type": "object"
+            }
+          },
+          "required": [
+            "for_each"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "The controller may do the effects.",
+          "properties": {
+            "may": {
+              "additionalProperties": false,
+              "properties": {
+                "effects": {
+                  "items": {
+                    "$ref": "#/$defs/Effect"
+                  },
+                  "type": "array"
+                }
+              },
+              "required": [
+                "effects"
+              ],
+              "type": "object"
+            }
+          },
+          "required": [
+            "may"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Do the effects unless the selected player pays the cost, as many times over as\n`times` says when it is given.",
+          "properties": {
+            "unless": {
+              "additionalProperties": false,
+              "properties": {
+                "cost": {
+                  "$ref": "#/$defs/Cost"
+                },
+                "effects": {
+                  "items": {
+                    "$ref": "#/$defs/Effect"
+                  },
+                  "type": "array"
+                },
+                "times": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/$defs/Amount"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "who": {
+                  "$ref": "#/$defs/Selector"
+                }
+              },
+              "required": [
+                "who",
+                "cost",
+                "effects"
+              ],
+              "type": "object"
+            }
+          },
+          "required": [
+            "unless"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Flip a coin (705). With `call`, the controller calls it as it is flipped and wins\nthe flip when the call is right; otherwise heads wins. Abilities that watch a player\nwin or lose a flip trigger.",
+          "properties": {
+            "flip": {
+              "additionalProperties": false,
+              "properties": {
+                "call": {
+                  "type": "boolean"
+                },
+                "lost": {
+                  "default": [],
+                  "items": {
+                    "$ref": "#/$defs/Effect"
+                  },
+                  "type": "array"
+                },
+                "won": {
+                  "default": [],
+                  "items": {
+                    "$ref": "#/$defs/Effect"
+                  },
+                  "type": "array"
+                }
+              },
+              "type": "object"
+            }
+          },
+          "required": [
+            "flip"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "The selected players lose the game.",
+          "properties": {
+            "lose": {
+              "additionalProperties": false,
+              "properties": {
+                "who": {
+                  "$ref": "#/$defs/Selector"
+                }
+              },
+              "required": [
+                "who"
+              ],
+              "type": "object"
+            }
+          },
+          "required": [
+            "lose"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "The controller chooses any number of permanents and players that have counters,\nand gives each one more counter of each kind it already has.",
+          "properties": {
+            "proliferate": {
+              "additionalProperties": false,
+              "type": "object"
+            }
+          },
+          "required": [
+            "proliferate"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "The controller casts each selected card without paying its mana cost (118.9), from\nwherever it is and whatever its type, as the effect resolves. A card that cannot be\ncast so stays where it is.",
+          "properties": {
+            "cast_free": {
+              "additionalProperties": false,
+              "properties": {
+                "back": {
+                  "description": "Cast it showing its other face, as a defeated Siege is.",
+                  "type": "boolean"
+                },
+                "what": {
+                  "$ref": "#/$defs/Selector"
+                }
+              },
+              "required": [
+                "what"
+              ],
+              "type": "object"
+            }
+          },
+          "required": [
+            "cast_free"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "The controller casts each selected card for its alternative cost of this name, from\nwherever it is and whatever its type, as the effect resolves: madness and suspend.",
+          "properties": {
+            "cast": {
+              "additionalProperties": false,
+              "properties": {
+                "way": {
+                  "type": "string"
+                },
+                "what": {
+                  "$ref": "#/$defs/Selector"
+                }
+              },
+              "required": [
+                "what",
+                "way"
+              ],
+              "type": "object"
+            }
+          },
+          "required": [
+            "cast"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Put the top cards of the controller's library onto the battlefield face down, each a\n2/2 creature its controller may turn face up for its mana cost if it is a creature\ncard: manifest (701.40), and with ward {2}, cloak (701.58).",
+          "properties": {
+            "manifest": {
+              "additionalProperties": false,
+              "properties": {
+                "among": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/$defs/Amount"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "description": "Look at this many cards from the top and manifest `count` of them, the controller\nchoosing; the rest are put into the graveyard: manifest dread (701.62)."
+                },
+                "count": {
+                  "$ref": "#/$defs/Amount",
+                  "default": 1
+                },
+                "face_down": {
+                  "$ref": "#/$defs/FaceDown",
+                  "default": "plain"
+                }
+              },
+              "type": "object"
+            }
+          },
+          "required": [
+            "manifest"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "The controller gets an emblem with these abilities (114): an object in the command\nzone that is no card, works from there, and stays for the rest of the game. Its\nabilities say they work from the command zone.",
+          "properties": {
+            "emblem": {
+              "additionalProperties": false,
+              "properties": {
+                "abilities": {
+                  "items": {
+                    "$ref": "#/$defs/Ability"
+                  },
+                  "type": "array"
+                }
+              },
+              "required": [
+                "abilities"
+              ],
+              "type": "object"
+            }
+          },
+          "required": [
+            "emblem"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "The selected player takes the designation of this name from whoever has it, as\nMagic's monarch (726). The game's rules give a designation as an emblem with its\nabilities, which one player has at a time.",
+          "properties": {
+            "designate": {
+              "additionalProperties": false,
+              "properties": {
+                "name": {
+                  "type": "string"
+                },
+                "who": {
+                  "$ref": "#/$defs/Selector",
+                  "default": "you"
+                }
+              },
+              "required": [
+                "name"
+              ],
+              "type": "object"
+            }
+          },
+          "required": [
+            "designate"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "This permanent's level becomes this number (717.2a).",
+          "properties": {
+            "level": {
+              "additionalProperties": false,
+              "properties": {
+                "to": {
+                  "format": "uint32",
+                  "minimum": 0,
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "to"
+              ],
+              "type": "object"
+            }
+          },
+          "required": [
+            "level"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Exile this permanent and the one of the pair named that the controller owns and\ncontrols, and meld them: they enter the battlefield as one permanent, showing the\nmelded face this card holds (701.42). With no such pair, nothing happens.",
+          "properties": {
+            "meld": {
+              "additionalProperties": false,
+              "properties": {
+                "with": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "with"
+              ],
+              "type": "object"
+            }
+          },
+          "required": [
+            "meld"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "The controller ventures into the dungeon (701.49): with none of theirs in the command\nzone, they bring in one of the dungeons named, which the game's rules give, and put\nits venture marker on its top room; otherwise the marker moves to the next room, the\ncontroller choosing where an arrow forks. From a bottommost room, the dungeon is\ncompleted and a new one is brought in.",
+          "properties": {
+            "venture": {
+              "additionalProperties": false,
+              "properties": {
+                "dungeons": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                }
+              },
+              "required": [
+                "dungeons"
+              ],
+              "type": "object"
+            }
+          },
+          "required": [
+            "venture"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Goad the selected creatures (701.15): until the controller's next turn, each attacks\neach combat if able, and a player other than a goading player if able.",
+          "properties": {
+            "goad": {
+              "additionalProperties": false,
+              "properties": {
+                "what": {
+                  "$ref": "#/$defs/Selector"
+                }
+              },
+              "required": [
+                "what"
+              ],
+              "type": "object"
+            }
+          },
+          "required": [
+            "goad"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Do the effects with a replacement effect of their own, which is applied to the\nevents they make before any other (614.15): a self-replacement effect.",
+          "properties": {
+            "replacing": {
+              "additionalProperties": false,
+              "properties": {
+                "effects": {
+                  "items": {
+                    "$ref": "#/$defs/Effect"
+                  },
+                  "type": "array"
+                },
+                "replacement": {
+                  "$ref": "#/$defs/Replacement"
+                }
+              },
+              "required": [
+                "replacement",
+                "effects"
+              ],
+              "type": "object"
+            }
+          },
+          "required": [
+            "replacing"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Exile cards from the top of the controller's library until a nonland card is\nexiled whose mana value is at most `most`, or less than the object the ability is\non when no amount is given. The controller may cast it without paying its mana\ncost; with `or_hand`, one not cast is put into their hand. The other exiled cards go\non the bottom of the library in a random order: cascade (702.85) and discover\n(701.57).",
+          "properties": {
+            "cascade": {
+              "additionalProperties": false,
+              "properties": {
+                "most": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/$defs/Amount"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "or_hand": {
+                  "default": false,
+                  "type": "boolean"
+                }
+              },
+              "type": "object"
+            }
+          },
+          "required": [
+            "cascade"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "The object the ability is on attacks, as the game's rules have it: in Flesh and\nBlood the ability is an attack-proxy, and its source becomes the attack of a new\nchain link.",
+          "properties": {
+            "attack": {
+              "additionalProperties": false,
+              "type": "object"
+            }
+          },
+          "required": [
+            "attack"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Each selected player banishes a card at random from their hand face down, and it\nreturns to their hand as the end phase begins: Flesh and Blood's intimidate. The\nplayer the object the ability is on attacks unless said.",
+          "properties": {
+            "intimidate": {
+              "additionalProperties": false,
+              "properties": {
+                "who": {
+                  "$ref": "#/$defs/Selector",
+                  "default": "defending_player"
+                }
+              },
+              "type": "object"
+            }
+          },
+          "required": [
+            "intimidate"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Reveal the selected cards where they are (701.20): every player knows what each is\nwhile it stays there. Then do the effects once for each card revealed, which they\nname as `it`.",
+          "properties": {
+            "reveal": {
+              "additionalProperties": false,
+              "properties": {
+                "then": {
+                  "items": {
+                    "$ref": "#/$defs/Effect"
+                  },
+                  "type": "array"
+                },
+                "what": {
+                  "$ref": "#/$defs/Selector"
+                }
+              },
+              "required": [
+                "what"
+              ],
+              "type": "object"
+            }
+          },
+          "required": [
+            "reveal"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Look at the top cards of the controller's library, revealing them with `reveal`.\nWith `pick`, the controller chooses one that passes the filter and the effects are\ndone for it; otherwise they are done for each card in turn, the top one first. The\neffects name the card as `it`. The cards still in the library among them are then\nput on its bottom in a random order: hideaway (702.75) and ripple (702.60).",
+          "properties": {
+            "look": {
+              "additionalProperties": false,
+              "properties": {
+                "count": {
+                  "$ref": "#/$defs/Amount"
+                },
+                "pick": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/$defs/Filter"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "reveal": {
+                  "type": "boolean"
+                },
+                "then": {
+                  "items": {
+                    "$ref": "#/$defs/Effect"
+                  },
+                  "type": "array"
+                }
+              },
+              "required": [
+                "count",
+                "then"
+              ],
+              "type": "object"
+            }
+          },
+          "required": [
+            "look"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Exchange two things between what the two selectors pick out (701.12): the control\nof two permanents, two players' life totals, or the zones of two cards. When the\nexchange cannot be made whole, none of it is.",
+          "properties": {
+            "exchange": {
+              "additionalProperties": false,
+              "properties": {
+                "of": {
+                  "$ref": "#/$defs/Exchanged"
+                },
+                "one": {
+                  "$ref": "#/$defs/Selector"
+                },
+                "other": {
+                  "$ref": "#/$defs/Selector"
+                }
+              },
+              "required": [
+                "one",
+                "other",
+                "of"
+              ],
+              "type": "object"
+            }
+          },
+          "required": [
+            "exchange"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "End the turn (725.2): every object on the stack is exiled, every creature leaves\ncombat, and the turn goes on with its cleanup step.",
+          "properties": {
+            "end_turn": {
+              "additionalProperties": false,
+              "type": "object"
+            }
+          },
+          "required": [
+            "end_turn"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Each player in turn order from the controller votes for one of the options\n(701.38). Each option's effects are done once for each vote it got; with `most`,\nonly those of the options with the most votes are done, each once.",
+          "properties": {
+            "vote": {
+              "additionalProperties": false,
+              "properties": {
+                "most": {
+                  "type": "boolean"
+                },
+                "options": {
+                  "additionalProperties": {
+                    "items": {
+                      "$ref": "#/$defs/Effect"
+                    },
+                    "type": "array"
+                  },
+                  "type": "object"
+                }
+              },
+              "required": [
+                "options"
+              ],
+              "type": "object"
+            }
+          },
+          "required": [
+            "vote"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "The selected permanents phase out (702.26), with what is attached to them.",
+          "properties": {
+            "phase_out": {
+              "additionalProperties": false,
+              "properties": {
+                "what": {
+                  "$ref": "#/$defs/Selector"
+                }
+              },
+              "required": [
+                "what"
+              ],
+              "type": "object"
+            }
+          },
+          "required": [
+            "phase_out"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Each selected creature blocks the object this one picks out this combat if able,\nas provoke has it do (702.39).",
+          "properties": {
+            "must_block": {
+              "additionalProperties": false,
+              "properties": {
+                "blocks": {
+                  "$ref": "#/$defs/Selector"
+                },
+                "what": {
+                  "$ref": "#/$defs/Selector"
+                }
+              },
+              "required": [
+                "what"
+              ],
+              "type": "object"
+            }
+          },
+          "required": [
+            "must_block"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "For the rest of the game the controller can't cast spells, and at the beginning of\neach of their upkeeps they put a copy of this spell on the stack and may choose new\ntargets for it (702.50).",
+          "properties": {
+            "epic": {
+              "additionalProperties": false,
+              "type": "object"
+            }
+          },
+          "required": [
+            "epic"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "The card the object the ability is on became, in a graveyard, is exiled haunting the\ncreature selected (702.55).",
+          "properties": {
+            "haunt": {
+              "additionalProperties": false,
+              "properties": {
+                "creature": {
+                  "$ref": "#/$defs/Selector"
+                }
+              },
+              "required": [
+                "creature"
+              ],
+              "type": "object"
+            }
+          },
+          "required": [
+            "haunt"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "The controller chooses a card name, which the object the ability is on keeps and\nfilters with `named` read (201.3).",
+          "properties": {
+            "name_card": {
+              "additionalProperties": false,
+              "type": "object"
+            }
+          },
+          "required": [
+            "name_card"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "The controller chooses one of the lists of effects as the effect resolves, and does\nit: learning (701.48) and enduring (701.63) are such choices.",
+          "properties": {
+            "one_of": {
+              "additionalProperties": false,
+              "properties": {
+                "options": {
+                  "items": {
+                    "items": {
+                      "$ref": "#/$defs/Effect"
+                    },
+                    "type": "array"
+                  },
+                  "type": "array"
+                }
+              },
+              "required": [
+                "options"
+              ],
+              "type": "object"
+            }
+          },
+          "required": [
+            "one_of"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "It becomes day, or night (732.2).",
+          "properties": {
+            "daytime": {
+              "additionalProperties": false,
+              "properties": {
+                "day": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "day"
+              ],
+              "type": "object"
+            }
+          },
+          "required": [
+            "daytime"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "The controller clashes with an opponent they choose (701.30): each reveals the top\ncard of their library and may put it on the bottom, and the controller wins when\ntheir card's mana value is higher than the other's. The effects happen if they win.",
+          "properties": {
+            "clash": {
+              "additionalProperties": false,
+              "properties": {
+                "won": {
+                  "default": [],
+                  "items": {
+                    "$ref": "#/$defs/Effect"
+                  },
+                  "type": "array"
+                }
+              },
+              "type": "object"
+            }
+          },
+          "required": [
+            "clash"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Give the selected permanents a mark, or with `remove` take it away: a designation a\npermanent has until it leaves, such as monstrous (701.37) or renowned (702.112).",
+          "properties": {
+            "mark": {
+              "additionalProperties": false,
+              "properties": {
+                "mark": {
+                  "type": "string"
+                },
+                "remove": {
+                  "type": "boolean"
+                },
+                "what": {
+                  "$ref": "#/$defs/Selector"
+                }
+              },
+              "required": [
+                "what",
+                "mark"
+              ],
+              "type": "object"
+            }
+          },
+          "required": [
+            "mark"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "The controller controls each selected player during that player's next turn (724):\nthey make every decision the player would make, and see what the player sees.",
+          "properties": {
+            "control_turn": {
+              "additionalProperties": false,
+              "properties": {
+                "who": {
+                  "$ref": "#/$defs/Selector"
+                }
+              },
+              "required": [
+                "who"
+              ],
+              "type": "object"
+            }
+          },
+          "required": [
+            "control_turn"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "The game restarts (728): it ends, and a new one begins at once among the players\nstill in it, the controller going first. The cards this object exiled under the name\n`keep` stay out of the new game (728.5); once its players have kept their hands, those\nthat pass `enter`, or all of them when it is not given, are put onto the battlefield\nunder the controller's control, and the rest stay in exile.",
+          "properties": {
+            "restart": {
+              "additionalProperties": false,
+              "properties": {
+                "enter": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/$defs/Filter"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "keep": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                }
+              },
+              "type": "object"
+            }
+          },
+          "required": [
+            "restart"
+          ],
+          "type": "object"
+        }
+      ]
+    },
+    "Exchanged": {
+      "description": "What an exchange swaps.",
+      "oneOf": [
+        {
+          "const": "control",
+          "description": "The control of two permanents.",
+          "type": "string"
+        },
+        {
+          "const": "life",
+          "description": "Two players' life totals.",
+          "type": "string"
+        },
+        {
+          "const": "zones",
+          "description": "The zones of two cards: each goes where the other was, as aura swap has it.",
+          "type": "string"
+        }
+      ]
+    },
+    "FaceDown": {
+      "description": "How a card is face down (708): a nameless 2/2 creature with no other characteristics,\nand with ward {2} for one that was cloaked or cast disguised.",
+      "enum": [
+        "plain",
+        "ward"
+      ],
+      "type": "string"
+    },
+    "Filter": {
+      "additionalProperties": false,
+      "description": "A test an object passes or fails. Every part named must hold.",
+      "properties": {
+        "anywhere": {
+          "description": "The object may be in any zone, and a selector that gathers objects looks in every\nzone: every card, spell, and permanent, as Painter's Servant's effect reaches.",
+          "type": "boolean"
+        },
+        "attached_to": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Selector"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The object is attached to one the selector picks out."
+        },
+        "attacking": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "blocked": {
+          "description": "As an attacker, it has been blocked.",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "blocking": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "blocks": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Selector"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The object is blocking one the selector picks out."
+        },
+        "colours": {
+          "description": "The object has at least one of these colours.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "controller": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Who"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "counter": {
+          "description": "The object has a counter of this kind on it.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "keywords": {
+          "description": "The object has every one of these keywords.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "mana_value": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Range"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "marked": {
+          "description": "The object has this mark, as a monstrous permanent has.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "name": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "named": {
+          "description": "The object has the card name chosen for the object the ability is on.",
+          "type": "boolean"
+        },
+        "not": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Filter"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The object does not pass this filter."
+        },
+        "not_colours": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "not_keywords": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "not_supertypes": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "not_types": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "other": {
+          "description": "The object is not the one the ability is on.",
+          "type": "boolean"
+        },
+        "owner": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Who"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "power": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Range"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "same_name": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Selector"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The object has a name of one the selector picks out (201.2)."
+        },
+        "shares_subtype": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Selector"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The object shares a subtype with one the selector picks out."
+        },
+        "subtypes": {
+          "description": "The object has at least one of these subtypes.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "supertypes": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "tapped": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "token": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "toughness": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Range"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "types": {
+          "description": "The object has at least one of these types.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "zone": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Zone"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Where the object is. A selector that gathers objects looks on the battlefield\nunless a zone is named; a test of one given object ignores its zone unless one is."
+        }
+      },
+      "type": "object"
+    },
+    "Give": {
+      "description": "How an object is given to pay for mana.",
+      "enum": [
+        "tap",
+        "exile"
+      ],
+      "type": "string"
+    },
+    "Instead": {
+      "description": "What a replacement makes of the event.",
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "description": "The amount or the count is multiplied.",
+          "properties": {
+            "times": {
+              "format": "uint32",
+              "minimum": 0,
+              "type": "integer"
+            }
+          },
+          "required": [
+            "times"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "The amount or the count is changed by this much, never below nothing.",
+          "properties": {
+            "plus": {
+              "format": "int32",
+              "type": "integer"
+            }
+          },
+          "required": [
+            "plus"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "The object goes to this zone.",
+          "properties": {
+            "zone": {
+              "$ref": "#/$defs/Zone"
+            }
+          },
+          "required": [
+            "zone"
+          ],
+          "type": "object"
+        },
+        {
+          "const": "tapped",
+          "description": "The object enters tapped.",
+          "type": "string"
+        },
+        {
+          "const": "transformed",
+          "description": "The object enters showing its other face.",
+          "type": "string"
+        },
+        {
+          "additionalProperties": false,
+          "description": "The object enters with counters, the number worked out as it enters.",
+          "properties": {
+            "counters": {
+              "additionalProperties": false,
+              "properties": {
+                "count": {
+                  "$ref": "#/$defs/Amount"
+                },
+                "kind": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "kind",
+                "count"
+              ],
+              "type": "object"
+            }
+          },
+          "required": [
+            "counters"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "The object's controller may have it enter as a copy of an object matching the\nfilter, with the changes named, which become part of what it is a copy of.",
+          "properties": {
+            "copy_of": {
+              "additionalProperties": false,
+              "properties": {
+                "except": {
+                  "default": [],
+                  "items": {
+                    "$ref": "#/$defs/Modification"
+                  },
+                  "type": "array"
+                },
+                "filter": {
+                  "$ref": "#/$defs/Filter"
+                }
+              },
+              "required": [
+                "filter"
+              ],
+              "type": "object"
+            }
+          },
+          "required": [
+            "copy_of"
+          ],
+          "type": "object"
+        },
+        {
+          "const": "choose_colour",
+          "description": "The object's controller chooses a colour as it enters, which the permanent keeps\n(614.1c, 614.12a), as Painter's Servant has its controller do.",
+          "type": "string"
+        },
+        {
+          "const": "nothing",
+          "description": "The event does not happen: the damage is prevented, the step is skipped, the\npermanent stays tapped.",
+          "type": "string"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Up to this much of the damage is prevented, and the effect is used up as it is.",
+          "properties": {
+            "prevent": {
+              "format": "uint32",
+              "minimum": 0,
+              "type": "integer"
+            }
+          },
+          "required": [
+            "prevent"
+          ],
+          "type": "object"
+        },
+        {
+          "const": "regenerate",
+          "description": "The permanent is not destroyed: it is tapped, its damage is removed, and it leaves\ncombat.",
+          "type": "string"
+        },
+        {
+          "additionalProperties": false,
+          "description": "These effects happen in place of the event.",
+          "properties": {
+            "effects": {
+              "items": {
+                "$ref": "#/$defs/Effect"
+              },
+              "type": "array"
+            }
+          },
+          "required": [
+            "effects"
+          ],
+          "type": "object"
+        }
+      ]
+    },
+    "Mode": {
+      "additionalProperties": false,
+      "description": "One mode. Its effects count its own targets from zero.",
+      "properties": {
+        "effects": {
+          "items": {
+            "$ref": "#/$defs/Effect"
+          },
+          "type": "array"
+        },
+        "targets": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/TargetSpec"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "effects"
+      ],
+      "type": "object"
+    },
+    "Modes": {
+      "additionalProperties": false,
+      "description": "The modes of a modal spell, and how many of them its controller chooses.",
+      "properties": {
+        "all_with": {
+          "description": "The name of an additional cost that, once its controller chooses to pay it, has\nevery mode chosen, as entwine does.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "at_least": {
+          "default": 1,
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "at_most": {
+          "default": 1,
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "modes": {
+          "items": {
+            "$ref": "#/$defs/Mode"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "modes"
+      ],
+      "type": "object"
+    },
+    "Modification": {
+      "description": "One change a continuous effect makes. The kind of change decides the layer it is applied\nin, and so its order among every other effect. An amount that names `it` is worked out\nfor each affected object. An effect on a player makes the changes a player can have:\ngaining a keyword, such as protection, and a life total that can't change.",
+      "oneOf": [
+        {
+          "enum": [
+            "lose_all_abilities",
+            "switch_power_toughness"
+          ],
+          "type": "string"
+        },
+        {
+          "additionalProperties": false,
+          "description": "The affected object is controlled by this player.",
+          "properties": {
+            "control": {
+              "$ref": "#/$defs/Selector"
+            }
+          },
+          "required": [
+            "control"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "The object's name is this one: as an exception of a copy, its own name, which a copy\nof it copies too (707.9b).",
+          "properties": {
+            "name": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "name"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "One word of the object's text and type line is read as another: a colour word, a\nland type, or a creature type.",
+          "properties": {
+            "change_text": {
+              "additionalProperties": false,
+              "properties": {
+                "from": {
+                  "type": "string"
+                },
+                "to": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "from",
+                "to"
+              ],
+              "type": "object"
+            }
+          },
+          "required": [
+            "change_text"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "The object's land types become these: it loses its other land types and the\nabilities its own text gave it.",
+          "properties": {
+            "set_land_types": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            }
+          },
+          "required": [
+            "set_land_types"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "The object's types become these, and it keeps no other.",
+          "properties": {
+            "set_types": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            }
+          },
+          "required": [
+            "set_types"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "add_types": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            }
+          },
+          "required": [
+            "add_types"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "The object's subtypes become these; it keeps only its land types beside them.",
+          "properties": {
+            "set_subtypes": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            }
+          },
+          "required": [
+            "set_subtypes"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "add_subtypes": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            }
+          },
+          "required": [
+            "add_subtypes"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "add_supertypes": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            }
+          },
+          "required": [
+            "add_supertypes"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "set_colours": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            }
+          },
+          "required": [
+            "set_colours"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "add_colours": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            }
+          },
+          "required": [
+            "add_colours"
+          ],
+          "type": "object"
+        },
+        {
+          "const": "add_chosen_colour",
+          "description": "The object is the colour chosen for the object the effect comes from, as well as its\nother colours (105.3).",
+          "type": "string"
+        },
+        {
+          "additionalProperties": false,
+          "description": "The object loses the keywords named.",
+          "properties": {
+            "lose": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            }
+          },
+          "required": [
+            "lose"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "gain": {
+              "items": {
+                "$ref": "#/$defs/Ability"
+              },
+              "type": "array"
+            }
+          },
+          "required": [
+            "gain"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Power and toughness as the object's own text defines them.",
+          "properties": {
+            "define_power_toughness": {
+              "maxItems": 2,
+              "minItems": 2,
+              "prefixItems": [
+                {
+                  "$ref": "#/$defs/Amount"
+                },
+                {
+                  "$ref": "#/$defs/Amount"
+                }
+              ],
+              "type": "array"
+            }
+          },
+          "required": [
+            "define_power_toughness"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Base power and toughness are set to these.",
+          "properties": {
+            "set_power_toughness": {
+              "maxItems": 2,
+              "minItems": 2,
+              "prefixItems": [
+                {
+                  "$ref": "#/$defs/Amount"
+                },
+                {
+                  "$ref": "#/$defs/Amount"
+                }
+              ],
+              "type": "array"
+            }
+          },
+          "required": [
+            "set_power_toughness"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Power and toughness are changed by these.",
+          "properties": {
+            "add_power_toughness": {
+              "maxItems": 2,
+              "minItems": 2,
+              "prefixItems": [
+                {
+                  "$ref": "#/$defs/Amount"
+                },
+                {
+                  "$ref": "#/$defs/Amount"
+                }
+              ],
+              "type": "array"
+            }
+          },
+          "required": [
+            "add_power_toughness"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Defense is changed by this: Flesh and Blood's modified defense.",
+          "properties": {
+            "add_defense": {
+              "$ref": "#/$defs/Amount"
+            }
+          },
+          "required": [
+            "add_defense"
+          ],
+          "type": "object"
+        },
+        {
+          "const": "life_cant_change",
+          "description": "The affected player's life total can't change (119.7, 119.8): they neither gain nor\nlose life, damage dealt to them takes none away, and they can pay no life.",
+          "type": "string"
+        }
+      ]
+    },
+    "Pick": {
+      "additionalProperties": false,
+      "description": "A number of the payer's objects, chosen by the payer from those that pass the filter.",
+      "properties": {
+        "count": {
+          "default": 1,
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "filter": {
+          "$ref": "#/$defs/Filter",
+          "default": {}
+        },
+        "mana_value": {
+          "description": "Objects are picked until their total mana value is at least this, whatever their\ncount, as collecting evidence has it (701.59).",
+          "format": "uint32",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "power": {
+          "description": "Objects are picked until their total power is at least this, whatever their count.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        }
+      },
+      "type": "object"
+    },
+    "Range": {
+      "additionalProperties": false,
+      "description": "Bounds on a number: each one given must hold.",
+      "properties": {
+        "at_least": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Amount"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "at_most": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Amount"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "type": "object"
+    },
+    "Replaced": {
+      "description": "The events a replacement or prevention effect can watch for.",
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "description": "Damage: from a source matching the filter, to what the selector picks out, and\ncombat damage or not, each only where given.",
+          "properties": {
+            "damage": {
+              "additionalProperties": false,
+              "properties": {
+                "combat": {
+                  "default": null,
+                  "type": [
+                    "boolean",
+                    "null"
+                  ]
+                },
+                "source": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/$defs/Filter"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "default": null
+                },
+                "to": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/$defs/Selector"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "default": null
+                }
+              },
+              "type": "object"
+            }
+          },
+          "required": [
+            "damage"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Tokens that would be created under a player's control.",
+          "properties": {
+            "tokens": {
+              "additionalProperties": false,
+              "properties": {
+                "controller": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/$defs/Who"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "default": null
+                }
+              },
+              "type": "object"
+            }
+          },
+          "required": [
+            "tokens"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "An object that would move between zones.",
+          "properties": {
+            "move": {
+              "additionalProperties": false,
+              "properties": {
+                "from": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/$defs/Zone"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "default": null
+                },
+                "to": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/$defs/Zone"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "default": null
+                },
+                "what": {
+                  "$ref": "#/$defs/Selector"
+                }
+              },
+              "required": [
+                "what"
+              ],
+              "type": "object"
+            }
+          },
+          "required": [
+            "move"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "A card a player would discard.",
+          "properties": {
+            "discard": {
+              "additionalProperties": false,
+              "properties": {
+                "what": {
+                  "$ref": "#/$defs/Selector"
+                }
+              },
+              "required": [
+                "what"
+              ],
+              "type": "object"
+            }
+          },
+          "required": [
+            "discard"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "A card a player would draw.",
+          "properties": {
+            "draw": {
+              "additionalProperties": false,
+              "properties": {
+                "who": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/$defs/Who"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "default": null
+                }
+              },
+              "type": "object"
+            }
+          },
+          "required": [
+            "draw"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Life a player would gain.",
+          "properties": {
+            "gain_life": {
+              "additionalProperties": false,
+              "properties": {
+                "who": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/$defs/Who"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "default": null
+                }
+              },
+              "type": "object"
+            }
+          },
+          "required": [
+            "gain_life"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Counters that would be put on what the selector picks out.",
+          "properties": {
+            "counters": {
+              "additionalProperties": false,
+              "properties": {
+                "counter": {
+                  "default": null,
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "on": {
+                  "$ref": "#/$defs/Selector"
+                }
+              },
+              "required": [
+                "on"
+              ],
+              "type": "object"
+            }
+          },
+          "required": [
+            "counters"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "An object that would be destroyed.",
+          "properties": {
+            "destroy": {
+              "additionalProperties": false,
+              "properties": {
+                "what": {
+                  "$ref": "#/$defs/Selector"
+                }
+              },
+              "required": [
+                "what"
+              ],
+              "type": "object"
+            }
+          },
+          "required": [
+            "destroy"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "A permanent that would untap as its controller's untap step has it do.",
+          "properties": {
+            "untap": {
+              "additionalProperties": false,
+              "properties": {
+                "what": {
+                  "$ref": "#/$defs/Selector"
+                }
+              },
+              "required": [
+                "what"
+              ],
+              "type": "object"
+            }
+          },
+          "required": [
+            "untap"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "A step or phase that would begin.",
+          "properties": {
+            "begin": {
+              "additionalProperties": false,
+              "properties": {
+                "step": {
+                  "type": "string"
+                },
+                "whose": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/$defs/Who"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "default": null
+                }
+              },
+              "required": [
+                "step"
+              ],
+              "type": "object"
+            }
+          },
+          "required": [
+            "begin"
+          ],
+          "type": "object"
+        }
+      ]
+    },
+    "Replacement": {
+      "additionalProperties": false,
+      "description": "An event watched for, and what happens in its place.",
+      "properties": {
+        "event": {
+          "$ref": "#/$defs/Replaced"
+        },
+        "with": {
+          "$ref": "#/$defs/Instead"
+        }
+      },
+      "required": [
+        "event",
+        "with"
+      ],
+      "type": "object"
+    },
+    "Selector": {
+      "description": "Players and objects, picked out from where the ability stands.",
+      "oneOf": [
+        {
+          "const": "this",
+          "description": "The object the ability is on.",
+          "type": "string"
+        },
+        {
+          "const": "you",
+          "description": "The ability's controller.",
+          "type": "string"
+        },
+        {
+          "const": "opponents",
+          "description": "Each opponent of the controller.",
+          "type": "string"
+        },
+        {
+          "const": "players",
+          "description": "Every player.",
+          "type": "string"
+        },
+        {
+          "additionalProperties": false,
+          "description": "The target chosen for the numbered slot.",
+          "properties": {
+            "target": {
+              "format": "uint",
+              "minimum": 0,
+              "type": "integer"
+            }
+          },
+          "required": [
+            "target"
+          ],
+          "type": "object"
+        },
+        {
+          "const": "attached",
+          "description": "The object this one is attached to.",
+          "type": "string"
+        },
+        {
+          "const": "event_object",
+          "description": "The object the triggering or replaced event is about.",
+          "type": "string"
+        },
+        {
+          "const": "event_player",
+          "description": "The player the event is about.",
+          "type": "string"
+        },
+        {
+          "const": "event_source",
+          "description": "The source of the damage the event is about.",
+          "type": "string"
+        },
+        {
+          "const": "it",
+          "description": "The object an effect is now being worked out for: each affected object of a\ncontinuous effect in turn, or each object of `for_each`.",
+          "type": "string"
+        },
+        {
+          "const": "defending",
+          "description": "The player or permanent the object the ability is on is attacking.",
+          "type": "string"
+        },
+        {
+          "const": "defending_player",
+          "description": "The defending player of the object the ability is on: the player it attacks, the\ncontroller of the planeswalker it attacks, or the protector of the battle it attacks.",
+          "type": "string"
+        },
+        {
+          "additionalProperties": false,
+          "description": "The cards an ability of this object exiled under this name.",
+          "properties": {
+            "linked": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "linked"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Every object matching the filter.",
+          "properties": {
+            "each": {
+              "$ref": "#/$defs/Filter"
+            }
+          },
+          "required": [
+            "each"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "One object matching the filter, chosen by the controller without targeting.",
+          "properties": {
+            "choose": {
+              "$ref": "#/$defs/Filter"
+            }
+          },
+          "required": [
+            "choose"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "One object matching the filter, chosen without targeting by the player the selector\nnames, as Karn Liberated's target player chooses a card of their hand. The filter is\nread from that player's side: `you` in it is the player choosing.",
+          "properties": {
+            "chosen_by": {
+              "additionalProperties": false,
+              "properties": {
+                "filter": {
+                  "$ref": "#/$defs/Filter"
+                },
+                "who": {
+                  "$ref": "#/$defs/Selector"
+                }
+              },
+              "required": [
+                "who",
+                "filter"
+              ],
+              "type": "object"
+            }
+          },
+          "required": [
+            "chosen_by"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "controller_of": {
+              "$ref": "#/$defs/Selector"
+            }
+          },
+          "required": [
+            "controller_of"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "owner_of": {
+              "$ref": "#/$defs/Selector"
+            }
+          },
+          "required": [
+            "owner_of"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "The top card of the library of each selected player.",
+          "properties": {
+            "top": {
+              "$ref": "#/$defs/Selector"
+            }
+          },
+          "required": [
+            "top"
+          ],
+          "type": "object"
+        },
+        {
+          "const": "haunted",
+          "description": "The creature the object the ability is on haunts (702.55).",
+          "type": "string"
+        },
+        {
+          "const": "given",
+          "description": "The objects given to pay the costs of the spell or ability that asks: sacrificed,\nexiled, discarded, tapped, or returned, as they were.",
+          "type": "string"
+        }
+      ]
+    },
+    "Source": {
+      "description": "Where a behaviour came from.",
+      "oneOf": [
+        {
+          "enum": [
+            "parsed",
+            "hand-written"
+          ],
+          "type": "string"
+        },
+        {
+          "const": "needs_engine_change",
+          "description": "The language cannot yet express the item.",
+          "type": "string"
+        }
+      ]
+    },
+    "StaticEffect": {
+      "description": "What a static ability does.",
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "description": "Changes the characteristics or the controller of the objects it affects.",
+          "properties": {
+            "continuous": {
+              "additionalProperties": false,
+              "properties": {
+                "affects": {
+                  "$ref": "#/$defs/Selector"
+                },
+                "modify": {
+                  "items": {
+                    "$ref": "#/$defs/Modification"
+                  },
+                  "type": "array"
+                }
+              },
+              "required": [
+                "affects",
+                "modify"
+              ],
+              "type": "object"
+            }
+          },
+          "required": [
+            "continuous"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Watches for an event and changes it before it happens.",
+          "properties": {
+            "replacement": {
+              "$ref": "#/$defs/Replacement"
+            }
+          },
+          "required": [
+            "replacement"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Makes spells cost more.",
+          "properties": {
+            "cost_increase": {
+              "additionalProperties": false,
+              "properties": {
+                "mana": {
+                  "type": "string"
+                },
+                "spells": {
+                  "$ref": "#/$defs/Filter"
+                }
+              },
+              "required": [
+                "spells",
+                "mana"
+              ],
+              "type": "object"
+            }
+          },
+          "required": [
+            "cost_increase"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Makes spells cost less, never below nothing: once, or once for each object that\npasses `per`. A spell's own reduction works from the stack, as affinity does.",
+          "properties": {
+            "cost_reduction": {
+              "additionalProperties": false,
+              "properties": {
+                "mana": {
+                  "type": "string"
+                },
+                "per": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/$defs/Filter"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "spells": {
+                  "$ref": "#/$defs/Filter"
+                }
+              },
+              "required": [
+                "spells",
+                "mana"
+              ],
+              "type": "object"
+            }
+          },
+          "required": [
+            "cost_reduction"
+          ],
+          "type": "object"
+        },
+        {
+          "const": "no_spells_or_abilities",
+          "description": "Stops players from casting spells and from activating abilities that are not mana\nabilities.",
+          "type": "string"
+        },
+        {
+          "const": "cast_while_searching",
+          "description": "Lets its owner cast the card from their library while they search it, as an effect\nresolves (Panglacial Wurm). It works from the library.",
+          "type": "string"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Stops the players named, measured from the object's controller, from casting spells.",
+          "properties": {
+            "no_spells": {
+              "additionalProperties": false,
+              "properties": {
+                "who": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/$defs/Who"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "default": null
+                }
+              },
+              "type": "object"
+            }
+          },
+          "required": [
+            "no_spells"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Lets the spell's cost be paid in part with objects of its controller's that pass the\nfilter, each given as said paying for one generic mana or, with `colours`, for one\nmana of one of its colours: convoke (702.51) and improvise tap them, delve (702.66)\nexiles them. It works on the spell as it is cast.",
+          "properties": {
+            "paid_by": {
+              "additionalProperties": false,
+              "properties": {
+                "colours": {
+                  "type": "boolean"
+                },
+                "filter": {
+                  "$ref": "#/$defs/Filter",
+                  "default": {}
+                },
+                "give": {
+                  "$ref": "#/$defs/Give"
+                }
+              },
+              "required": [
+                "give"
+              ],
+              "type": "object"
+            }
+          },
+          "required": [
+            "paid_by"
+          ],
+          "type": "object"
+        }
+      ]
+    },
+    "Status": {
+      "description": "How far a behaviour is trusted, lowest first.",
+      "oneOf": [
+        {
+          "const": "written",
+          "description": "It exists: a parser produced it or a person wrote it.",
+          "type": "string"
+        },
+        {
+          "const": "executes",
+          "description": "The interpreter accepts it.",
+          "type": "string"
+        },
+        {
+          "const": "tested",
+          "description": "It passes a scenario.",
+          "type": "string"
+        }
+      ]
+    },
+    "TargetSpec": {
+      "additionalProperties": false,
+      "description": "What a spell or ability may target, chosen as it is put on the stack.",
+      "properties": {
+        "objects": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Filter"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "The objects that may be the target; none when absent."
+        },
+        "optional": {
+          "description": "\"Up to one\": the slot may be left without a target.",
+          "type": "boolean"
+        },
+        "players": {
+          "default": false,
+          "description": "Whether a player may be the target.",
+          "type": "boolean"
+        }
+      },
+      "type": "object"
+    },
+    "Trigger": {
+      "description": "What makes a triggered ability trigger.",
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "description": "An object moves between zones. An ability that watches something leave the\nbattlefield sees the game as it was just before.",
+          "properties": {
+            "moves": {
+              "additionalProperties": false,
+              "properties": {
+                "from": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/$defs/Zone"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "default": null
+                },
+                "to": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/$defs/Zone"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "default": null
+                },
+                "what": {
+                  "$ref": "#/$defs/Selector"
+                }
+              },
+              "required": [
+                "what"
+              ],
+              "type": "object"
+            }
+          },
+          "required": [
+            "moves"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "This spell is cast: an ability of the spell itself, which triggers on the stack. The\nevent's amount is the number of spells cast before it this turn.",
+          "properties": {
+            "cast_this": {
+              "additionalProperties": false,
+              "type": "object"
+            }
+          },
+          "required": [
+            "cast_this"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "A player casts a spell.",
+          "properties": {
+            "casts": {
+              "additionalProperties": false,
+              "properties": {
+                "what": {
+                  "$ref": "#/$defs/Filter",
+                  "default": {}
+                },
+                "who": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/$defs/Who"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "default": null
+                }
+              },
+              "type": "object"
+            }
+          },
+          "required": [
+            "casts"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "A step or phase begins.",
+          "properties": {
+            "begins": {
+              "additionalProperties": false,
+              "properties": {
+                "step": {
+                  "type": "string"
+                },
+                "whose": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/$defs/Who"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "default": null
+                }
+              },
+              "required": [
+                "step"
+              ],
+              "type": "object"
+            }
+          },
+          "required": [
+            "begins"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "A creature attacks.",
+          "properties": {
+            "attacks": {
+              "additionalProperties": false,
+              "properties": {
+                "what": {
+                  "$ref": "#/$defs/Selector"
+                }
+              },
+              "required": [
+                "what"
+              ],
+              "type": "object"
+            }
+          },
+          "required": [
+            "attacks"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "A creature blocks.",
+          "properties": {
+            "blocks": {
+              "additionalProperties": false,
+              "properties": {
+                "what": {
+                  "$ref": "#/$defs/Selector"
+                }
+              },
+              "required": [
+                "what"
+              ],
+              "type": "object"
+            }
+          },
+          "required": [
+            "blocks"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "An attacking creature becomes blocked.",
+          "properties": {
+            "blocked": {
+              "additionalProperties": false,
+              "properties": {
+                "what": {
+                  "$ref": "#/$defs/Selector"
+                }
+              },
+              "required": [
+                "what"
+              ],
+              "type": "object"
+            }
+          },
+          "required": [
+            "blocked"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Damage is dealt: by a source, to something, and combat damage or not, each only\nwhere given.",
+          "properties": {
+            "damage": {
+              "additionalProperties": false,
+              "properties": {
+                "combat": {
+                  "default": null,
+                  "type": [
+                    "boolean",
+                    "null"
+                  ]
+                },
+                "source": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/$defs/Selector"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "default": null
+                },
+                "to": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/$defs/Selector"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "default": null
+                }
+              },
+              "type": "object"
+            }
+          },
+          "required": [
+            "damage"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "gains_life": {
+              "additionalProperties": false,
+              "properties": {
+                "who": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/$defs/Who"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "default": null
+                }
+              },
+              "type": "object"
+            }
+          },
+          "required": [
+            "gains_life"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "loses_life": {
+              "additionalProperties": false,
+              "properties": {
+                "who": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/$defs/Who"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "default": null
+                }
+              },
+              "type": "object"
+            }
+          },
+          "required": [
+            "loses_life"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "draws": {
+              "additionalProperties": false,
+              "properties": {
+                "who": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/$defs/Who"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "default": null
+                }
+              },
+              "type": "object"
+            }
+          },
+          "required": [
+            "draws"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "A player discards a card: one the selector picks out, where given. The card that\nwas discarded is asked too, wherever it went.",
+          "properties": {
+            "discards": {
+              "additionalProperties": false,
+              "properties": {
+                "what": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/$defs/Selector"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "who": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/$defs/Who"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "default": null
+                }
+              },
+              "type": "object"
+            }
+          },
+          "required": [
+            "discards"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "A face-down permanent is turned face up.",
+          "properties": {
+            "turned_face_up": {
+              "additionalProperties": false,
+              "properties": {
+                "what": {
+                  "$ref": "#/$defs/Selector"
+                }
+              },
+              "required": [
+                "what"
+              ],
+              "type": "object"
+            }
+          },
+          "required": [
+            "turned_face_up"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "A permanent's level becomes this number: a Class's level (717).",
+          "properties": {
+            "levels": {
+              "additionalProperties": false,
+              "properties": {
+                "level": {
+                  "format": "uint32",
+                  "minimum": 0,
+                  "type": "integer"
+                },
+                "what": {
+                  "$ref": "#/$defs/Selector"
+                }
+              },
+              "required": [
+                "what",
+                "level"
+              ],
+              "type": "object"
+            }
+          },
+          "required": [
+            "levels"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "A player takes the designation of this name, such as the initiative, even one they\nalready have.",
+          "properties": {
+            "takes": {
+              "additionalProperties": false,
+              "properties": {
+                "name": {
+                  "type": "string"
+                },
+                "who": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/$defs/Who"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "default": null
+                }
+              },
+              "required": [
+                "name"
+              ],
+              "type": "object"
+            }
+          },
+          "required": [
+            "takes"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "The venture marker on this dungeon moves into its room of this number, the top room\nbeing 0. The ability is the room: `next` lists the rooms its arrows lead to, and a\nroom with none is a bottommost room (309.4).",
+          "properties": {
+            "room": {
+              "additionalProperties": false,
+              "properties": {
+                "next": {
+                  "default": [],
+                  "items": {
+                    "format": "uint32",
+                    "minimum": 0,
+                    "type": "integer"
+                  },
+                  "type": "array"
+                },
+                "room": {
+                  "format": "uint32",
+                  "minimum": 0,
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "room"
+              ],
+              "type": "object"
+            }
+          },
+          "required": [
+            "room"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "A permanent becomes tapped.",
+          "properties": {
+            "tapped": {
+              "additionalProperties": false,
+              "properties": {
+                "what": {
+                  "$ref": "#/$defs/Selector"
+                }
+              },
+              "required": [
+                "what"
+              ],
+              "type": "object"
+            }
+          },
+          "required": [
+            "tapped"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "A permanent is tapped for mana.",
+          "properties": {
+            "tapped_for_mana": {
+              "additionalProperties": false,
+              "properties": {
+                "what": {
+                  "$ref": "#/$defs/Selector"
+                }
+              },
+              "required": [
+                "what"
+              ],
+              "type": "object"
+            }
+          },
+          "required": [
+            "tapped_for_mana"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "An object becomes the target of a spell or ability, one a player named controls.",
+          "properties": {
+            "targeted": {
+              "additionalProperties": false,
+              "properties": {
+                "by": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/$defs/Who"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "default": null
+                },
+                "what": {
+                  "$ref": "#/$defs/Selector"
+                }
+              },
+              "required": [
+                "what"
+              ],
+              "type": "object"
+            }
+          },
+          "required": [
+            "targeted"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Counters are put on an object.",
+          "properties": {
+            "counters_put": {
+              "additionalProperties": false,
+              "properties": {
+                "counter": {
+                  "default": null,
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "reaching": {
+                  "default": null,
+                  "description": "The object had fewer counters of the kind than this and now has at least this\nmany, as a Saga's chapter asks of its lore counters.",
+                  "format": "uint32",
+                  "minimum": 0,
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                },
+                "what": {
+                  "$ref": "#/$defs/Selector"
+                }
+              },
+              "required": [
+                "what"
+              ],
+              "type": "object"
+            }
+          },
+          "required": [
+            "counters_put"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "A player flips a coin and wins the flip, or loses it, where said (705).",
+          "properties": {
+            "flips": {
+              "additionalProperties": false,
+              "properties": {
+                "who": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/$defs/Who"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "default": null
+                },
+                "won": {
+                  "type": [
+                    "boolean",
+                    "null"
+                  ]
+                }
+              },
+              "type": "object"
+            }
+          },
+          "required": [
+            "flips"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "A permanent is given a mark, as one becomes monstrous (701.37) or is exerted\n(701.43).",
+          "properties": {
+            "marked": {
+              "additionalProperties": false,
+              "properties": {
+                "mark": {
+                  "type": "string"
+                },
+                "what": {
+                  "$ref": "#/$defs/Selector"
+                }
+              },
+              "required": [
+                "what",
+                "mark"
+              ],
+              "type": "object"
+            }
+          },
+          "required": [
+            "marked"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "An attacking creature is not blocked once blockers are declared.",
+          "properties": {
+            "unblocked": {
+              "additionalProperties": false,
+              "properties": {
+                "what": {
+                  "$ref": "#/$defs/Selector"
+                }
+              },
+              "required": [
+                "what"
+              ],
+              "type": "object"
+            }
+          },
+          "required": [
+            "unblocked"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Counters are removed from an object; with `last`, the last of their kind on it.",
+          "properties": {
+            "counters_removed": {
+              "additionalProperties": false,
+              "properties": {
+                "counter": {
+                  "default": null,
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "last": {
+                  "default": false,
+                  "type": "boolean"
+                },
+                "what": {
+                  "$ref": "#/$defs/Selector"
+                }
+              },
+              "required": [
+                "what"
+              ],
+              "type": "object"
+            }
+          },
+          "required": [
+            "counters_removed"
+          ],
+          "type": "object"
+        }
+      ]
+    },
+    "Who": {
+      "description": "Whose: measured from the controller of the ability that asks.",
+      "oneOf": [
+        {
+          "enum": [
+            "you",
+            "opponent"
+          ],
+          "type": "string"
+        },
+        {
+          "const": "attached",
+          "description": "The player the object the ability is on is attached to: an Aura's enchanted player.",
+          "type": "string"
+        }
+      ]
+    },
+    "Zone": {
+      "description": "A zone, by its name: one of the engine's own (library, hand, battlefield, graveyard, stack, exile, command, sideboard) or one the item's game declares, such as Flesh and Blood's pitch and arsenal.",
+      "pattern": "^[a-z][a-z0-9_]*$",
+      "type": "string"
+    }
+  },
+  "$id": "https://riffle.gg/contracts/engine/behaviours/behaviour.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "One item's behaviour as a release holds it: the behaviour, and how far it is trusted.",
+  "properties": {
+    "behaviour": {
+      "$ref": "#/$defs/Behaviour"
+    },
+    "carried": {
+      "default": false,
+      "description": "The last tested behaviour, carried over a rewording that cannot yet be read.",
+      "type": "boolean"
+    },
+    "face": {
+      "default": 0,
+      "format": "uint8",
+      "maximum": 255,
+      "minimum": 0,
+      "type": "integer"
+    },
+    "item_id": {
+      "type": "string"
+    },
+    "language_version": {
+      "const": "0.5.0"
+    },
+    "parser_version": {
+      "description": "The version of the parser that wrote the document; none for one written by hand.",
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "source": {
+      "$ref": "#/$defs/Source"
+    },
+    "status": {
+      "$ref": "#/$defs/Status"
+    },
+    "tests": {
+      "default": [],
+      "description": "The scenarios this behaviour passes.",
+      "items": {
+        "type": "string"
+      },
+      "type": "array"
+    },
+    "unread": {
+      "description": "The lines of the item's text the parser could not read, which make the source\n`needs_engine_change`.",
+      "items": {
+        "type": "string"
+      },
+      "type": "array"
+    }
+  },
+  "required": [
+    "language_version",
+    "item_id",
+    "source",
+    "status",
+    "behaviour"
+  ],
+  "title": "Behaviour document",
+  "type": "object"
+}

@@ -1,0 +1,20 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE pairings SET first_wins = $4, second_wins = $5, draws = $6, reported_by = $7 WHERE event_id = $1 AND round = $2 AND table_no = $3 AND second_id IS NOT NULL",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Int4",
+        "Int4",
+        "Int4",
+        "Int4",
+        "Int4",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "23de37fc991860484f8f702acd92cf603498bebca0f790434019070b8a139d59"
+}

@@ -1,0 +1,113 @@
+{
+  "name": "exile-until-it-leaves",
+  "rules": [
+    "603.6a",
+    "607.2a",
+    "603.10a",
+    "400.7",
+    "403.4"
+  ],
+  "about": "A permanent exiles another when it enters and returns the exiled card when it leaves. The second ability finds the card the first exiled. The card comes back as a new object, under its owner's control and without the counter it had.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Plains",
+          "Plains",
+          "Plains"
+        ],
+        "hand": [
+          "Oblivion Ring"
+        ]
+      },
+      {
+        "battlefield": [
+          {
+            "card": "Grizzly Bears",
+            "counters": {
+              "+1/+1": 1
+            }
+          },
+          "Plains",
+          "Plains"
+        ],
+        "hand": [
+          "Disenchant"
+        ]
+      }
+    ]
+  },
+  "steps": [
+    {
+      "cast": {
+        "player": 0,
+        "card": "Oblivion Ring"
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "stack": [
+          "ability of Oblivion Ring"
+        ]
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "zones": [
+          {
+            "card": "Grizzly Bears",
+            "zone": "exile"
+          }
+        ],
+        "absent": [
+          "Grizzly Bears"
+        ]
+      }
+    },
+    {
+      "cast": {
+        "player": 1,
+        "card": "Disenchant"
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "stack": [
+          "ability of Oblivion Ring"
+        ],
+        "zones": [
+          {
+            "card": "Oblivion Ring",
+            "zone": "graveyard"
+          }
+        ]
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "battlefield": [
+          {
+            "name": "Grizzly Bears",
+            "controller": 1,
+            "power": 2,
+            "toughness": 2,
+            "counters": {}
+          }
+        ],
+        "stack": []
+      }
+    }
+  ]
+}

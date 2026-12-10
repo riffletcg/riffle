@@ -1,0 +1,126 @@
+{
+  "name": "keyword-plot",
+  "rules": [
+    "702.170a",
+    "116.2k"
+  ],
+  "about": "A card with plot may be exiled from the hand for its plot cost when its owner could cast a sorcery. On a later turn its owner may cast it from exile without paying its mana cost, and only when they could cast a sorcery, though it is an instant.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Mountain",
+          "Mountain"
+        ],
+        "hand": [
+          "Plot Lesson"
+        ],
+        "library": [
+          "Mountain",
+          "Mountain"
+        ]
+      },
+      {
+        "library": [
+          "Mountain"
+        ]
+      }
+    ]
+  },
+  "steps": [
+    {
+      "activate": {
+        "player": 0,
+        "card": "Plot Lesson"
+      }
+    },
+    {
+      "expect": {
+        "stack": [],
+        "zones": [
+          {
+            "card": "Plot Lesson",
+            "zone": "exile"
+          }
+        ],
+        "cannot": [
+          {
+            "player": 0,
+            "cast": "Plot Lesson"
+          }
+        ]
+      }
+    },
+    {
+      "turn": {
+        "player": 1
+      }
+    },
+    {
+      "turn": {
+        "player": 0,
+        "until": "upkeep"
+      }
+    },
+    {
+      "expect": {
+        "cannot": [
+          {
+            "player": 0,
+            "cast": "Plot Lesson"
+          }
+        ]
+      }
+    },
+    {
+      "begin": {
+        "step": "precombat_main"
+      }
+    },
+    {
+      "expect": {
+        "can": [
+          {
+            "player": 0,
+            "cast": "Plot Lesson"
+          }
+        ]
+      }
+    },
+    {
+      "cast": {
+        "player": 0,
+        "card": "Plot Lesson",
+        "alternative": "plot",
+        "choose": [
+          {
+            "target": "player 1"
+          }
+        ]
+      }
+    },
+    {
+      "expect": {
+        "battlefield": [
+          {
+            "name": "Mountain",
+            "count": 2,
+            "tapped": false
+          }
+        ]
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "stack": [],
+        "life": [
+          20,
+          16
+        ]
+      }
+    }
+  ]
+}

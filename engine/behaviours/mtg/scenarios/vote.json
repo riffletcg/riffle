@@ -1,0 +1,56 @@
+{
+  "name": "vote",
+  "rules": [
+    "701.38a",
+    "701.38d"
+  ],
+  "about": "Each player in turn order, the caster first, votes for one of the options, and each vote does its option's effect once.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Plains"
+        ],
+        "hand": [
+          "Council Ballot"
+        ],
+        "library": [
+          "Forest"
+        ]
+      },
+      {}
+    ]
+  },
+  "steps": [
+    {
+      "cast": {
+        "player": 0,
+        "card": "Council Ballot"
+      }
+    },
+    {
+      "resolve": {
+        "choose": [
+          {
+            "number": 1
+          },
+          {
+            "number": 0
+          }
+        ]
+      }
+    },
+    {
+      "expect": {
+        "life": [
+          22,
+          20
+        ],
+        "hand": [
+          1,
+          0
+        ]
+      }
+    }
+  ]
+}

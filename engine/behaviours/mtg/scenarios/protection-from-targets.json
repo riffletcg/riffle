@@ -1,0 +1,36 @@
+{
+  "name": "protection-from-targets",
+  "rules": [
+    "702.16"
+  ],
+  "about": "A creature with protection from red cannot be the target of a red spell, so a red spell that can target only a creature cannot be cast with that creature as the only one.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Pure Legionary"
+        ]
+      },
+      {
+        "battlefield": [
+          "Mountain"
+        ],
+        "hand": [
+          "Red Strike"
+        ]
+      }
+    ]
+  },
+  "steps": [
+    {
+      "expect": {
+        "cannot": [
+          {
+            "player": 1,
+            "cast": "Red Strike"
+          }
+        ]
+      }
+    }
+  ]
+}

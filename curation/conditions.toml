@@ -1,0 +1,72 @@
+# The condition scales vendors and graders grade by, each grade best first, and how a grade on
+# one scale reads on another. A vendor that does not grade sells under the scale "any".
+version = 1
+
+[[scales.any]]
+grade = "any"
+label = "Any condition"
+description = "The vendor does not say which condition a price is for."
+
+[[scales.cardkingdom]]
+grade = "NM"
+label = "Near Mint"
+
+[[scales.cardkingdom]]
+grade = "EX"
+label = "Excellent"
+
+[[scales.cardkingdom]]
+grade = "VG"
+label = "Very Good"
+
+[[scales.cardkingdom]]
+grade = "G"
+label = "Good"
+
+[[scales.manapool]]
+grade = "NM"
+label = "Near Mint"
+
+[[scales.manapool]]
+grade = "LP"
+label = "Lightly Played"
+
+[[scales.manapool]]
+grade = "MP"
+label = "Moderately Played"
+
+[[scales.manapool]]
+grade = "HP"
+label = "Heavily Played"
+
+[[scales.manapool]]
+grade = "DMG"
+label = "Damaged"
+
+[[mappings]]
+from_scale = "cardkingdom"
+from_grade = "NM"
+to_scale = "manapool"
+to_grade = "NM"
+kind = "exact"
+
+[[mappings]]
+from_scale = "cardkingdom"
+from_grade = "EX"
+to_scale = "manapool"
+to_grade = "LP"
+kind = "nearest"
+
+[[mappings]]
+from_scale = "cardkingdom"
+from_grade = "VG"
+to_scale = "manapool"
+to_grade = "MP"
+kind = "nearest"
+
+[[mappings]]
+from_scale = "cardkingdom"
+from_grade = "G"
+to_scale = "manapool"
+to_grade = "HP"
+kind = "nearest"

@@ -1,0 +1,19 @@
+version: 2
+
+# The publisher's rules documents, each file read into one row by src/riffle/sources/rulebook.py.
+sources:
+  - name: wizards
+    description: Magic's rules documents as Wizards of the Coast publishes them.
+    tables:
+      - name: documents__v1
+        description: "One document a row, read from its file: the words that date it, its sections, and its glossary."
+        config: {meta: {feed: 'documents/.+', version: 1, rows: "$[*]"}}
+        columns:
+          - {name: url, data_type: varchar, config: {meta: {required: true}}}
+          - {name: form, data_type: varchar, config: {meta: {required: true}}}
+          - {name: effective, data_type: varchar}
+          - {name: version, data_type: varchar}
+          - name: sections
+            data_type: "struct(section varchar, heading varchar, text varchar, position integer)[]"
+            config: {meta: {required: true}}
+          - {name: terms, data_type: "struct(term varchar, text varchar)[]"}

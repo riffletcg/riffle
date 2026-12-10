@@ -1,0 +1,41 @@
+{
+  "language_version": "0.5.0",
+  "item_id": "arcane-bolt-blue",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "fab-arcane-barrier"
+  ],
+  "behaviour": {
+    "name": "Arcane Bolt",
+    "cost": "{1}",
+    "supertypes": [
+      "wizard"
+    ],
+    "types": [
+      "instant"
+    ],
+    "pitch": 3,
+    "abilities": [
+      {
+        "kind": "spell",
+        "targets": [
+          {
+            "players": true
+          }
+        ],
+        "effects": [
+          {
+            "damage": {
+              "amount": 2,
+              "to": {
+                "target": 0
+              },
+              "arcane": true
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

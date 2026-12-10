@@ -1,0 +1,12 @@
+version: 2
+
+models:
+  - name: stg_fabcube__cards__v1
+    description: One card a row, as the data set gives it, for every capture of a card file.
+    columns:
+      - {name: fabcube_id, data_tests: [present]}
+      - {name: name, data_tests: [present]}
+  - name: stg_fabcube__sets__v1
+    description: One edition of a set a row, for every capture of a set file.
+    columns:
+      - {name: set_code, data_tests: [present]}

@@ -1,0 +1,96 @@
+{
+  "name": "painters-servant-colours-every-card",
+  "rules": [
+    "105.3",
+    "613.1e",
+    "614.1c",
+    "614.12a"
+  ],
+  "about": "As Painter's Servant enters, its controller chooses a colour, and every card in every zone, every spell, and every permanent is that colour as well as its own.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Mountain",
+          "Mountain"
+        ],
+        "hand": [
+          "Painter's Servant",
+          "Grizzly Bears"
+        ],
+        "graveyard": [
+          "Lightning Bolt"
+        ],
+        "library": [
+          "Forest"
+        ]
+      },
+      {
+        "battlefield": [
+          "Grizzly Bears"
+        ]
+      }
+    ]
+  },
+  "steps": [
+    {
+      "cast": {
+        "player": 0,
+        "card": "Painter's Servant"
+      }
+    },
+    {
+      "resolve": {
+        "choose": [
+          {
+            "colour": "U"
+          }
+        ]
+      }
+    },
+    {
+      "expect": {
+        "battlefield": [
+          {
+            "name": "Painter's Servant",
+            "colours": [
+              "blue"
+            ]
+          },
+          {
+            "name": "Grizzly Bears",
+            "colours": [
+              "green",
+              "blue"
+            ]
+          }
+        ],
+        "zones": [
+          {
+            "card": "Lightning Bolt",
+            "zone": "graveyard",
+            "colours": [
+              "red",
+              "blue"
+            ]
+          },
+          {
+            "card": "Grizzly Bears",
+            "zone": "hand",
+            "colours": [
+              "green",
+              "blue"
+            ]
+          },
+          {
+            "card": "Forest",
+            "zone": "library",
+            "colours": [
+              "blue"
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

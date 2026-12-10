@@ -1,0 +1,52 @@
+{
+  "language_version": "0.5.0",
+  "item_id": "llanowar-elves",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "battle-attacked",
+    "companion",
+    "curse-enchants-a-player",
+    "day-and-night",
+    "humility-then-opalescence",
+    "keyword-convoke",
+    "keyword-scry",
+    "keyword-split-second",
+    "keyword-surveil",
+    "mana-ability-during-payment",
+    "opalescence-then-humility",
+    "planeswalker-attacked",
+    "sakashima-copies-meet-the-legend-rule",
+    "split-second",
+    "teferis-protection",
+    "triggered-mana-of-a-counted-amount"
+  ],
+  "behaviour": {
+    "name": "Llanowar Elves",
+    "cost": "{G}",
+    "types": [
+      "creature"
+    ],
+    "subtypes": [
+      "elf",
+      "druid"
+    ],
+    "power": 1,
+    "toughness": 1,
+    "abilities": [
+      {
+        "kind": "activated",
+        "cost": {
+          "tap": true
+        },
+        "effects": [
+          {
+            "add_mana": {
+              "mana": "{G}"
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

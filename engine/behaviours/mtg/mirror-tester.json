@@ -1,0 +1,39 @@
+{
+  "language_version": "0.5.0",
+  "item_id": "mirror-tester",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "token-that-is-a-copy"
+  ],
+  "behaviour": {
+    "name": "Mirror Tester",
+    "cost": "{1}{U}",
+    "types": [
+      "sorcery"
+    ],
+    "abilities": [
+      {
+        "kind": "spell",
+        "targets": [
+          {
+            "objects": {
+              "types": [
+                "creature"
+              ]
+            }
+          }
+        ],
+        "effects": [
+          {
+            "copy_tokens": {
+              "of": {
+                "target": 0
+              }
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -1,0 +1,40 @@
+{
+  "language_version": "0.5.0",
+  "item_id": "second-planeswalker",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "loyalty-ability-timing",
+    "loyalty-cost-must-be-payable"
+  ],
+  "behaviour": {
+    "name": "Second Planeswalker",
+    "cost": "{2}{W}",
+    "supertypes": [
+      "legendary"
+    ],
+    "types": [
+      "planeswalker"
+    ],
+    "subtypes": [
+      "tester"
+    ],
+    "loyalty": 2,
+    "abilities": [
+      {
+        "kind": "activated",
+        "cost": {
+          "loyalty": 1
+        },
+        "effects": [
+          {
+            "lose_life": {
+              "who": "opponents",
+              "amount": 1
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

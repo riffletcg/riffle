@@ -1,0 +1,20 @@
+[package]
+name = "riffle-engine-mtg"
+version = "0.1.0"
+description = "Magic: The Gathering for Riffle's rules engine: the turn, state-based actions, mulligans, a goldfish pilot, and scenarios"
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+riffle-engine.workspace = true
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+[dev-dependencies]
+jsonschema = { version = "0.64", default-features = false }
+riffle-engine-testing = { path = "../../testing" }
+
+[lints]
+workspace = true

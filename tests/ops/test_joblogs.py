@@ -1,5 +1,8 @@
-"""The job logs read back: each run's header and closing line, its failed steps, how many runs in
-a row failed, and the days a job started too few runs."""
+"""Test the job logs read back.
+
+Each run's header and closing line, its failed steps, how many runs in a row failed, and
+the days a job started too few runs.
+"""
 
 from collections import Counter
 from datetime import UTC, date, datetime, time, timedelta
@@ -12,9 +15,10 @@ from tests.ops.conftest import POSTGRES, sync_run
 
 MANAPOOL = (
     "2026-10-19 01:26:10 UTC  riffle watch manapool\n"
-    "01:35:40  ! Mana Pool singles: download interrupted after 25,615 bytes (The read operation timed out)\n"
-    "01:35:46  ! Mana Pool variants: no answer after 3 tries ([Errno 8] nodename nor servname provided,"
-    " or not known)\n"
+    "01:35:40  ! Mana Pool singles: download interrupted after 25,615 bytes (The read "
+    "operation timed out)\n"
+    "01:35:46  ! Mana Pool variants: no answer after 3 tries ([Errno 8] nodename nor "
+    "servname provided, or not known)\n"
     "01:35:46  ! Mana Pool sealed: not asked: Mana Pool gave no answer\n"
     "3 steps failed: Mana Pool singles, Mana Pool variants, Mana Pool sealed\n"
     "01:35:46  exited 1 after 9m 36s\n"
@@ -33,22 +37,30 @@ def at(day: date, *parts: int) -> datetime:
     return datetime.combine(day, time(*parts), UTC)
 
 
-def runs_on(counts: dict[date, int], every: timedelta = timedelta(minutes=5)) -> list[joblogs.Run]:
+def runs_on(
+    counts: dict[date, int], every: timedelta = timedelta(minutes=5)
+) -> list[joblogs.Run]:
     """A run every `every` from midnight UTC, as many a day as counts says."""
-    return [joblogs.Run(at(day) + k * every) for day, n in counts.items() for k in range(n)]
+    return [
+        joblogs.Run(at(day) + k * every) for day, n in counts.items() for k in range(n)
+    ]
 
 
-# ---- reading a log ----------------------------------------------------------------------------
+# ---- reading a
+# log ----------------------------------------------------------------------------
 
 
-def test_read_gives_each_run_its_start_exit_duration_last_line_and_failed_steps(tmp_path):
+def test_read_gives_each_run_its_start_exit_duration_last_line_and_failed_steps(
+    tmp_path,
+):
     first = datetime(2026, 10, 19, 1, 26, 10, tzinfo=UTC)
     assert joblogs.read(write(tmp_path, MANAPOOL)) == [
         joblogs.Run(
             first,
             exit=1,
             took="9m 36s",
-            last="3 steps failed: Mana Pool singles, Mana Pool variants, Mana Pool sealed",
+            last="3 steps failed: Mana Pool singles, Mana Pool variants, Mana Pool "
+            "sealed",
             failed=[
                 (
                     first.replace(hour=1, minute=35, second=40),
@@ -57,8 +69,8 @@ def test_read_gives_each_run_its_start_exit_duration_last_line_and_failed_steps(
                 ),
                 (
                     first.replace(hour=1, minute=35, second=46),
-                    "Mana Pool variants: no answer after 3 tries ([Errno 8] nodename nor servname provided,"
-                    " or not known)",
+                    "Mana Pool variants: no answer after 3 tries ([Errno 8] nodename "
+                    "nor servname provided, or not known)",
                 ),
                 (
                     first.replace(hour=1, minute=35, second=46),
@@ -90,10 +102,12 @@ def test_read_gives_no_runs_for_a_log_that_doesn_t_exist(tmp_path):
 
 
 def test_lines_before_the_first_header_are_skipped(tmp_path):
-    stray = "Traceback (most recent call last):\n  File \"riffle\", line 1\nKeyError: 'x'\n"
-    assert [run.started for run in joblogs.read(write(tmp_path, stray + sync_run(0, 0)))] == [
-        datetime(2026, 10, 13, 13, 2, 3, tzinfo=UTC)
-    ]
+    stray = (
+        "Traceback (most recent call last):\n  File \"riffle\", line 1\nKeyError: 'x'\n"
+    )
+    assert [
+        run.started for run in joblogs.read(write(tmp_path, stray + sync_run(0, 0)))
+    ] == [datetime(2026, 10, 13, 13, 2, 3, tzinfo=UTC)]
 
 
 def test_a_log_that_can_t_be_read_raises_for_the_caller_to_say_so(tmp_path, unreadable):
@@ -118,12 +132,17 @@ def test_a_failed_step_after_midnight_is_dated_the_next_day(tmp_path):
     )
     (run,) = joblogs.read(write(tmp_path, text))
     assert run.failed == [
-        (datetime(2026, 10, 17, 0, 1, 5, tzinfo=UTC), "Mana Pool sealed: not asked: Mana Pool gave no answer")
+        (
+            datetime(2026, 10, 17, 0, 1, 5, tzinfo=UTC),
+            "Mana Pool sealed: not asked: Mana Pool gave no answer",
+        )
     ]
     assert run.exit == 1
 
 
-def test_a_line_a_second_earlier_than_the_one_above_is_the_clock_set_back_not_the_next_day(tmp_path):
+def test_a_line_a_second_before_the_one_above_is_the_clock_set_back_not_the_next_day(
+    tmp_path,
+):
     text = (
         "2026-10-19 13:02:03 UTC  riffle watch manapool\n"
         "13:02:10  Mana Pool singles: kept 2026-10-19T130103Z (6.1s)\n"
@@ -132,10 +151,14 @@ def test_a_line_a_second_earlier_than_the_one_above_is_the_clock_set_back_not_th
         "13:02:11  exited 1 after 8.0s\n"
     )
     (run,) = joblogs.read(write(tmp_path, text))
-    assert run.failed == [(datetime(2026, 10, 19, 13, 2, 9, tzinfo=UTC), "Mana Pool sealed: HTTP 503")]
+    assert run.failed == [
+        (datetime(2026, 10, 19, 13, 2, 9, tzinfo=UTC), "Mana Pool sealed: HTTP 503")
+    ]
 
 
-def test_a_traceback_after_the_closing_line_is_the_run_s_last_line_and_leaves_its_exit(tmp_path):
+def test_a_traceback_after_the_closing_line_is_the_run_s_last_line_and_leaves_its_exit(
+    tmp_path,
+):
     text = (
         "2026-10-19 13:02:03 UTC  riffle watch manapool\n"
         "13:02:05  exited 1 after 2.0s\n"
@@ -152,7 +175,8 @@ def test_a_header_without_a_zone_is_the_mac_s_local_time(tmp_path, denver):
     assert run.started == datetime(2026, 9, 26, 13, 4, 8, tzinfo=UTC)
 
 
-# ---- judging the runs ------------------------------------------------------------------------
+# ---- judging the
+# runs ------------------------------------------------------------------------
 
 
 @pytest.mark.parametrize(
@@ -167,10 +191,12 @@ def test_a_header_without_a_zone_is_the_mac_s_local_time(tmp_path, denver):
         ([], None),
     ],
 )
-def test_failing_is_the_newest_closed_run_that_exited_other_than_0_and_how_many_in_a_row(
+def test_failing_is_the_newest_closed_run_that_exited_nonzero_and_how_many_in_a_row(
     tmp_path, codes, expected
 ):
-    runs = joblogs.read(write(tmp_path, "".join(sync_run(k, code) for k, code in enumerate(codes))))
+    runs = joblogs.read(
+        write(tmp_path, "".join(sync_run(k, code) for k, code in enumerate(codes)))
+    )
     found = joblogs.failing(runs)
     assert found == (None if expected is None else (runs[expected[0]], expected[1]))
 
@@ -180,7 +206,9 @@ def test_failed_since_gives_every_failed_step_at_or_after_since_oldest_first():
     since = now - timedelta(hours=24)
     runs = [
         joblogs.Run(
-            now - timedelta(hours=30), exit=1, failed=[(now - timedelta(hours=30), "tcgcsv fab: HTTP 503")]
+            now - timedelta(hours=30),
+            exit=1,
+            failed=[(now - timedelta(hours=30), "tcgcsv fab: HTTP 503")],
         ),
         joblogs.Run(since, exit=1, failed=[(since, "Mana Pool variants: HTTP 503")]),
         joblogs.Run(
@@ -199,7 +227,10 @@ def test_failed_since_gives_every_failed_step_at_or_after_since_oldest_first():
     assert joblogs.failed_since(runs, since) == [
         (since, "Mana Pool variants: HTTP 503"),
         (now - timedelta(hours=3), "Mana Pool singles: download interrupted"),
-        (now - timedelta(hours=3, seconds=-6), "Mana Pool sealed: not asked: Mana Pool gave no answer"),
+        (
+            now - timedelta(hours=3, seconds=-6),
+            "Mana Pool sealed: not asked: Mana Pool gave no answer",
+        ),
     ]
 
 
@@ -221,16 +252,28 @@ D13, D14, D15, D16, D17, D18 = (date(2026, 10, k) for k in range(13, 19))
     [
         ({D15: 3, D16: 30, D17: 288}, D18, None, [("2026-10-16", 30, 288)]),
         ({D15: 3, D16: 285, D17: 288}, D18, None, []),
-        ({D14: 3, D16: 30}, D17, None, [("2026-10-15", 0, 288), ("2026-10-16", 30, 288)]),
+        (
+            {D14: 3, D16: 30},
+            D17,
+            None,
+            [("2026-10-15", 0, 288), ("2026-10-16", 30, 288)],
+        ),
         ({D15: 3, D16: 288, D17: 2}, D17, None, []),
         ({D13: 3, D14: 30, D15: 30, D16: 288}, D17, D15, [("2026-10-15", 30, 288)]),
         ({}, D18, None, []),
     ],
 )
-def test_short_days_are_the_whole_days_under_nine_tenths_of_the_runs_owed(counts, today, since, expected):
-    assert joblogs.short_days(runs_on(counts), timedelta(minutes=5), today, since) == expected
+def test_short_days_are_the_whole_days_under_nine_tenths_of_the_runs_owed(
+    counts, today, since, expected
+):
+    assert (
+        joblogs.short_days(runs_on(counts), timedelta(minutes=5), today, since)
+        == expected
+    )
 
 
 def test_a_job_owes_a_day_as_many_runs_as_its_interval_fits_in_one():
     runs = runs_on({D15: 3, D16: 100}, timedelta(minutes=10))
-    assert joblogs.short_days(runs, timedelta(minutes=10), D17) == [("2026-10-16", 100, 144)]
+    assert joblogs.short_days(runs, timedelta(minutes=10), D17) == [
+        ("2026-10-16", 100, 144)
+    ]

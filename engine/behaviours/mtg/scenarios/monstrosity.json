@@ -1,0 +1,66 @@
+{
+  "name": "monstrosity",
+  "rules": [
+    "701.37a",
+    "701.37b"
+  ],
+  "about": "Monstrosity 2 puts two +1/+1 counters on a permanent that isn't monstrous and makes it monstrous; once monstrous, it does nothing more.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Monstrous Tester",
+          "Forest",
+          "Forest"
+        ]
+      },
+      {}
+    ]
+  },
+  "steps": [
+    {
+      "activate": {
+        "player": 0,
+        "card": "Monstrous Tester"
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "battlefield": [
+          {
+            "name": "Monstrous Tester",
+            "power": 4,
+            "counters": {
+              "+1/+1": 2
+            }
+          }
+        ]
+      }
+    },
+    {
+      "activate": {
+        "player": 0,
+        "card": "Monstrous Tester"
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "battlefield": [
+          {
+            "name": "Monstrous Tester",
+            "power": 4,
+            "counters": {
+              "+1/+1": 2
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

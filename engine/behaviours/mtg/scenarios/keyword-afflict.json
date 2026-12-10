@@ -1,0 +1,100 @@
+{
+  "name": "keyword-afflict",
+  "rules": [
+    "702.130a",
+    "506.4",
+    "508.5"
+  ],
+  "about": "When a creature with afflict 3 becomes blocked, the defending player loses 3 life. A creature that attacks a planeswalker has that planeswalker's controller as its defending player.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Afflict Adept"
+        ]
+      },
+      {
+        "battlefield": [
+          "Grizzly Bears",
+          "Adept Walker"
+        ]
+      }
+    ]
+  },
+  "steps": [
+    {
+      "begin": {
+        "step": "declare_attackers",
+        "choose": [
+          {
+            "attack": {
+              "creature": "Afflict Adept",
+              "attacks": "Adept Walker"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "expect": {
+        "stack": []
+      }
+    },
+    {
+      "begin": {
+        "step": "declare_blockers",
+        "choose": [
+          {
+            "block": {
+              "creature": "Grizzly Bears",
+              "blocks": "Afflict Adept"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "expect": {
+        "stack": [
+          "ability of Afflict Adept"
+        ]
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "life": [
+          20,
+          17
+        ]
+      }
+    },
+    {
+      "begin": {
+        "step": "combat_damage"
+      }
+    },
+    {
+      "expect": {
+        "life": [
+          20,
+          17
+        ],
+        "absent": [
+          "Afflict Adept",
+          "Grizzly Bears"
+        ],
+        "battlefield": [
+          {
+            "name": "Adept Walker",
+            "counters": {
+              "loyalty": 3
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

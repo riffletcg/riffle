@@ -1,0 +1,117 @@
+{
+  "name": "fab-an-attack-played-as-an-instant",
+  "rules": [
+    "8.1.1d",
+    "5.1.6b",
+    "7.0.1a",
+    "5.3.1a",
+    "3.15.7",
+    "7.6.3b",
+    "1.0.1a"
+  ],
+  "about": "An attack that may be played as an instant is played in the Reaction Step for no action point. It waits in the queue until the active chain link resolves, and then becomes the next chain link.",
+  "setup": {
+    "players": [
+      {
+        "hero": "aria-edge-of-dawn",
+        "hand": [
+          "ember-strike-red",
+          "ember-strike-blue",
+          "sudden-strike-red"
+        ]
+      },
+      {
+        "hero": "aria-edge-of-dawn"
+      }
+    ]
+  },
+  "steps": [
+    {
+      "play": {
+        "player": 0,
+        "card": "ember-strike-red"
+      }
+    },
+    {
+      "pass": {
+        "times": 3
+      }
+    },
+    {
+      "expect": {
+        "step": "reaction",
+        "actions": [
+          0,
+          0
+        ],
+        "can": [
+          {
+            "player": 0,
+            "play": "sudden-strike-red"
+          }
+        ]
+      }
+    },
+    {
+      "play": {
+        "player": 0,
+        "card": "sudden-strike-red"
+      }
+    },
+    {
+      "pass": {}
+    },
+    {
+      "expect": {
+        "step": "reaction",
+        "stack": [],
+        "chain": [
+          "ember-strike-red"
+        ],
+        "actions": [
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "pass": {
+        "times": 2
+      }
+    },
+    {
+      "expect": {
+        "step": "resolution",
+        "life": [
+          40,
+          36
+        ]
+      }
+    },
+    {
+      "pass": {}
+    },
+    {
+      "expect": {
+        "step": "attack",
+        "chain": [
+          "ember-strike-red",
+          "sudden-strike-red"
+        ]
+      }
+    },
+    {
+      "pass": {
+        "times": 4
+      }
+    },
+    {
+      "expect": {
+        "life": [
+          40,
+          34
+        ]
+      }
+    }
+  ]
+}

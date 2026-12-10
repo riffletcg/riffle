@@ -1,0 +1,33 @@
+{
+  "language_version": "0.5.0",
+  "item_id": "quick-jab-red",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "fab-a-deck-of-the-hero-s-cards",
+    "fab-a-split-card",
+    "fab-combo",
+    "fab-go-again-on-an-attack",
+    "fab-legendary-and-specialization"
+  ],
+  "behaviour": {
+    "name": "Quick Jab",
+    "cost": "{0}",
+    "supertypes": [],
+    "types": [
+      "action"
+    ],
+    "subtypes": [
+      "attack"
+    ],
+    "power": 3,
+    "defense": 2,
+    "pitch": 1,
+    "abilities": [
+      {
+        "kind": "keyword",
+        "keyword": "go again"
+      }
+    ]
+  }
+}

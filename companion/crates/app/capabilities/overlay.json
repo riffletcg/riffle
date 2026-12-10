@@ -1,0 +1,12 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "overlay",
+  "description": "What the overlay may ask of the program: what to show, the guess at the opponent's deck, and to be told when it changed.",
+  "windows": ["overlay"],
+  "permissions": [
+    "allow-overlay",
+    "allow-guess",
+    "core:event:allow-listen",
+    "core:event:allow-unlisten"
+  ]
+}

@@ -1,0 +1,35 @@
+{
+  "language_version": "0.5.0",
+  "item_id": "tithe-of-blood",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "multiplayer-each-opponent-and-each-player",
+    "range-of-influence"
+  ],
+  "behaviour": {
+    "name": "Tithe of Blood",
+    "cost": "{B}",
+    "types": [
+      "sorcery"
+    ],
+    "abilities": [
+      {
+        "kind": "spell",
+        "effects": [
+          {
+            "lose_life": {
+              "who": "opponents",
+              "amount": 2
+            }
+          },
+          {
+            "gain_life": {
+              "amount": 2
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

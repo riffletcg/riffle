@@ -1,0 +1,11 @@
+# Renamed ids of the scheme scryfall_oracle (a Magic card's oracle id), applied before a Riffle id is derived.
+#
+# When the source gives an existing row a new id, add the new id here, pointing at the id the
+# row was first derived from, so the row keeps its Riffle id:
+#
+#   "<new id>" = "<the id the row was first derived from>"
+#
+# Point every alias at the first id, never at another alias.
+version = 1
+
+[aliases]

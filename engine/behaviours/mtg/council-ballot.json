@@ -1,0 +1,41 @@
+{
+  "language_version": "0.5.0",
+  "item_id": "council-ballot",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "vote"
+  ],
+  "behaviour": {
+    "name": "Council Ballot",
+    "cost": "{W}",
+    "types": [
+      "sorcery"
+    ],
+    "abilities": [
+      {
+        "kind": "spell",
+        "effects": [
+          {
+            "vote": {
+              "options": {
+                "cards": [
+                  {
+                    "draw": {}
+                  }
+                ],
+                "life": [
+                  {
+                    "gain_life": {
+                      "amount": 2
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

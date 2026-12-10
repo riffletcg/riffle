@@ -1,0 +1,21 @@
+version: 2
+
+sources:
+  - name: cardmarket
+    description: Cardmarket's products and its guide to their prices.
+    tables:
+      - name: products__v1
+        description: One product a row, from the product lists of singles and of everything else.
+        config: {meta: {feed: 'products-(singles|nonsingles)/\d+', version: 1, rows: "$.products[*]"}}
+        columns:
+          - {name: idProduct, data_type: bigint, config: {meta: {required: true}}}
+          - {name: name, data_type: varchar, config: {meta: {required: true}}}
+          - {name: idCategory, data_type: bigint}
+          - {name: idExpansion, data_type: bigint}
+      - name: price_guide__v1
+        description: The prices of one product a row, from the price guide of one game.
+        config: {meta: {feed: 'price-guide/\d+', version: 1, rows: "$.priceGuides[*]"}}
+        columns:
+          - {name: idProduct, data_type: bigint, config: {meta: {required: true}}}
+          - {name: trend, data_type: varchar}
+          - {name: trend-foil, data_type: varchar}

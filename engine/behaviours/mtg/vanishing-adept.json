@@ -1,0 +1,28 @@
+{
+  "language_version": "0.5.0",
+  "item_id": "vanishing-adept",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "keyword-vanishing"
+  ],
+  "behaviour": {
+    "name": "Vanishing Adept",
+    "cost": "{1}{W}",
+    "types": [
+      "creature"
+    ],
+    "subtypes": [
+      "adept"
+    ],
+    "power": 3,
+    "toughness": 3,
+    "abilities": [
+      {
+        "kind": "keyword",
+        "keyword": "vanishing",
+        "amount": 2
+      }
+    ]
+  }
+}

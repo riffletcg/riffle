@@ -1,0 +1,29 @@
+{
+  "schema_version": "0.5.0",
+  "name": "A draft of a pocket cube with one seat that wants creatures",
+  "description": "Four seats draft three rounds of five-card packs from a cube of 64. Three seats pick at random; the last takes a creature whenever its pack has one, and otherwise a land. The run counts the creatures, the lands, and the red cards in one pack and in each seat's pool. The packs have exact values to be checked against; the pools have none, because one seat picks by what the cards are.",
+  "game": "mtg",
+  "format": "pocket-cube",
+  "list": "lists/pocket-cube.txt",
+  "releases": {
+    "catalog": {"path": "../fixtures/mtg.json", "dataset": "catalog", "version": "fixture.2"}
+  },
+  "seed": 20261202,
+  "games": 200000,
+  "run": {
+    "kind": "draft",
+    "recipe": "formats/pocket-cube.json",
+    "pod": {
+      "mode": "draft",
+      "rounds": 3,
+      "policies": [
+        {"name": "random", "version": "1"},
+        {"name": "random", "version": "1"},
+        {"name": "random", "version": "1"},
+        {"name": "first-of-groups", "version": "1", "groups": ["creatures", "lands"]}
+      ]
+    },
+    "groups": {"creatures": "t:creature", "lands": "t:land", "red": "c:r"},
+    "at_least": [2, 4, 6]
+  }
+}

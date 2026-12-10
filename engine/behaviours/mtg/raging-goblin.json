@@ -1,0 +1,57 @@
+{
+  "language_version": "0.5.0",
+  "item_id": "raging-goblin",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "alternative-cost-with-additional-costs",
+    "battle-attacked",
+    "delayed-trigger-forgotten-at-end-of-turn",
+    "equip-moves-the-equipment",
+    "keyword-annihilator",
+    "keyword-battle-cry",
+    "keyword-bolster",
+    "keyword-bushido",
+    "keyword-conspire",
+    "keyword-convoke",
+    "keyword-crew",
+    "keyword-exalted",
+    "keyword-exalted-not-alone",
+    "keyword-explore",
+    "keyword-graft",
+    "keyword-horsemanship",
+    "keyword-intimidate",
+    "keyword-rampage",
+    "keyword-scry",
+    "keyword-shadow",
+    "keyword-support",
+    "keyword-surveil",
+    "keyword-suspect",
+    "multiplayer-attack-several-players",
+    "multiplayer-choices-in-turn-order",
+    "multiplayer-player-leaves-the-game",
+    "planeswalker-attacked",
+    "protection-in-combat",
+    "self-replacement-first",
+    "static-amount-for-each-creature"
+  ],
+  "behaviour": {
+    "name": "Raging Goblin",
+    "cost": "{R}",
+    "types": [
+      "creature"
+    ],
+    "subtypes": [
+      "goblin",
+      "berserker"
+    ],
+    "power": 1,
+    "toughness": 1,
+    "abilities": [
+      {
+        "kind": "keyword",
+        "keyword": "haste"
+      }
+    ]
+  }
+}

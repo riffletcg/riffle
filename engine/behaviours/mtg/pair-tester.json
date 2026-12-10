@@ -1,0 +1,42 @@
+{
+  "language_version": "0.5.0",
+  "item_id": "pair-tester",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "meld"
+  ],
+  "behaviour": {
+    "name": "Pair Tester",
+    "cost": "{2}{W}",
+    "types": [
+      "creature"
+    ],
+    "subtypes": [
+      "tester"
+    ],
+    "power": 3,
+    "toughness": 3,
+    "back": {
+      "name": "Twinned Colossus",
+      "colours": [
+        "white"
+      ],
+      "types": [
+        "creature"
+      ],
+      "subtypes": [
+        "tester"
+      ],
+      "power": 9,
+      "toughness": 9,
+      "abilities": [
+        {
+          "kind": "keyword",
+          "keyword": "trample"
+        }
+      ]
+    },
+    "back_kind": "melds"
+  }
+}

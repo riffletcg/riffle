@@ -1,0 +1,44 @@
+{
+  "language_version": "0.5.0",
+  "item_id": "self-reckoning",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "for-each-works-out-each-amount"
+  ],
+  "behaviour": {
+    "name": "Self-Reckoning",
+    "cost": "{1}{R}",
+    "types": [
+      "sorcery"
+    ],
+    "abilities": [
+      {
+        "kind": "spell",
+        "effects": [
+          {
+            "for_each": {
+              "what": {
+                "each": {
+                  "types": [
+                    "creature"
+                  ]
+                }
+              },
+              "effects": [
+                {
+                  "damage": {
+                    "amount": {
+                      "power": "it"
+                    },
+                    "to": "it"
+                  }
+                }
+              ]
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

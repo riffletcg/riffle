@@ -1,0 +1,26 @@
+[package]
+name = "riffle-service-metagame"
+version = "0.1.0"
+description = "The metagame area of Riffle's service: events, their lists, and players under pseudonyms with the handles that may be shown and the profiles verified claims link them to, from the data releases"
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+axum = { version = "0.8", default-features = false, features = ["json", "query", "tokio"] }
+riffle-service-accounts.workspace = true
+riffle-service-catalog.workspace = true
+riffle-service-kernel.workspace = true
+riffle-service-limits.workspace = true
+riffle-service-moderation.workspace = true
+riffle-service-releases.workspace = true
+riffle-service-social.workspace = true
+serde = { version = "1", features = ["derive"] }
+sqlx = { version = "0.9", default-features = false, features = ["macros", "migrate", "postgres", "runtime-tokio", "sqlx-toml", "time"] }
+time = { version = "0.3", features = ["serde-well-known"] }
+utoipa = { version = "6", features = ["axum_extras", "time"] }
+utoipa-axum = "0.3"
+
+[lints]
+workspace = true

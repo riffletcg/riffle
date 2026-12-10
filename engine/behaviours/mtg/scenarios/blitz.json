@@ -1,0 +1,74 @@
+{
+  "name": "blitz",
+  "rules": [
+    "702.152a"
+  ],
+  "about": "A creature cast for its blitz cost has haste and \"when this dies, draw a card,\" and is sacrificed at the beginning of the next end step.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Swamp"
+        ],
+        "hand": [
+          "Blitz Tester"
+        ],
+        "library": [
+          "Forest"
+        ]
+      },
+      {}
+    ]
+  },
+  "steps": [
+    {
+      "cast": {
+        "player": 0,
+        "card": "Blitz Tester",
+        "alternative": "blitz"
+      }
+    },
+    {
+      "resolve": {
+        "times": 2
+      }
+    },
+    {
+      "expect": {
+        "battlefield": [
+          {
+            "name": "Blitz Tester",
+            "keywords": [
+              "haste"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "begin": {
+        "step": "end"
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "zones": [
+          {
+            "card": "Blitz Tester",
+            "zone": "graveyard"
+          }
+        ],
+        "hand": [
+          1,
+          0
+        ]
+      }
+    }
+  ]
+}

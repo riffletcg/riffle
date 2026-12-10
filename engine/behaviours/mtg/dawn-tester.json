@@ -1,0 +1,47 @@
+{
+  "language_version": "0.5.0",
+  "item_id": "dawn-tester",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "day-and-night"
+  ],
+  "behaviour": {
+    "name": "Dawn Tester",
+    "cost": "{1}{G}",
+    "types": [
+      "creature"
+    ],
+    "subtypes": [
+      "werewolf"
+    ],
+    "power": 2,
+    "toughness": 2,
+    "abilities": [
+      {
+        "kind": "keyword",
+        "keyword": "daybound"
+      }
+    ],
+    "back": {
+      "name": "Dusk Tester",
+      "colours": [
+        "green"
+      ],
+      "types": [
+        "creature"
+      ],
+      "subtypes": [
+        "werewolf"
+      ],
+      "power": 4,
+      "toughness": 4,
+      "abilities": [
+        {
+          "kind": "keyword",
+          "keyword": "nightbound"
+        }
+      ]
+    }
+  }
+}

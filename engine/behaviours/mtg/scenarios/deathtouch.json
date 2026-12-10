@@ -1,0 +1,63 @@
+{
+  "name": "deathtouch",
+  "rules": [
+    "702.2",
+    "704.5h"
+  ],
+  "about": "A 1/1 with deathtouch blocks a 3/3. Any damage from a source with deathtouch is enough, so both are destroyed.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Tall Legionary"
+        ]
+      },
+      {
+        "battlefield": [
+          "Lethal Legionary"
+        ]
+      }
+    ]
+  },
+  "steps": [
+    {
+      "begin": {
+        "step": "declare_attackers",
+        "choose": [
+          {
+            "attack": {
+              "creature": "Tall Legionary",
+              "attacks": "player 1"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "begin": {
+        "step": "declare_blockers",
+        "choose": [
+          {
+            "block": {
+              "creature": "Lethal Legionary",
+              "blocks": "Tall Legionary"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "begin": {
+        "step": "combat_damage"
+      }
+    },
+    {
+      "expect": {
+        "absent": [
+          "Tall Legionary",
+          "Lethal Legionary"
+        ]
+      }
+    }
+  ]
+}

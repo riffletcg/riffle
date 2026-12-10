@@ -1,0 +1,68 @@
+{
+  "name": "curse-enchants-a-player",
+  "rules": [
+    "303.4a",
+    "303.4b",
+    "702.5a"
+  ],
+  "about": "A Curse is an Aura whose enchant ability names players: cast with a player as its target, it enchants that player, and its ability reads what the enchanted player controls.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Swamp",
+          "Swamp",
+          "Swamp",
+          "Swamp",
+          "Swamp"
+        ],
+        "hand": [
+          "Curse of Death's Hold"
+        ]
+      },
+      {
+        "battlefield": [
+          "Grizzly Bears",
+          "Llanowar Elves"
+        ]
+      }
+    ]
+  },
+  "steps": [
+    {
+      "cast": {
+        "player": 0,
+        "card": "Curse of Death's Hold",
+        "choose": [
+          {
+            "target": "player 1"
+          }
+        ]
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "battlefield": [
+          {
+            "name": "Curse of Death's Hold",
+            "attached_to": "player 1"
+          },
+          {
+            "name": "Grizzly Bears",
+            "power": 1,
+            "toughness": 1
+          }
+        ],
+        "zones": [
+          {
+            "card": "Llanowar Elves",
+            "zone": "graveyard"
+          }
+        ]
+      }
+    }
+  ]
+}

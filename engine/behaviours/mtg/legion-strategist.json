@@ -1,0 +1,23 @@
+{
+  "language_version": "0.5.0",
+  "item_id": "legion-strategist",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "attack-a-planeswalker"
+  ],
+  "behaviour": {
+    "name": "Legion Strategist",
+    "cost": "{2}{W}",
+    "supertypes": [
+      "legendary"
+    ],
+    "types": [
+      "planeswalker"
+    ],
+    "subtypes": [
+      "legion"
+    ],
+    "loyalty": 2
+  }
+}

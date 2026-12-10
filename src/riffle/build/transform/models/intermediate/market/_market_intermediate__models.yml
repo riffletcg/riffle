@@ -1,0 +1,21 @@
+version: 2
+
+models:
+  - name: int_market__observed
+    description: Every price a source gives, before it is matched to a product.
+    columns:
+      - {name: date, data_tests: [present]}
+  - name: int_market__scryfall_prices
+    description: One price a row from Scryfall's bulk file, as the vendor it carries the price of.
+  - name: market_matching
+    description: >-
+      How well each source of prices was matched to the catalog's products: of the ids its
+      newest capture prices, how many the external ids hold, and how many no product claims.
+    # A test of this table guards the market; the build reads it into its manifest.
+    config: {meta: {guards: market}}
+    columns:
+      - {name: source, data_type: varchar}
+      - {name: ids, data_type: bigint}
+      - {name: matched, data_type: bigint}
+      - {name: unmatched, data_type: bigint}
+      - {name: ambiguous, data_type: bigint}

@@ -1,0 +1,36 @@
+[package]
+name = "riffle-service-events"
+version = "0.1.0"
+description = "The events area of Riffle's service: events an organiser runs for a group, registrations and submitted lists, Swiss rounds, results, standings, and judge calls"
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+async-trait = "0.1"
+axum = { version = "0.8", default-features = false, features = ["json", "query", "tokio"] }
+futures-util = { version = "0.3", default-features = false }
+riffle-core-api.workspace = true
+riffle-core-lists.workspace = true
+riffle-core-pairings.workspace = true
+riffle-service-accounts.workspace = true
+riffle-service-channel.workspace = true
+riffle-service-idempotency.workspace = true
+riffle-service-kernel.workspace = true
+riffle-service-limits.workspace = true
+riffle-service-lists.workspace = true
+riffle-service-moderation.workspace = true
+riffle-service-notifications.workspace = true
+riffle-service-social.workspace = true
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sqlx = { version = "0.9", default-features = false, features = ["json", "macros", "migrate", "postgres", "runtime-tokio", "sqlx-toml", "time", "uuid"] }
+time = { version = "0.3", features = ["serde-well-known"] }
+tracing = "0.1"
+utoipa = { version = "6", features = ["axum_extras", "time", "uuid"] }
+utoipa-axum = "0.3"
+uuid = { version = "1", features = ["serde", "v7"] }
+
+[lints]
+workspace = true

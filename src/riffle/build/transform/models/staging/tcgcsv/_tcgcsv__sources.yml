@@ -1,0 +1,22 @@
+version: 2
+
+sources:
+  - name: tcgcsv
+    description: TCGplayer's products, as tcgcsv republishes them.
+    tables:
+      - name: products__v1
+        description: One product a row, from the product list of one group of a category.
+        config: {meta: {feed: '\d+/\d+/products', version: 1, rows: "$.results[*]"}}
+        columns:
+          - {name: productId, data_type: bigint, config: {meta: {required: true}}}
+          - {name: name, data_type: varchar, config: {meta: {required: true}}}
+          - {name: categoryId, data_type: bigint}
+          - {name: groupId, data_type: bigint}
+      - name: prices__v1
+        description: One price a row, of a product in one printing, from the price list of one group of a category.
+        config: {meta: {feed: '\d+/\d+/prices', version: 1, rows: "$.results[*]"}}
+        columns:
+          - {name: productId, data_type: bigint, config: {meta: {required: true}}}
+          - {name: subTypeName, data_type: varchar}
+          - {name: marketPrice, data_type: varchar}
+          - {name: lowPrice, data_type: varchar}

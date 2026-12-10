@@ -1,0 +1,29 @@
+{
+  "name": "draw-from-empty-library",
+  "rules": [
+    "704.5b",
+    "504.1"
+  ],
+  "about": "A player who draws from an empty library loses the next time state-based actions are checked. A player whose library is empty and who draws nothing does not lose.",
+  "setup": {
+    "players": [
+      {},
+      {}
+    ]
+  },
+  "steps": [
+    {
+      "begin": {
+        "step": "draw"
+      }
+    },
+    {
+      "expect": {
+        "lost": [
+          true,
+          false
+        ]
+      }
+    }
+  ]
+}

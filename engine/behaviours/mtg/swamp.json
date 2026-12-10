@@ -1,0 +1,73 @@
+{
+  "language_version": "0.5.0",
+  "item_id": "swamp",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "a-library-keeps-its-order",
+    "additional-cost-required",
+    "alternative-cost-with-additional-costs",
+    "animate-dead-breaks-the-loop",
+    "animate-dead-returns-a-creature",
+    "as-much-as-possible",
+    "blitz",
+    "card-types-and-subtypes",
+    "collect-evidence",
+    "commander-to-command-zone",
+    "curse-enchants-a-player",
+    "delayed-trigger-at-the-next-end-step",
+    "delayed-trigger-forgotten-at-end-of-turn",
+    "destroy-that-cannot-be-regenerated",
+    "double-faced-card-in-a-graveyard",
+    "entering-together-see-each-other-enter",
+    "gravestorm",
+    "indestructible",
+    "keyword-amass",
+    "keyword-champion",
+    "keyword-destroy",
+    "keyword-discard",
+    "keyword-dredge",
+    "keyword-landwalk",
+    "keyword-recover",
+    "keyword-sacrifice",
+    "keyword-search",
+    "keyword-sunburst",
+    "keyword-suspect",
+    "keyword-transfigure",
+    "manifest-dread",
+    "meld",
+    "monarch-leaves-the-game",
+    "multiplayer-choices-in-turn-order",
+    "multiplayer-each-opponent-and-each-player",
+    "multiplayer-last-player-wins",
+    "multiplayer-player-leaves-the-game",
+    "multiplayer-turn-order",
+    "range-of-influence",
+    "regenerated-attacker-leaves-combat",
+    "regeneration",
+    "regeneration-shield",
+    "self-replacement-first",
+    "shuffle",
+    "split-card",
+    "split-card-name",
+    "teferis-protection-against-curses",
+    "ten-poison-counters",
+    "undying-card-moved-in-response",
+    "worldgorger-dragon-and-animate-dead-loop",
+    "worldgorger-dragon-leaves-first",
+    "worldgorger-dragon-returns-what-it-exiled",
+    "zero-toughness"
+  ],
+  "behaviour": {
+    "name": "Swamp",
+    "supertypes": [
+      "basic"
+    ],
+    "types": [
+      "land"
+    ],
+    "subtypes": [
+      "swamp"
+    ]
+  }
+}

@@ -1,0 +1,71 @@
+# Magic's rules documents as Wizards of the Coast publishes them: the comprehensive rules as
+# a plain-text file, and the tournament rules and the infraction procedure guide as PDFs.
+# Each version is put at a new address, found on the page that links to it. Limits are in
+# whole seconds and whole bytes.
+version = 1
+name = "wizards"
+store = "captures"
+hosts = ["magic.wizards.com", "wpn.wizards.com", "media.wizards.com", "company.wizards.com"]
+attribution = "Magic's rules documents are published by Wizards of the Coast. ©Wizards of the Coast LLC."
+# Wizards' general terms forbid "agents, robots, scripts, or spiders" on its game websites
+# (section 2.2(i), as read on 2026-11-06), so this collector never runs. A person downloads
+# each new document by hand from the rules page and hands it over with its address:
+#   riffle captures add <file> wizards --feed documents/comprehensive-rules --url <address>
+# The build reads its structure, and a release keeps its text only where the register's row
+# says text_released; Wizards' fan content policy excludes verbatim copies, so it says false
+# until Wizards says yes in writing. The pages and patterns below say where each document is.
+held = "Wizards' terms forbid scripts on its websites: each document is downloaded by hand and handed over with riffle captures add --url"
+
+[pace]
+requests = 2
+window_seconds = 60
+gap_seconds = 10
+
+[[feeds]]
+name = "index/rules"
+url = "https://magic.wizards.com/en/rules"
+accept = "text/html"
+max_bytes = 4194304
+
+[[feeds]]
+name = "index/tournament"
+url = "https://wpn.wizards.com/en/rules-documents"
+accept = "text/html"
+max_bytes = 4194304
+
+[[terms]]
+name = "terms/fan-content-policy"
+url = "https://company.wizards.com/en/legal/fancontentpolicy"
+
+[[terms]]
+name = "terms/general"
+url = "https://company.wizards.com/en/legal/terms"
+
+# Each document: the feed it is kept under, the page that links to it, a pattern its whole
+# address matches, and the game, kind, and title the build gives it.
+[[options.documents]]
+feed = "documents/comprehensive-rules"
+index = "index/rules"
+link = 'MagicCompRules[^/]*\.txt$'
+max_bytes = 16777216
+game = "mtg"
+kind = "comprehensive_rules"
+title = "Comprehensive Rules"
+
+[[options.documents]]
+feed = "documents/tournament-rules"
+index = "index/tournament"
+link = 'MTG_MTR[^/]*\.pdf$'
+max_bytes = 33554432
+game = "mtg"
+kind = "tournament_rules"
+title = "Magic: The Gathering Tournament Rules"
+
+[[options.documents]]
+feed = "documents/penalty-guide"
+index = "index/tournament"
+link = 'MTG_IPG[^/]*\.pdf$'
+max_bytes = 33554432
+game = "mtg"
+kind = "penalty_guide"
+title = "Magic Infraction Procedure Guide"

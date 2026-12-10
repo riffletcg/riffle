@@ -1,0 +1,135 @@
+/* The website's tokens and base rules, so the companion looks like the rest of Riffle. */
+@import '../../../../web/src/lib/styles/site.css';
+
+body {
+  padding: var(--space-2) var(--space-3) var(--space-7);
+}
+
+.skip {
+  position: absolute;
+  inset-inline-start: var(--space-2);
+  inset-block-start: -10rem;
+  padding: var(--space-1) var(--space-2);
+  background: var(--color-surface);
+}
+
+.skip:focus {
+  inset-block-start: var(--space-1);
+}
+
+nav ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-3);
+  padding: 0;
+  border-block-end: 0.0625rem solid var(--color-line);
+  padding-block-end: var(--space-2);
+  list-style: none;
+  font-family: var(--font-small);
+}
+
+section > p,
+section > ul {
+  max-inline-size: var(--measure);
+}
+
+h3 {
+  margin-block: var(--space-3) var(--space-1);
+  font-size: var(--size-text);
+}
+
+/* A wide table scrolls sideways inside its own frame, never the whole page. */
+.table {
+  overflow-x: auto;
+  margin-block-end: var(--space-2);
+}
+
+table {
+  border-collapse: collapse;
+  font-family: var(--font-small);
+  font-size: var(--size-small);
+  font-variant-numeric: tabular-nums;
+}
+
+caption {
+  padding-block-end: var(--space-1);
+  font-weight: bold;
+  text-align: start;
+}
+
+th,
+td {
+  padding: var(--space-1) var(--space-2) var(--space-1) 0;
+  border-block-end: 0.0625rem solid var(--color-line);
+  text-align: start;
+  vertical-align: top;
+}
+
+.explain,
+.hint {
+  color: var(--color-text-muted);
+  font-family: var(--font-small);
+  font-size: var(--size-small);
+}
+
+.path {
+  font-family: ui-monospace, monospace;
+  overflow-wrap: anywhere;
+}
+
+/* The brand's purple is the one colour, and it is only ever a mark beside the numbers. */
+.interval {
+  display: block;
+  inline-size: 8rem;
+  block-size: 1rem;
+}
+
+.interval .scale {
+  stroke: var(--color-text-muted);
+}
+
+.interval .range {
+  stroke: var(--color-brand);
+}
+
+.interval .share {
+  fill: var(--color-brand);
+}
+
+/* With the system's own colours forced, as Windows' contrast themes do, the picture
+ * takes the text's colour so that it can still be seen. */
+@media (forced-colors: active) {
+  .interval .scale,
+  .interval .range {
+    stroke: CanvasText;
+  }
+
+  .interval .share {
+    fill: CanvasText;
+  }
+}
+
+.switch {
+  display: flex;
+  gap: var(--space-1);
+  align-items: center;
+}
+
+.switch input {
+  inline-size: 1.5rem;
+  min-block-size: 1.5rem;
+  margin: 0;
+  accent-color: var(--color-link);
+}
+
+.switch label {
+  margin: 0;
+}
+
+form {
+  max-inline-size: var(--measure);
+}
+
+form button {
+  margin-inline-end: var(--space-1);
+}

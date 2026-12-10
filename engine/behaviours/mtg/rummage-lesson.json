@@ -1,0 +1,32 @@
+{
+  "language_version": "0.5.0",
+  "item_id": "rummage-lesson",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "keyword-madness",
+    "keyword-madness-declined"
+  ],
+  "behaviour": {
+    "name": "Rummage Lesson",
+    "cost": "{R}",
+    "types": [
+      "sorcery"
+    ],
+    "abilities": [
+      {
+        "kind": "spell",
+        "effects": [
+          {
+            "discard": {
+              "who": "you"
+            }
+          },
+          {
+            "draw": {}
+          }
+        ]
+      }
+    ]
+  }
+}

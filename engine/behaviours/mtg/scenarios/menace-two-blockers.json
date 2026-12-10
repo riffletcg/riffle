@@ -1,0 +1,80 @@
+{
+  "name": "menace-two-blockers",
+  "rules": [
+    "702.111",
+    "510.1c"
+  ],
+  "about": "Two creatures may block a creature with menace together.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Menacing Legionary"
+        ]
+      },
+      {
+        "battlefield": [
+          "Line Legionary",
+          "Grizzly Bears"
+        ]
+      }
+    ]
+  },
+  "steps": [
+    {
+      "begin": {
+        "step": "declare_attackers",
+        "choose": [
+          {
+            "attack": {
+              "creature": "Menacing Legionary",
+              "attacks": "player 1"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "begin": {
+        "step": "declare_blockers",
+        "choose": [
+          {
+            "block": {
+              "creature": "Line Legionary",
+              "blocks": "Menacing Legionary"
+            }
+          },
+          {
+            "block": {
+              "creature": "Grizzly Bears",
+              "blocks": "Menacing Legionary"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "begin": {
+        "step": "combat_damage"
+      }
+    },
+    {
+      "expect": {
+        "life": [
+          20,
+          20
+        ],
+        "absent": [
+          "Menacing Legionary",
+          "Line Legionary"
+        ],
+        "battlefield": [
+          {
+            "name": "Grizzly Bears",
+            "damage": 0
+          }
+        ]
+      }
+    }
+  ]
+}

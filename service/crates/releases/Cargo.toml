@@ -1,0 +1,32 @@
+[package]
+name = "riffle-service-releases"
+version = "0.1.0"
+description = "Loading Riffle's data releases into the service: each file checked against its signed manifest, loaded by partition, and swapped in by moving one pointer"
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+arrow-json = { version = "60.2.0", default-features = false }
+async-trait = "0.1"
+axum = { version = "0.8", default-features = false, features = ["json"] }
+bytes = "1"
+hmac = "0.13"
+object_store = { version = "0.14", default-features = false }
+parquet = { version = "60.2.0", default-features = false, features = ["arrow", "snap", "zstd"] }
+riffle-service-kernel.workspace = true
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sha2 = "0.11"
+sqlx = { version = "0.9", default-features = false, features = ["json", "postgres", "runtime-tokio"] }
+tempfile = "3"
+time = { version = "0.3", features = ["parsing", "serde-well-known"] }
+tokio = { version = "1", features = ["process", "time"] }
+tracing = "0.1"
+
+[dev-dependencies]
+tokio = { version = "1", features = ["macros", "rt"] }
+
+[lints]
+workspace = true

@@ -1,0 +1,64 @@
+{
+  "name": "sakashima-of-a-thousand-faces-copy-keeps-partner",
+  "rules": [
+    "707.9a",
+    "702.124h"
+  ],
+  "about": "Sakashima of a Thousand Faces enters as a copy of a creature that is not legendary: the copy has partner and Sakashima's other abilities, which are part of what it copies.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Island",
+          "Island",
+          "Island",
+          "Island",
+          "Grizzly Bears"
+        ],
+        "hand": [
+          "Sakashima of a Thousand Faces"
+        ]
+      },
+      {}
+    ]
+  },
+  "steps": [
+    {
+      "cast": {
+        "player": 0,
+        "card": "Sakashima of a Thousand Faces"
+      }
+    },
+    {
+      "resolve": {
+        "choose": [
+          {
+            "object": "Grizzly Bears"
+          }
+        ]
+      }
+    },
+    {
+      "expect": {
+        "battlefield": [
+          {
+            "name": "Grizzly Bears",
+            "controller": 0,
+            "count": 2
+          },
+          {
+            "name": "Grizzly Bears",
+            "count": 1,
+            "keywords": [
+              "legend rule doesn't apply",
+              "partner"
+            ]
+          }
+        ],
+        "absent": [
+          "Sakashima of a Thousand Faces"
+        ]
+      }
+    }
+  ]
+}

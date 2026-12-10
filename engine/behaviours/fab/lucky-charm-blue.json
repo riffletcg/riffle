@@ -1,0 +1,28 @@
+{
+  "language_version": "0.5.0",
+  "item_id": "lucky-charm-blue",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "fab-an-item"
+  ],
+  "behaviour": {
+    "name": "Lucky Charm",
+    "cost": "{0}",
+    "supertypes": [],
+    "types": [
+      "action"
+    ],
+    "subtypes": [
+      "item"
+    ],
+    "defense": 2,
+    "pitch": 3,
+    "abilities": [
+      {
+        "kind": "keyword",
+        "keyword": "go again"
+      }
+    ]
+  }
+}

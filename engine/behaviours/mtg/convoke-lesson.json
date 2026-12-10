@@ -1,0 +1,32 @@
+{
+  "language_version": "0.5.0",
+  "item_id": "convoke-lesson",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "keyword-convoke"
+  ],
+  "behaviour": {
+    "name": "Convoke Lesson",
+    "cost": "{3}{W}",
+    "types": [
+      "sorcery"
+    ],
+    "abilities": [
+      {
+        "kind": "spell",
+        "effects": [
+          {
+            "gain_life": {
+              "amount": 4
+            }
+          }
+        ]
+      },
+      {
+        "kind": "keyword",
+        "keyword": "convoke"
+      }
+    ]
+  }
+}

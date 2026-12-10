@@ -1,0 +1,146 @@
+{
+  "name": "split-second",
+  "rules": [
+    "702.61a",
+    "702.61b"
+  ],
+  "about": "While a spell with split second is on the stack, no player may cast a spell or activate an ability that is not a mana ability. Mana abilities may still be activated, and an ability that triggers still goes on the stack, above the spell.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Mountain",
+          "Mountain",
+          "Guttersnipe"
+        ],
+        "hand": [
+          "Sudden Shock"
+        ]
+      },
+      {
+        "battlefield": [
+          "Forest",
+          "Llanowar Elves",
+          "Prodigal Pyromancer"
+        ],
+        "hand": [
+          "Giant Growth"
+        ]
+      }
+    ]
+  },
+  "steps": [
+    {
+      "expect": {
+        "can": [
+          {
+            "player": 1,
+            "cast": "Giant Growth"
+          },
+          {
+            "player": 1,
+            "activate": "Prodigal Pyromancer"
+          }
+        ]
+      }
+    },
+    {
+      "cast": {
+        "player": 0,
+        "card": "Sudden Shock",
+        "choose": [
+          {
+            "target": "Prodigal Pyromancer"
+          }
+        ]
+      }
+    },
+    {
+      "expect": {
+        "stack": [
+          "ability of Guttersnipe",
+          "Sudden Shock"
+        ],
+        "cannot": [
+          {
+            "player": 1,
+            "cast": "Giant Growth"
+          },
+          {
+            "player": 1,
+            "activate": "Prodigal Pyromancer"
+          }
+        ],
+        "can": [
+          {
+            "player": 1,
+            "activate": "Llanowar Elves"
+          },
+          {
+            "player": 1,
+            "activate": "Forest"
+          }
+        ]
+      }
+    },
+    {
+      "activate": {
+        "player": 1,
+        "card": "Llanowar Elves"
+      }
+    },
+    {
+      "expect": {
+        "stack": [
+          "ability of Guttersnipe",
+          "Sudden Shock"
+        ],
+        "pool": [
+          0,
+          1
+        ]
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "life": [
+          20,
+          18
+        ],
+        "stack": [
+          "Sudden Shock"
+        ],
+        "cannot": [
+          {
+            "player": 1,
+            "cast": "Giant Growth"
+          },
+          {
+            "player": 1,
+            "activate": "Prodigal Pyromancer"
+          }
+        ]
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "stack": [],
+        "absent": [
+          "Prodigal Pyromancer"
+        ],
+        "can": [
+          {
+            "player": 1,
+            "cast": "Giant Growth"
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,177 @@
+{
+  "name": "copy-of-a-transformed-permanent",
+  "rules": [
+    "707.2",
+    "712",
+    "701.27"
+  ],
+  "about": "A copy of a transformed permanent copies only the face that is up, and has no other face: it has a mana value of 0, and it cannot transform. The original still can.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Island",
+          "Island",
+          "Island",
+          "Island",
+          "Forest",
+          "Forest",
+          "Forest",
+          "Forest"
+        ],
+        "hand": [
+          "Clone",
+          "Measuring Gift",
+          "Measuring Gift"
+        ]
+      },
+      {
+        "battlefield": [
+          "Daybreak Tester",
+          "Forest",
+          "Forest",
+          "Forest",
+          "Forest"
+        ]
+      }
+    ]
+  },
+  "steps": [
+    {
+      "activate": {
+        "player": 1,
+        "card": "Daybreak Tester"
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "cast": {
+        "player": 0,
+        "card": "Clone",
+        "choose": [
+          {
+            "tap": "Island"
+          },
+          {
+            "tap": "Island"
+          },
+          {
+            "tap": "Island"
+          },
+          {
+            "tap": "Island"
+          }
+        ]
+      }
+    },
+    {
+      "resolve": {
+        "choose": [
+          {
+            "object": "Nightfall Tester"
+          }
+        ]
+      }
+    },
+    {
+      "expect": {
+        "battlefield": [
+          {
+            "name": "Nightfall Tester",
+            "controller": 0,
+            "power": 3,
+            "toughness": 3
+          },
+          {
+            "name": "Nightfall Tester",
+            "controller": 1,
+            "power": 3,
+            "toughness": 3
+          }
+        ]
+      }
+    },
+    {
+      "cast": {
+        "player": 0,
+        "card": "Measuring Gift",
+        "choose": [
+          {
+            "target": "Nightfall Tester (player 0)"
+          }
+        ]
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "life": [
+          20,
+          20
+        ]
+      }
+    },
+    {
+      "cast": {
+        "player": 0,
+        "card": "Measuring Gift",
+        "choose": [
+          {
+            "target": "Nightfall Tester (player 1)"
+          }
+        ]
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "life": [
+          22,
+          20
+        ]
+      }
+    },
+    {
+      "activate": {
+        "player": 0,
+        "card": "Nightfall Tester (player 0)"
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "activate": {
+        "player": 1,
+        "card": "Nightfall Tester (player 1)"
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "battlefield": [
+          {
+            "name": "Nightfall Tester",
+            "controller": 0,
+            "power": 3,
+            "toughness": 3
+          },
+          {
+            "name": "Daybreak Tester",
+            "controller": 1,
+            "power": 1,
+            "toughness": 1
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,60 @@
+{
+  "name": "split-card-name",
+  "rules": [
+    "709.4",
+    "709.4a"
+  ],
+  "about": "Outside the stack a split card has the combined name of its two halves, and each half's name too: an effect looking for the whole name finds it, as one looking for a half's does.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Swamp"
+        ],
+        "hand": [
+          "Split Recall",
+          "Half Recall"
+        ],
+        "graveyard": [
+          "Fire Tester"
+        ]
+      },
+      {}
+    ]
+  },
+  "steps": [
+    {
+      "expect": {
+        "can": [
+          {
+            "player": 0,
+            "cast": "Half Recall"
+          },
+          {
+            "player": 0,
+            "cast": "Split Recall"
+          }
+        ]
+      }
+    },
+    {
+      "cast": {
+        "player": 0,
+        "card": "Split Recall"
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "zones": [
+          {
+            "card": "Fire Tester",
+            "zone": "hand"
+          }
+        ]
+      }
+    }
+  ]
+}

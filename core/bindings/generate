@@ -1,0 +1,105 @@
+#!/bin/sh
+# Build the core for a host language and generate that language's binding into its package.
+#
+#   core/bindings/generate swift|kotlin|wasm
+#
+# Python needs no step here: its package builds itself (see python/pyproject.toml).
+# The generated files are not kept in git; this script is how they are made.
+set -eu
+
+cd "$(dirname "$0")/../.."
+bindings=core/bindings
+
+# The core's version is written once, in its Cargo manifest. A build at the commit tagged
+# core/v<version> is that version; any other is a development build of it, named by its commit.
+version=$(sed -n 's/^version = "\(.*\)"$/\1/p' $bindings/Cargo.toml)
+if git describe --exact-match --match "core/v$version" HEAD >/dev/null 2>&1; then
+    RIFFLE_CORE_VERSION=$version
+else
+    RIFFLE_CORE_VERSION=$version-dev+$(git rev-parse --short=12 HEAD 2>/dev/null || echo unknown)
+fi
+export RIFFLE_CORE_VERSION
+
+step() {
+    printf '\n==> %s\n' "$1"
+}
+
+run() {
+    printf '    %s\n' "$*"
+    "$@"
+}
+
+# Swift and Kotlin are generated from one library, built with the UniFFI scaffolding in its
+# own target folder so that it never replaces the library another feature built. Arguments
+# after the language and the folder go to the generator.
+uniffi() {
+    language=$1
+    out=$2
+    shift 2
+    step "Build the core with the UniFFI scaffolding"
+    run cargo build --release --package riffle-core --features uniffi-cli --target-dir target/uniffi
+    step "Generate the $language binding"
+    run target/uniffi/release/uniffi-bindgen generate \
+        --library target/uniffi/release/libriffle_core.a --language "$language" --no-format \
+        --out-dir "$out" "$@"
+}
+
+case "${1:-}" in
+swift)
+    out=$bindings/swift/generated
+    framework=$bindings/swift/RiffleCoreFFI.xcframework
+    run rm -rf "$out" "$framework" $bindings/swift/Sources
+    uniffi swift "$out"
+    step "Build the core for a Mac, an iPhone, and the simulator"
+    libraries=
+    # The core's C, which is SQLite, is compiled for the oldest systems the package names.
+    for target in aarch64-apple-darwin aarch64-apple-ios aarch64-apple-ios-sim; do
+        run env MACOSX_DEPLOYMENT_TARGET=14.0 IPHONEOS_DEPLOYMENT_TARGET=17.0 \
+            cargo build --release --package riffle-core --features uniffi --lib \
+            --target $target --target-dir target/uniffi
+        libraries="$libraries -library target/uniffi/$target/release/libriffle_core.a -headers $out/headers"
+    done
+    step "Join the libraries and their C headers into one XCFramework"
+    for module in riffle_coreFFI riffle_core_apiFFI; do
+        run mkdir -p "$out/headers/$module"
+        run mv "$out/$module.h" "$out/headers/$module/"
+        run mv "$out/$module.modulemap" "$out/headers/$module/module.modulemap"
+    done
+    # shellcheck disable=SC2086
+    run xcodebuild -create-xcframework $libraries -output "$framework"
+    step "Put the generated Swift in the package"
+    run mkdir -p $bindings/swift/Sources/RiffleCore
+    run mv "$out"/riffle_core.swift "$out"/riffle_core_api.swift $bindings/swift/Sources/RiffleCore/
+    run rm -rf "$out"
+    ;;
+kotlin)
+    run rm -rf $bindings/kotlin/src/main
+    uniffi kotlin $bindings/kotlin/src/main/kotlin --config $bindings/kotlin/uniffi.toml
+    step "Put the library where the Kotlin tests load it from"
+    run mkdir -p $bindings/kotlin/src/main/resources
+    for library in target/uniffi/release/libriffle_core.dylib target/uniffi/release/libriffle_core.so; do
+        if [ -f "$library" ]; then
+            run cp "$library" $bindings/kotlin/src/main/resources/
+        fi
+    done
+    ;;
+wasm)
+    step "Build the core for WebAssembly"
+    # SQLite is C, and its objects are joined by the Rust toolchain's own archiver (the
+    # llvm-tools component), because not every system's ar can write WebAssembly objects.
+    host=$(rustc --version --verbose | sed -n 's/^host: //p')
+    archiver=$(rustc --print sysroot)/lib/rustlib/$host/bin/llvm-ar
+    run env "AR_wasm32_unknown_unknown=${AR_wasm32_unknown_unknown:-$archiver}" \
+        "RUSTFLAGS=$(scripts/same-paths)" cargo build --profile wasm --package riffle-core --features wasm --target wasm32-unknown-unknown
+    step "Give the package the core's version"
+    run perl -pi -e 's/^  "version": ".*",$/  "version": "'"$version"'",/' $bindings/wasm/package.json
+    step "Generate the JavaScript and TypeScript around it"
+    run rm -rf $bindings/wasm/pkg
+    run wasm-bindgen --target web --remove-name-section --remove-producers-section \
+        --out-dir $bindings/wasm/pkg target/wasm32-unknown-unknown/wasm/riffle_core.wasm
+    ;;
+*)
+    echo "usage: $0 swift|kotlin|wasm" >&2
+    exit 2
+    ;;
+esac

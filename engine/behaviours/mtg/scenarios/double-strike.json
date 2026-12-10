@@ -1,0 +1,101 @@
+{
+  "name": "double-strike",
+  "rules": [
+    "702.4",
+    "510.4",
+    "702.19"
+  ],
+  "about": "A creature with double strike deals damage in both combat damage steps. One that is blocked and destroys its blocker in the first step deals no damage in the second unless it has trample; with trample it assigns all its damage to the player once no blocker is left.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Twin Legionary",
+          "Twinstrike Trampler"
+        ]
+      },
+      {
+        "battlefield": [
+          "Line Legionary",
+          "Grizzly Bears"
+        ]
+      }
+    ]
+  },
+  "steps": [
+    {
+      "begin": {
+        "step": "declare_attackers",
+        "choose": [
+          {
+            "attack": {
+              "creature": "Twin Legionary",
+              "attacks": "player 1"
+            }
+          },
+          {
+            "attack": {
+              "creature": "Twinstrike Trampler",
+              "attacks": "player 1"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "begin": {
+        "step": "declare_blockers",
+        "choose": [
+          {
+            "block": {
+              "creature": "Line Legionary",
+              "blocks": "Twin Legionary"
+            }
+          },
+          {
+            "block": {
+              "creature": "Grizzly Bears",
+              "blocks": "Twinstrike Trampler"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "begin": {
+        "step": "combat_damage"
+      }
+    },
+    {
+      "expect": {
+        "life": [
+          20,
+          19
+        ],
+        "absent": [
+          "Line Legionary",
+          "Grizzly Bears"
+        ]
+      }
+    },
+    {
+      "begin": {
+        "step": "combat_damage"
+      }
+    },
+    {
+      "expect": {
+        "life": [
+          20,
+          16
+        ],
+        "battlefield": [
+          {
+            "name": "Twin Legionary",
+            "damage": 0
+          }
+        ]
+      }
+    }
+  ]
+}

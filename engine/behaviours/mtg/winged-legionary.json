@@ -1,0 +1,27 @@
+{
+  "language_version": "0.5.0",
+  "item_id": "winged-legionary",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "flying-and-reach"
+  ],
+  "behaviour": {
+    "name": "Winged Legionary",
+    "cost": "{1}{W}",
+    "types": [
+      "creature"
+    ],
+    "subtypes": [
+      "soldier"
+    ],
+    "power": 2,
+    "toughness": 2,
+    "abilities": [
+      {
+        "kind": "keyword",
+        "keyword": "flying"
+      }
+    ]
+  }
+}

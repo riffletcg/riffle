@@ -1,0 +1,68 @@
+{
+  "name": "keyword-double",
+  "rules": [
+    "701.10"
+  ],
+  "about": "To double a creature's power is to give it +X/+0, where X is its power as the effect begins. A 2/2 given +3/+3 and then doubled is a 10/5 until the end of the turn.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Grizzly Bears",
+          "Forest",
+          "Mountain"
+        ],
+        "hand": [
+          "Giant Growth",
+          "Double Lesson"
+        ]
+      },
+      {}
+    ]
+  },
+  "steps": [
+    {
+      "cast": {
+        "player": 0,
+        "card": "Giant Growth"
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "cast": {
+        "player": 0,
+        "card": "Double Lesson"
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "battlefield": [
+          {
+            "name": "Grizzly Bears",
+            "power": 10,
+            "toughness": 5
+          }
+        ]
+      }
+    },
+    {
+      "end_turn": {}
+    },
+    {
+      "expect": {
+        "battlefield": [
+          {
+            "name": "Grizzly Bears",
+            "power": 2,
+            "toughness": 2
+          }
+        ]
+      }
+    }
+  ]
+}

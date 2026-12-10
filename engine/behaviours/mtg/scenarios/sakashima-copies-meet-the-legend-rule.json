@@ -1,0 +1,85 @@
+{
+  "name": "sakashima-copies-meet-the-legend-rule",
+  "rules": [
+    "707.9b",
+    "704.5j"
+  ],
+  "about": "Two Sakashimas, each a copy of a different creature, share the name each copy keeps of its own and are legendary: the legend rule has their controller keep one.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Island",
+          "Island",
+          "Island",
+          "Island",
+          "Island",
+          "Island",
+          "Island",
+          "Island"
+        ],
+        "hand": [
+          "Sakashima the Impostor",
+          "Sakashima the Impostor"
+        ]
+      },
+      {
+        "battlefield": [
+          "Grizzly Bears",
+          "Llanowar Elves"
+        ]
+      }
+    ]
+  },
+  "steps": [
+    {
+      "cast": {
+        "player": 0,
+        "card": "Sakashima the Impostor"
+      }
+    },
+    {
+      "resolve": {
+        "choose": [
+          {
+            "object": "Grizzly Bears"
+          }
+        ]
+      }
+    },
+    {
+      "cast": {
+        "player": 0,
+        "card": "Sakashima the Impostor"
+      }
+    },
+    {
+      "resolve": {
+        "choose": [
+          {
+            "object": "Llanowar Elves"
+          },
+          {
+            "place": 0
+          }
+        ]
+      }
+    },
+    {
+      "expect": {
+        "battlefield": [
+          {
+            "name": "Sakashima the Impostor",
+            "count": 1
+          }
+        ],
+        "zones": [
+          {
+            "card": "Sakashima the Impostor",
+            "zone": "graveyard"
+          }
+        ]
+      }
+    }
+  ]
+}

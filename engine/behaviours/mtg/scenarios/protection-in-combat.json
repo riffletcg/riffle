@@ -1,0 +1,84 @@
+{
+  "name": "protection-in-combat",
+  "rules": [
+    "702.16"
+  ],
+  "about": "A creature with protection from red cannot be blocked by a red creature, and may block one. The red creature's damage to it is prevented.",
+  "setup": {
+    "active": 1,
+    "players": [
+      {
+        "battlefield": [
+          "Pure Legionary"
+        ]
+      },
+      {
+        "battlefield": [
+          "Raging Goblin"
+        ]
+      }
+    ]
+  },
+  "steps": [
+    {
+      "expect": {
+        "cannot_block": [
+          {
+            "creature": "Raging Goblin",
+            "blocks": "Pure Legionary"
+          }
+        ],
+        "can_block": [
+          {
+            "creature": "Pure Legionary",
+            "blocks": "Raging Goblin"
+          }
+        ]
+      }
+    },
+    {
+      "begin": {
+        "step": "declare_attackers",
+        "choose": [
+          {
+            "attack": {
+              "creature": "Raging Goblin",
+              "attacks": "player 0"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "begin": {
+        "step": "declare_blockers",
+        "choose": [
+          {
+            "block": {
+              "creature": "Pure Legionary",
+              "blocks": "Raging Goblin"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "begin": {
+        "step": "combat_damage"
+      }
+    },
+    {
+      "expect": {
+        "absent": [
+          "Raging Goblin"
+        ],
+        "battlefield": [
+          {
+            "name": "Pure Legionary",
+            "damage": 0
+          }
+        ]
+      }
+    }
+  ]
+}

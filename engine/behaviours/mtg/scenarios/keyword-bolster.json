@@ -1,0 +1,96 @@
+{
+  "name": "keyword-bolster",
+  "rules": [
+    "701.39a"
+  ],
+  "about": "To bolster 2 is to put two +1/+1 counters on the creature with the least toughness among those its controller controls. When two share the least toughness the controller chooses one; an opponent's smaller creature is never chosen. Bolster does not target.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Plains",
+          "Plains",
+          "Grizzly Bears",
+          "Raging Goblin",
+          "Black Adept"
+        ],
+        "hand": [
+          "Bolster Lesson",
+          "Bolster Lesson"
+        ]
+      },
+      {
+        "battlefield": [
+          "Hexproof Adept",
+          "Shadow Adept"
+        ]
+      }
+    ]
+  },
+  "steps": [
+    {
+      "cast": {
+        "player": 0,
+        "card": "Bolster Lesson"
+      }
+    },
+    {
+      "resolve": {
+        "choose": [
+          {
+            "object": "Black Adept"
+          }
+        ]
+      }
+    },
+    {
+      "expect": {
+        "battlefield": [
+          {
+            "name": "Black Adept",
+            "power": 3,
+            "toughness": 3
+          },
+          {
+            "name": "Raging Goblin",
+            "power": 1,
+            "toughness": 1
+          }
+        ]
+      }
+    },
+    {
+      "cast": {
+        "player": 0,
+        "card": "Bolster Lesson"
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "battlefield": [
+          {
+            "name": "Raging Goblin",
+            "power": 3,
+            "toughness": 3,
+            "counters": {
+              "+1/+1": 2
+            }
+          },
+          {
+            "name": "Grizzly Bears",
+            "power": 2,
+            "toughness": 2
+          },
+          {
+            "name": "Shadow Adept",
+            "power": 1,
+            "toughness": 1
+          }
+        ]
+      }
+    }
+  ]
+}

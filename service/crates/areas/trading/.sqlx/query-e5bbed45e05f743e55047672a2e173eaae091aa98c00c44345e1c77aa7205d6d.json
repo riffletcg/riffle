@@ -1,0 +1,40 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT proposer_id, note FROM trades WHERE trade_id = $1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "proposer_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "trades",
+            "name": "proposer_id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "note",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "trades",
+            "name": "note"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false
+    ]
+  },
+  "hash": "e5bbed45e05f743e55047672a2e173eaae091aa98c00c44345e1c77aa7205d6d"
+}

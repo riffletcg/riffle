@@ -1,0 +1,43 @@
+{
+  "language_version": "0.5.0",
+  "item_id": "black-bane",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "colours-from-the-mana-cost",
+    "keyword-devoid"
+  ],
+  "behaviour": {
+    "name": "Black Bane",
+    "cost": "{1}{W}",
+    "types": [
+      "instant"
+    ],
+    "abilities": [
+      {
+        "kind": "spell",
+        "targets": [
+          {
+            "objects": {
+              "types": [
+                "creature"
+              ],
+              "colours": [
+                "black"
+              ]
+            }
+          }
+        ],
+        "effects": [
+          {
+            "destroy": {
+              "what": {
+                "target": 0
+              }
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

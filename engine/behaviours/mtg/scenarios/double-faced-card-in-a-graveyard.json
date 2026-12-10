@@ -1,0 +1,107 @@
+{
+  "name": "double-faced-card-in-a-graveyard",
+  "rules": [
+    "712",
+    "400.7"
+  ],
+  "about": "A transformed permanent that is put into a graveyard is a new object there with only its front face's characteristics: a 1/1 that a spell for a creature card with power 1 or less may target.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Daybreak Tester",
+          "Forest",
+          "Forest",
+          "Mountain",
+          "Swamp"
+        ],
+        "hand": [
+          "Lightning Bolt",
+          "Small Remembrance"
+        ]
+      },
+      {}
+    ]
+  },
+  "steps": [
+    {
+      "expect": {
+        "cannot": [
+          {
+            "player": 0,
+            "cast": "Small Remembrance"
+          }
+        ]
+      }
+    },
+    {
+      "activate": {
+        "player": 0,
+        "card": "Daybreak Tester",
+        "choose": [
+          {
+            "tap": "Forest"
+          },
+          {
+            "tap": "Forest"
+          }
+        ]
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "cast": {
+        "player": 0,
+        "card": "Lightning Bolt",
+        "choose": [
+          {
+            "target": "Nightfall Tester"
+          }
+        ]
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "absent": [
+          "Nightfall Tester"
+        ],
+        "zones": [
+          {
+            "card": "Daybreak Tester",
+            "zone": "graveyard"
+          }
+        ],
+        "can": [
+          {
+            "player": 0,
+            "cast": "Small Remembrance"
+          }
+        ]
+      }
+    },
+    {
+      "cast": {
+        "player": 0,
+        "card": "Small Remembrance"
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "zones": [
+          {
+            "card": "Daybreak Tester",
+            "zone": "hand"
+          }
+        ]
+      }
+    }
+  ]
+}

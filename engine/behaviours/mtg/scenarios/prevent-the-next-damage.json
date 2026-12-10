@@ -1,0 +1,89 @@
+{
+  "name": "prevent-the-next-damage",
+  "rules": [
+    "615.1"
+  ],
+  "about": "An effect prevents the next 4 damage that would be dealt to a player this turn. It prevents all 3 of the first spell's damage and is left with 1, which it spends on the second spell's: the player loses 2 life.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Plains"
+        ],
+        "hand": [
+          "Mending Salve"
+        ]
+      },
+      {
+        "battlefield": [
+          "Mountain",
+          "Mountain"
+        ],
+        "hand": [
+          "Lightning Bolt",
+          "Lightning Bolt"
+        ]
+      }
+    ]
+  },
+  "steps": [
+    {
+      "cast": {
+        "player": 0,
+        "card": "Mending Salve",
+        "choose": [
+          {
+            "target": "player 0"
+          }
+        ]
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "cast": {
+        "player": 1,
+        "card": "Lightning Bolt",
+        "choose": [
+          {
+            "target": "player 0"
+          }
+        ]
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "life": [
+          20,
+          20
+        ]
+      }
+    },
+    {
+      "cast": {
+        "player": 1,
+        "card": "Lightning Bolt",
+        "choose": [
+          {
+            "target": "player 0"
+          }
+        ]
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "life": [
+          18,
+          20
+        ]
+      }
+    }
+  ]
+}

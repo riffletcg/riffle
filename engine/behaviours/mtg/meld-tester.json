@@ -1,0 +1,57 @@
+{
+  "language_version": "0.5.0",
+  "item_id": "meld-tester",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "meld"
+  ],
+  "behaviour": {
+    "name": "Meld Tester",
+    "cost": "{1}{W}",
+    "types": [
+      "creature"
+    ],
+    "subtypes": [
+      "tester"
+    ],
+    "power": 2,
+    "toughness": 2,
+    "abilities": [
+      {
+        "kind": "activated",
+        "cost": {
+          "mana": "{2}"
+        },
+        "effects": [
+          {
+            "meld": {
+              "with": "Pair Tester"
+            }
+          }
+        ]
+      }
+    ],
+    "back": {
+      "name": "Twinned Colossus",
+      "colours": [
+        "white"
+      ],
+      "types": [
+        "creature"
+      ],
+      "subtypes": [
+        "tester"
+      ],
+      "power": 9,
+      "toughness": 9,
+      "abilities": [
+        {
+          "kind": "keyword",
+          "keyword": "trample"
+        }
+      ]
+    },
+    "back_kind": "melds"
+  }
+}

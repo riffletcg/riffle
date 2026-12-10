@@ -1,0 +1,48 @@
+{
+  "language_version": "0.5.0",
+  "item_id": "charged-coil",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "counters-as-a-cost"
+  ],
+  "behaviour": {
+    "name": "Charged Coil",
+    "cost": "{2}",
+    "types": [
+      "artifact"
+    ],
+    "abilities": [
+      {
+        "kind": "activated",
+        "cost": {
+          "remove_counters": {
+            "counter": "charge"
+          }
+        },
+        "effects": [
+          {
+            "damage": {
+              "amount": 1,
+              "to": {
+                "target": 0
+              }
+            }
+          }
+        ],
+        "targets": [
+          {
+            "players": true,
+            "objects": {
+              "types": [
+                "creature",
+                "planeswalker",
+                "battle"
+              ]
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

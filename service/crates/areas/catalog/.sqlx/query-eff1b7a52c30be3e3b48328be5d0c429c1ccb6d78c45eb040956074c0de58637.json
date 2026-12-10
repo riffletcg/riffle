@@ -1,0 +1,126 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT p.product_id, p.item_id, d.set_id, p.collector_number, p.lang, p.rarity, p.finishes, p.illustration_id, p.image_url FROM printings p LEFT JOIN products d USING (release, game_id, product_id) WHERE p.release = $1 AND p.game_id = $2 AND p.item_id = $3 ORDER BY p.product_id",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "product_id",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "printings",
+            "name": "product_id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "item_id",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "printings",
+            "name": "item_id"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "set_id",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "products",
+            "name": "set_id"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "collector_number",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "printings",
+            "name": "collector_number"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "lang",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "printings",
+            "name": "lang"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "rarity",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "printings",
+            "name": "rarity"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "finishes",
+        "type_info": "TextArray",
+        "origin": {
+          "Table": {
+            "table": "printings",
+            "name": "finishes"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "illustration_id",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "printings",
+            "name": "illustration_id"
+          }
+        }
+      },
+      {
+        "ordinal": 8,
+        "name": "image_url",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "printings",
+            "name": "image_url"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      true,
+      false,
+      false,
+      true,
+      false,
+      true,
+      true
+    ]
+  },
+  "hash": "eff1b7a52c30be3e3b48328be5d0c429c1ccb6d78c45eb040956074c0de58637"
+}

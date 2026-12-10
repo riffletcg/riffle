@@ -1,0 +1,53 @@
+{
+  "language_version": "0.5.0",
+  "item_id": "fierce-adept",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "keyword-fight"
+  ],
+  "behaviour": {
+    "name": "Fierce Adept",
+    "cost": "{2}{G}",
+    "types": [
+      "creature"
+    ],
+    "subtypes": [
+      "adept"
+    ],
+    "power": 3,
+    "toughness": 3,
+    "abilities": [
+      {
+        "kind": "triggered",
+        "when": {
+          "moves": {
+            "what": "this",
+            "to": "battlefield"
+          }
+        },
+        "targets": [
+          {
+            "objects": {
+              "types": [
+                "creature"
+              ],
+              "controller": "opponent"
+            },
+            "optional": true
+          }
+        ],
+        "effects": [
+          {
+            "fight": {
+              "one": "this",
+              "other": {
+                "target": 0
+              }
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -1,0 +1,57 @@
+{
+  "name": "end-step-trigger",
+  "rules": [
+    "513",
+    "503"
+  ],
+  "about": "An ability that triggers at the beginning of its controller's end step triggers on that player's turn and not on another player's.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Dusk Legionary"
+        ],
+        "library": [
+          "Plains",
+          "Plains",
+          "Plains"
+        ]
+      },
+      {
+        "library": [
+          "Plains",
+          "Plains",
+          "Plains"
+        ]
+      }
+    ]
+  },
+  "steps": [
+    {
+      "turn": {
+        "player": 0
+      }
+    },
+    {
+      "expect": {
+        "life": [
+          21,
+          20
+        ]
+      }
+    },
+    {
+      "turn": {
+        "player": 1
+      }
+    },
+    {
+      "expect": {
+        "life": [
+          21,
+          20
+        ]
+      }
+    }
+  ]
+}

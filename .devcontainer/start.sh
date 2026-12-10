@@ -14,5 +14,5 @@ for _ in $(seq 30); do
   sleep 1
 done
 
-"$HOME/.local/bin/uv" run riffle db up
-"$HOME/.local/bin/uv" run riffle db upgrade
+uv run riffle db up
+uv run riffle db upgrade

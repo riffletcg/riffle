@@ -1,0 +1,27 @@
+{
+  "language_version": "0.5.0",
+  "item_id": "swift-legionary",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "declare-attackers"
+  ],
+  "behaviour": {
+    "name": "Swift Legionary",
+    "cost": "{1}{R}",
+    "types": [
+      "creature"
+    ],
+    "subtypes": [
+      "soldier"
+    ],
+    "power": 2,
+    "toughness": 2,
+    "abilities": [
+      {
+        "kind": "keyword",
+        "keyword": "haste"
+      }
+    ]
+  }
+}

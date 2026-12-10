@@ -1,0 +1,127 @@
+{
+  "name": "blocker-leaves",
+  "rules": [
+    "509.1h",
+    "510.1c",
+    "702.19"
+  ],
+  "about": "Two attackers are blocked and both blockers are destroyed before damage. Each attacker stays blocked: the one without trample deals no damage, and the one with trample deals all of its damage to the player.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Tall Legionary",
+          "Trampling Legionary",
+          "Mountain",
+          "Mountain"
+        ],
+        "hand": [
+          "Red Strike",
+          "Red Strike"
+        ]
+      },
+      {
+        "battlefield": [
+          "Line Legionary",
+          "Grizzly Bears"
+        ]
+      }
+    ]
+  },
+  "steps": [
+    {
+      "begin": {
+        "step": "declare_attackers",
+        "choose": [
+          {
+            "attack": {
+              "creature": "Tall Legionary",
+              "attacks": "player 1"
+            }
+          },
+          {
+            "attack": {
+              "creature": "Trampling Legionary",
+              "attacks": "player 1"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "begin": {
+        "step": "declare_blockers",
+        "choose": [
+          {
+            "block": {
+              "creature": "Line Legionary",
+              "blocks": "Tall Legionary"
+            }
+          },
+          {
+            "block": {
+              "creature": "Grizzly Bears",
+              "blocks": "Trampling Legionary"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "cast": {
+        "player": 0,
+        "card": "Red Strike",
+        "choose": [
+          {
+            "target": "Line Legionary"
+          }
+        ]
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "cast": {
+        "player": 0,
+        "card": "Red Strike",
+        "choose": [
+          {
+            "target": "Grizzly Bears"
+          }
+        ]
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "absent": [
+          "Line Legionary",
+          "Grizzly Bears"
+        ]
+      }
+    },
+    {
+      "begin": {
+        "step": "combat_damage"
+      }
+    },
+    {
+      "expect": {
+        "life": [
+          20,
+          16
+        ],
+        "battlefield": [
+          {
+            "name": "Tall Legionary",
+            "attacking": true,
+            "damage": 0
+          }
+        ]
+      }
+    }
+  ]
+}

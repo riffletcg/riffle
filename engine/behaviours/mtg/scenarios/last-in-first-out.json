@@ -1,0 +1,118 @@
+{
+  "name": "last-in-first-out",
+  "rules": [
+    "405.5",
+    "704.5g",
+    "514.2"
+  ],
+  "about": "A spell cast in response resolves first. A creature dealt 3 damage survives because the spell that makes it larger, cast second, has resolved by then. The damage stays on it for the turn, so 3 more destroys it.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Mountain",
+          "Mountain"
+        ],
+        "hand": [
+          "Lightning Bolt",
+          "Lightning Bolt"
+        ]
+      },
+      {
+        "battlefield": [
+          "Forest",
+          "Grizzly Bears"
+        ],
+        "hand": [
+          "Giant Growth"
+        ]
+      }
+    ]
+  },
+  "steps": [
+    {
+      "cast": {
+        "player": 0,
+        "card": "Lightning Bolt",
+        "choose": [
+          {
+            "target": "Grizzly Bears"
+          }
+        ]
+      }
+    },
+    {
+      "cast": {
+        "player": 1,
+        "card": "Giant Growth"
+      }
+    },
+    {
+      "expect": {
+        "stack": [
+          "Giant Growth",
+          "Lightning Bolt"
+        ]
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "stack": [
+          "Lightning Bolt"
+        ],
+        "battlefield": [
+          {
+            "name": "Grizzly Bears",
+            "power": 5,
+            "toughness": 5
+          }
+        ]
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "stack": [],
+        "battlefield": [
+          {
+            "name": "Grizzly Bears",
+            "power": 5,
+            "toughness": 5
+          }
+        ]
+      }
+    },
+    {
+      "cast": {
+        "player": 0,
+        "card": "Lightning Bolt",
+        "choose": [
+          {
+            "target": "Grizzly Bears"
+          }
+        ]
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "absent": [
+          "Grizzly Bears"
+        ],
+        "zones": [
+          {
+            "card": "Grizzly Bears",
+            "zone": "graveyard"
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,68 @@
+{
+  "schema": 1,
+  "game": "swl",
+  "format": "standard",
+  "name": "Standard",
+  "version": "1.0.0",
+  "author": "riffle",
+  "kind": "army",
+  "markets": [
+    "paper"
+  ],
+  "edition": "2024",
+  "sections": [
+    {
+      "name": "commanders"
+    },
+    {
+      "name": "operatives"
+    },
+    {
+      "name": "corps"
+    },
+    {
+      "name": "special forces"
+    },
+    {
+      "name": "support"
+    },
+    {
+      "name": "heavy"
+    }
+  ],
+  "pool": {
+    "where": "component:unit"
+  },
+  "limits": [
+    {
+      "limit": "points",
+      "max": 300
+    },
+    {
+      "limit": "count",
+      "where": "rank:commander",
+      "min": 1,
+      "max": 2
+    },
+    {
+      "limit": "count",
+      "where": "rank:corps",
+      "min": 2,
+      "max": 6
+    },
+    {
+      "limit": "count",
+      "where": "rank:support",
+      "max": 3
+    }
+  ],
+  "requires": [
+    {
+      "rule": "identity",
+      "params": {
+        "section": "commanders",
+        "field": "faction"
+      }
+    }
+  ]
+}

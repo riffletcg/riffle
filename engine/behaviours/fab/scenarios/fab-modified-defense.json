@@ -1,0 +1,76 @@
+{
+  "name": "fab-modified-defense",
+  "rules": [
+    "2.3.3",
+    "2.3.1",
+    "6.2.1",
+    "8.5.8"
+  ],
+  "about": "An effect that gives the defending card +2 defense, its only target, raises what it adds to the chain link: the yellow Ember Strike defends for 4 against 4 power, and no damage is dealt.",
+  "setup": {
+    "players": [
+      {
+        "hero": "aria-edge-of-dawn",
+        "hand": [
+          "ember-strike-red",
+          "ember-strike-blue"
+        ]
+      },
+      {
+        "hero": "aria-edge-of-dawn",
+        "hand": [
+          "ember-strike-yellow",
+          "brace-blue"
+        ]
+      }
+    ]
+  },
+  "steps": [
+    {
+      "play": {
+        "player": 0,
+        "card": "ember-strike-red"
+      }
+    },
+    {
+      "pass": {}
+    },
+    {
+      "pass": {
+        "choose": [
+          {
+            "defend": "ember-strike-yellow"
+          }
+        ]
+      }
+    },
+    {
+      "pass": {}
+    },
+    {
+      "expect": {
+        "step": "reaction"
+      }
+    },
+    {
+      "play": {
+        "player": 1,
+        "card": "brace-blue"
+      }
+    },
+    {
+      "pass": {
+        "times": 2
+      }
+    },
+    {
+      "expect": {
+        "step": "damage",
+        "life": [
+          40,
+          40
+        ]
+      }
+    }
+  ]
+}

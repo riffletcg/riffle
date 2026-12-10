@@ -1,0 +1,57 @@
+{
+  "language_version": "0.5.0",
+  "item_id": "featherweight-charm",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "aura-enters-without-being-cast",
+    "aura-on-what-it-may-no-longer-enchant",
+    "aura-spell-with-illegal-target",
+    "aura-when-its-permanent-leaves",
+    "aura-with-nothing-to-enchant-stays",
+    "enchant-restricts-the-target"
+  ],
+  "behaviour": {
+    "name": "Featherweight Charm",
+    "cost": "{W}",
+    "types": [
+      "enchantment"
+    ],
+    "subtypes": [
+      "aura"
+    ],
+    "abilities": [
+      {
+        "kind": "enchant",
+        "target": {
+          "objects": {
+            "types": [
+              "creature"
+            ],
+            "power": {
+              "at_most": 2
+            }
+          }
+        }
+      },
+      {
+        "kind": "static",
+        "effect": {
+          "continuous": {
+            "affects": "attached",
+            "modify": [
+              {
+                "gain": [
+                  {
+                    "kind": "keyword",
+                    "keyword": "flying"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      }
+    ]
+  }
+}

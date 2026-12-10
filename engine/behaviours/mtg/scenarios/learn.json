@@ -1,0 +1,55 @@
+{
+  "name": "learn",
+  "rules": [
+    "701.48a",
+    "400.11a"
+  ],
+  "about": "To learn is to reveal a Lesson card from outside the game and put it into the hand, or to discard a card to draw a card, or to do nothing.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Island"
+        ],
+        "hand": [
+          "Study Session"
+        ],
+        "sideboard": [
+          "Lesson Card"
+        ]
+      },
+      {}
+    ]
+  },
+  "steps": [
+    {
+      "cast": {
+        "player": 0,
+        "card": "Study Session"
+      }
+    },
+    {
+      "resolve": {
+        "choose": [
+          {
+            "number": 0
+          }
+        ]
+      }
+    },
+    {
+      "expect": {
+        "zones": [
+          {
+            "card": "Lesson Card",
+            "zone": "hand"
+          }
+        ],
+        "hand": [
+          1,
+          0
+        ]
+      }
+    }
+  ]
+}

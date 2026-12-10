@@ -1,0 +1,89 @@
+{
+  "name": "aura-enters-without-being-cast",
+  "rules": [
+    "303.4f",
+    "702.11b",
+    "115.1"
+  ],
+  "about": "An Aura put onto the battlefield by an effect targets nothing: its controller chooses what it enchants as it enters. So it may be put on an opponent's creature with hexproof or shroud, neither of which the same Aura could target as a spell.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Plains",
+          "Plains",
+          "Plains"
+        ],
+        "hand": [
+          "Featherweight Charm",
+          "Aura Recall"
+        ],
+        "exile": [
+          "Featherweight Charm"
+        ]
+      },
+      {
+        "battlefield": [
+          "Dungrove Elder",
+          "Veiled Tester",
+          "Forest",
+          "Forest"
+        ]
+      }
+    ]
+  },
+  "steps": [
+    {
+      "expect": {
+        "battlefield": [
+          {
+            "name": "Dungrove Elder",
+            "power": 2,
+            "keywords": [
+              "hexproof"
+            ]
+          }
+        ],
+        "cannot": [
+          {
+            "player": 0,
+            "cast": "Featherweight Charm"
+          }
+        ]
+      }
+    },
+    {
+      "cast": {
+        "player": 0,
+        "card": "Aura Recall"
+      }
+    },
+    {
+      "resolve": {
+        "choose": [
+          {
+            "object": "Dungrove Elder"
+          }
+        ]
+      }
+    },
+    {
+      "expect": {
+        "battlefield": [
+          {
+            "name": "Featherweight Charm",
+            "controller": 0,
+            "attached_to": "Dungrove Elder"
+          },
+          {
+            "name": "Dungrove Elder",
+            "controller": 1,
+            "keywords": [
+              "flying"
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

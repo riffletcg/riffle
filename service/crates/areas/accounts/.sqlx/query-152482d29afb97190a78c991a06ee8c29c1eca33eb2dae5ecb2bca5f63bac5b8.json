@@ -1,0 +1,186 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT u.email, u.created_at, u.trust_level, u.supporter, u.staff,\n                  EXISTS (SELECT FROM account_keys k WHERE k.user_id = u.user_id) AS \"has_keys!\",\n                  (SELECT count(*) FROM passkeys p WHERE p.user_id = u.user_id) AS \"passkeys!\",\n                  s.kind, s.home_currency, s.jurisdiction, s.cost_method, s.printing_rule,\n                  u.closed_at, u.closed_reason, u.erase_after\n           FROM users u JOIN spaces s ON s.owner_id = u.user_id\n           WHERE u.user_id = $1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "email",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "users",
+            "name": "email"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "created_at",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "users",
+            "name": "created_at"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "trust_level",
+        "type_info": "Int2",
+        "origin": {
+          "Table": {
+            "table": "users",
+            "name": "trust_level"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "supporter",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "users",
+            "name": "supporter"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "staff",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "users",
+            "name": "staff"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "has_keys!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 6,
+        "name": "passkeys!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 7,
+        "name": "kind",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "spaces",
+            "name": "kind"
+          }
+        }
+      },
+      {
+        "ordinal": 8,
+        "name": "home_currency",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "spaces",
+            "name": "home_currency"
+          }
+        }
+      },
+      {
+        "ordinal": 9,
+        "name": "jurisdiction",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "spaces",
+            "name": "jurisdiction"
+          }
+        }
+      },
+      {
+        "ordinal": 10,
+        "name": "cost_method",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "spaces",
+            "name": "cost_method"
+          }
+        }
+      },
+      {
+        "ordinal": 11,
+        "name": "printing_rule",
+        "type_info": "Jsonb",
+        "origin": {
+          "Table": {
+            "table": "spaces",
+            "name": "printing_rule"
+          }
+        }
+      },
+      {
+        "ordinal": 12,
+        "name": "closed_at",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "users",
+            "name": "closed_at"
+          }
+        }
+      },
+      {
+        "ordinal": 13,
+        "name": "closed_reason",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "users",
+            "name": "closed_reason"
+          }
+        }
+      },
+      {
+        "ordinal": 14,
+        "name": "erase_after",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "users",
+            "name": "erase_after"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      true,
+      false,
+      false,
+      false,
+      false,
+      null,
+      null,
+      false,
+      false,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+    ]
+  },
+  "hash": "152482d29afb97190a78c991a06ee8c29c1eca33eb2dae5ecb2bca5f63bac5b8"
+}

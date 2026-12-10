@@ -1,0 +1,47 @@
+{
+  "language_version": "0.5.0",
+  "item_id": "kindred-bolt",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "kindred"
+  ],
+  "behaviour": {
+    "name": "Kindred Bolt",
+    "cost": "{R}",
+    "types": [
+      "kindred",
+      "instant"
+    ],
+    "subtypes": [
+      "goblin"
+    ],
+    "abilities": [
+      {
+        "kind": "spell",
+        "targets": [
+          {
+            "players": true,
+            "objects": {
+              "types": [
+                "creature",
+                "planeswalker",
+                "battle"
+              ]
+            }
+          }
+        ],
+        "effects": [
+          {
+            "damage": {
+              "amount": 1,
+              "to": {
+                "target": 0
+              }
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

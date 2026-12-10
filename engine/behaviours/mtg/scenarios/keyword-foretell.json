@@ -1,0 +1,122 @@
+{
+  "name": "keyword-foretell",
+  "rules": [
+    "702.143a",
+    "116.2h",
+    "406.3"
+  ],
+  "about": "During its owner's turn, a card with foretell may be exiled face down from the hand for {2}, a special action that does not use the stack. On a later turn it may be cast from exile for its foretell cost, and not in the turn it was foretold.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Mountain",
+          "Mountain",
+          "Mountain"
+        ],
+        "hand": [
+          "Foretell Lesson"
+        ],
+        "library": [
+          "Mountain"
+        ]
+      },
+      {
+        "library": [
+          "Mountain"
+        ]
+      }
+    ]
+  },
+  "steps": [
+    {
+      "activate": {
+        "player": 0,
+        "card": "Foretell Lesson"
+      }
+    },
+    {
+      "expect": {
+        "stack": [],
+        "hand": [
+          0,
+          0
+        ],
+        "zones": [
+          {
+            "card": "Foretell Lesson",
+            "zone": "exile"
+          }
+        ],
+        "battlefield": [
+          {
+            "name": "Mountain",
+            "count": 2,
+            "tapped": true
+          }
+        ],
+        "cannot": [
+          {
+            "player": 0,
+            "cast": "Foretell Lesson"
+          }
+        ]
+      }
+    },
+    {
+      "turn": {
+        "player": 1,
+        "until": "upkeep"
+      }
+    },
+    {
+      "expect": {
+        "can": [
+          {
+            "player": 0,
+            "cast": "Foretell Lesson"
+          }
+        ]
+      }
+    },
+    {
+      "cast": {
+        "player": 0,
+        "card": "Foretell Lesson",
+        "alternative": "foretell",
+        "choose": [
+          {
+            "target": "player 1"
+          }
+        ]
+      }
+    },
+    {
+      "expect": {
+        "battlefield": [
+          {
+            "name": "Mountain",
+            "count": 3,
+            "tapped": true
+          }
+        ]
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "stack": [],
+        "life": [
+          20,
+          17
+        ],
+        "graveyard": [
+          1,
+          0
+        ]
+      }
+    }
+  ]
+}

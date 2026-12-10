@@ -1,0 +1,274 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Every word the app shows a person. The code holds none (checkStrings in ../build.gradle.kts).
+     The core's own messages come from the core, in the person's language. -->
+<resources>
+    <string name="app_name">Riffle</string>
+
+    <!-- Shared words -->
+    <string name="ok">OK</string>
+    <string name="save">Save</string>
+    <string name="cancel">Cancel</string>
+    <string name="back">Back</string>
+    <string name="more">More options</string>
+    <string name="settings">Settings</string>
+    <string name="about">About Riffle</string>
+    <string name="start">Start</string>
+    <string name="tab_scan">Scan</string>
+    <string name="tab_saved">Saved</string>
+    <!-- A menu's label and the value chosen, as in "Finish: Rainbow foil". -->
+    <string name="choice">%1$s: %2$s</string>
+    <!-- Between the parts of a line of labels, as in "WTR001, set WTR, Alpha". -->
+    <string name="list_separator">", "</string>
+    <plurals name="cards_saved">
+        <item quantity="one">%d card saved</item>
+        <item quantity="other">%d cards saved</item>
+    </plurals>
+
+    <!-- What a copy is saved as -->
+    <string name="finish">Finish</string>
+    <string name="finish_normal">Normal</string>
+    <string name="finish_rainbow_foil">Rainbow foil</string>
+    <string name="finish_cold_foil">Cold foil</string>
+    <string name="finish_foil">Foil</string>
+    <string name="finish_etched">Etched</string>
+    <string name="condition">Condition</string>
+    <string name="condition_not_set">Not set</string>
+    <string name="condition_near_mint">Near mint</string>
+    <string name="condition_lightly_played">Lightly played</string>
+    <string name="condition_moderately_played">Moderately played</string>
+    <string name="condition_heavily_played">Heavily played</string>
+    <string name="condition_damaged">Damaged</string>
+    <string name="edition">Edition</string>
+    <string name="edition_none">No edition</string>
+    <string name="edition_alpha">Alpha</string>
+    <string name="edition_first">1st edition</string>
+    <string name="edition_unlimited">Unlimited</string>
+    <string name="pitch">Pitch</string>
+    <string name="pitch_none">None</string>
+    <string name="language">Language</string>
+    <string name="printing_set">set %1$s</string>
+    <string name="printing_number">number %1$s</string>
+    <string name="printing_pitch">pitch %1$d</string>
+    <string name="printing_frame">frame %1$s</string>
+    <string name="printing_border">border %1$s</string>
+    <string name="printing_promo">promo</string>
+
+    <!-- The first-run screen -->
+    <string name="welcome_title">Riffle scanner</string>
+    <string name="welcome_subtitle">A test build for Flesh and Blood cards.</string>
+    <string name="welcome_scan">Hold a card in the outline and tap Scan this card, or choose photos of cards. A card the scanner is sure of is saved at once.</string>
+    <string name="welcome_asks">When it is not sure which printing a card is, it asks you. It never guesses in silence.</string>
+    <string name="welcome_correct">Anything saved can be corrected afterwards, on the Saved tab.</string>
+    <string name="welcome_private">Everything stays on this phone. There is no account, no photo is kept, and nothing is sent anywhere. You take your list out with Export.</string>
+    <string name="welcome_free">Every feature is free.</string>
+
+    <!-- The Scan tab -->
+    <string name="no_index_title">No recognition index is loaded</string>
+    <string name="no_index_detail">Cards are entered by hand in this state. Load an index from the Saved tab to scan with the camera.</string>
+    <string name="enter_by_hand">Enter a card by hand</string>
+    <string name="camera_description">Camera. Hold a card inside the outline.</string>
+    <string name="scan_this_card">Scan this card</string>
+    <string name="camera_ask_title">Riffle uses the camera to scan</string>
+    <string name="camera_ask_detail">Pictures are read on this phone and never kept. Until you allow the camera, you can choose photos of cards or enter cards by hand.</string>
+    <string name="use_camera">Use the camera</string>
+    <string name="camera_off_title">The camera is turned off for Riffle</string>
+    <string name="camera_off_detail">Turn it on in the phone’s settings to scan. Until then you can choose photos of cards or enter cards by hand.</string>
+    <string name="open_settings">Open settings</string>
+    <string name="choose_photos">Choose photos</string>
+    <string name="stop_photos">Stop reading photos</string>
+    <plurals name="photos_left">
+        <item quantity="one">%d photo left to read</item>
+        <item quantity="other">%d photos left to read</item>
+    </plurals>
+    <string name="next_saved_as">The next cards are saved as</string>
+    <string name="one_tap_one_scan">Each tap takes one picture, and each picture counts as one scan, even of the same card again.</string>
+    <string name="free_and_private">Every feature is free. No photo is kept, and nothing leaves this phone unless you export it.</string>
+    <string name="status_looking">Hold a card inside the outline.</string>
+    <string name="status_saved">Saved: %1$s</string>
+    <string name="status_question">Which printing is this? Nothing is saved yet.</string>
+    <string name="status_correct_here">If this is wrong, change it here.</string>
+    <plurals name="lot_copies">
+        <item quantity="one">%d copy in this lot</item>
+        <item quantity="other">%d copies in this lot</item>
+    </plurals>
+
+    <!-- The question, and a card the index does not hold -->
+    <string name="question_title">Which printing is this?</string>
+    <string name="doubt_look_alike">These printings look alike, and the scanner cannot tell them apart.</string>
+    <string name="doubt_code_veto">The code printed on the card names another printing than the picture matches.</string>
+    <string name="doubt_lock">The picture matches a printing outside the set or language scans are limited to. The limits are in Settings.</string>
+    <string name="question_finish">It will be saved with the finish %1$s. Nothing is saved until you choose.</string>
+    <string name="save_as_printing">Save as this printing</string>
+    <string name="leave_out">Leave it out</string>
+    <string name="refused_title">Not in the index. Nothing was saved.</string>
+    <string name="refused_detail">If you know the card, find it among the index’s printings or enter it by hand.</string>
+    <!-- The core's search language: a name, or a field and a value, such as set:WTR. -->
+    <string name="refused_search">Name, or set:WTR for a set</string>
+
+    <!-- A card typed by hand -->
+    <string name="enter_card">Enter the card</string>
+    <string name="correct_copy">Correct one copy</string>
+    <string name="form_as_printed">As printed on the card</string>
+    <string name="form_card_id">Card id, such as WTR001</string>
+    <string name="form_name">Name</string>
+    <string name="form_set_code">Set code, such as WTR</string>
+    <string name="form_collector_number">Collector number, if it has one</string>
+    <string name="form_art_variation">Art variation, if it is not the normal art</string>
+    <string name="form_this_copy">This copy</string>
+    <string name="form_needs_card_id">Save needs the card id, the name, and the set code.</string>
+    <string name="form_needs_name">Save needs the name and the set code.</string>
+
+    <!-- The Saved tab -->
+    <string name="saved_empty_title">Nothing is saved yet</string>
+    <string name="saved_empty_detail">Cards you scan or import are saved on this phone and listed here, where you can correct and export them.</string>
+    <string name="imports_open">Import a collection file</string>
+    <string name="export">Export</string>
+    <string name="export_title">Export your cards</string>
+    <string name="export_collection">The collection</string>
+    <string name="export_collection_and_trace">The collection and the scan trace</string>
+    <string name="load_index">Load index</string>
+    <string name="remove_index">Remove the loaded index</string>
+    <!-- How many copies a lot holds, as in "×2". -->
+    <string name="lot_quantity">×%1$d</string>
+    <plurals name="copies">
+        <item quantity="one">%d copy</item>
+        <item quantity="other">%d copies</item>
+    </plurals>
+    <string name="one_copy_at_a_time">A change below moves one copy at a time.</string>
+    <string name="change_printing">Change the printing</string>
+    <string name="type_printing">Type the printing</string>
+    <string name="remove_copy">Remove one copy</string>
+    <string name="not_known">Not known</string>
+    <!-- An amount the phone has no currency format for, as in "12.5 XTS". -->
+    <string name="money_plain">%1$s %2$s</string>
+
+    <!-- Copies bought or sold, with a price -->
+    <string name="copies_title">Bought or sold</string>
+    <string name="copies_what">What happened</string>
+    <string name="copies_bought">I bought more</string>
+    <string name="copies_sold">I sold some</string>
+    <string name="copies_count">Copies</string>
+    <string name="copies_count_range">Enter a number from 1 to %1$d.</string>
+    <string name="copies_day">On</string>
+    <string name="copies_paid">Paid for all of them</string>
+    <string name="copies_got">Got for all of them</string>
+    <string name="copies_price_unreadable">Enter the price as a number, such as 12.50, or leave it empty.</string>
+    <string name="copies_currency">Currency, such as USD</string>
+    <string name="copies_price_detail">Leave the price empty when you do not know it. A gain or loss is worked out only for copies whose cost and sale price are both known.</string>
+
+    <!-- Collection files imported -->
+    <string name="imports">Imports</string>
+    <string name="imports_choose_title">Import a collection file</string>
+    <string name="imports_need_index">Load a recognition index first, from the menu on the Saved tab. A file’s rows are matched against the printings of the index in use.</string>
+    <string name="imports_choose_detail">Choose a collection.csv from Riffle, or a collection exported by ManaBox, the TCGplayer app, a TCGplayer seller’s inventory, Dragon Shield, Moxfield, or Archidekt. Its rows are matched against the printings of the index in use. From Delver Lens, export with its Moxfield or TCGplayer preset.</string>
+    <string name="imports_choose">Choose a file</string>
+    <string name="imports_done">Imported. Rows matched: %1$d. Copies added: %2$d.</string>
+    <string name="imports_no_name">A file with no name</string>
+    <string name="imports_read_as">Read as %1$s.</string>
+    <plurals name="imports_skipped_empty">
+        <item quantity="one">%d row with no copies is skipped.</item>
+        <item quantity="other">%d rows with no copies are skipped.</item>
+    </plurals>
+    <plurals name="imports_adds">
+        <item quantity="one">Importing it adds %d copy.</item>
+        <item quantity="other">Importing it adds %d copies.</item>
+    </plurals>
+    <string name="imports_currency">Currency of the file’s prices</string>
+    <string name="imports_currency_detail">Moxfield and Archidekt files do not say what currency their prices are in. Name it, such as USD, to keep each price as what one copy cost; leave it empty to import the copies without a cost. Other files name their own currency, or give market prices, which are never kept as a cost.</string>
+    <string name="imports_nothing_kept">Nothing is kept until you import it. An import can be undone.</string>
+    <string name="imports_import">Import</string>
+    <string name="imports_imported_at">Read as %1$s, imported %2$s.</string>
+    <string name="imports_rerun_at">Run again %1$s.</string>
+    <string name="imports_undone_at">Undone %1$s.</string>
+    <string name="imports_rerun">Run again</string>
+    <string name="imports_rerun_detail">Run again matches the rows that fit several cards or none against the index in use again. Undo takes every copy this file added out of the collection.</string>
+    <string name="imports_undo">Undo the import</string>
+    <string name="imports_undo_title">Undo this import?</string>
+    <string name="imports_undo_detail">Every copy it added is taken out of the collection. Nothing is done if some were sold or moved since.</string>
+    <plurals name="imports_rows">
+        <item quantity="one">%d row in the file</item>
+        <item quantity="other">%d rows in the file</item>
+    </plurals>
+    <!-- Whether a list that opens and closes is open. -->
+    <string name="shown">Shown</string>
+    <string name="hidden">Hidden</string>
+    <string name="imports_line">Line %1$d</string>
+    <string name="imports_fits">Fits %1$s.</string>
+    <string name="imports_choose_card">Choose the card</string>
+    <string name="imports_choose_card_detail">The row’s name fits several cards. Choose the one its copies are.</string>
+    <string name="imports_fits_printings">Its set and number fit several printings of the card.</string>
+    <string name="imports_choose_printing">Choose the printing</string>
+    <string name="imports_choose_printing_detail">The file’s set and number fit several printings. Its copies are moved to the one you choose.</string>
+    <string name="status_matched">Matched</string>
+    <string name="status_ambiguous">Fits several cards</string>
+    <string name="status_unmatched">Matches nothing</string>
+    <string name="status_unreadable">Could not be read</string>
+    <string name="status_other_game">Another game</string>
+    <string name="layout_collection_csv">Riffle’s collection.csv</string>
+    <string name="layout_manabox">ManaBox</string>
+    <string name="layout_tcgplayer_app">the TCGplayer app</string>
+    <string name="layout_tcgplayer_seller">a TCGplayer seller’s inventory</string>
+    <string name="layout_dragon_shield">Dragon Shield</string>
+    <string name="layout_moxfield">Moxfield</string>
+    <string name="layout_archidekt">Archidekt</string>
+
+    <!-- Gains and losses -->
+    <string name="gains">Gains and losses</string>
+    <string name="gains_explain">A gain is what you got for copies less what they cost. Copies are taken from a lot oldest first (first in, first out), unless a sale names the purchase its copies came from. Other countries may count differently, for example by the average cost of the copies held. Copies held for more than a year are long term. Copies sold or bought without a price have an unknown cost or gain, never zero. It is worked out on your device from what you recorded.</string>
+    <string name="gains_not_advice">This is a record of what you entered, worked out as described above. It is not tax advice. Tax rules differ by country, and many treat collectibles differently from shares, so check with your tax authority or a tax professional before you file.</string>
+    <string name="gains_none">Nothing has been sold yet. Record a sale with Bought or sold on a card’s row, with its price, and its gain or loss is worked out here.</string>
+    <string name="gains_totals">Totals by year</string>
+    <string name="gains_each_sale">Each sale</string>
+    <string name="gains_problems">What could not be worked out</string>
+    <!-- A year and a currency, as in "2026, USD". -->
+    <string name="gains_year">%1$d, %2$s</string>
+    <string name="gains_lot_gone">Copies of a lot no longer kept</string>
+    <string name="gains_sold_on">Sold %1$s</string>
+    <string name="gains_acquired_on">Acquired %1$s</string>
+    <string name="gains_acquired_unknown">Acquired on a day not recorded</string>
+    <string name="gains_proceeds">Got for them</string>
+    <string name="gains_cost">They cost</string>
+    <string name="gains_gain">Gain or loss</string>
+    <string name="held_long">Held more than a year</string>
+    <string name="held_short">Held a year or less</string>
+    <string name="held_unknown">Held for a time not known</string>
+
+    <!-- Settings -->
+    <string name="settings_mode">When two printings are close</string>
+    <string name="settings_mode_ask">Ask which printing it is</string>
+    <string name="settings_mode_first_match">Save the best match</string>
+    <string name="settings_mode_ask_detail">A card is saved at once only when one printing clearly leads. When two are close, the scanner asks which it is.</string>
+    <string name="settings_mode_first_match_detail">A card is saved as its best match even when another printing is close, so more cards are saved wrongly. Any saved card can be corrected on the Saved tab.</string>
+    <string name="settings_limits">Scan only</string>
+    <string name="settings_set">Set</string>
+    <string name="settings_any_set">Any set</string>
+    <string name="settings_any_language">Any language</string>
+    <string name="settings_limits_detail">A card from another set or in another language is asked about, never saved without a question. The choices are the sets and languages of the loaded index.</string>
+
+    <!-- About -->
+    <string name="about_version">Version</string>
+    <string name="about_version_detail">%1$s (build %2$d)</string>
+    <string name="about_licence">Licence</string>
+    <string name="about_licence_detail">Riffle is free software under the GNU Affero General Public License, version 3 or later. You may share it and change it under that licence, and its source is open to everyone.</string>
+    <string name="about_source">Source: %1$s</string>
+    <string name="about_privacy">Privacy</string>
+    <string name="about_privacy_detail">Everything you save stays on this phone. There is no account, and the app has no permission to use the network. No photo is kept: a picture from the camera or a photo you choose is read and let go. Your list leaves the phone only when you export it.</string>
+    <string name="about_accessibility">Accessibility</string>
+    <string name="about_accessibility_detail">Riffle aims to meet the Web Content Accessibility Guidelines (WCAG) 2.2 at level AA on every screen. It works with TalkBack and with every text size, and it tells you each scan’s result in words, sound, and touch, never by colour alone.</string>
+    <string name="about_accessibility_checks">An automated audit checks the screens in Riffle’s tests. An automated check finds only some barriers, so a person also goes through the app by hand before each release.</string>
+    <string name="about_accessibility_report">If something is hard or impossible for you to use, open an issue at %1$s and say which screen it was and what happened.</string>
+
+    <!-- What went wrong -->
+    <string name="problem_title">Something went wrong</string>
+    <string name="problem_picture_unreadable">The picture could not be read. Hold the card in view and try again.</string>
+    <string name="problem_index_not_loaded">The recognition index could not be loaded, so cards are entered by hand.</string>
+    <string name="problem_index_files_unusable">Those files could not be used as a recognition index. Choose the two files of one index, recognition.index and printings.json.</string>
+    <string name="problem_not_saved">That change could not be saved. Try again.</string>
+    <string name="problem_not_read">The saved cards could not be read. Close the app and open it again.</string>
+    <string name="problem_setting_not_kept">That setting could not be saved. Try again.</string>
+    <string name="problem_settings_not_read">Your settings could not be read, so the usual ones are in use.</string>
+    <string name="problem_not_imported">That file was not imported.</string>
+    <string name="problem_import_not_changed">That import was not changed.</string>
+    <string name="not_opened_title">The saved cards could not be opened</string>
+    <string name="not_opened_detail">Nothing was changed. Close the app and open it again.</string>
+</resources>

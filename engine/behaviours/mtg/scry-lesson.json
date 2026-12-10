@@ -1,0 +1,31 @@
+{
+  "language_version": "0.5.0",
+  "item_id": "scry-lesson",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "keyword-scry"
+  ],
+  "behaviour": {
+    "name": "Scry Lesson",
+    "cost": "{U}",
+    "types": [
+      "sorcery"
+    ],
+    "abilities": [
+      {
+        "kind": "spell",
+        "effects": [
+          {
+            "scry": {
+              "count": 2
+            }
+          },
+          {
+            "draw": {}
+          }
+        ]
+      }
+    ]
+  }
+}

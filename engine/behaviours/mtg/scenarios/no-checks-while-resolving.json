@@ -1,0 +1,46 @@
+{
+  "name": "no-checks-while-resolving",
+  "rules": [
+    "704.4"
+  ],
+  "about": "A spell deals 2 damage to a 2/2 and then gives it +0/+2. State-based actions are not checked while the spell resolves, and when they are the creature has toughness 4, so it survives.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Mountain"
+        ],
+        "hand": [
+          "Hardening Fire"
+        ]
+      },
+      {
+        "battlefield": [
+          "Line Legionary"
+        ]
+      }
+    ]
+  },
+  "steps": [
+    {
+      "cast": {
+        "player": 0,
+        "card": "Hardening Fire"
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "battlefield": [
+          {
+            "name": "Line Legionary",
+            "damage": 2,
+            "toughness": 4
+          }
+        ]
+      }
+    }
+  ]
+}

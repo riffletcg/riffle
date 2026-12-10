@@ -1,0 +1,7 @@
+Black Lotus
+{0}
+Artifact
+
+
+
+{T}, Sacrifice Black Lotus: Add three mana of any one color.

@@ -1,0 +1,64 @@
+{
+  "name": "aura-when-its-permanent-leaves",
+  "rules": [
+    "303.4c",
+    "704.5m"
+  ],
+  "about": "When the enchanted creature leaves the battlefield, the Aura is put into its owner's graveyard.",
+  "setup": {
+    "active": 1,
+    "players": [
+      {
+        "battlefield": [
+          {
+            "card": "Featherweight Charm",
+            "attached_to": "Grizzly Bears"
+          }
+        ]
+      },
+      {
+        "battlefield": [
+          "Grizzly Bears",
+          "Mountain"
+        ],
+        "hand": [
+          "Lightning Bolt"
+        ]
+      }
+    ]
+  },
+  "steps": [
+    {
+      "cast": {
+        "player": 1,
+        "card": "Lightning Bolt",
+        "choose": [
+          {
+            "target": "Grizzly Bears"
+          }
+        ]
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "absent": [
+          "Featherweight Charm",
+          "Grizzly Bears"
+        ],
+        "zones": [
+          {
+            "card": "Featherweight Charm",
+            "zone": "graveyard"
+          },
+          {
+            "card": "Grizzly Bears",
+            "zone": "graveyard"
+          }
+        ]
+      }
+    }
+  ]
+}

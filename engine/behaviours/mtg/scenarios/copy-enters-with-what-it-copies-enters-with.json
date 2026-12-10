@@ -1,0 +1,69 @@
+{
+  "name": "copy-enters-with-what-it-copies-enters-with",
+  "rules": [
+    "614.1c",
+    "614.12",
+    "707.2"
+  ],
+  "about": "A creature that enters as a copy of a 0/0 that enters with two +1/+1 counters enters with two counters too: what applies to a permanent as it enters is judged by the permanent as it will be once it has entered, copy effect included.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Island",
+          "Island",
+          "Island",
+          "Island"
+        ],
+        "hand": [
+          "Clone"
+        ]
+      },
+      {
+        "battlefield": [
+          {
+            "card": "Gilded Hatchling",
+            "counters": {
+              "+1/+1": 2
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "steps": [
+    {
+      "cast": {
+        "player": 0,
+        "card": "Clone"
+      }
+    },
+    {
+      "resolve": {
+        "choose": [
+          {
+            "object": "Gilded Hatchling"
+          }
+        ]
+      }
+    },
+    {
+      "expect": {
+        "battlefield": [
+          {
+            "name": "Gilded Hatchling",
+            "controller": 0,
+            "power": 2,
+            "toughness": 2,
+            "counters": {
+              "+1/+1": 2
+            }
+          }
+        ],
+        "absent": [
+          "Clone"
+        ]
+      }
+    }
+  ]
+}

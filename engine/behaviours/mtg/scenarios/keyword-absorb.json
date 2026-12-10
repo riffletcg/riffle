@@ -1,0 +1,78 @@
+{
+  "name": "keyword-absorb",
+  "rules": [
+    "702.64a",
+    "702.64b"
+  ],
+  "about": "Absorb 2 prevents 2 of the damage each time a source would deal damage to the creature: two spells that each deal 3 leave 2 damage marked.",
+  "setup": {
+    "active": 1,
+    "players": [
+      {
+        "battlefield": [
+          "Absorb Adept"
+        ]
+      },
+      {
+        "battlefield": [
+          "Mountain",
+          "Mountain"
+        ],
+        "hand": [
+          "Lightning Bolt",
+          "Lightning Bolt"
+        ]
+      }
+    ]
+  },
+  "steps": [
+    {
+      "cast": {
+        "player": 1,
+        "card": "Lightning Bolt",
+        "choose": [
+          {
+            "target": "Absorb Adept"
+          }
+        ]
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "battlefield": [
+          {
+            "name": "Absorb Adept",
+            "damage": 1
+          }
+        ]
+      }
+    },
+    {
+      "cast": {
+        "player": 1,
+        "card": "Lightning Bolt",
+        "choose": [
+          {
+            "target": "Absorb Adept"
+          }
+        ]
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "battlefield": [
+          {
+            "name": "Absorb Adept",
+            "damage": 2
+          }
+        ]
+      }
+    }
+  ]
+}

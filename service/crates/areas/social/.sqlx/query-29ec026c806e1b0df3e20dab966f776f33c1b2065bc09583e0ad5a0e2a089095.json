@@ -1,0 +1,43 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT followed_id AS \"user_id: UserId\", created_at FROM follows\n           WHERE follower_id = $1\n             AND ($2::timestamptz IS NULL OR (created_at, followed_id) > ($2, $3))\n           ORDER BY created_at, followed_id LIMIT $4",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "user_id: UserId",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "follows",
+            "name": "followed_id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "created_at",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "follows",
+            "name": "created_at"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Timestamptz",
+        "Uuid",
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false,
+      false
+    ]
+  },
+  "hash": "29ec026c806e1b0df3e20dab966f776f33c1b2065bc09583e0ad5a0e2a089095"
+}

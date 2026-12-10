@@ -1,0 +1,88 @@
+{
+  "name": "damage-to-planeswalker",
+  "rules": [
+    "120.3c",
+    "306",
+    "704.5i"
+  ],
+  "about": "Damage dealt to a planeswalker removes that many loyalty counters from it and is not marked on it. One with no loyalty counters is put into its owner's graveyard.",
+  "setup": {
+    "active": 1,
+    "players": [
+      {
+        "battlefield": [
+          "Loyal Planeswalker"
+        ]
+      },
+      {
+        "battlefield": [
+          "Prodigal Pyromancer",
+          "Mountain"
+        ],
+        "hand": [
+          "Lightning Bolt"
+        ]
+      }
+    ]
+  },
+  "steps": [
+    {
+      "activate": {
+        "player": 1,
+        "card": "Prodigal Pyromancer",
+        "choose": [
+          {
+            "target": "Loyal Planeswalker"
+          }
+        ]
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "battlefield": [
+          {
+            "name": "Loyal Planeswalker",
+            "counters": {
+              "loyalty": 2
+            },
+            "damage": 0
+          }
+        ]
+      }
+    },
+    {
+      "cast": {
+        "player": 1,
+        "card": "Lightning Bolt",
+        "choose": [
+          {
+            "target": "Loyal Planeswalker"
+          }
+        ]
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "absent": [
+          "Loyal Planeswalker"
+        ],
+        "zones": [
+          {
+            "card": "Loyal Planeswalker",
+            "zone": "graveyard"
+          }
+        ],
+        "life": [
+          20,
+          20
+        ]
+      }
+    }
+  ]
+}

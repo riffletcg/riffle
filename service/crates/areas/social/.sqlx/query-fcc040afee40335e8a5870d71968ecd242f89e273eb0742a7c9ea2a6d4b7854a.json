@@ -1,0 +1,18 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO gauntlets (gauntlet_id, group_id, format, archetypes, moderation) VALUES ($1, $2, $3, $4, $5) ON CONFLICT (group_id, format) DO UPDATE SET archetypes = EXCLUDED.archetypes, moderation = CASE WHEN gauntlets.moderation = 'hidden' THEN 'hidden' ELSE EXCLUDED.moderation END",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Text",
+        "Jsonb",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "fcc040afee40335e8a5870d71968ecd242f89e273eb0742a7c9ea2a6d4b7854a"
+}

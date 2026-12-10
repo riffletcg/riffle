@@ -1,0 +1,27 @@
+{
+  "language_version": "0.5.0",
+  "item_id": "prowess-adept",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "keyword-prowess"
+  ],
+  "behaviour": {
+    "name": "Prowess Adept",
+    "cost": "{1}{R}",
+    "types": [
+      "creature"
+    ],
+    "subtypes": [
+      "adept"
+    ],
+    "power": 1,
+    "toughness": 2,
+    "abilities": [
+      {
+        "kind": "keyword",
+        "keyword": "prowess"
+      }
+    ]
+  }
+}

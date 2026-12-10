@@ -1,0 +1,46 @@
+{
+  "language_version": "0.5.0",
+  "item_id": "blunted-edge",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "first-strike-changed-between-steps"
+  ],
+  "behaviour": {
+    "name": "Blunted Edge",
+    "cost": "{U}",
+    "types": [
+      "instant"
+    ],
+    "abilities": [
+      {
+        "kind": "spell",
+        "targets": [
+          {
+            "objects": {
+              "types": [
+                "creature"
+              ]
+            }
+          }
+        ],
+        "effects": [
+          {
+            "continuous": {
+              "affects": {
+                "target": 0
+              },
+              "modify": [
+                {
+                  "lose": [
+                    "first strike"
+                  ]
+                }
+              ]
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

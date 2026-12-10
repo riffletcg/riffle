@@ -1,0 +1,97 @@
+{
+  "name": "ward",
+  "rules": [
+    "702.21"
+  ],
+  "about": "When a creature with ward {2} becomes the target of an opponent's spell, the spell is countered unless its controller pays {2}. Unpaid, the spell is countered; paid, it resolves.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Warded Legionary"
+        ]
+      },
+      {
+        "battlefield": [
+          "Mountain",
+          "Mountain",
+          "Mountain",
+          "Mountain"
+        ],
+        "hand": [
+          "Red Strike",
+          "Red Strike"
+        ]
+      }
+    ]
+  },
+  "steps": [
+    {
+      "cast": {
+        "player": 1,
+        "card": "Red Strike"
+      }
+    },
+    {
+      "expect": {
+        "stack": [
+          "ability of Warded Legionary",
+          "Red Strike"
+        ]
+      }
+    },
+    {
+      "resolve": {
+        "choose": [
+          "no"
+        ]
+      }
+    },
+    {
+      "expect": {
+        "stack": [],
+        "graveyard": [
+          0,
+          1
+        ],
+        "battlefield": [
+          {
+            "name": "Warded Legionary",
+            "damage": 0
+          }
+        ]
+      }
+    },
+    {
+      "cast": {
+        "player": 1,
+        "card": "Red Strike"
+      }
+    },
+    {
+      "resolve": {
+        "choose": [
+          "yes"
+        ]
+      }
+    },
+    {
+      "expect": {
+        "stack": [
+          "Red Strike"
+        ]
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "absent": [
+          "Warded Legionary"
+        ],
+        "stack": []
+      }
+    }
+  ]
+}

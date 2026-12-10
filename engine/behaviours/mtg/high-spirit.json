@@ -1,0 +1,21 @@
+{
+  "language_version": "0.5.0",
+  "item_id": "high-spirit",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "keyword-soulshift"
+  ],
+  "behaviour": {
+    "name": "High Spirit",
+    "cost": "{3}{B}{B}",
+    "types": [
+      "creature"
+    ],
+    "subtypes": [
+      "spirit"
+    ],
+    "power": 3,
+    "toughness": 3
+  }
+}

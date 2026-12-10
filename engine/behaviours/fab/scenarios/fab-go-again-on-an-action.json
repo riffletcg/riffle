@@ -1,0 +1,62 @@
+{
+  "name": "fab-go-again-on-an-action",
+  "rules": [
+    "8.3.5a",
+    "5.3.5",
+    "1.13.2a",
+    "8.5.7"
+  ],
+  "about": "A non-attack action with go again gives its player an action point after its other effects, so a second action may be played.",
+  "setup": {
+    "players": [
+      {
+        "hero": "aria-edge-of-dawn",
+        "hand": [
+          "second-wind-blue",
+          "gilded-wing-yellow",
+          "ember-strike-blue"
+        ]
+      },
+      {
+        "hero": "aria-edge-of-dawn"
+      }
+    ]
+  },
+  "steps": [
+    {
+      "play": {
+        "player": 0,
+        "card": "second-wind-blue"
+      }
+    },
+    {
+      "expect": {
+        "actions": [
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "pass": {}
+    },
+    {
+      "expect": {
+        "actions": [
+          1,
+          0
+        ],
+        "life": [
+          41,
+          40
+        ],
+        "can": [
+          {
+            "player": 0,
+            "play": "gilded-wing-yellow"
+          }
+        ]
+      }
+    }
+  ]
+}

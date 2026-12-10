@@ -1,0 +1,97 @@
+{
+  "name": "battle-attacked",
+  "rules": [
+    "310",
+    "508.1",
+    "509.1",
+    "510.1",
+    "120.3"
+  ],
+  "about": "A battle's protector is an opponent of its controller, so the controller's creatures may attack it, and the protector is the defending player who may block them. The attacker that is not blocked removes defense counters from the battle, and no player is dealt damage.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Plain Battle",
+          "Grizzly Bears",
+          "Raging Goblin"
+        ]
+      },
+      {
+        "battlefield": [
+          "Llanowar Elves"
+        ]
+      }
+    ]
+  },
+  "steps": [
+    {
+      "begin": {
+        "step": "declare_attackers",
+        "choose": [
+          {
+            "attack": {
+              "creature": "Grizzly Bears",
+              "attacks": "Plain Battle"
+            }
+          },
+          {
+            "attack": {
+              "creature": "Raging Goblin",
+              "attacks": "Plain Battle"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "expect": {
+        "battlefield": [
+          {
+            "name": "Grizzly Bears",
+            "attacking": true,
+            "tapped": true
+          }
+        ]
+      }
+    },
+    {
+      "begin": {
+        "step": "declare_blockers",
+        "choose": [
+          {
+            "block": {
+              "creature": "Llanowar Elves",
+              "blocks": "Raging Goblin"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "begin": {
+        "step": "combat_damage"
+      }
+    },
+    {
+      "expect": {
+        "life": [
+          20,
+          20
+        ],
+        "battlefield": [
+          {
+            "name": "Plain Battle",
+            "counters": {
+              "defense": 1
+            }
+          }
+        ],
+        "absent": [
+          "Llanowar Elves",
+          "Raging Goblin"
+        ]
+      }
+    }
+  ]
+}

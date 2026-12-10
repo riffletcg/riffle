@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE stores SET moderation = CASE WHEN moderation = 'hidden' THEN 'hidden' ELSE $2 END WHERE store_id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "f034b23c3ef6d9c1d94c2ffd9236fbf1e562e55569eb41260e2a41472f89aa48"
+}

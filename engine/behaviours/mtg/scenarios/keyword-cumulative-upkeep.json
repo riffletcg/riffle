@@ -1,0 +1,101 @@
+{
+  "name": "keyword-cumulative-upkeep",
+  "rules": [
+    "702.24a"
+  ],
+  "about": "At the beginning of its controller's upkeep, a permanent with cumulative upkeep {1} gets an age counter, and is sacrificed unless its controller pays {1} for each age counter on it: {1}, then {2}, then {3}, which three lands, two of them already tapped, cannot pay.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Upkeep Adept",
+          "Forest",
+          "Forest",
+          "Forest"
+        ]
+      },
+      {}
+    ]
+  },
+  "steps": [
+    {
+      "begin": {
+        "step": "upkeep"
+      }
+    },
+    {
+      "resolve": {
+        "choose": [
+          "yes"
+        ]
+      }
+    },
+    {
+      "expect": {
+        "battlefield": [
+          {
+            "name": "Upkeep Adept",
+            "counters": {
+              "age": 1
+            }
+          },
+          {
+            "name": "Forest",
+            "count": 1,
+            "tapped": true
+          }
+        ]
+      }
+    },
+    {
+      "begin": {
+        "step": "upkeep"
+      }
+    },
+    {
+      "resolve": {
+        "choose": [
+          "yes"
+        ]
+      }
+    },
+    {
+      "expect": {
+        "battlefield": [
+          {
+            "name": "Upkeep Adept",
+            "counters": {
+              "age": 2
+            }
+          },
+          {
+            "name": "Forest",
+            "count": 3,
+            "tapped": true
+          }
+        ]
+      }
+    },
+    {
+      "begin": {
+        "step": "upkeep"
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "absent": [
+          "Upkeep Adept"
+        ],
+        "zones": [
+          {
+            "card": "Upkeep Adept",
+            "zone": "graveyard"
+          }
+        ]
+      }
+    }
+  ]
+}

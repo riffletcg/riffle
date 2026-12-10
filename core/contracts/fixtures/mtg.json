@@ -1,0 +1,53 @@
+{
+  "names": [
+    {"item_id": "sol-ring", "name": "Sol Ring"},
+    {"item_id": "black-lotus", "name": "Black Lotus"},
+    {"item_id": "lightning-bolt", "name": "Lightning Bolt"},
+    {"item_id": "lightning-bolt", "name": "稲妻"},
+    {"item_id": "counterspell", "name": "Counterspell"},
+    {"item_id": "llanowar-elves", "name": "Llanowar Elves"},
+    {"item_id": "atraxa", "name": "Atraxa, Praetors' Voice"},
+    {"item_id": "krenko", "name": "Krenko, Mob Boss"},
+    {"item_id": "goblin-guide", "name": "Goblin Guide"},
+    {"item_id": "relentless-rats", "name": "Relentless Rats"},
+    {"item_id": "fire-ice", "name": "Fire // Ice"},
+    {"item_id": "fire-ice", "name": "Fire"},
+    {"item_id": "fire-ice", "name": "Ice"},
+    {"item_id": "lim-duls-vault", "name": "Lim-Dûl's Vault"},
+    {"item_id": "command-tower", "name": "Command Tower"},
+    {"item_id": "mountain", "name": "Mountain"},
+    {"item_id": "forest", "name": "Forest"},
+    {"item_id": "island", "name": "Island"},
+    {"item_id": "little-girl", "name": "Little Girl"},
+    {"item_id": "twin-a", "name": "Twin"},
+    {"item_id": "twin-b", "name": "Twin"}
+  ],
+  "products": [
+    {"product_id": "sol-ring-m3c-283", "item_id": "sol-ring", "set_code": "M3C", "collector_number": "283", "external_ids": ["example:1001"]},
+    {"product_id": "sol-ring-c21-263", "item_id": "sol-ring", "set_code": "C21", "collector_number": "263", "external_ids": ["example:1002"]},
+    {"product_id": "lightning-bolt-sta-42", "item_id": "lightning-bolt", "set_code": "STA", "collector_number": "42"},
+    {"product_id": "goblin-guide-zen-126", "item_id": "goblin-guide", "set_code": "ZEN", "collector_number": "126"},
+    {"product_id": "island-unf-★236", "item_id": "island", "set_code": "UNF", "collector_number": "★236"},
+    {"product_id": "twin-a-tst-1", "item_id": "twin-a", "set_code": "TST", "collector_number": "1"}
+  ],
+  "rows": [
+    {"id": "sol-ring", "fields": {"name": "Sol Ring", "type": "Artifact", "text": "{T}: Add {C}{C}.", "cost": 1, "mana_value": 1, "colors": [], "color_identity": [], "rarity": "uncommon", "component": "card", "lang": "en", "date": "1993-08-05", "legalities": {"commander": "legal", "modern": "not_legal", "legacy": "banned", "vintage": "restricted"}, "prices": {"usd": "1.25", "eur": "1.10", "tix": "0.02"}, "tags": ["ramp", "mana-rock"], "set": "m3c", "number": "283", "finishes": ["nonfoil", "foil"], "art_tags": ["ring"], "frame": "2015", "border": "black", "promo": false}},
+    {"id": "black-lotus", "fields": {"name": "Black Lotus", "type": "Artifact", "text": "", "cost": 0, "mana_value": 0, "colors": [], "color_identity": [], "rarity": "rare", "component": "card", "lang": "en", "date": "1993-08-05", "legalities": {"commander": "banned", "modern": "not_legal", "vintage": "restricted"}, "prices": {"usd": "25000.00"}, "tags": ["ramp"], "frame": "1993", "border": "black"}},
+    {"id": "lightning-bolt", "fields": {"name": ["Lightning Bolt", "稲妻"], "type": "Instant", "text": "Lightning Bolt deals 3 damage to any target.", "cost": 1, "mana_value": 1, "colors": ["R"], "color_identity": ["R"], "rarity": "common", "component": "card", "lang": "en", "date": "1993-08-05", "legalities": {"commander": "legal", "modern": "legal", "vintage": "legal", "historic": "legal", "historic@arena": "banned"}, "prices": {"usd": "0.50", "tix": "0.10"}, "tags": ["removal"], "frame": "2015", "border": "borderless", "promo": true}},
+    {"id": "counterspell", "fields": {"name": "Counterspell", "type": "Instant", "text": "", "cost": 2, "mana_value": 2, "colors": ["U"], "color_identity": ["U"], "rarity": "uncommon", "component": "card", "lang": "en", "date": "1993-08-05", "legalities": {"commander": "legal", "modern": "legal", "vintage": "legal"}, "prices": {"usd": "1.00"}}},
+    {"id": "llanowar-elves", "fields": {"name": "Llanowar Elves", "type": "Creature — Elf Druid", "text": "", "cost": 1, "mana_value": 1, "colors": ["G"], "color_identity": ["G"], "rarity": "common", "component": "card", "lang": "en", "date": "1993-08-05", "legalities": {"commander": "legal", "modern": "legal", "vintage": "legal"}, "prices": {"usd": "0.25"}, "tags": ["ramp", "mana-dork"], "power": 1, "toughness": 1}},
+    {"id": "atraxa", "fields": {"name": "Atraxa, Praetors' Voice", "type": "Legendary Creature — Phyrexian Angel Horror", "text": "", "cost": 4, "mana_value": 4, "colors": ["W", "U", "B", "G"], "color_identity": ["W", "U", "B", "G"], "rarity": "mythic", "component": "card", "lang": "en", "date": "2016-11-11", "legalities": {"commander": "legal", "vintage": "legal", "modern": "not_legal"}, "prices": {"usd": "12.00"}, "power": 4, "toughness": 4}},
+    {"id": "krenko", "fields": {"name": "Krenko, Mob Boss", "type": "Legendary Creature — Goblin Warrior", "text": "", "cost": 4, "mana_value": 4, "colors": ["R"], "color_identity": ["R"], "rarity": "rare", "component": "card", "lang": "en", "date": "2012-07-13", "legalities": {"commander": "legal", "modern": "legal", "vintage": "legal"}, "prices": {"usd": "8.00"}, "power": 3, "toughness": 3}},
+    {"id": "goblin-guide", "fields": {"name": "Goblin Guide", "type": "Creature — Goblin Scout", "text": "", "cost": 1, "mana_value": 1, "colors": ["R"], "color_identity": ["R"], "rarity": "rare", "component": "card", "lang": "en", "date": "2009-10-02", "legalities": {"commander": "legal", "modern": "legal", "vintage": "legal"}, "prices": {"usd": "4.00"}, "power": 2, "toughness": 2}},
+    {"id": "relentless-rats", "fields": {"name": "Relentless Rats", "type": "Creature — Rat", "text": "A deck can have any number of cards named Relentless Rats.", "cost": 3, "mana_value": 3, "colors": ["B"], "color_identity": ["B"], "rarity": "uncommon", "component": "card", "lang": "en", "date": "2004-06-04", "legalities": {"commander": "legal", "modern": "legal", "vintage": "legal"}, "power": 2, "toughness": 2}},
+    {"id": "fire-ice", "fields": {"name": ["Fire // Ice", "Fire", "Ice"], "type": "Instant // Instant", "text": "", "cost": 4, "mana_value": 4, "colors": ["R", "U"], "color_identity": ["R", "U"], "rarity": "uncommon", "component": "card", "lang": "en", "date": "2001-06-04", "legalities": {"commander": "legal", "modern": "legal", "vintage": "legal"}}},
+    {"id": "lim-duls-vault", "fields": {"name": "Lim-Dûl's Vault", "type": "Instant", "text": "", "cost": 2, "mana_value": 2, "colors": ["U", "B"], "color_identity": ["U", "B"], "rarity": "uncommon", "component": "card", "lang": "en", "date": "1996-06-10", "legalities": {"commander": "legal", "modern": "legal", "vintage": "legal"}}},
+    {"id": "command-tower", "fields": {"name": "Command Tower", "type": "Land", "text": "", "cost": 0, "mana_value": 0, "colors": [], "color_identity": [], "rarity": "common", "component": "card", "lang": "en", "date": "2011-06-17", "legalities": {"commander": "legal", "modern": "not_legal", "vintage": "legal"}}},
+    {"id": "mountain", "fields": {"name": "Mountain", "type": "Basic Land — Mountain", "text": "", "cost": 0, "mana_value": 0, "colors": [], "color_identity": ["R"], "rarity": "common", "component": "card", "lang": "en", "date": "1993-08-05", "legalities": {"commander": "legal", "modern": "legal", "vintage": "legal"}}},
+    {"id": "forest", "fields": {"name": "Forest", "type": "Basic Land — Forest", "text": "", "cost": 0, "mana_value": 0, "colors": [], "color_identity": ["G"], "rarity": "common", "component": "card", "lang": "en", "date": "1993-08-05", "legalities": {"commander": "legal", "modern": "legal", "vintage": "legal"}}},
+    {"id": "island", "fields": {"name": "Island", "type": "Basic Land — Island", "text": "", "cost": 0, "mana_value": 0, "colors": [], "color_identity": ["U"], "rarity": "common", "component": "card", "lang": "en", "date": "1993-08-05", "legalities": {"commander": "legal", "modern": "legal", "vintage": "legal"}}},
+    {"id": "little-girl", "fields": {"name": "Little Girl", "type": "Creature — Human Child", "text": "", "cost": 0.5, "mana_value": 0.5, "colors": ["W"], "color_identity": ["W"], "rarity": "common", "component": "card", "lang": "en", "date": "2004-11-19", "legalities": {"commander": "not_legal", "modern": "not_legal", "vintage": "not_legal"}, "power": 0.5, "toughness": 0.5}},
+    {"id": "twin-a", "fields": {"name": "Twin", "type": "Creature — Shapeshifter", "text": "", "cost": 2, "mana_value": 2, "colors": ["U"], "color_identity": ["U"], "rarity": "common", "component": "card", "lang": "en", "date": "2020-01-01", "legalities": {"commander": "legal", "modern": "legal", "vintage": "legal"}}},
+    {"id": "twin-b", "fields": {"name": "Twin", "type": "Creature — Shapeshifter", "text": "", "cost": 3, "mana_value": 3, "colors": ["U"], "color_identity": ["U"], "rarity": "common", "component": "card", "lang": "en", "date": "2021-01-01", "legalities": {"commander": "legal", "modern": "legal", "vintage": "legal"}}}
+  ]
+}

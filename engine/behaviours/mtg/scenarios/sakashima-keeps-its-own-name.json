@@ -1,0 +1,63 @@
+{
+  "name": "sakashima-keeps-its-own-name",
+  "rules": [
+    "707.2",
+    "707.9b"
+  ],
+  "about": "Sakashima enters as a copy of a creature except that its name is its own, it is legendary, and it has an ability to return to its owner's hand: those exceptions are part of what it copies.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Island",
+          "Island",
+          "Island",
+          "Island"
+        ],
+        "hand": [
+          "Sakashima the Impostor"
+        ]
+      },
+      {
+        "battlefield": [
+          "Grizzly Bears"
+        ]
+      }
+    ]
+  },
+  "steps": [
+    {
+      "cast": {
+        "player": 0,
+        "card": "Sakashima the Impostor"
+      }
+    },
+    {
+      "resolve": {
+        "choose": [
+          {
+            "object": "Grizzly Bears"
+          }
+        ]
+      }
+    },
+    {
+      "expect": {
+        "battlefield": [
+          {
+            "name": "Sakashima the Impostor",
+            "power": 2,
+            "toughness": 2,
+            "supertypes": [
+              "legendary"
+            ],
+            "subtypes": [
+              "bear"
+            ],
+            "abilities": 1
+          }
+        ]
+      }
+    }
+  ]
+}

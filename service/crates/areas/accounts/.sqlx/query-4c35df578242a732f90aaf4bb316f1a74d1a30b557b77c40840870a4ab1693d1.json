@@ -1,0 +1,26 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO sessions (session_id, user_id, kind, secret_sha256, access_sha256, access_expires_at, method, user_agent, ip_prefix, idle_until, expires_at, grant_id, scopes) VALUES ($1, $2, $3, $4, $5, now() + make_interval(secs => $6), $7, $8, $9, now() + make_interval(secs => $10), now() + make_interval(secs => $11), $12, $13)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Text",
+        "Text",
+        "Text",
+        "Float8",
+        "Text",
+        "Text",
+        "Text",
+        "Float8",
+        "Float8",
+        "Uuid",
+        "TextArray"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "4c35df578242a732f90aaf4bb316f1a74d1a30b557b77c40840870a4ab1693d1"
+}

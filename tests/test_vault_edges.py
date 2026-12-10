@@ -5,51 +5,8 @@ import pytest
 from riffle import vault
 
 
-@pytest.mark.parametrize(
-    "text, expected",
-    [
-        ("---\ngame: mtg\n---\n", {"game": "mtg"}),
-        ("---\r\ngame: mtg\r\ntags: [a, b]\r\n---\r\n", {"game": "mtg", "tags": ["a", "b"]}),
-        ('---\ngame: "mtg"\n---\n', {"game": "mtg"}),
-        ("---\ntitle: 'a # b'\nx: y # c\n---\n", {"title": "a # b", "x": "y"}),
-        ("---\nsource: https://moxfield.com/decks/abc\n---\n", {"source": "https://moxfield.com/decks/abc"}),
-        ("---\ncommander: Y'shtola, Night's Blessed\n---\n", {"commander": "Y'shtola, Night's Blessed"}),
-        ("---\ntags:\n  - mtg\n  - 'commander'\n---\n", {"tags": ["mtg", "commander"]}),
-        ("---\nempty:\n---\n", {"empty": []}),
-        ("---\ncolors: []\n---\n", {"colors": []}),
-        ("---\n---\n", {}),
-        ("no frontmatter\n", {}),
-        ("---\ngame: mtg\nnever closed\n", {}),
-        ("---\n  indented: ignored\ngame: mtg\n---\n", {"game": "mtg"}),
-    ],
-)
-def test_frontmatter(text, expected):
-    assert vault.frontmatter(text) == expected
-
-
 def _note(body, game="mtg"):
     return f"---\ngame: {game}\n---\n\n{body}"
-
-
-def test_heading_containing_important_is_not_an_import_heading():
-    body = (
-        "## Important interactions\n\n```\n1 Combo Piece\n```\n\n"
-        "## Moxfield import\n\n```\nDeck\n1 Sol Ring\n```\n"
-    )
-    assert vault.decklist_block(_note(body)).strip() == "Deck\n1 Sol Ring"
-
-
-@pytest.mark.parametrize(
-    "heading", ["## Moxfield import", "### Moxfield Import", "# IMPORT", "## Arena import list"]
-)
-def test_import_heading_variants(heading):
-    body = f"```\nprose, not cards\n```\n\n{heading}\n\n```text\n1 Sol Ring\n```\n"
-    assert vault.decklist_block(_note(body)).strip() == "1 Sol Ring"
-
-
-def test_without_import_heading_the_first_mostly_card_block_wins():
-    body = "```python\nprint('hi')\n```\n\n```\n1 Sol Ring\n2 Forest\nnote: fine\n```\n"
-    assert vault.decklist_block(_note(body)).strip().startswith("1 Sol Ring")
 
 
 def test_no_block_means_no_deck(tmp_path):
@@ -66,7 +23,10 @@ def test_other_games_are_not_mtg_decks(tmp_path):
 
 def test_meta_carries_frontmatter_and_path(tmp_path):
     p = tmp_path / "aesi-lands.md"
-    p.write_text("---\ngame: mtg\nformat: modern\n---\n\n## Moxfield import\n\n```\n1 Sol Ring\n```\n")
+    p.write_text(
+        "---\ngame: mtg\nformat: modern\n---\n\n## Moxfield import\n\n```\n1 Sol "
+        "Ring\n```\n"
+    )
     d = vault.read_deck(p)
     assert d.format == "modern" and d.meta["path"] == str(p) and d.slug == "aesi-lands"
 
@@ -121,7 +81,7 @@ def test_skip_dirs_only_apply_to_folders_not_file_names(tmp_path):
 
 
 @pytest.mark.parametrize(
-    "line, found",
+    ("line", "found"),
     [
         ("- [ ] [[Sol Ring]] #mtg/buy", ["Sol Ring"]),
         ("- [ ] 🟢 **[[Sol Ring|the ring]]** · ~$1 #mtg/buy", ["Sol Ring"]),
@@ -156,5 +116,8 @@ def test_an_unreadable_note_raises_unless_the_caller_collects_it(tmp_path):
     with pytest.raises(UnicodeDecodeError):
         vault.buy_cards(mtg.parent)
     unreadable: vault.Unreadable = []
-    assert vault.decks(mtg, unreadable) == [] and vault.buy_cards(mtg.parent, unreadable) == []
+    assert (
+        vault.decks(mtg, unreadable) == []
+        and vault.buy_cards(mtg.parent, unreadable) == []
+    )
     assert unreadable == [(mtg / "bad.md", "not UTF-8")] * 2

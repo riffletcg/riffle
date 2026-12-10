@@ -1,0 +1,39 @@
+{
+  "language_version": "0.5.0",
+  "item_id": "grave-recall",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "instants-and-sorceries-never-enter"
+  ],
+  "behaviour": {
+    "name": "Grave Recall",
+    "cost": "{1}{W}",
+    "types": [
+      "sorcery"
+    ],
+    "abilities": [
+      {
+        "kind": "spell",
+        "targets": [
+          {
+            "objects": {
+              "zone": "graveyard",
+              "owner": "you"
+            }
+          }
+        ],
+        "effects": [
+          {
+            "return": {
+              "what": {
+                "target": 0
+              },
+              "to": "battlefield"
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

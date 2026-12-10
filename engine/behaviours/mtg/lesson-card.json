@@ -1,0 +1,29 @@
+{
+  "language_version": "0.5.0",
+  "item_id": "lesson-card",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "learn"
+  ],
+  "behaviour": {
+    "name": "Lesson Card",
+    "cost": "{U}",
+    "types": [
+      "sorcery"
+    ],
+    "subtypes": [
+      "lesson"
+    ],
+    "abilities": [
+      {
+        "kind": "spell",
+        "effects": [
+          {
+            "draw": {}
+          }
+        ]
+      }
+    ]
+  }
+}

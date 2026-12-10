@@ -1,0 +1,72 @@
+{
+  "name": "menace-lone-blocker",
+  "rules": [
+    "702.111"
+  ],
+  "about": "A creature with menace cannot be blocked except by two or more creatures, so a lone block of it is not made and it deals its damage to the player.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Menacing Legionary"
+        ]
+      },
+      {
+        "battlefield": [
+          "Line Legionary"
+        ]
+      }
+    ]
+  },
+  "steps": [
+    {
+      "begin": {
+        "step": "declare_attackers",
+        "choose": [
+          {
+            "attack": {
+              "creature": "Menacing Legionary",
+              "attacks": "player 1"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "begin": {
+        "step": "declare_blockers",
+        "choose": [
+          {
+            "block": {
+              "creature": "Line Legionary",
+              "blocks": "Menacing Legionary"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "expect": {
+        "battlefield": [
+          {
+            "name": "Line Legionary",
+            "blocking": false
+          }
+        ]
+      }
+    },
+    {
+      "begin": {
+        "step": "combat_damage"
+      }
+    },
+    {
+      "expect": {
+        "life": [
+          20,
+          18
+        ]
+      }
+    }
+  ]
+}

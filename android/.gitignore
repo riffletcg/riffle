@@ -1,0 +1,8 @@
+.gradle/
+.kotlin/
+build/
+local.properties
+# The core built for each Android ABI by scripts/build-core.
+app/src/main/jniLibs/
+# A recognition index put into the app, made from pictures that are not in this repository.
+app/src/main/assets/recognition/

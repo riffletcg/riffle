@@ -1,0 +1,769 @@
+{
+  "release": "fixture-2026-12-07",
+  "sets": [
+    {
+      "set_id": "lea",
+      "code": "LEA",
+      "name": "Limited Edition Alpha",
+      "set_type": "core",
+      "released_at": "1993-08-05"
+    },
+    {
+      "set_id": "m10",
+      "code": "M10",
+      "name": "Magic 2010",
+      "set_type": "core",
+      "released_at": "2009-07-17"
+    }
+  ],
+  "items": [
+    {
+      "item_id": "lightning-bolt",
+      "name": "Lightning Bolt",
+      "type": "Instant",
+      "text": "Lightning Bolt deals 3 damage to any target.",
+      "mana_cost": "{R}",
+      "mana_value": 1,
+      "colors": [
+        "r"
+      ],
+      "color_identity": [
+        "r"
+      ],
+      "legalities": {
+        "modern": "legal",
+        "vintage": "legal"
+      }
+    },
+    {
+      "item_id": "black-lotus",
+      "name": "Black Lotus",
+      "type": "Artifact",
+      "mana_cost": "{0}",
+      "mana_value": 0,
+      "colors": [],
+      "color_identity": [],
+      "legalities": {
+        "modern": "legal",
+        "vintage": "legal"
+      }
+    },
+    {
+      "item_id": "grizzly-bears",
+      "name": "Grizzly Bears",
+      "type": "Creature — Bear",
+      "mana_cost": "{1}{G}",
+      "mana_value": 2,
+      "power": 2,
+      "toughness": 2,
+      "colors": [
+        "g"
+      ],
+      "color_identity": [
+        "g"
+      ],
+      "legalities": {
+        "modern": "legal",
+        "vintage": "legal"
+      }
+    }
+  ],
+  "printings": [
+    {
+      "product_id": "m10-lightning-bolt",
+      "item_id": "lightning-bolt",
+      "set": "m10",
+      "number": "146",
+      "lang": "en",
+      "rarity": "common",
+      "finishes": [
+        "nonfoil",
+        "foil"
+      ],
+      "date": "2009-07-17",
+      "artist": "Christopher Moeller",
+      "prices": {
+        "usd": "1.230000",
+        "usd_foil": "4.5",
+        "eur": "0.9"
+      }
+    },
+    {
+      "product_id": "m10-lightning-bolt-de",
+      "item_id": "lightning-bolt",
+      "set": "m10",
+      "number": "146",
+      "lang": "de",
+      "rarity": "common",
+      "finishes": [
+        "nonfoil"
+      ],
+      "date": "2009-07-17",
+      "artist": "Christopher Moeller"
+    },
+    {
+      "product_id": "lea-lightning-bolt",
+      "item_id": "lightning-bolt",
+      "set": "lea",
+      "number": "161",
+      "lang": "en",
+      "rarity": "common",
+      "finishes": [
+        "nonfoil"
+      ],
+      "date": "1993-08-05",
+      "prices": {
+        "usd": "350.00"
+      }
+    },
+    {
+      "product_id": "lea-black-lotus",
+      "item_id": "black-lotus",
+      "set": "lea",
+      "number": "232",
+      "lang": "en",
+      "rarity": "rare",
+      "finishes": [
+        "nonfoil"
+      ],
+      "date": "1993-08-05"
+    },
+    {
+      "product_id": "m10-grizzly-bears",
+      "item_id": "grizzly-bears",
+      "set": "m10",
+      "number": "172",
+      "lang": "en",
+      "rarity": "common",
+      "finishes": [
+        "nonfoil",
+        "foil"
+      ],
+      "date": "2009-07-17"
+    }
+  ],
+  "pictures": {
+    "m10-lightning-bolt": "https://images.riffle.gg/mtg/m10-lightning-bolt.jpg"
+  },
+  "cases": [
+    {
+      "path": "/compat/scryfall/cards/m10-lightning-bolt",
+      "status": 200,
+      "shape": "card",
+      "body": {
+        "object": "card",
+        "id": "m10-lightning-bolt",
+        "oracle_id": "lightning-bolt",
+        "name": "Lightning Bolt",
+        "uri": "https://api.riffle.gg/compat/scryfall/cards/m10-lightning-bolt",
+        "mana_cost": "{R}",
+        "cmc": 1.0,
+        "type_line": "Instant",
+        "oracle_text": "Lightning Bolt deals 3 damage to any target.",
+        "colors": [
+          "R"
+        ],
+        "color_identity": [
+          "R"
+        ],
+        "lang": "en",
+        "collector_number": "146",
+        "rarity": "common",
+        "finishes": [
+          "nonfoil",
+          "foil"
+        ],
+        "artist": "Christopher Moeller",
+        "foil": true,
+        "nonfoil": true,
+        "set": "m10",
+        "set_id": "m10",
+        "set_name": "Magic 2010",
+        "set_type": "core",
+        "released_at": "2009-07-17",
+        "legalities": {
+          "modern": "legal",
+          "vintage": "legal"
+        },
+        "prices": {
+          "usd": "1.23",
+          "usd_foil": "4.50",
+          "usd_etched": null,
+          "eur": "0.90",
+          "eur_foil": null,
+          "tix": null
+        },
+        "image_uris": {
+          "normal": "https://images.riffle.gg/mtg/m10-lightning-bolt.jpg"
+        }
+      }
+    },
+    {
+      "path": "/compat/scryfall/cards/m10/146",
+      "status": 200,
+      "shape": "card",
+      "body": {
+        "object": "card",
+        "id": "m10-lightning-bolt",
+        "oracle_id": "lightning-bolt",
+        "name": "Lightning Bolt",
+        "uri": "https://api.riffle.gg/compat/scryfall/cards/m10-lightning-bolt",
+        "mana_cost": "{R}",
+        "cmc": 1.0,
+        "type_line": "Instant",
+        "oracle_text": "Lightning Bolt deals 3 damage to any target.",
+        "colors": [
+          "R"
+        ],
+        "color_identity": [
+          "R"
+        ],
+        "lang": "en",
+        "collector_number": "146",
+        "rarity": "common",
+        "finishes": [
+          "nonfoil",
+          "foil"
+        ],
+        "artist": "Christopher Moeller",
+        "foil": true,
+        "nonfoil": true,
+        "set": "m10",
+        "set_id": "m10",
+        "set_name": "Magic 2010",
+        "set_type": "core",
+        "released_at": "2009-07-17",
+        "legalities": {
+          "modern": "legal",
+          "vintage": "legal"
+        },
+        "prices": {
+          "usd": "1.23",
+          "usd_foil": "4.50",
+          "usd_etched": null,
+          "eur": "0.90",
+          "eur_foil": null,
+          "tix": null
+        },
+        "image_uris": {
+          "normal": "https://images.riffle.gg/mtg/m10-lightning-bolt.jpg"
+        }
+      }
+    },
+    {
+      "path": "/compat/scryfall/cards/M10/146/de",
+      "status": 200,
+      "shape": "card",
+      "body": {
+        "object": "card",
+        "id": "m10-lightning-bolt-de",
+        "oracle_id": "lightning-bolt",
+        "name": "Lightning Bolt",
+        "uri": "https://api.riffle.gg/compat/scryfall/cards/m10-lightning-bolt-de",
+        "mana_cost": "{R}",
+        "cmc": 1.0,
+        "type_line": "Instant",
+        "oracle_text": "Lightning Bolt deals 3 damage to any target.",
+        "colors": [
+          "R"
+        ],
+        "color_identity": [
+          "R"
+        ],
+        "lang": "de",
+        "collector_number": "146",
+        "rarity": "common",
+        "finishes": [
+          "nonfoil"
+        ],
+        "artist": "Christopher Moeller",
+        "foil": false,
+        "nonfoil": true,
+        "set": "m10",
+        "set_id": "m10",
+        "set_name": "Magic 2010",
+        "set_type": "core",
+        "released_at": "2009-07-17",
+        "legalities": {
+          "modern": "legal",
+          "vintage": "legal"
+        },
+        "prices": {
+          "usd": null,
+          "usd_foil": null,
+          "usd_etched": null,
+          "eur": null,
+          "eur_foil": null,
+          "tix": null
+        }
+      }
+    },
+    {
+      "path": "/compat/scryfall/cards/nothing",
+      "status": 404,
+      "shape": "error",
+      "body": {
+        "object": "error",
+        "code": "not_found",
+        "status": 404,
+        "details": "No card was found with that id."
+      }
+    },
+    {
+      "path": "/compat/scryfall/cards/named?exact=grizzly%20bears",
+      "status": 200,
+      "shape": "card",
+      "body": {
+        "object": "card",
+        "id": "m10-grizzly-bears",
+        "oracle_id": "grizzly-bears",
+        "name": "Grizzly Bears",
+        "uri": "https://api.riffle.gg/compat/scryfall/cards/m10-grizzly-bears",
+        "lang": "en",
+        "mana_cost": "{1}{G}",
+        "cmc": 2.0,
+        "type_line": "Creature — Bear",
+        "power": "2",
+        "toughness": "2",
+        "colors": [
+          "G"
+        ],
+        "color_identity": [
+          "G"
+        ],
+        "collector_number": "172",
+        "rarity": "common",
+        "finishes": [
+          "nonfoil",
+          "foil"
+        ],
+        "foil": true,
+        "nonfoil": true,
+        "set": "m10",
+        "set_id": "m10",
+        "set_name": "Magic 2010",
+        "set_type": "core",
+        "released_at": "2009-07-17",
+        "legalities": {
+          "modern": "legal",
+          "vintage": "legal"
+        },
+        "prices": {
+          "usd": null,
+          "usd_foil": null,
+          "usd_etched": null,
+          "eur": null,
+          "eur_foil": null,
+          "tix": null
+        }
+      }
+    },
+    {
+      "path": "/compat/scryfall/cards/named?fuzzy=griz",
+      "status": 200,
+      "shape": "card",
+      "body": {
+        "object": "card",
+        "id": "m10-grizzly-bears",
+        "oracle_id": "grizzly-bears",
+        "name": "Grizzly Bears",
+        "uri": "https://api.riffle.gg/compat/scryfall/cards/m10-grizzly-bears",
+        "lang": "en",
+        "mana_cost": "{1}{G}",
+        "cmc": 2.0,
+        "type_line": "Creature — Bear",
+        "power": "2",
+        "toughness": "2",
+        "colors": [
+          "G"
+        ],
+        "color_identity": [
+          "G"
+        ],
+        "collector_number": "172",
+        "rarity": "common",
+        "finishes": [
+          "nonfoil",
+          "foil"
+        ],
+        "foil": true,
+        "nonfoil": true,
+        "set": "m10",
+        "set_id": "m10",
+        "set_name": "Magic 2010",
+        "set_type": "core",
+        "released_at": "2009-07-17",
+        "legalities": {
+          "modern": "legal",
+          "vintage": "legal"
+        },
+        "prices": {
+          "usd": null,
+          "usd_foil": null,
+          "usd_etched": null,
+          "eur": null,
+          "eur_foil": null,
+          "tix": null
+        }
+      }
+    },
+    {
+      "path": "/compat/scryfall/cards/named?fuzzy=l",
+      "status": 404,
+      "shape": "error",
+      "body": {
+        "object": "error",
+        "code": "not_found",
+        "status": 404,
+        "details": "Too many cards match that name. Add more words to it.",
+        "type": "ambiguous"
+      }
+    },
+    {
+      "path": "/compat/scryfall/cards/named?exact=nothing",
+      "status": 404,
+      "shape": "error",
+      "body": {
+        "object": "error",
+        "code": "not_found",
+        "status": 404,
+        "details": "No card was found with that name."
+      }
+    },
+    {
+      "path": "/compat/scryfall/cards/named",
+      "status": 400,
+      "shape": "error",
+      "body": {
+        "object": "error",
+        "code": "bad_request",
+        "status": 400,
+        "details": "Name a card with exact or fuzzy."
+      }
+    },
+    {
+      "path": "/compat/scryfall/cards/search?q=c%3Ag",
+      "status": 200,
+      "shape": "list",
+      "body": {
+        "object": "list",
+        "total_cards": 1,
+        "has_more": false,
+        "data": [
+          {
+            "object": "card",
+            "id": "m10-grizzly-bears",
+            "oracle_id": "grizzly-bears",
+            "name": "Grizzly Bears",
+            "uri": "https://api.riffle.gg/compat/scryfall/cards/m10-grizzly-bears",
+            "lang": "en",
+            "mana_cost": "{1}{G}",
+            "cmc": 2.0,
+            "type_line": "Creature — Bear",
+            "power": "2",
+            "toughness": "2",
+            "colors": [
+              "G"
+            ],
+            "color_identity": [
+              "G"
+            ],
+            "collector_number": "172",
+            "rarity": "common",
+            "finishes": [
+              "nonfoil",
+              "foil"
+            ],
+            "foil": true,
+            "nonfoil": true,
+            "set": "m10",
+            "set_id": "m10",
+            "set_name": "Magic 2010",
+            "set_type": "core",
+            "released_at": "2009-07-17",
+            "legalities": {
+              "modern": "legal",
+              "vintage": "legal"
+            },
+            "prices": {
+              "usd": null,
+              "usd_foil": null,
+              "usd_etched": null,
+              "eur": null,
+              "eur_foil": null,
+              "tix": null
+            }
+          }
+        ]
+      }
+    },
+    {
+      "path": "/compat/scryfall/cards/search?q=s%3Alea&unique=prints&order=cmc",
+      "status": 200,
+      "shape": "list",
+      "body": {
+        "object": "list",
+        "total_cards": 2,
+        "has_more": false,
+        "data": [
+          {
+            "object": "card",
+            "id": "lea-black-lotus",
+            "oracle_id": "black-lotus",
+            "name": "Black Lotus",
+            "uri": "https://api.riffle.gg/compat/scryfall/cards/lea-black-lotus",
+            "lang": "en",
+            "mana_cost": "{0}",
+            "cmc": 0.0,
+            "type_line": "Artifact",
+            "colors": [],
+            "color_identity": [],
+            "collector_number": "232",
+            "rarity": "rare",
+            "finishes": [
+              "nonfoil"
+            ],
+            "foil": false,
+            "nonfoil": true,
+            "set": "lea",
+            "set_id": "lea",
+            "set_name": "Limited Edition Alpha",
+            "set_type": "core",
+            "released_at": "1993-08-05",
+            "legalities": {
+              "modern": "legal",
+              "vintage": "legal"
+            },
+            "prices": {
+              "usd": null,
+              "usd_foil": null,
+              "usd_etched": null,
+              "eur": null,
+              "eur_foil": null,
+              "tix": null
+            }
+          },
+          {
+            "object": "card",
+            "id": "lea-lightning-bolt",
+            "oracle_id": "lightning-bolt",
+            "name": "Lightning Bolt",
+            "uri": "https://api.riffle.gg/compat/scryfall/cards/lea-lightning-bolt",
+            "mana_cost": "{R}",
+            "cmc": 1.0,
+            "type_line": "Instant",
+            "oracle_text": "Lightning Bolt deals 3 damage to any target.",
+            "colors": [
+              "R"
+            ],
+            "color_identity": [
+              "R"
+            ],
+            "lang": "en",
+            "collector_number": "161",
+            "rarity": "common",
+            "finishes": [
+              "nonfoil"
+            ],
+            "foil": false,
+            "nonfoil": true,
+            "set": "lea",
+            "set_id": "lea",
+            "set_name": "Limited Edition Alpha",
+            "set_type": "core",
+            "released_at": "1993-08-05",
+            "legalities": {
+              "modern": "legal",
+              "vintage": "legal"
+            },
+            "prices": {
+              "usd": "350.00",
+              "usd_foil": null,
+              "usd_etched": null,
+              "eur": null,
+              "eur_foil": null,
+              "tix": null
+            }
+          }
+        ]
+      }
+    },
+    {
+      "path": "/compat/scryfall/cards/search?q=t%3Ainstant&unique=prints&order=usd&dir=desc",
+      "status": 200,
+      "shape": "list",
+      "body": {
+        "object": "list",
+        "total_cards": 3,
+        "has_more": false,
+        "data": [
+          {
+            "object": "card",
+            "id": "lea-lightning-bolt",
+            "oracle_id": "lightning-bolt",
+            "name": "Lightning Bolt",
+            "uri": "https://api.riffle.gg/compat/scryfall/cards/lea-lightning-bolt",
+            "mana_cost": "{R}",
+            "cmc": 1.0,
+            "type_line": "Instant",
+            "oracle_text": "Lightning Bolt deals 3 damage to any target.",
+            "colors": [
+              "R"
+            ],
+            "color_identity": [
+              "R"
+            ],
+            "lang": "en",
+            "collector_number": "161",
+            "rarity": "common",
+            "finishes": [
+              "nonfoil"
+            ],
+            "foil": false,
+            "nonfoil": true,
+            "set": "lea",
+            "set_id": "lea",
+            "set_name": "Limited Edition Alpha",
+            "set_type": "core",
+            "released_at": "1993-08-05",
+            "legalities": {
+              "modern": "legal",
+              "vintage": "legal"
+            },
+            "prices": {
+              "usd": "350.00",
+              "usd_foil": null,
+              "usd_etched": null,
+              "eur": null,
+              "eur_foil": null,
+              "tix": null
+            }
+          },
+          {
+            "object": "card",
+            "id": "m10-lightning-bolt",
+            "oracle_id": "lightning-bolt",
+            "name": "Lightning Bolt",
+            "uri": "https://api.riffle.gg/compat/scryfall/cards/m10-lightning-bolt",
+            "mana_cost": "{R}",
+            "cmc": 1.0,
+            "type_line": "Instant",
+            "oracle_text": "Lightning Bolt deals 3 damage to any target.",
+            "colors": [
+              "R"
+            ],
+            "color_identity": [
+              "R"
+            ],
+            "lang": "en",
+            "collector_number": "146",
+            "rarity": "common",
+            "finishes": [
+              "nonfoil",
+              "foil"
+            ],
+            "artist": "Christopher Moeller",
+            "foil": true,
+            "nonfoil": true,
+            "set": "m10",
+            "set_id": "m10",
+            "set_name": "Magic 2010",
+            "set_type": "core",
+            "released_at": "2009-07-17",
+            "legalities": {
+              "modern": "legal",
+              "vintage": "legal"
+            },
+            "prices": {
+              "usd": "1.23",
+              "usd_foil": "4.50",
+              "usd_etched": null,
+              "eur": "0.90",
+              "eur_foil": null,
+              "tix": null
+            },
+            "image_uris": {
+              "normal": "https://images.riffle.gg/mtg/m10-lightning-bolt.jpg"
+            }
+          },
+          {
+            "object": "card",
+            "id": "m10-lightning-bolt-de",
+            "oracle_id": "lightning-bolt",
+            "name": "Lightning Bolt",
+            "uri": "https://api.riffle.gg/compat/scryfall/cards/m10-lightning-bolt-de",
+            "mana_cost": "{R}",
+            "cmc": 1.0,
+            "type_line": "Instant",
+            "oracle_text": "Lightning Bolt deals 3 damage to any target.",
+            "colors": [
+              "R"
+            ],
+            "color_identity": [
+              "R"
+            ],
+            "lang": "de",
+            "collector_number": "146",
+            "rarity": "common",
+            "finishes": [
+              "nonfoil"
+            ],
+            "artist": "Christopher Moeller",
+            "foil": false,
+            "nonfoil": true,
+            "set": "m10",
+            "set_id": "m10",
+            "set_name": "Magic 2010",
+            "set_type": "core",
+            "released_at": "2009-07-17",
+            "legalities": {
+              "modern": "legal",
+              "vintage": "legal"
+            },
+            "prices": {
+              "usd": null,
+              "usd_foil": null,
+              "usd_etched": null,
+              "eur": null,
+              "eur_foil": null,
+              "tix": null
+            }
+          }
+        ]
+      }
+    },
+    {
+      "path": "/compat/scryfall/cards/search?q=t%3Aplaneswalker",
+      "status": 404,
+      "shape": "error",
+      "body": {
+        "object": "error",
+        "code": "not_found",
+        "status": 404,
+        "details": "No card matched the search."
+      }
+    },
+    {
+      "path": "/compat/scryfall/cards/search",
+      "status": 400,
+      "shape": "error",
+      "body": {
+        "object": "error",
+        "code": "bad_request",
+        "status": 400,
+        "details": "A search needs q."
+      }
+    },
+    {
+      "path": "/compat/scryfall/cards/search?q=c%3Ag&order=edhrec",
+      "status": 400,
+      "shape": "error",
+      "body": {
+        "object": "error",
+        "code": "bad_request",
+        "status": 400,
+        "details": "order is one of name, set, released, rarity, cmc, power, toughness, usd, eur, and tix."
+      }
+    }
+  ]
+}

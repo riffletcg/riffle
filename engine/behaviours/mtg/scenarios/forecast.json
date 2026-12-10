@@ -1,0 +1,68 @@
+{
+  "name": "forecast",
+  "rules": [
+    "702.57a",
+    "702.57b"
+  ],
+  "about": "A forecast ability is activated from the hand, revealing the card, and only during its owner's upkeep.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Plains"
+        ],
+        "hand": [
+          "Forecast Tester"
+        ],
+        "library": [
+          "Forest"
+        ]
+      },
+      {}
+    ]
+  },
+  "steps": [
+    {
+      "expect": {
+        "cannot": [
+          {
+            "player": 0,
+            "activate": "Forecast Tester"
+          }
+        ]
+      }
+    },
+    {
+      "turn": {
+        "player": 0,
+        "until": "upkeep"
+      }
+    },
+    {
+      "activate": {
+        "player": 0,
+        "card": "Forecast Tester"
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "life": [
+          22,
+          20
+        ],
+        "zones": [
+          {
+            "card": "Forecast Tester",
+            "zone": "hand"
+          }
+        ],
+        "revealed": [
+          "Forecast Tester"
+        ]
+      }
+    }
+  ]
+}

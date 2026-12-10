@@ -1,0 +1,132 @@
+{
+  "name": "monocoloured-hybrid-mana",
+  "rules": [
+    "107.4e",
+    "202.3f",
+    "601.2f"
+  ],
+  "about": "A {2/W} is paid with one white mana or with two mana of any kind, as its controller chooses, and one mana that is not white cannot pay it. The spell's mana value counts the symbol as 2 however it was paid, which an ability that deals damage equal to it shows.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Mountain",
+          "Mountain",
+          "Plains"
+        ],
+        "hand": [
+          "Pale Verdict",
+          "Pale Verdict"
+        ]
+      },
+      {
+        "battlefield": [
+          "Kaervek the Merciless",
+          "Mountain"
+        ],
+        "hand": [
+          "Pale Verdict"
+        ]
+      }
+    ]
+  },
+  "steps": [
+    {
+      "expect": {
+        "cannot": [
+          {
+            "player": 1,
+            "cast": "Pale Verdict"
+          }
+        ]
+      }
+    },
+    {
+      "cast": {
+        "player": 0,
+        "card": "Pale Verdict",
+        "choose": [
+          {
+            "way": 1
+          },
+          {
+            "target": "player 0"
+          }
+        ]
+      }
+    },
+    {
+      "expect": {
+        "battlefield": [
+          {
+            "name": "Mountain",
+            "controller": 0,
+            "count": 2,
+            "tapped": true
+          },
+          {
+            "name": "Plains",
+            "tapped": false
+          }
+        ]
+      }
+    },
+    {
+      "resolve": {
+        "times": 2
+      }
+    },
+    {
+      "expect": {
+        "life": [
+          21,
+          20
+        ]
+      }
+    },
+    {
+      "cast": {
+        "player": 0,
+        "card": "Pale Verdict",
+        "choose": [
+          {
+            "target": "player 0"
+          }
+        ]
+      }
+    },
+    {
+      "expect": {
+        "battlefield": [
+          {
+            "name": "Plains",
+            "tapped": true
+          }
+        ]
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "life": [
+          19,
+          20
+        ]
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "life": [
+          22,
+          20
+        ],
+        "stack": []
+      }
+    }
+  ]
+}

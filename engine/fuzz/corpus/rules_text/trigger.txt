@@ -1,0 +1,7 @@
+Elvish Visionary
+{1}{G}
+Creature — Elf Shaman
+1
+1
+
+When this creature enters, draw a card.

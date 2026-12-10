@@ -1,0 +1,66 @@
+{
+  "language_version": "0.5.0",
+  "item_id": "entwine-lesson",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "keyword-entwine"
+  ],
+  "behaviour": {
+    "name": "Entwine Lesson",
+    "cost": "{1}{R}",
+    "types": [
+      "instant"
+    ],
+    "abilities": [
+      {
+        "kind": "spell",
+        "modes": {
+          "all_with": "entwine",
+          "modes": [
+            {
+              "targets": [
+                {
+                  "players": true,
+                  "objects": {
+                    "types": [
+                      "creature",
+                      "planeswalker",
+                      "battle"
+                    ]
+                  }
+                }
+              ],
+              "effects": [
+                {
+                  "damage": {
+                    "amount": 2,
+                    "to": {
+                      "target": 0
+                    }
+                  }
+                }
+              ]
+            },
+            {
+              "effects": [
+                {
+                  "gain_life": {
+                    "amount": 2
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "kind": "keyword",
+        "keyword": "entwine",
+        "cost": {
+          "mana": "{2}"
+        }
+      }
+    ]
+  }
+}

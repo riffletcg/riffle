@@ -1,0 +1,83 @@
+{
+  "language_version": "0.5.0",
+  "item_id": "explore-adept",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "keyword-explore"
+  ],
+  "behaviour": {
+    "name": "Explore Adept",
+    "cost": "{1}{G}",
+    "types": [
+      "creature"
+    ],
+    "subtypes": [
+      "adept"
+    ],
+    "power": 2,
+    "toughness": 2,
+    "abilities": [
+      {
+        "kind": "triggered",
+        "when": {
+          "moves": {
+            "what": "this",
+            "to": "battlefield"
+          }
+        },
+        "effects": [
+          {
+            "if": {
+              "condition": {
+                "matches": {
+                  "what": {
+                    "top": "you"
+                  },
+                  "filter": {
+                    "types": [
+                      "land"
+                    ]
+                  }
+                }
+              },
+              "then": [
+                {
+                  "return": {
+                    "what": {
+                      "top": "you"
+                    },
+                    "to": "hand"
+                  }
+                }
+              ],
+              "otherwise": [
+                {
+                  "put_counters": {
+                    "what": "this",
+                    "counter": "+1/+1",
+                    "count": 1
+                  }
+                },
+                {
+                  "may": {
+                    "effects": [
+                      {
+                        "return": {
+                          "what": {
+                            "top": "you"
+                          },
+                          "to": "graveyard"
+                        }
+                      }
+                    ]
+                  }
+                }
+              ]
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

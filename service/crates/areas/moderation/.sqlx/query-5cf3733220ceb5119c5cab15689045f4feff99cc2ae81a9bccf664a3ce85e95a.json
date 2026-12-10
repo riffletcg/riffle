@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE reports SET resolved_at = now(), upheld = $3 WHERE kind = $1 AND target_id = $2 AND resolved_at IS NULL",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Uuid",
+        "Bool"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "5cf3733220ceb5119c5cab15689045f4feff99cc2ae81a9bccf664a3ce85e95a"
+}

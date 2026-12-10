@@ -1,0 +1,54 @@
+{
+  "name": "keyword-reinforce",
+  "rules": [
+    "702.77a"
+  ],
+  "about": "Reinforce is activated from the hand at any time its controller has priority, discarding the card, and puts its number of +1/+1 counters on the target creature.",
+  "setup": {
+    "active": 1,
+    "players": [
+      {
+        "battlefield": [
+          "Grizzly Bears",
+          "Plains",
+          "Plains"
+        ],
+        "hand": [
+          "Reinforce Adept"
+        ]
+      },
+      {}
+    ]
+  },
+  "steps": [
+    {
+      "activate": {
+        "player": 0,
+        "card": "Reinforce Adept"
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "battlefield": [
+          {
+            "name": "Grizzly Bears",
+            "power": 4,
+            "toughness": 4,
+            "counters": {
+              "+1/+1": 2
+            }
+          }
+        ],
+        "zones": [
+          {
+            "card": "Reinforce Adept",
+            "zone": "graveyard"
+          }
+        ]
+      }
+    }
+  ]
+}

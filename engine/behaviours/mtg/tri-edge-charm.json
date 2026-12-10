@@ -1,0 +1,75 @@
+{
+  "language_version": "0.5.0",
+  "item_id": "tri-edge-charm",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "modal-choose-one"
+  ],
+  "behaviour": {
+    "name": "Tri-Edge Charm",
+    "cost": "{R}",
+    "types": [
+      "instant"
+    ],
+    "abilities": [
+      {
+        "kind": "spell",
+        "modes": {
+          "at_least": 1,
+          "at_most": 1,
+          "modes": [
+            {
+              "targets": [
+                {
+                  "objects": {
+                    "types": [
+                      "creature"
+                    ]
+                  }
+                }
+              ],
+              "effects": [
+                {
+                  "damage": {
+                    "amount": 2,
+                    "to": {
+                      "target": 0
+                    }
+                  }
+                }
+              ]
+            },
+            {
+              "targets": [],
+              "effects": [
+                {
+                  "gain_life": {
+                    "amount": 3
+                  }
+                }
+              ]
+            },
+            {
+              "targets": [
+                {
+                  "players": true
+                }
+              ],
+              "effects": [
+                {
+                  "lose_life": {
+                    "who": {
+                      "target": 0
+                    },
+                    "amount": 1
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

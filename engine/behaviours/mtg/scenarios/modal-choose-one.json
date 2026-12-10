@@ -1,0 +1,90 @@
+{
+  "name": "modal-choose-one",
+  "rules": [
+    "700.2",
+    "601.2b",
+    "601.2c"
+  ],
+  "about": "A spell with three modes is cast twice. Cast with its second mode it asks for no target and its controller gains 3 life; cast with its first mode it targets a creature and deals 2 damage to it. The modes not chosen do nothing.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Mountain",
+          "Mountain"
+        ],
+        "hand": [
+          "Tri-Edge Charm",
+          "Tri-Edge Charm"
+        ]
+      },
+      {
+        "battlefield": [
+          "Grizzly Bears"
+        ]
+      }
+    ]
+  },
+  "steps": [
+    {
+      "cast": {
+        "player": 0,
+        "card": "Tri-Edge Charm",
+        "choose": [
+          {
+            "number": 1
+          }
+        ]
+      }
+    },
+    {
+      "expect": {
+        "stack": [
+          "Tri-Edge Charm"
+        ]
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "life": [
+          23,
+          20
+        ],
+        "battlefield": [
+          {
+            "name": "Grizzly Bears",
+            "damage": 0
+          }
+        ]
+      }
+    },
+    {
+      "cast": {
+        "player": 0,
+        "card": "Tri-Edge Charm",
+        "choose": [
+          {
+            "number": 0
+          }
+        ]
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "life": [
+          23,
+          20
+        ],
+        "absent": [
+          "Grizzly Bears"
+        ]
+      }
+    }
+  ]
+}

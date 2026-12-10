@@ -1,0 +1,49 @@
+{
+  "language_version": "0.5.0",
+  "item_id": "measured-ruin",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "meld"
+  ],
+  "behaviour": {
+    "name": "Measured Ruin",
+    "cost": "{B}",
+    "types": [
+      "instant"
+    ],
+    "abilities": [
+      {
+        "kind": "spell",
+        "targets": [
+          {
+            "objects": {
+              "types": [
+                "creature"
+              ]
+            }
+          }
+        ],
+        "effects": [
+          {
+            "lose_life": {
+              "who": "you",
+              "amount": {
+                "mana_value": {
+                  "target": 0
+                }
+              }
+            }
+          },
+          {
+            "destroy": {
+              "what": {
+                "target": 0
+              }
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

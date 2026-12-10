@@ -1,7 +1,7 @@
 """Share terminal handling, catalog access, and command completion."""
 
 import sys
-from collections.abc import Callable, Iterable, Iterator
+from collections.abc import Iterable, Iterator
 from contextlib import ExitStack, contextmanager
 from datetime import UTC, datetime
 from pathlib import Path
@@ -9,16 +9,20 @@ from typing import Annotated
 
 import typer
 
-import riffle.ingest.mtgo.pages as ingest_mtgo_pages
 from riffle import config, vault
 from riffle import sync as syncmod
+from riffle.cli._contract import USAGE, _echo, fail
+from riffle.common.errors import RiffleError
+from riffle.common.tracker import elapsed
 from riffle.ingest.local import manabox, precons
 from riffle.models import Deck
-from riffle.progress import LogTracker, Tracker, Watched, elapsed, open_tracker
+from riffle.ops.schedule import jobs
+from riffle.progress import LogTracker, Tracker, Watched, open_tracker
 from riffle.store import Catalog
 
 # The shell runs `riffle` itself on every Tab press and offers what these return. When
-# nothing matches, Typer's zsh script falls back to file names, so a path still completes.
+# nothing matches, Typer's zsh script falls back to file names, so a path still
+# completes.
 
 
 def _offer(values: Iterable[str], incomplete: str) -> list[str]:
@@ -26,12 +30,14 @@ def _offer(values: Iterable[str], incomplete: str) -> list[str]:
 
 
 def _deck_names() -> list[str]:
-    """What `riffle decks` lists. Nothing when the vault can't be read, rather than a
-    traceback in the middle of the prompt."""
+    """Return what `riffle decks` lists; nothing when the vault can't be read.
+
+    This keeps a traceback out of the middle of a prompt.
+    """
     try:
         mtg = config.load().mtg_dir
         return [d.slug for d in vault.decks(mtg)] if mtg else []
-    except (OSError, ValueError):
+    except (OSError, ValueError, RiffleError):
         return []
 
 
@@ -40,7 +46,7 @@ def _complete_deck(incomplete: str) -> list[str]:
 
 
 def _complete_deck_or_all(incomplete: str) -> list[str]:
-    return _offer([*_deck_names(), "all"], incomplete)
+    return _offer([*_deck_names(), ALL], incomplete)
 
 
 def _complete_legal_format(incomplete: str) -> list[str]:
@@ -49,35 +55,23 @@ def _complete_legal_format(incomplete: str) -> list[str]:
     return _offer(FORMAT_RULES, incomplete)
 
 
-def _complete_mtgo_format(incomplete: str) -> list[str]:
-
-    return _offer([*ingest_mtgo_pages.FORMATS, "all"], incomplete)
-
-
 def _complete_store(incomplete: str) -> list[str]:
     from riffle.watch import watching
 
     return _offer(list(watching.STORES), incomplete)
 
 
-def _complete_kind(incomplete: str) -> list[str]:
-
-    return _offer(ingest_mtgo_pages.KINDS, incomplete)
-
-
-def _choices(*values: str) -> Callable[[str], list[str]]:
-    """Completion from a fixed list."""
-
-    def complete(incomplete: str) -> list[str]:
-        return _offer(values, incomplete)
-
-    return complete
-
+ALL = "all"
+NO_COLLECTION = (
+    "no collection yet — export from ManaBox to ~/Downloads, or: riffle ingest "
+    "manabox <csv>"
+)
 
 DeckRef = Annotated[
     str,
     typer.Argument(
-        help="Deck note slug (krenko-goblins) or a path to .md/.txt", autocompletion=_complete_deck
+        help="Deck note slug (krenko-goblins) or a path to .md/.txt",
+        autocompletion=_complete_deck,
     ),
 ]
 
@@ -91,52 +85,51 @@ DecksRef = Annotated[
 ]
 
 
-def _echo(message: str = "", err: bool = False) -> None:
-    """typer.echo through whatever sys.stdout or sys.stderr is at the moment. While a command's
-    steps are showing, those are Rich's stand-ins, which print a line above the running steps;
-    typer.echo on its own finds the terminal underneath them and writes onto the display's last
-    line, leaving a stale progress line behind. So anything printed inside _tracked goes
-    through here."""
-    typer.echo(message, file=sys.stderr if err else sys.stdout)
-
-
 @contextmanager
 def _catalog() -> Iterator[Catalog]:
-    """The card catalog for the rest of the block, or exit 1 saying what to run."""
+    """Open the card catalog for the block, or end the command saying what to run."""
     from riffle.store import postgres
 
     with ExitStack() as stack:
         try:
             cat = stack.enter_context(postgres.open_catalog())
         except postgres.Unavailable as e:
-            _echo(str(e), err=True)
-            raise typer.Exit(1) from e
+            fail(str(e))
         yield cat
 
 
 @contextmanager
 def _tracked(title: str) -> Iterator[Tracker]:
-    """A command's steps. A failed step doesn't stop the command: it finishes its work, then
-    names what failed and exits 1, so the scheduled job's last exit shows it. A run written as
-    plain lines, a scheduled job's, ends with a closing line saying how it exited, whatever
-    ended it (riffle.ops.joblogs reads it back). Inside the block, print with _echo, not typer.echo."""
+    """Show a command's steps as they run, and end it exiting 1 when one of them failed.
+
+    A failed step doesn't stop the command: it finishes its work, then names what failed
+    and exits 1, so the scheduled job's last exit shows it. A run written as plain
+    lines, a scheduled job's, ends with a closing line saying how it exited, whatever
+    ended it (riffle.ops.joblogs reads it back), and a failed one tells the owner first
+    (riffle.ops.schedule.jobs.ended). Inside the block, print with _echo, not
+    typer.echo.
+    """
     log: LogTracker | None = None
     code = 1
+    failed: list[str] = []
     try:
         with open_tracker(title) as tracker:
             log = tracker if isinstance(tracker, LogTracker) else None
             watched = Watched(tracker)
+            failed = watched.failed
             yield watched
         if watched.failed:
             n = len(watched.failed)
-            typer.echo(f"{n} step{'s' * (n != 1)} failed: {', '.join(watched.failed)}", err=True)
-            raise typer.Exit(1)
+            fail(f"{n} step{'s' * (n != 1)} failed: {', '.join(watched.failed)}")
         code = 0
     except typer.Exit as e:
         code = e.exit_code
         raise
     finally:
         if log is not None:
+            unsent = jobs.ended(title, code, failed)
+            if unsent:
+                log.step("failure notice").warn(f"not sent: {unsent}")
             log.footer(code)
 
 
@@ -145,7 +138,7 @@ def _lock_path() -> Path:
 
 
 def _holder(path: Path) -> str:
-    """Who holds the run lock, from what they wrote in it, for the waiting message."""
+    """Return who holds the run lock, as written in it, for the waiting message."""
     import json
 
     try:
@@ -158,9 +151,12 @@ def _holder(path: Path) -> str:
 
 @contextmanager
 def _one_at_a_time(tracker: Tracker, command: str) -> Iterator[None]:
-    """One run at a time writes prices, the card catalog and the vault. Runs share download
-    names (.part, .new), the price log and sync-state.json, so a second run waits for the
-    first to finish, saying whose turn it is. The trickle has its own lock."""
+    """Hold the run lock so one run at a time writes prices, the catalog, and the vault.
+
+    Runs share download names (.part, .new), the price log, and sync-state.json, so a
+    second run waits for the first to finish, saying whose turn it is. The trickle has
+    its own lock.
+    """
     import fcntl
     import json
     import os
@@ -178,7 +174,15 @@ def _one_at_a_time(tracker: Tracker, command: str) -> Iterator[None]:
             step.ok(f"after {elapsed(time.monotonic() - start)}")
         f.seek(0)
         f.truncate()
-        f.write(json.dumps({"command": command, "pid": os.getpid(), "since": datetime.now(UTC).isoformat()}))
+        f.write(
+            json.dumps(
+                {
+                    "command": command,
+                    "pid": os.getpid(),
+                    "since": datetime.now(UTC).isoformat(),
+                }
+            )
+        )
         f.flush()
         yield
 
@@ -190,46 +194,84 @@ def _run(title: str) -> Iterator[Tracker]:
         yield tracker
 
 
-def _inventory(cfg: config.Config, cat: Catalog, boxes: precons.Boxes | None = None) -> syncmod.Inventory:
-    """The collection, its misread printings corrected by the precon boxes given, or else by those
-    the last sync read; exit 1 if it isn't a ManaBox export."""
+def _inventory(
+    cfg: config.Config, cat: Catalog, boxes: precons.Boxes | None = None
+) -> syncmod.Inventory:
+    """Return the collection, its misread printings corrected by the precon boxes given.
+
+    With no boxes given, those the last sync read correct it. A file that isn't a
+    ManaBox export ends the command.
+    """
     try:
-        return syncmod.inventory(cfg.collection_csv, cat, precons.cached() if boxes is None else boxes)
-    except manabox.NotExport as e:
-        _echo(
-            f"{e}; export the collection from ManaBox again, then: riffle ingest manabox <export>", err=True
+        return syncmod.inventory(
+            cfg.collection_csv, cat, precons.cached() if boxes is None else boxes
         )
-        raise typer.Exit(1) from e
+    except manabox.NotExport as e:
+        fail(
+            f"{e}; export the collection from ManaBox again, then: riffle ingest "
+            "manabox <export>"
+        )
 
 
 @contextmanager
-def _setup(boxes: precons.Boxes | None = None) -> Iterator[tuple[config.Config, Catalog, syncmod.Inventory]]:
-    """The config, the catalog and the collection (_inventory)."""
+def _setup(
+    boxes: precons.Boxes | None = None,
+) -> Iterator[tuple[config.Config, Catalog, syncmod.Inventory]]:
+    """Open the config, the catalog, and the collection (_inventory) for the block."""
     cfg = config.load()
     with _catalog() as cat:
         yield cfg, cat, _inventory(cfg, cat, boxes)
 
 
 def _vault(cfg: config.Config) -> tuple[Path, Path, Path]:
-    """The vault, its notes folder, and the deck notes' mtg/ in that. A command that reads the vault
-    asks here before it opens the database, so with none set it stops, saying what to set."""
+    """Return the vault, its notes folder, and the deck notes' mtg/ in that.
+
+    A command that reads the vault asks here before it opens the database, so with none
+    set it stops, saying what to set.
+    """
     if cfg.vault is None or cfg.notes is None or cfg.mtg_dir is None:
-        raise typer.BadParameter(config.no_vault())
+        fail(config.no_vault(), USAGE)
     return cfg.vault, cfg.notes, cfg.mtg_dir
 
 
 def _mtg_dir(cfg: config.Config) -> Path:
-    """The deck notes' folder, as _vault finds it."""
+    """Return the deck notes' folder, as _vault finds it."""
     return _vault(cfg)[2]
 
 
 def _deck(cfg: config.Config, ref: str) -> Deck:
-    """A deck by the path to its file, which needs no vault, or by its slug among the vault's deck
-    notes (_mtg_dir)."""
-    found = vault.from_file(ref)
-    return found if found is not None else vault.find(_mtg_dir(cfg), ref)
+    """Return a deck by the path to its file or by its slug among the deck notes.
+
+    A path needs no vault.
+
+    A deck that isn't there, or a file that isn't a deck or can't be read, ends the
+    command saying so.
+    """
+    try:
+        found = vault.from_file(ref)
+        return found if found is not None else vault.find(_mtg_dir(cfg), ref)
+    except UnicodeDecodeError as e:
+        fail(f"{ref} can't be read: it isn't UTF-8 ({e.reason} at byte {e.start})")
+    except OSError as e:
+        fail(f"{ref} can't be read: {e.strerror or e}")
+    except (LookupError, ValueError) as e:
+        fail(str(e))
+
+
+def _decks(mtg: Path) -> list[Deck]:
+    """Return each deck note's deck; a note that can't be read is named and left out."""
+    unreadable: vault.Unreadable = []
+    found = vault.decks(mtg, unreadable)
+    for path, why in unreadable:
+        _echo(f"  ! can't read {config.tilde(path)} ({why}); it is left out", err=True)
+    return found
+
+
+def _decks_or_one(cfg: config.Config, ref: str) -> list[Deck]:
+    """Return every deck note's deck for `all`, else the one deck named."""
+    return _decks(_mtg_dir(cfg)) if ref == ALL else [_deck(cfg, ref)]
 
 
 def _interactive() -> bool:
-    """Whether someone can answer a question: stdin is a terminal."""
+    """Return whether someone can answer a question: stdin is a terminal."""
     return sys.stdin.isatty()

@@ -1,0 +1,37 @@
+{
+  "language_version": "0.5.0",
+  "item_id": "life-trade",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "exchange-life-and-control"
+  ],
+  "behaviour": {
+    "name": "Life Trade",
+    "cost": "{W}",
+    "types": [
+      "sorcery"
+    ],
+    "abilities": [
+      {
+        "kind": "spell",
+        "targets": [
+          {
+            "players": true
+          }
+        ],
+        "effects": [
+          {
+            "exchange": {
+              "one": "you",
+              "other": {
+                "target": 0
+              },
+              "of": "life"
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

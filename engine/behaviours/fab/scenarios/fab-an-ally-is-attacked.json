@@ -1,0 +1,101 @@
+{
+  "name": "fab-an-ally-is-attacked",
+  "rules": [
+    "8.2.8",
+    "8.2.8a",
+    "8.2.8d",
+    "8.2.8e",
+    "1.4.5",
+    "1.4.5a",
+    "2.5.1a",
+    "2.5.3f",
+    "7.5.2"
+  ],
+  "about": "An ally is attackable. Its player defends with no card and plays no defense reaction, the red Ember Strike deals its 4 damage to the ally and none to the hero, and the ally, its life gone, is cleared.",
+  "setup": {
+    "players": [
+      {
+        "hero": "aria-edge-of-dawn",
+        "hand": [
+          "ember-strike-red",
+          "ember-strike-blue"
+        ]
+      },
+      {
+        "hero": "aria-edge-of-dawn",
+        "arena": [
+          "shieldbearer-blue"
+        ],
+        "hand": [
+          "ember-strike-yellow",
+          "steady-guard-blue"
+        ]
+      }
+    ]
+  },
+  "steps": [
+    {
+      "play": {
+        "player": 0,
+        "card": "ember-strike-red"
+      }
+    },
+    {
+      "pass": {
+        "choose": [
+          {
+            "attack": "shieldbearer-blue"
+          }
+        ]
+      }
+    },
+    {
+      "expect": {
+        "step": "attack"
+      }
+    },
+    {
+      "pass": {
+        "times": 2
+      }
+    },
+    {
+      "expect": {
+        "step": "reaction",
+        "defending": [],
+        "hand": [
+          0,
+          2
+        ],
+        "cannot": [
+          {
+            "player": 1,
+            "play": "steady-guard-blue"
+          }
+        ]
+      }
+    },
+    {
+      "pass": {}
+    },
+    {
+      "expect": {
+        "step": "damage",
+        "life": [
+          40,
+          40
+        ],
+        "arena": [
+          2,
+          1
+        ],
+        "zones": [
+          {
+            "card": "shieldbearer-blue",
+            "zone": "graveyard"
+          }
+        ]
+      }
+    }
+  ]
+}

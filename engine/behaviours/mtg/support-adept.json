@@ -1,0 +1,72 @@
+{
+  "language_version": "0.5.0",
+  "item_id": "support-adept",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "keyword-support"
+  ],
+  "behaviour": {
+    "name": "Support Adept",
+    "cost": "{2}{W}",
+    "types": [
+      "creature"
+    ],
+    "subtypes": [
+      "adept"
+    ],
+    "power": 2,
+    "toughness": 2,
+    "abilities": [
+      {
+        "kind": "triggered",
+        "when": {
+          "moves": {
+            "what": "this",
+            "to": "battlefield"
+          }
+        },
+        "targets": [
+          {
+            "objects": {
+              "types": [
+                "creature"
+              ],
+              "other": true
+            },
+            "optional": true
+          },
+          {
+            "objects": {
+              "types": [
+                "creature"
+              ],
+              "other": true
+            },
+            "optional": true
+          }
+        ],
+        "effects": [
+          {
+            "put_counters": {
+              "what": {
+                "target": 0
+              },
+              "counter": "+1/+1",
+              "count": 1
+            }
+          },
+          {
+            "put_counters": {
+              "what": {
+                "target": 1
+              },
+              "counter": "+1/+1",
+              "count": 1
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

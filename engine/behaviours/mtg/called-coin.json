@@ -1,0 +1,36 @@
+{
+  "language_version": "0.5.0",
+  "item_id": "called-coin",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "coin-flip-triggers"
+  ],
+  "behaviour": {
+    "name": "Called Coin",
+    "cost": "{R}",
+    "types": [
+      "sorcery"
+    ],
+    "abilities": [
+      {
+        "kind": "spell",
+        "effects": [
+          {
+            "flip": {
+              "call": true,
+              "won": [
+                {
+                  "lose_life": {
+                    "who": "opponents",
+                    "amount": 1
+                  }
+                }
+              ]
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

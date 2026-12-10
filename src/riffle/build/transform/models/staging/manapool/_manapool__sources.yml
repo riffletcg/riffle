@@ -1,0 +1,14 @@
+version: 2
+
+sources:
+  - name: manapool
+    description: Mana Pool's prices.
+    tables:
+      - name: singles__v1
+        description: One printing a row, with its lowest prices near mint in each finish, in cents.
+        config: {meta: {feed: "singles", version: 1, rows: "$.data[*]"}}
+        columns:
+          - {name: scryfall_id, data_type: varchar}
+          - {name: price_cents_nm, data_type: varchar}
+          - {name: price_cents_nm_foil, data_type: varchar}
+          - {name: price_cents_nm_etched, data_type: varchar}

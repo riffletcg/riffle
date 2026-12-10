@@ -1,0 +1,85 @@
+{
+  "language_version": "0.5.0",
+  "item_id": "twin-vault",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "two-links-kept-apart"
+  ],
+  "behaviour": {
+    "name": "Twin Vault",
+    "cost": "{3}",
+    "types": [
+      "artifact"
+    ],
+    "abilities": [
+      {
+        "kind": "activated",
+        "cost": {
+          "mana": "{1}"
+        },
+        "effects": [
+          {
+            "exile": {
+              "what": {
+                "target": 0
+              },
+              "link": "left"
+            }
+          }
+        ],
+        "targets": [
+          {
+            "objects": {
+              "types": [
+                "creature"
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "kind": "activated",
+        "cost": {
+          "mana": "{1}"
+        },
+        "effects": [
+          {
+            "exile": {
+              "what": {
+                "target": 0
+              },
+              "link": "right"
+            }
+          }
+        ],
+        "targets": [
+          {
+            "objects": {
+              "types": [
+                "artifact"
+              ],
+              "other": true
+            }
+          }
+        ]
+      },
+      {
+        "kind": "activated",
+        "cost": {
+          "mana": "{2}"
+        },
+        "effects": [
+          {
+            "return": {
+              "what": {
+                "linked": "left"
+              },
+              "to": "battlefield"
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

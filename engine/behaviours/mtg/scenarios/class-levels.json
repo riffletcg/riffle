@@ -1,0 +1,137 @@
+{
+  "name": "class-levels",
+  "rules": [
+    "717.1",
+    "717.2",
+    "717.2a",
+    "717.2d"
+  ],
+  "about": "A Class enters at level 1 and has only the abilities of that level. Each class level ability raises it one level, only when it is one level below and only as a sorcery, and the Class then has the abilities of the new level too; an ability that triggers as it reaches a level does so.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Training Class",
+          "Grizzly Bears",
+          "Plains",
+          "Plains",
+          "Plains",
+          "Plains",
+          "Plains"
+        ]
+      },
+      {}
+    ]
+  },
+  "steps": [
+    {
+      "expect": {
+        "battlefield": [
+          {
+            "name": "Grizzly Bears",
+            "power": 3,
+            "toughness": 2,
+            "not_keywords": [
+              "vigilance"
+            ]
+          },
+          {
+            "name": "Training Class",
+            "level": 0
+          }
+        ]
+      }
+    },
+    {
+      "activate": {
+        "player": 0,
+        "card": "Training Class"
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "stack": [
+          "ability of Training Class"
+        ],
+        "battlefield": [
+          {
+            "name": "Training Class",
+            "level": 2
+          },
+          {
+            "name": "Grizzly Bears",
+            "power": 3,
+            "keywords": [
+              "vigilance"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "life": [
+          23,
+          20
+        ]
+      }
+    },
+    {
+      "begin": {
+        "step": "beginning_of_combat"
+      }
+    },
+    {
+      "expect": {
+        "cannot": [
+          {
+            "player": 0,
+            "activate": "Training Class"
+          }
+        ]
+      }
+    },
+    {
+      "begin": {
+        "step": "postcombat_main"
+      }
+    },
+    {
+      "activate": {
+        "player": 0,
+        "card": "Training Class"
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "stack": [],
+        "battlefield": [
+          {
+            "name": "Training Class",
+            "level": 3
+          },
+          {
+            "name": "Grizzly Bears",
+            "power": 4,
+            "toughness": 3
+          }
+        ],
+        "cannot": [
+          {
+            "player": 0,
+            "activate": "Training Class"
+          }
+        ]
+      }
+    }
+  ]
+}

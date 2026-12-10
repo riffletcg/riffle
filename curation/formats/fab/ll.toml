@@ -1,0 +1,36 @@
+# Living Legend, a Flesh and Blood format that takes every adult hero, Living Legend or not,
+# and no young hero: its definition, as the list evaluator reads it. A deck is built as for
+# Classic Constructed, with its own banned and restricted lists.
+schema = 1
+game = "fab"
+format = "ll"
+name = "Living Legend"
+version = "1.0.0"
+author = "riffle"
+kind = "deck"
+markets = ["paper"]
+aliases = ["living legend"]
+banned = "legalities"
+restricted = "legalities"
+
+[[sections]]
+name = "hero"
+min = 1
+max = 1
+counts = false
+
+[[sections]]
+name = "weapons"
+counts = false
+
+[[sections]]
+name = "equipment"
+counts = false
+
+[[sections]]
+name = "main"
+min = 60
+
+[[limits]]
+limit = "copies"
+max = 3

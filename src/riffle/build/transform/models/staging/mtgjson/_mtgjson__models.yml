@@ -1,0 +1,11 @@
+version: 2
+
+models:
+  - name: stg_mtgjson__sets__v1
+    description: One set a row, with its cards, sealed products, and pack models, for every capture of the file.
+    columns:
+      - {name: set_code, data_tests: [present]}
+  - name: stg_mtgjson__prices__v1
+    description: One price a row from MTGJSON's price files, of a printing on one day.
+    columns:
+      - {name: mtgjson_uuid, data_tests: [present]}

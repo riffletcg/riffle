@@ -1,0 +1,27 @@
+{
+  "language_version": "0.5.0",
+  "item_id": "changeling-adept",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "keyword-changeling"
+  ],
+  "behaviour": {
+    "name": "Changeling Adept",
+    "cost": "{1}{U}",
+    "types": [
+      "creature"
+    ],
+    "subtypes": [
+      "shapeshifter"
+    ],
+    "power": 2,
+    "toughness": 2,
+    "abilities": [
+      {
+        "kind": "keyword",
+        "keyword": "changeling"
+      }
+    ]
+  }
+}

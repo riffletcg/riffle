@@ -1,0 +1,89 @@
+{
+  "name": "keyword-mill",
+  "rules": [
+    "701.17a",
+    "704.5b"
+  ],
+  "about": "A player who mills three cards puts the top three of their library into their graveyard. With fewer cards left, all of them are milled, and the player does not lose for it: only drawing from an empty library loses.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Island",
+          "Island"
+        ],
+        "hand": [
+          "Mill Lesson",
+          "Mill Lesson"
+        ]
+      },
+      {
+        "library": [
+          "Plains",
+          "Plains",
+          "Plains",
+          "Plains",
+          "Plains"
+        ]
+      }
+    ]
+  },
+  "steps": [
+    {
+      "cast": {
+        "player": 0,
+        "card": "Mill Lesson",
+        "choose": [
+          {
+            "target": "player 1"
+          }
+        ]
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "library": [
+          0,
+          2
+        ],
+        "graveyard": [
+          1,
+          3
+        ]
+      }
+    },
+    {
+      "cast": {
+        "player": 0,
+        "card": "Mill Lesson",
+        "choose": [
+          {
+            "target": "player 1"
+          }
+        ]
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "library": [
+          0,
+          0
+        ],
+        "graveyard": [
+          2,
+          5
+        ],
+        "lost": [
+          false,
+          false
+        ]
+      }
+    }
+  ]
+}

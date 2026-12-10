@@ -1,0 +1,82 @@
+{
+  "name": "keyword-afterlife",
+  "rules": [
+    "702.135a",
+    "111.1"
+  ],
+  "about": "When a creature with afterlife 2 dies, its controller creates two 1/1 white and black Spirit creature tokens with flying.",
+  "setup": {
+    "active": 1,
+    "players": [
+      {
+        "battlefield": [
+          "Afterlife Adept"
+        ]
+      },
+      {
+        "battlefield": [
+          "Mountain"
+        ],
+        "hand": [
+          "Lightning Bolt"
+        ]
+      }
+    ]
+  },
+  "steps": [
+    {
+      "cast": {
+        "player": 1,
+        "card": "Lightning Bolt",
+        "choose": [
+          {
+            "target": "Afterlife Adept"
+          }
+        ]
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "stack": [
+          "ability of Afterlife Adept"
+        ],
+        "absent": [
+          "Spirit"
+        ]
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "battlefield": [
+          {
+            "name": "Spirit",
+            "count": 2,
+            "controller": 0,
+            "power": 1,
+            "toughness": 1,
+            "colours": [
+              "white",
+              "black"
+            ],
+            "types": [
+              "creature"
+            ],
+            "subtypes": [
+              "spirit"
+            ],
+            "keywords": [
+              "flying"
+            ],
+            "token": true
+          }
+        ]
+      }
+    }
+  ]
+}

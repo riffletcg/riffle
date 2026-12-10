@@ -1,0 +1,28 @@
+{
+  "language_version": "0.5.0",
+  "item_id": "menacing-legionary",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "menace-lone-blocker",
+    "menace-two-blockers"
+  ],
+  "behaviour": {
+    "name": "Menacing Legionary",
+    "cost": "{1}{B}",
+    "types": [
+      "creature"
+    ],
+    "subtypes": [
+      "soldier"
+    ],
+    "power": 2,
+    "toughness": 2,
+    "abilities": [
+      {
+        "kind": "keyword",
+        "keyword": "menace"
+      }
+    ]
+  }
+}

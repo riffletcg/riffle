@@ -1,0 +1,65 @@
+{
+  "name": "commander-to-command-zone",
+  "rules": [
+    "704.6d",
+    "903"
+  ],
+  "about": "A commander put into a graveyard is moved to the command zone.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Mountain"
+        ],
+        "commander": "Legion Warlord"
+      },
+      {
+        "battlefield": [
+          "Swamp",
+          "Swamp"
+        ],
+        "hand": [
+          "Legion's End"
+        ]
+      }
+    ]
+  },
+  "steps": [
+    {
+      "cast": {
+        "player": 0,
+        "card": "Legion Warlord"
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "cast": {
+        "player": 1,
+        "card": "Legion's End"
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "absent": [
+          "Legion Warlord"
+        ],
+        "stack": [],
+        "graveyard": [
+          0,
+          1
+        ],
+        "zones": [
+          {
+            "card": "Legion Warlord",
+            "zone": "command"
+          }
+        ]
+      }
+    }
+  ]
+}

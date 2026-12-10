@@ -1,0 +1,32 @@
+[package]
+name = "riffle-core-sync"
+version = "0.1.0"
+description = "The device half of sync: the queue of changes, the rounds with the service, and the rule that merges each kind of data"
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+# The core is released as one package per host language, not to crates.io.
+publish = false
+
+[features]
+# The stand-in for the service and the cases every implementation of the service must
+# pass. They are for tests, here and in the service's own crate.
+cases = ["dep:serde"]
+
+[dependencies]
+riffle-core-api.workspace = true
+riffle-core-crypto.workspace = true
+riffle-core-math.workspace = true
+riffle-core-store.workspace = true
+serde = { version = "1", optional = true }
+serde_json = "1"
+sha2 = "0.11"
+
+[dev-dependencies]
+proptest = "1.12.0"
+riffle-core-sync = { path = ".", features = ["cases"] }
+rusqlite = { version = "0.43", features = ["bundled"] }
+
+[lints]
+workspace = true

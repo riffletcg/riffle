@@ -10,3 +10,19 @@ htmlcov/
 
 # ad-hoc exports (riffle export -o out/...)
 out/
+
+# Rust build output
+target/
+
+# generated bindings (core/bindings/generate makes them)
+core/bindings/swift/.build/
+core/bindings/swift/Sources/
+core/bindings/swift/RiffleCoreFFI.xcframework/
+core/bindings/swift/.swiftpm/
+core/bindings/kotlin/.gradle/
+core/bindings/kotlin/build/
+core/bindings/kotlin/src/main/
+core/bindings/wasm/pkg/
+.hypothesis/
+coverage.xml
+.coverage.xml

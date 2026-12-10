@@ -1,0 +1,219 @@
+{
+  "$defs": {
+    "Column": {
+      "additionalProperties": false,
+      "description": "A column of a table, by its name and what it holds.",
+      "properties": {
+        "about": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "name": {
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "about"
+      ],
+      "type": "object"
+    },
+    "Layout": {
+      "additionalProperties": false,
+      "description": "One table of an observation: its rows, and the columns each row holds a number for.",
+      "properties": {
+        "columns": {
+          "items": {
+            "$ref": "#/$defs/Column"
+          },
+          "minItems": 1,
+          "type": "array"
+        },
+        "name": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "rows": {
+          "format": "uint",
+          "minimum": 1,
+          "type": "integer"
+        },
+        "zones": {
+          "description": "The places kept for each zone's objects, in the order the rows hold them.",
+          "items": {
+            "$ref": "#/$defs/Placed"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "name",
+        "rows",
+        "columns"
+      ],
+      "type": "object"
+    },
+    "Names": {
+      "description": "Names, each numbered by its place from 0.",
+      "items": {
+        "minLength": 1,
+        "type": "string"
+      },
+      "type": "array",
+      "uniqueItems": true
+    },
+    "Placed": {
+      "additionalProperties": false,
+      "description": "The places kept for one zone's objects.",
+      "properties": {
+        "rows": {
+          "format": "uint",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "seat": {
+          "description": "The seat whose zone it is; a zone the players share has none.",
+          "format": "uint",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "zone": {
+          "$ref": "#/$defs/Zone"
+        }
+      },
+      "required": [
+        "zone",
+        "rows"
+      ],
+      "type": "object"
+    },
+    "Zone": {
+      "description": "A zone, by its name: one of the engine's own (library, hand, battlefield, graveyard, stack, exile, command, sideboard) or one the item's game declares, such as Flesh and Blood's pitch and arsenal.",
+      "pattern": "^[a-z][a-z0-9_]*$",
+      "type": "string"
+    }
+  },
+  "$id": "https://riffle.gg/contracts/engine/observation/observation.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "How one game's observations are encoded for a learner: what a seat sees, as whole numbers\nof a fixed length, and a mask of the actions it may take. An observation is the tables\nbelow one after another, each read row by row, every row holding one whole number for\neach of the table's columns. Seats are numbered from the observing seat, which is 0, in\nturn order. Each game's file, `engine/contracts/observation/<game>.json`, is written\nfrom the engine's code, and the runner's tests keep the two equal.",
+  "properties": {
+    "$schema": {
+      "description": "The schema the file is written by.",
+      "type": "string"
+    },
+    "actions": {
+      "description": "The actions, and so the length of the mask: the option at each place of the\ndecision asked. A decision with more options offers its first ones.",
+      "format": "uint",
+      "minimum": 1,
+      "type": "integer"
+    },
+    "asked": {
+      "$ref": "#/$defs/Names",
+      "description": "What a decision can be about, numbered from 0 in this order."
+    },
+    "choices": {
+      "$ref": "#/$defs/Names",
+      "description": "The kinds of option, numbered from 0 in this order."
+    },
+    "flags": {
+      "additionalProperties": {
+        "minimum": 1,
+        "type": "integer"
+      },
+      "description": "The value each flag adds to an option's flags.",
+      "type": "object"
+    },
+    "game": {
+      "description": "The game whose observations this encodes.",
+      "enum": [
+        "mtg",
+        "fab"
+      ],
+      "type": "string"
+    },
+    "length": {
+      "description": "The whole numbers in an observation: each table's rows times its columns, added up.",
+      "format": "uint",
+      "minimum": 1,
+      "type": "integer"
+    },
+    "seats": {
+      "description": "The seats the players table has a row for, the most a game is played with.",
+      "format": "uint",
+      "minimum": 1,
+      "type": "integer"
+    },
+    "steps": {
+      "$ref": "#/$defs/Names",
+      "description": "The game's steps and phases, numbered from 0 in this order; -1 is a step not listed."
+    },
+    "tables": {
+      "description": "The tables, in the order an observation holds them: the game as a whole and the\ndecision asked; a row to each seat; a row to each place kept for an object, zone by\nzone; and a row to each action.",
+      "items": false,
+      "minItems": 4,
+      "prefixItems": [
+        {
+          "$ref": "#/$defs/Layout",
+          "properties": {
+            "name": {
+              "const": "table"
+            }
+          }
+        },
+        {
+          "$ref": "#/$defs/Layout",
+          "properties": {
+            "name": {
+              "const": "players"
+            }
+          }
+        },
+        {
+          "$ref": "#/$defs/Layout",
+          "properties": {
+            "name": {
+              "const": "objects"
+            }
+          }
+        },
+        {
+          "$ref": "#/$defs/Layout",
+          "properties": {
+            "name": {
+              "const": "options"
+            }
+          }
+        }
+      ],
+      "type": "array"
+    },
+    "version": {
+      "description": "The encoding's version, under the contracts' compatibility rules: a number whose\nmeaning changes is a new major version.",
+      "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)$",
+      "type": "string"
+    }
+  },
+  "required": [
+    "$schema",
+    "game",
+    "version",
+    "seats",
+    "length",
+    "actions",
+    "steps",
+    "asked",
+    "choices",
+    "flags",
+    "tables"
+  ],
+  "title": "Observation encoding",
+  "type": "object"
+}

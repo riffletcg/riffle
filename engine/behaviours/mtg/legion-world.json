@@ -1,0 +1,19 @@
+{
+  "language_version": "0.5.0",
+  "item_id": "legion-world",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "world-rule"
+  ],
+  "behaviour": {
+    "name": "Legion World",
+    "cost": "{2}{W}",
+    "supertypes": [
+      "world"
+    ],
+    "types": [
+      "enchantment"
+    ]
+  }
+}

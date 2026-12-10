@@ -1,0 +1,26 @@
+{
+  "language_version": "0.5.0",
+  "item_id": "steady-guard-blue",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "fab-a-deck-of-the-hero-s-cards",
+    "fab-a-defense-reaction",
+    "fab-a-split-card",
+    "fab-an-ally-is-attacked",
+    "fab-dominate",
+    "fab-legendary-and-specialization",
+    "fab-overpower",
+    "fab-search-and-shuffle"
+  ],
+  "behaviour": {
+    "name": "Steady Guard",
+    "cost": "{0}",
+    "supertypes": [],
+    "types": [
+      "defense reaction"
+    ],
+    "defense": 3,
+    "pitch": 3
+  }
+}

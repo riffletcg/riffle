@@ -1,0 +1,1899 @@
+{
+  "about": [
+    "Each answer the browser's functions give when handed what they cannot use, read by bindings.rs natively and by wasm/tests/playtest.test.mjs in WebAssembly, so both builds are held to the same answers.",
+    "A case calls `call` with `args` and checks the answer at each JSON pointer in `expect`.",
+    "An argument is a value as it is, or an object naming where it comes from, its path relative to engine/:",
+    "{\"file\": path} is the file's text; {\"document\": path} is the file read as JSON; {\"json\": value} is the value written as JSON text;",
+    "{\"behaviours\": game} is the repository's behaviours of the game, as `run` takes them; {\"catalog\": game} is the stand-in catalog, named as a catalog release names itself; {\"published\": digest} is Magic's behaviours as the platform publishes them, built from the catalog release of that digest;",
+    "{\"example\": name} is an example experiment's definition; {\"inputs\": name} is what it reads, as `run` takes it;",
+    "{\"reset\": [seed, setup]} is the state `reset` deals.",
+    "Beside its source, such an object may hold `set`: values put at JSON pointers into what it gives, where null takes the value out and the place just past an array's end adds to it."
+  ],
+  "cases": [
+    {
+      "name": "A run reads a published release for the catalog release its catalog names.",
+      "call": "run",
+      "args": [
+        {
+          "json": {
+            "example": "goldfish.json",
+            "set": {
+              "/games": 200
+            }
+          }
+        },
+        {
+          "json": {
+            "inputs": "goldfish.json",
+            "set": {
+              "/catalog": {
+                "json": {
+                  "document": "contracts/fixtures/mtg.json",
+                  "set": {
+                    "/dataset": "catalog",
+                    "/version": "fixture.2",
+                    "/manifest_sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+                  }
+                }
+              },
+              "/behaviours": {
+                "published": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+              }
+            }
+          }
+        }
+      ],
+      "expect": {
+        "/problems": [],
+        "/experiment/releases/catalog/manifest_sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+        "/experiment/releases/behaviours/version": "0.20261202.0",
+        "/experiment/releases/behaviours/build_id": "20261202T130000Z-c0ffeec"
+      }
+    },
+    {
+      "name": "Coverage reads a published release as it reads the repository's manifest.",
+      "call": "coverage",
+      "args": [
+        "4 Lightning Bolt\n20 Mountain\n",
+        {
+          "json": {
+            "catalog": "mtg",
+            "set": {
+              "/manifest_sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+            }
+          }
+        },
+        {
+          "json": {
+            "published": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+          }
+        }
+      ],
+      "expect": {
+        "/problems": [],
+        "/cards/0/status": "tested",
+        "/cards/1/item_id": "mountain",
+        "/playable": true
+      }
+    },
+    {
+      "name": "Coverage refuses behaviours that are not JSON.",
+      "call": "coverage",
+      "args": [
+        "4 Lightning Bolt\n",
+        {
+          "json": {
+            "catalog": "mtg"
+          }
+        },
+        "not json"
+      ],
+      "expect": {
+        "/problems/0/code": "engine.manifest_invalid"
+      }
+    },
+    {
+      "name": "Coverage refuses a release that has documents but names neither its manifest nor its release.",
+      "call": "coverage",
+      "args": [
+        "4 Lightning Bolt\n",
+        {
+          "json": {
+            "catalog": "mtg"
+          }
+        },
+        {
+          "json": {
+            "documents": {}
+          }
+        }
+      ],
+      "expect": {
+        "/problems/0/code": "engine.inputs_invalid"
+      }
+    },
+    {
+      "name": "Coverage refuses a published release whose manifest is not one.",
+      "call": "coverage",
+      "args": [
+        "4 Lightning Bolt\n",
+        {
+          "json": {
+            "catalog": "mtg"
+          }
+        },
+        {
+          "json": {
+            "release": "{}",
+            "documents": {}
+          }
+        }
+      ],
+      "expect": {
+        "/problems/0/code": "engine.manifest_invalid",
+        "/problems/0/params/reason/code": "run.behaviours_invalid"
+      }
+    },
+    {
+      "name": "Coverage refuses a catalog that cannot be read.",
+      "call": "coverage",
+      "args": [
+        "4 Lightning Bolt\n",
+        "[]",
+        {
+          "file": "behaviours/mtg/manifest.json"
+        }
+      ],
+      "expect": {
+        "/problems/0/code": "engine.coverage_refused",
+        "/problems/0/params/reason/code": "run.catalog_invalid"
+      }
+    },
+    {
+      "name": "Coverage refuses a catalog that names its release only in part, and says which part it lacks.",
+      "call": "coverage",
+      "args": [
+        "4 Lightning Bolt\n",
+        {
+          "json": {
+            "catalog": "mtg",
+            "set": {
+              "/version": null
+            }
+          }
+        },
+        {
+          "file": "behaviours/mtg/manifest.json"
+        }
+      ],
+      "expect": {
+        "/problems/0/code": "engine.coverage_refused",
+        "/problems/0/params/reason/code": "run.catalog_invalid",
+        "/problems/0/params/reason/params/missing": [
+          "version"
+        ]
+      }
+    },
+    {
+      "name": "Coverage refuses behaviours built from another catalog release.",
+      "call": "coverage",
+      "args": [
+        "4 Lightning Bolt\n",
+        {
+          "json": {
+            "catalog": "mtg",
+            "set": {
+              "/manifest_sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+            }
+          }
+        },
+        {
+          "file": "behaviours/mtg/manifest.json"
+        }
+      ],
+      "expect": {
+        "/problems/0/code": "engine.coverage_refused",
+        "/problems/0/params/reason/code": "run.release_mismatch"
+      }
+    },
+    {
+      "name": "Coverage keeps what the core found wrong with a list's lines: a line it cannot read and a name it does not know.",
+      "call": "coverage",
+      "args": [
+        "4 Lightning Bolt\n4 [M10]\n2 Storm Crow\n",
+        {
+          "json": {
+            "catalog": "mtg"
+          }
+        },
+        {
+          "file": "behaviours/mtg/manifest.json"
+        }
+      ],
+      "expect": {
+        "/problems": [],
+        "/list_problems/0/code": "list.unreadable_line",
+        "/list_problems/1/code": "list.name_unknown",
+        "/cards/0/status": "tested",
+        "/playable": false
+      }
+    },
+    {
+      "name": "Coverage says a run would refuse a list with no main deck.",
+      "call": "coverage",
+      "args": [
+        "Sideboard\n4 Lightning Bolt\n",
+        {
+          "json": {
+            "catalog": "mtg"
+          }
+        },
+        {
+          "file": "behaviours/mtg/manifest.json"
+        }
+      ],
+      "expect": {
+        "/problems": [],
+        "/refusals/0/code": "run.list_empty",
+        "/playable": false
+      }
+    },
+    {
+      "name": "Coverage says a run would refuse a Flesh and Blood list without a hero.",
+      "call": "coverage",
+      "args": [
+        "Weapons: Training Blade\n\n4 Ember Strike (red)\n",
+        {
+          "json": {
+            "catalog": "fab"
+          }
+        },
+        {
+          "file": "behaviours/fab/manifest.json"
+        }
+      ],
+      "expect": {
+        "/problems": [],
+        "/refusals/0/code": "run.heroes_invalid",
+        "/refusals/0/params/heroes": 0,
+        "/cards/1/status": "tested",
+        "/playable": false
+      }
+    },
+    {
+      "name": "A run refuses a definition that is not JSON.",
+      "call": "run",
+      "args": [
+        "not json",
+        {
+          "json": {
+            "inputs": "goldfish.json"
+          }
+        }
+      ],
+      "expect": {
+        "/problems/0/code": "engine.definition_invalid",
+        "/problems/0/params/reason/code": "definition.unreadable"
+      }
+    },
+    {
+      "name": "A run refuses a definition of a version it does not read.",
+      "call": "run",
+      "args": [
+        {
+          "json": {
+            "example": "goldfish.json",
+            "set": {
+              "/schema_version": "9.0.0"
+            }
+          }
+        },
+        {
+          "json": {
+            "inputs": "goldfish.json"
+          }
+        }
+      ],
+      "expect": {
+        "/problems/0/params/reason/code": "definition.version_unsupported"
+      }
+    },
+    {
+      "name": "A run refuses a seed a double cannot hold.",
+      "call": "run",
+      "args": [
+        {
+          "json": {
+            "example": "goldfish.json",
+            "set": {
+              "/seed": 9007199254740992
+            }
+          }
+        },
+        {
+          "json": {
+            "inputs": "goldfish.json"
+          }
+        }
+      ],
+      "expect": {
+        "/problems/0/params/reason/code": "definition.seed_too_large"
+      }
+    },
+    {
+      "name": "A run refuses to play no games.",
+      "call": "run",
+      "args": [
+        {
+          "json": {
+            "example": "goldfish.json",
+            "set": {
+              "/games": 0
+            }
+          }
+        },
+        {
+          "json": {
+            "inputs": "goldfish.json"
+          }
+        }
+      ],
+      "expect": {
+        "/problems/0/params/reason/code": "definition.games_invalid"
+      }
+    },
+    {
+      "name": "A run refuses a game of no turns.",
+      "call": "run",
+      "args": [
+        {
+          "json": {
+            "example": "goldfish.json",
+            "set": {
+              "/run/turns": 0
+            }
+          }
+        },
+        {
+          "json": {
+            "inputs": "goldfish.json"
+          }
+        }
+      ],
+      "expect": {
+        "/problems/0/params/reason/code": "definition.turns_invalid"
+      }
+    },
+    {
+      "name": "A run refuses a matchup without two seats.",
+      "call": "run",
+      "args": [
+        {
+          "json": {
+            "example": "matchup.json",
+            "set": {
+              "/run/policies/1": null
+            }
+          }
+        },
+        {
+          "json": {
+            "inputs": "matchup.json"
+          }
+        }
+      ],
+      "expect": {
+        "/problems/0/params/reason/code": "definition.seats_invalid"
+      }
+    },
+    {
+      "name": "A run refuses a draft with no seats.",
+      "call": "run",
+      "args": [
+        {
+          "json": {
+            "example": "draft.json",
+            "set": {
+              "/run/pod/policies": []
+            }
+          }
+        },
+        {
+          "json": {
+            "inputs": "draft.json"
+          }
+        }
+      ],
+      "expect": {
+        "/problems/0/params/reason/code": "definition.pod_invalid"
+      }
+    },
+    {
+      "name": "A run refuses inputs that are not an object of texts.",
+      "call": "run",
+      "args": [
+        {
+          "json": {
+            "example": "goldfish.json"
+          }
+        },
+        "[]"
+      ],
+      "expect": {
+        "/problems/0/code": "engine.inputs_invalid"
+      }
+    },
+    {
+      "name": "A run refuses behaviours that name both a manifest and a release.",
+      "call": "run",
+      "args": [
+        {
+          "json": {
+            "example": "goldfish.json"
+          }
+        },
+        {
+          "json": {
+            "inputs": "goldfish.json",
+            "set": {
+              "/behaviours/release": "{}"
+            }
+          }
+        }
+      ],
+      "expect": {
+        "/problems/0/code": "engine.inputs_invalid"
+      }
+    },
+    {
+      "name": "A run refuses a game the engine does not play.",
+      "call": "run",
+      "args": [
+        {
+          "json": {
+            "example": "goldfish.json",
+            "set": {
+              "/game": "ygo"
+            }
+          }
+        },
+        {
+          "json": {
+            "inputs": "goldfish.json"
+          }
+        }
+      ],
+      "expect": {
+        "/problems/0/code": "engine.run_refused",
+        "/problems/0/params/reason/code": "run.game_unsupported"
+      }
+    },
+    {
+      "name": "A run refuses a catalog that cannot be read.",
+      "call": "run",
+      "args": [
+        {
+          "json": {
+            "example": "goldfish.json"
+          }
+        },
+        {
+          "json": {
+            "inputs": "goldfish.json",
+            "set": {
+              "/catalog": "{}"
+            }
+          }
+        }
+      ],
+      "expect": {
+        "/problems/0/params/reason/code": "run.catalog_invalid"
+      }
+    },
+    {
+      "name": "A run refuses a catalog of another release than the definition names.",
+      "call": "run",
+      "args": [
+        {
+          "json": {
+            "example": "goldfish.json"
+          }
+        },
+        {
+          "json": {
+            "inputs": "goldfish.json",
+            "set": {
+              "/catalog": {
+                "json": {
+                  "catalog": "mtg",
+                  "set": {
+                    "/version": "fixture.3"
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "expect": {
+        "/problems/0/params/reason/code": "run.catalog_mismatch"
+      }
+    },
+    {
+      "name": "A run refuses a list with a name the catalog does not know.",
+      "call": "run",
+      "args": [
+        {
+          "json": {
+            "example": "goldfish.json"
+          }
+        },
+        {
+          "json": {
+            "inputs": "goldfish.json",
+            "set": {
+              "/list": "40 Mountain\n2 Storm Crow\n"
+            }
+          }
+        }
+      ],
+      "expect": {
+        "/problems/0/params/reason/code": "run.list_invalid",
+        "/problems/0/params/reason/params/code": "list.name_unknown"
+      }
+    },
+    {
+      "name": "A run refuses a list with no main deck.",
+      "call": "run",
+      "args": [
+        {
+          "json": {
+            "example": "goldfish.json"
+          }
+        },
+        {
+          "json": {
+            "inputs": "goldfish.json",
+            "set": {
+              "/list": "Sideboard\n4 Lightning Bolt\n"
+            }
+          }
+        }
+      ],
+      "expect": {
+        "/problems/0/params/reason/code": "run.list_empty"
+      }
+    },
+    {
+      "name": "A run refuses a Flesh and Blood list without a hero.",
+      "call": "run",
+      "args": [
+        {
+          "json": {
+            "example": "fab-goldfish.json"
+          }
+        },
+        {
+          "json": {
+            "inputs": "fab-goldfish.json",
+            "set": {
+              "/list": "Weapons: Training Blade\n\n40 Ember Strike (red)\n"
+            }
+          }
+        }
+      ],
+      "expect": {
+        "/problems/0/params/reason/code": "run.heroes_invalid",
+        "/problems/0/params/reason/params/heroes": 0
+      }
+    },
+    {
+      "name": "A goldfish run refuses to go without behaviours.",
+      "call": "run",
+      "args": [
+        {
+          "json": {
+            "example": "goldfish.json"
+          }
+        },
+        {
+          "json": {
+            "inputs": "goldfish.json",
+            "set": {
+              "/behaviours": null
+            }
+          }
+        }
+      ],
+      "expect": {
+        "/problems/0/params/reason/code": "run.input_missing",
+        "/problems/0/params/reason/params/input": "behaviours"
+      }
+    },
+    {
+      "name": "A matchup refuses to go without the opponent's list.",
+      "call": "run",
+      "args": [
+        {
+          "json": {
+            "example": "matchup.json"
+          }
+        },
+        {
+          "json": {
+            "inputs": "matchup.json",
+            "set": {
+              "/opponent": null
+            }
+          }
+        }
+      ],
+      "expect": {
+        "/problems/0/params/reason/code": "run.input_missing",
+        "/problems/0/params/reason/params/input": "opponent"
+      }
+    },
+    {
+      "name": "A draft refuses to go without its format.",
+      "call": "run",
+      "args": [
+        {
+          "json": {
+            "example": "draft.json"
+          }
+        },
+        {
+          "json": {
+            "inputs": "draft.json",
+            "set": {
+              "/format": null
+            }
+          }
+        }
+      ],
+      "expect": {
+        "/problems/0/params/reason/code": "run.input_missing",
+        "/problems/0/params/reason/params/input": "format"
+      }
+    },
+    {
+      "name": "A run refuses a behaviours manifest that cannot be read.",
+      "call": "run",
+      "args": [
+        {
+          "json": {
+            "example": "goldfish.json"
+          }
+        },
+        {
+          "json": {
+            "inputs": "goldfish.json",
+            "set": {
+              "/behaviours/manifest": "not json"
+            }
+          }
+        }
+      ],
+      "expect": {
+        "/problems/0/params/reason/code": "run.behaviours_invalid"
+      }
+    },
+    {
+      "name": "A run refuses behaviours built from another catalog release.",
+      "call": "run",
+      "args": [
+        {
+          "json": {
+            "example": "goldfish.json"
+          }
+        },
+        {
+          "json": {
+            "inputs": "goldfish.json",
+            "set": {
+              "/behaviours/manifest": {
+                "json": {
+                  "document": "behaviours/mtg/manifest.json",
+                  "set": {
+                    "/built_from/version": "fixture.3"
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "expect": {
+        "/problems/0/params/reason/code": "run.release_mismatch"
+      }
+    },
+    {
+      "name": "A run refuses behaviours written in another version of the language.",
+      "call": "run",
+      "args": [
+        {
+          "json": {
+            "example": "goldfish.json"
+          }
+        },
+        {
+          "json": {
+            "inputs": "goldfish.json",
+            "set": {
+              "/behaviours/manifest": {
+                "json": {
+                  "document": "behaviours/mtg/manifest.json",
+                  "set": {
+                    "/language_version": "9.9.9"
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "expect": {
+        "/problems/0/params/reason/code": "run.language_unsupported"
+      }
+    },
+    {
+      "name": "A run refuses a deck with a card that has no behaviour.",
+      "call": "run",
+      "args": [
+        {
+          "json": {
+            "example": "goldfish.json"
+          }
+        },
+        {
+          "json": {
+            "inputs": "goldfish.json",
+            "set": {
+              "/behaviours/documents/forest.json": null,
+              "/behaviours/manifest": {
+                "json": {
+                  "document": "behaviours/mtg/manifest.json",
+                  "set": {
+                    "/items/forest": null
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "expect": {
+        "/problems/0/params/reason/code": "run.items_without_behaviour",
+        "/problems/0/params/reason/params/items/0/item_id": "forest"
+      }
+    },
+    {
+      "name": "A run refuses a deck with a card whose behaviour is below the status asked for.",
+      "call": "run",
+      "args": [
+        {
+          "json": {
+            "example": "goldfish.json"
+          }
+        },
+        {
+          "json": {
+            "inputs": "goldfish.json",
+            "set": {
+              "/behaviours/documents/forest.json": {
+                "json": {
+                  "document": "behaviours/mtg/forest.json",
+                  "set": {
+                    "/status": "executes"
+                  }
+                }
+              },
+              "/behaviours/manifest": {
+                "json": {
+                  "document": "behaviours/mtg/manifest.json",
+                  "set": {
+                    "/items/forest": "executes"
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "expect": {
+        "/problems/0/params/reason/code": "run.coverage_below"
+      }
+    },
+    {
+      "name": "A goldfish run refuses a pilot that does not play its game.",
+      "call": "run",
+      "args": [
+        {
+          "json": {
+            "example": "goldfish.json",
+            "set": {
+              "/run/policy/name": "strike",
+              "/run/policy/version": "1"
+            }
+          }
+        },
+        {
+          "json": {
+            "inputs": "goldfish.json"
+          }
+        }
+      ],
+      "expect": {
+        "/problems/0/params/reason/code": "run.policy_unknown"
+      }
+    },
+    {
+      "name": "A Flesh and Blood goldfish refuses an outcome its game cannot have.",
+      "call": "run",
+      "args": [
+        {
+          "json": {
+            "example": "fab-goldfish.json",
+            "set": {
+              "/run/outcomes": [
+                {
+                  "lands": 3
+                }
+              ]
+            }
+          }
+        },
+        {
+          "json": {
+            "inputs": "fab-goldfish.json"
+          }
+        }
+      ],
+      "expect": {
+        "/problems/0/params/reason/code": "run.outcome_unsupported"
+      }
+    },
+    {
+      "name": "A Flesh and Blood goldfish refuses a mulligan table, since its game has no mulligan.",
+      "call": "run",
+      "args": [
+        {
+          "json": {
+            "example": "fab-goldfish.json",
+            "set": {
+              "/run/policy/keep": [
+                [
+                  1,
+                  3
+                ]
+              ]
+            }
+          }
+        },
+        {
+          "json": {
+            "inputs": "fab-goldfish.json"
+          }
+        }
+      ],
+      "expect": {
+        "/problems/0/params/reason/code": "run.mulligan_unsupported"
+      }
+    },
+    {
+      "name": "A Flesh and Blood goldfish refuses a format the game has not.",
+      "call": "run",
+      "args": [
+        {
+          "json": {
+            "example": "fab-goldfish.json",
+            "set": {
+              "/format": "nonesuch"
+            }
+          }
+        },
+        {
+          "json": {
+            "inputs": "fab-goldfish.json"
+          }
+        }
+      ],
+      "expect": {
+        "/problems/0/params/reason/code": "run.format_unknown"
+      }
+    },
+    {
+      "name": "A Flesh and Blood goldfish refuses a deck its format does not allow, with the format's findings.",
+      "call": "run",
+      "args": [
+        {
+          "json": {
+            "example": "fab-goldfish.json",
+            "set": {
+              "/format": "blitz"
+            }
+          }
+        },
+        {
+          "json": {
+            "inputs": "fab-goldfish.json"
+          }
+        }
+      ],
+      "expect": {
+        "/problems/0/params/reason/code": "run.deck_illegal",
+        "/problems/0/params/reason/params/format": "blitz"
+      }
+    },
+    {
+      "name": "Flesh and Blood draws refuse a number of turns, since a hand is drawn up to its intellect each turn.",
+      "call": "run",
+      "args": [
+        {
+          "json": {
+            "example": "fab-draws.json",
+            "set": {
+              "/run/turns": 3
+            }
+          }
+        },
+        {
+          "json": {
+            "inputs": "fab-draws.json"
+          }
+        }
+      ],
+      "expect": {
+        "/problems/0/params/reason/code": "run.turns_unsupported"
+      }
+    },
+    {
+      "name": "Flesh and Blood draws refuse a mulligan rule.",
+      "call": "run",
+      "args": [
+        {
+          "json": {
+            "example": "fab-draws.json",
+            "set": {
+              "/run/mulligan": {
+                "group": "red",
+                "looks": [
+                  {
+                    "cards": 4,
+                    "keep_at_least": 1,
+                    "keep_at_most": 4
+                  }
+                ]
+              }
+            }
+          }
+        },
+        {
+          "json": {
+            "inputs": "fab-draws.json"
+          }
+        }
+      ],
+      "expect": {
+        "/problems/0/params/reason/code": "run.mulligan_unsupported"
+      }
+    },
+    {
+      "name": "Flesh and Blood draws refuse a hero whose behaviour has no intellect, since the hand is its intellect.",
+      "call": "run",
+      "args": [
+        {
+          "json": {
+            "example": "fab-draws.json"
+          }
+        },
+        {
+          "json": {
+            "inputs": "fab-draws.json",
+            "set": {
+              "/behaviours/documents/brisk-recruit.json": {
+                "json": {
+                  "document": "behaviours/fab/brisk-recruit.json",
+                  "set": {
+                    "/behaviour/intellect": null
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "expect": {
+        "/problems/0/params/reason/code": "run.hand_unknown",
+        "/problems/0/params/reason/params/item_id": "brisk-recruit"
+      }
+    },
+    {
+      "name": "Draws refuse a mulligan over a group they do not define.",
+      "call": "run",
+      "args": [
+        {
+          "json": {
+            "example": "draws.json",
+            "set": {
+              "/run/mulligan/group": "spells"
+            }
+          }
+        },
+        {
+          "json": {
+            "inputs": "draws.json"
+          }
+        }
+      ],
+      "expect": {
+        "/problems/0/params/reason/code": "run.group_undefined"
+      }
+    },
+    {
+      "name": "Draws refuse to count no groups.",
+      "call": "run",
+      "args": [
+        {
+          "json": {
+            "example": "draws.json",
+            "set": {
+              "/run/groups": {},
+              "/run/mulligan": null
+            }
+          }
+        },
+        {
+          "json": {
+            "inputs": "draws.json"
+          }
+        }
+      ],
+      "expect": {
+        "/problems/0/params/reason/code": "run.groups_invalid"
+      }
+    },
+    {
+      "name": "Draws refuse a group whose search cannot be read.",
+      "call": "run",
+      "args": [
+        {
+          "json": {
+            "example": "draws.json",
+            "set": {
+              "/run/groups/lands": "t:("
+            }
+          }
+        },
+        {
+          "json": {
+            "inputs": "draws.json"
+          }
+        }
+      ],
+      "expect": {
+        "/problems/0/params/reason/code": "run.search_invalid"
+      }
+    },
+    {
+      "name": "Draws refuse a catalog without the rows its searches read.",
+      "call": "run",
+      "args": [
+        {
+          "json": {
+            "example": "draws.json"
+          }
+        },
+        {
+          "json": {
+            "inputs": "draws.json",
+            "set": {
+              "/catalog": {
+                "json": {
+                  "document": "contracts/fixtures/mtg.json",
+                  "set": {
+                    "/rows": []
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "expect": {
+        "/problems/0/params/reason/code": "run.catalog_row_missing"
+      }
+    },
+    {
+      "name": "A draft refuses a format that cannot be read.",
+      "call": "run",
+      "args": [
+        {
+          "json": {
+            "example": "draft.json"
+          }
+        },
+        {
+          "json": {
+            "inputs": "draft.json",
+            "set": {
+              "/format": "{}"
+            }
+          }
+        }
+      ],
+      "expect": {
+        "/problems/0/params/reason/code": "run.format_invalid"
+      }
+    },
+    {
+      "name": "A draft refuses a format of another game.",
+      "call": "run",
+      "args": [
+        {
+          "json": {
+            "example": "draft.json"
+          }
+        },
+        {
+          "json": {
+            "inputs": "draft.json",
+            "set": {
+              "/format": {
+                "json": {
+                  "document": "contracts/examples/formats/pocket-cube.json",
+                  "set": {
+                    "/game": "fab"
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "expect": {
+        "/problems/0/params/reason/code": "run.format_game"
+      }
+    },
+    {
+      "name": "A draft refuses a format other than the one its definition names.",
+      "call": "run",
+      "args": [
+        {
+          "json": {
+            "example": "draft.json"
+          }
+        },
+        {
+          "json": {
+            "inputs": "draft.json",
+            "set": {
+              "/format": {
+                "json": {
+                  "document": "contracts/examples/formats/pocket-cube.json",
+                  "set": {
+                    "/format": "another-cube"
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "expect": {
+        "/problems/0/params/reason/code": "run.format_mismatch"
+      }
+    },
+    {
+      "name": "A draft refuses a format with no recipe for its packs.",
+      "call": "run",
+      "args": [
+        {
+          "json": {
+            "example": "draft.json"
+          }
+        },
+        {
+          "json": {
+            "inputs": "draft.json",
+            "set": {
+              "/format": {
+                "json": {
+                  "document": "contracts/examples/formats/pocket-cube.json",
+                  "set": {
+                    "/packs": null
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "expect": {
+        "/problems/0/params/reason/code": "run.recipe_missing"
+      }
+    },
+    {
+      "name": "A draft refuses a slot that draws from a sheet the recipe does not have.",
+      "call": "run",
+      "args": [
+        {
+          "json": {
+            "example": "draft.json"
+          }
+        },
+        {
+          "json": {
+            "inputs": "draft.json",
+            "set": {
+              "/format": {
+                "json": {
+                  "document": "contracts/examples/formats/pocket-cube.json",
+                  "set": {
+                    "/packs/slots/0/sheets/0/sheet": "nowhere"
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "expect": {
+        "/problems/0/params/reason/code": "draft.sheet_unknown"
+      }
+    },
+    {
+      "name": "A draft refuses a recipe that names a sheet twice.",
+      "call": "run",
+      "args": [
+        {
+          "json": {
+            "example": "draft.json"
+          }
+        },
+        {
+          "json": {
+            "inputs": "draft.json",
+            "set": {
+              "/format": {
+                "json": {
+                  "document": "contracts/examples/formats/pocket-cube.json",
+                  "set": {
+                    "/packs/sheets/1": {
+                      "name": "cube",
+                      "where": "mv>=0"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "expect": {
+        "/problems/0/params/reason/code": "draft.sheet_twice"
+      }
+    },
+    {
+      "name": "A draft refuses a sheet with an item outside the cube.",
+      "call": "run",
+      "args": [
+        {
+          "json": {
+            "example": "draft.json"
+          }
+        },
+        {
+          "json": {
+            "inputs": "draft.json",
+            "set": {
+              "/format": {
+                "json": {
+                  "document": "contracts/examples/formats/pocket-cube.json",
+                  "set": {
+                    "/packs/sheets/0/items": [
+                      "nonesuch"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "expect": {
+        "/problems/0/params/reason/code": "draft.item_outside_cube"
+      }
+    },
+    {
+      "name": "A draft refuses a recipe that puts an item on two sheets.",
+      "call": "run",
+      "args": [
+        {
+          "json": {
+            "example": "draft.json"
+          }
+        },
+        {
+          "json": {
+            "inputs": "draft.json",
+            "set": {
+              "/format": {
+                "json": {
+                  "document": "contracts/examples/formats/pocket-cube.json",
+                  "set": {
+                    "/packs/sheets/1": {
+                      "name": "again",
+                      "where": "mv>=0"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "expect": {
+        "/problems/0/params/reason/code": "draft.item_on_two_sheets"
+      }
+    },
+    {
+      "name": "A draft refuses a voucher given twice for one item.",
+      "call": "run",
+      "args": [
+        {
+          "json": {
+            "example": "draft.json"
+          }
+        },
+        {
+          "json": {
+            "inputs": "draft.json",
+            "set": {
+              "/format": {
+                "json": {
+                  "document": "contracts/examples/formats/pocket-cube.json",
+                  "set": {
+                    "/packs/vouchers": [
+                      {
+                        "item": "plains",
+                        "opens": "cube"
+                      },
+                      {
+                        "item": "plains",
+                        "opens": "cube"
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "expect": {
+        "/problems/0/params/reason/code": "run.recipe_undealable",
+        "/problems/0/params/reason/params/reason/code": "draft.voucher_repeated"
+      }
+    },
+    {
+      "name": "A draft refuses a pod whose packs cannot be counted.",
+      "call": "run",
+      "args": [
+        {
+          "json": {
+            "example": "draft.json",
+            "set": {
+              "/run/pod/rounds": 4294967295
+            }
+          }
+        },
+        {
+          "json": {
+            "inputs": "draft.json"
+          }
+        }
+      ],
+      "expect": {
+        "/problems/0/params/reason/code": "run.recipe_undealable",
+        "/problems/0/params/reason/params/reason/code": "draft.pod_invalid"
+      }
+    },
+    {
+      "name": "Draws refuse a deck larger than the core counts exact values for.",
+      "call": "run",
+      "args": [
+        {
+          "json": {
+            "example": "draws.json",
+            "set": {
+              "/games": 10,
+              "/run/turns": null,
+              "/run/mulligan": null
+            }
+          }
+        },
+        {
+          "json": {
+            "inputs": "draws.json",
+            "set": {
+              "/list": "10001 Mountain\n"
+            }
+          }
+        }
+      ],
+      "expect": {
+        "/problems/0/params/reason/code": "run.core_refused",
+        "/problems/0/params/reason/params/codes": [
+          "math.too_large"
+        ]
+      }
+    },
+    {
+      "name": "A deal refuses a seed below zero.",
+      "call": "reset",
+      "args": [
+        -1,
+        {
+          "json": {
+            "seats": []
+          }
+        }
+      ],
+      "expect": {
+        "/problems/0/code": "engine.seed_invalid"
+      }
+    },
+    {
+      "name": "A deal refuses a seed with a fraction.",
+      "call": "reset",
+      "args": [
+        1.5,
+        {
+          "json": {
+            "seats": []
+          }
+        }
+      ],
+      "expect": {
+        "/problems/0/code": "engine.seed_invalid"
+      }
+    },
+    {
+      "name": "A deal refuses a seed a double cannot count up to exactly.",
+      "call": "reset",
+      "args": [
+        9007199254740992,
+        {
+          "json": {
+            "seats": []
+          }
+        }
+      ],
+      "expect": {
+        "/problems/0/code": "engine.seed_invalid"
+      }
+    },
+    {
+      "name": "A deal refuses a table that cannot be read.",
+      "call": "reset",
+      "args": [
+        9,
+        "not json"
+      ],
+      "expect": {
+        "/problems/0/code": "engine.setup_invalid"
+      }
+    },
+    {
+      "name": "A deal refuses a game the engine does not play.",
+      "call": "reset",
+      "args": [
+        9,
+        {
+          "json": {
+            "game": "ygo",
+            "seats": [],
+            "behaviours": [],
+            "turns": 4
+          }
+        }
+      ],
+      "expect": {
+        "/problems/0/code": "engine.setup_invalid",
+        "/problems/0/params/game": "ygo"
+      }
+    },
+    {
+      "name": "A deal refuses a table with no seats.",
+      "call": "reset",
+      "args": [
+        9,
+        {
+          "json": {
+            "seats": [],
+            "behaviours": [],
+            "turns": 4
+          }
+        }
+      ],
+      "expect": {
+        "/problems/0/code": "engine.setup_invalid",
+        "/problems/0/params/seats": 0
+      }
+    },
+    {
+      "name": "A deal refuses a deck of more cards than a seat can hold.",
+      "call": "reset",
+      "args": [
+        9,
+        {
+          "json": {
+            "seats": [
+              {
+                "deck": [
+                  {
+                    "item_id": "mountain",
+                    "count": 501
+                  }
+                ],
+                "plays": {
+                  "policy": "person"
+                }
+              }
+            ],
+            "behaviours": [
+              {
+                "document": "behaviours/mtg/mountain.json"
+              }
+            ],
+            "turns": 4,
+            "goldfish": true
+          }
+        }
+      ],
+      "expect": {
+        "/problems/0/code": "engine.setup_invalid",
+        "/problems/0/params/cards": 501
+      }
+    },
+    {
+      "name": "A deal refuses a seat played by a policy the engine does not have.",
+      "call": "reset",
+      "args": [
+        9,
+        {
+          "json": {
+            "seats": [
+              {
+                "deck": [
+                  {
+                    "item_id": "mountain",
+                    "count": 40
+                  }
+                ],
+                "plays": {
+                  "policy": "nobody"
+                }
+              }
+            ],
+            "behaviours": [
+              {
+                "document": "behaviours/mtg/mountain.json"
+              }
+            ],
+            "turns": 4,
+            "goldfish": true
+          }
+        }
+      ],
+      "expect": {
+        "/problems/0/code": "engine.setup_invalid",
+        "/problems/0/params/policy": "nobody"
+      }
+    },
+    {
+      "name": "A deal refuses a deck with a card the table has no behaviour for.",
+      "call": "reset",
+      "args": [
+        9,
+        {
+          "json": {
+            "seats": [
+              {
+                "deck": [
+                  {
+                    "item_id": "mountain",
+                    "count": 20
+                  },
+                  {
+                    "item_id": "lightning-bolt",
+                    "count": 20
+                  }
+                ],
+                "plays": {
+                  "policy": "person"
+                }
+              }
+            ],
+            "behaviours": [
+              {
+                "document": "behaviours/mtg/mountain.json"
+              }
+            ],
+            "turns": 4,
+            "goldfish": true
+          }
+        }
+      ],
+      "expect": {
+        "/problems/0/code": "engine.no_behaviour",
+        "/problems/0/params/item_id": "lightning-bolt"
+      }
+    },
+    {
+      "name": "A deal refuses a behaviour written in another version of the language.",
+      "call": "reset",
+      "args": [
+        9,
+        {
+          "json": {
+            "seats": [
+              {
+                "deck": [
+                  {
+                    "item_id": "mountain",
+                    "count": 40
+                  }
+                ],
+                "plays": {
+                  "policy": "person"
+                }
+              }
+            ],
+            "behaviours": [
+              {
+                "document": "behaviours/mtg/mountain.json",
+                "set": {
+                  "/language_version": "9.9.9"
+                }
+              }
+            ],
+            "turns": 4,
+            "goldfish": true
+          }
+        }
+      ],
+      "expect": {
+        "/problems/0/code": "engine.behaviour_invalid",
+        "/problems/0/params/item_id": "mountain"
+      }
+    },
+    {
+      "name": "A step refuses a state that cannot be read.",
+      "call": "step",
+      "args": [
+        "not json",
+        0
+      ],
+      "expect": {
+        "/problems/0/code": "engine.state_invalid"
+      }
+    },
+    {
+      "name": "A step refuses a state another version of the environment wrote.",
+      "call": "step",
+      "args": [
+        {
+          "json": {
+            "reset": [
+              9,
+              {
+                "seats": [
+                  {
+                    "deck": [
+                      {
+                        "item_id": "mountain",
+                        "count": 40
+                      }
+                    ],
+                    "plays": {
+                      "policy": "person"
+                    }
+                  }
+                ],
+                "behaviours": [
+                  {
+                    "document": "behaviours/mtg/mountain.json"
+                  }
+                ],
+                "turns": 4,
+                "goldfish": true
+              }
+            ],
+            "set": {
+              "/version": "0.0.0"
+            }
+          }
+        },
+        0
+      ],
+      "expect": {
+        "/problems/0/code": "engine.state_invalid",
+        "/problems/0/params/version": "0.0.0"
+      }
+    },
+    {
+      "name": "A step refuses a state of a game the engine does not play.",
+      "call": "step",
+      "args": [
+        {
+          "json": {
+            "reset": [
+              9,
+              {
+                "seats": [
+                  {
+                    "deck": [
+                      {
+                        "item_id": "mountain",
+                        "count": 40
+                      }
+                    ],
+                    "plays": {
+                      "policy": "person"
+                    }
+                  }
+                ],
+                "behaviours": [
+                  {
+                    "document": "behaviours/mtg/mountain.json"
+                  }
+                ],
+                "turns": 4,
+                "goldfish": true
+              }
+            ],
+            "set": {
+              "/game": "ygo"
+            }
+          }
+        },
+        0
+      ],
+      "expect": {
+        "/problems/0/code": "engine.state_invalid",
+        "/problems/0/params/game": "ygo"
+      }
+    },
+    {
+      "name": "A step refuses an option the person was not given.",
+      "call": "step",
+      "args": [
+        {
+          "json": {
+            "reset": [
+              9,
+              {
+                "seats": [
+                  {
+                    "deck": [
+                      {
+                        "item_id": "mountain",
+                        "count": 40
+                      }
+                    ],
+                    "plays": {
+                      "policy": "person"
+                    }
+                  }
+                ],
+                "behaviours": [
+                  {
+                    "document": "behaviours/mtg/mountain.json"
+                  }
+                ],
+                "turns": 4,
+                "goldfish": true
+              }
+            ]
+          }
+        },
+        7
+      ],
+      "expect": {
+        "/problems/0/code": "engine.action_invalid",
+        "/problems/0/params/action": 7
+      }
+    },
+    {
+      "name": "A step refuses a game that is over.",
+      "call": "step",
+      "args": [
+        {
+          "json": {
+            "reset": [
+              9,
+              {
+                "seats": [
+                  {
+                    "deck": [
+                      {
+                        "item_id": "mountain",
+                        "count": 40
+                      }
+                    ],
+                    "plays": {
+                      "policy": "random"
+                    }
+                  }
+                ],
+                "behaviours": [
+                  {
+                    "document": "behaviours/mtg/mountain.json"
+                  }
+                ],
+                "turns": 4,
+                "goldfish": true
+              }
+            ]
+          }
+        },
+        0
+      ],
+      "expect": {
+        "/problems/0/code": "engine.game_over"
+      }
+    },
+    {
+      "name": "A record refuses a state that cannot be read.",
+      "call": "record",
+      "args": [
+        "not json",
+        "{}"
+      ],
+      "expect": {
+        "/problems/0/code": "engine.state_invalid"
+      }
+    },
+    {
+      "name": "A record refuses a context that does not say what the game was played with.",
+      "call": "record",
+      "args": [
+        {
+          "json": {
+            "reset": [
+              9,
+              {
+                "seats": [
+                  {
+                    "deck": [
+                      {
+                        "item_id": "mountain",
+                        "count": 40
+                      }
+                    ],
+                    "plays": {
+                      "policy": "random"
+                    }
+                  }
+                ],
+                "behaviours": [
+                  {
+                    "document": "behaviours/mtg/mountain.json"
+                  }
+                ],
+                "turns": 4,
+                "goldfish": true
+              }
+            ]
+          }
+        },
+        "{}"
+      ],
+      "expect": {
+        "/problems/0/code": "engine.inputs_invalid"
+      }
+    }
+  ]
+}

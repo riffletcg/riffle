@@ -1,0 +1,42 @@
+{
+  "name": "draw-replaced-from-an-empty-library",
+  "rules": [
+    "614.1a",
+    "614.11",
+    "704.5b"
+  ],
+  "about": "An effect has its controller gain 3 life in place of each card the player would draw. It applies even with no card in the library, so the player in the draw step gains 3 life and has not drawn from an empty library.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Scholar's Bargain"
+        ]
+      },
+      {}
+    ]
+  },
+  "steps": [
+    {
+      "begin": {
+        "step": "draw"
+      }
+    },
+    {
+      "expect": {
+        "life": [
+          23,
+          20
+        ],
+        "hand": [
+          0,
+          0
+        ],
+        "lost": [
+          false,
+          false
+        ]
+      }
+    }
+  ]
+}

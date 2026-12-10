@@ -1,0 +1,32 @@
+{
+  "language_version": "0.5.0",
+  "item_id": "lesson-companion",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "companion"
+  ],
+  "behaviour": {
+    "name": "Lesson Companion",
+    "cost": "{1}{G}{G}",
+    "types": [
+      "creature"
+    ],
+    "subtypes": [
+      "shapeshifter"
+    ],
+    "power": 3,
+    "toughness": 3,
+    "abilities": [
+      {
+        "kind": "keyword",
+        "keyword": "companion",
+        "filter": {
+          "mana_value": {
+            "at_most": 2
+          }
+        }
+      }
+    ]
+  }
+}

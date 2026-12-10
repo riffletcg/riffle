@@ -1,0 +1,44 @@
+{
+  "language_version": "0.5.0",
+  "item_id": "twilight-ledger",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "the-ending-phase-in-order"
+  ],
+  "behaviour": {
+    "name": "Twilight Ledger",
+    "cost": "{W}",
+    "types": [
+      "enchantment"
+    ],
+    "abilities": [
+      {
+        "kind": "triggered",
+        "when": {
+          "begins": {
+            "step": "end",
+            "whose": "you"
+          }
+        },
+        "effects": [
+          {
+            "gain_life": {
+              "amount": {
+                "count": {
+                  "types": [
+                    "creature"
+                  ],
+                  "controller": "you",
+                  "power": {
+                    "at_least": 4
+                  }
+                }
+              }
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

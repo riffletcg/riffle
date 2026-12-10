@@ -1,0 +1,39 @@
+{
+  "language_version": "0.5.0",
+  "item_id": "dawn-legionary",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "mana-empties"
+  ],
+  "behaviour": {
+    "name": "Dawn Legionary",
+    "cost": "{1}{G}",
+    "types": [
+      "creature"
+    ],
+    "subtypes": [
+      "soldier"
+    ],
+    "power": 1,
+    "toughness": 1,
+    "abilities": [
+      {
+        "kind": "triggered",
+        "when": {
+          "begins": {
+            "step": "upkeep",
+            "whose": "you"
+          }
+        },
+        "effects": [
+          {
+            "add_mana": {
+              "mana": "{G}"
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -1,0 +1,28 @@
+{
+  "language_version": "0.5.0",
+  "item_id": "absorb-adept",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "keyword-absorb"
+  ],
+  "behaviour": {
+    "name": "Absorb Adept",
+    "cost": "{2}{W}",
+    "types": [
+      "creature"
+    ],
+    "subtypes": [
+      "adept"
+    ],
+    "power": 2,
+    "toughness": 4,
+    "abilities": [
+      {
+        "kind": "keyword",
+        "keyword": "absorb",
+        "amount": 2
+      }
+    ]
+  }
+}

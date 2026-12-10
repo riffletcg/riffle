@@ -1,0 +1,1 @@
+{{ shared('attack_sequences') }}

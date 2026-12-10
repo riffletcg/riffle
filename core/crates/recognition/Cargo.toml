@@ -1,0 +1,22 @@
+[package]
+name = "riffle-core-recognition"
+version = "0.1.0"
+description = "Recognition's decision rule and the lookup in a game's index of fingerprints"
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+# The core is released as one package per host language, not to crates.io.
+publish = false
+
+[dependencies]
+riffle-core-api.workspace = true
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sha2 = "0.11"
+
+[dev-dependencies]
+proptest = "1.12.0"
+
+[lints]
+workspace = true

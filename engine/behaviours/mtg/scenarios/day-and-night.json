@@ -1,0 +1,145 @@
+{
+  "name": "day-and-night",
+  "rules": [
+    "732.1",
+    "732.2a",
+    "732.2b",
+    "702.145a",
+    "702.145c",
+    "702.145d",
+    "702.145f"
+  ],
+  "about": "A daybound permanent makes it day when neither is. As a turn's untap step begins, day becomes night if the previous turn's active player cast no spells in it, and night becomes day if they cast two or more. A daybound permanent transforms at night, a nightbound one at day, and a daybound card enters transformed at night.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Forest",
+          "Forest",
+          "Forest",
+          "Forest"
+        ],
+        "hand": [
+          "Dawn Tester",
+          "Dawn Tester",
+          "Llanowar Elves"
+        ],
+        "library": [
+          "Forest",
+          "Forest"
+        ]
+      },
+      {
+        "library": [
+          "Forest",
+          "Forest"
+        ]
+      }
+    ]
+  },
+  "steps": [
+    {
+      "expect": {
+        "time": "neither"
+      }
+    },
+    {
+      "cast": {
+        "player": 0,
+        "card": "Dawn Tester"
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "time": "day",
+        "battlefield": [
+          {
+            "name": "Dawn Tester",
+            "power": 2
+          }
+        ]
+      }
+    },
+    {
+      "turn": {
+        "player": 1
+      }
+    },
+    {
+      "expect": {
+        "time": "day"
+      }
+    },
+    {
+      "turn": {
+        "player": 0,
+        "until": "precombat_main"
+      }
+    },
+    {
+      "expect": {
+        "time": "night",
+        "battlefield": [
+          {
+            "name": "Dusk Tester",
+            "power": 4
+          }
+        ],
+        "absent": [
+          "Dawn Tester"
+        ]
+      }
+    },
+    {
+      "cast": {
+        "player": 0,
+        "card": "Llanowar Elves"
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "cast": {
+        "player": 0,
+        "card": "Dawn Tester"
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "battlefield": [
+          {
+            "name": "Dusk Tester",
+            "count": 2
+          }
+        ]
+      }
+    },
+    {
+      "turn": {
+        "player": 1,
+        "until": "upkeep"
+      }
+    },
+    {
+      "expect": {
+        "time": "day",
+        "battlefield": [
+          {
+            "name": "Dawn Tester",
+            "count": 2
+          }
+        ],
+        "absent": [
+          "Dusk Tester"
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,97 @@
+{
+  "name": "double-faced-card-transforms",
+  "rules": [
+    "712",
+    "701.27"
+  ],
+  "about": "A double-faced card is cast and enters with its front face up. Transformed, it has its back face's name, colour, and power and toughness, but its mana value is still that of its front face's mana cost, so the gift gains 2 life, not 0.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Forest",
+          "Forest",
+          "Forest",
+          "Forest",
+          "Forest"
+        ],
+        "hand": [
+          "Daybreak Tester",
+          "Measuring Gift"
+        ]
+      },
+      {}
+    ]
+  },
+  "steps": [
+    {
+      "cast": {
+        "player": 0,
+        "card": "Daybreak Tester"
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "battlefield": [
+          {
+            "name": "Daybreak Tester",
+            "power": 1,
+            "toughness": 1,
+            "colours": [
+              "green"
+            ]
+          }
+        ],
+        "absent": [
+          "Nightfall Tester"
+        ]
+      }
+    },
+    {
+      "activate": {
+        "player": 0,
+        "card": "Daybreak Tester"
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "battlefield": [
+          {
+            "name": "Nightfall Tester",
+            "power": 3,
+            "toughness": 3,
+            "colours": [
+              "green"
+            ]
+          }
+        ],
+        "absent": [
+          "Daybreak Tester"
+        ]
+      }
+    },
+    {
+      "cast": {
+        "player": 0,
+        "card": "Measuring Gift"
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "life": [
+          22,
+          20
+        ]
+      }
+    }
+  ]
+}

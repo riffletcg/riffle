@@ -1,0 +1,51 @@
+{
+  "language_version": "0.5.0",
+  "item_id": "hone-blue",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "fab-a-counter-changes-power",
+    "fab-a-deck-of-the-hero-s-cards",
+    "fab-a-split-card",
+    "fab-legendary-and-specialization"
+  ],
+  "behaviour": {
+    "name": "Hone",
+    "cost": "{0}",
+    "supertypes": [],
+    "types": [
+      "action"
+    ],
+    "defense": 2,
+    "pitch": 3,
+    "abilities": [
+      {
+        "kind": "spell",
+        "targets": [
+          {
+            "objects": {
+              "types": [
+                "weapon"
+              ],
+              "controller": "you"
+            }
+          }
+        ],
+        "effects": [
+          {
+            "put_counters": {
+              "what": {
+                "target": 0
+              },
+              "counter": "+1 power"
+            }
+          }
+        ]
+      },
+      {
+        "kind": "keyword",
+        "keyword": "go again"
+      }
+    ]
+  }
+}

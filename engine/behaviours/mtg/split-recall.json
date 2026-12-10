@@ -1,0 +1,40 @@
+{
+  "language_version": "0.5.0",
+  "item_id": "split-recall",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "split-card-name"
+  ],
+  "behaviour": {
+    "name": "Split Recall",
+    "cost": "{B}",
+    "types": [
+      "sorcery"
+    ],
+    "abilities": [
+      {
+        "kind": "spell",
+        "targets": [
+          {
+            "objects": {
+              "zone": "graveyard",
+              "owner": "you",
+              "name": "Fire Tester // Ice Tester"
+            }
+          }
+        ],
+        "effects": [
+          {
+            "return": {
+              "what": {
+                "target": 0
+              },
+              "to": "hand"
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

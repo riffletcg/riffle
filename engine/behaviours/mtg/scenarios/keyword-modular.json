@@ -1,0 +1,106 @@
+{
+  "name": "keyword-modular",
+  "rules": [
+    "702.43a",
+    "603.10a"
+  ],
+  "about": "A 0/0 with modular 2 enters with two +1/+1 counters. When it dies, its controller may put as many +1/+1 counters as it had on target artifact creature: the counters it had as it died, seen after it has left.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Forest",
+          "Forest",
+          "Artifact Adept",
+          "Grizzly Bears"
+        ],
+        "hand": [
+          "Modular Adept"
+        ]
+      },
+      {
+        "battlefield": [
+          "Mountain"
+        ],
+        "hand": [
+          "Lightning Bolt"
+        ]
+      }
+    ]
+  },
+  "steps": [
+    {
+      "cast": {
+        "player": 0,
+        "card": "Modular Adept"
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "battlefield": [
+          {
+            "name": "Modular Adept",
+            "power": 2,
+            "toughness": 2,
+            "counters": {
+              "+1/+1": 2
+            }
+          }
+        ]
+      }
+    },
+    {
+      "cast": {
+        "player": 1,
+        "card": "Lightning Bolt",
+        "choose": [
+          {
+            "target": "Modular Adept"
+          }
+        ]
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "stack": [
+          "ability of Modular Adept"
+        ],
+        "absent": [
+          "Modular Adept"
+        ]
+      }
+    },
+    {
+      "resolve": {
+        "choose": [
+          "yes"
+        ]
+      }
+    },
+    {
+      "expect": {
+        "battlefield": [
+          {
+            "name": "Artifact Adept",
+            "power": 3,
+            "toughness": 3,
+            "counters": {
+              "+1/+1": 2
+            }
+          },
+          {
+            "name": "Grizzly Bears",
+            "power": 2,
+            "counters": {}
+          }
+        ]
+      }
+    }
+  ]
+}

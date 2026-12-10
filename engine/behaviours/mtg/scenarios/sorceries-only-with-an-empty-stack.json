@@ -1,0 +1,80 @@
+{
+  "name": "sorceries-only-with-an-empty-stack",
+  "rules": [
+    "307.1"
+  ],
+  "about": "A sorcery may be cast only in its caster's main phase while the stack is empty: not while the caster's own instant waits on the stack, and not in another player's turn.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Mountain",
+          "Mountain",
+          "Mountain",
+          "Mountain"
+        ],
+        "hand": [
+          "Lightning Bolt",
+          "Threaten"
+        ]
+      },
+      {
+        "battlefield": [
+          "Grizzly Bears"
+        ]
+      }
+    ]
+  },
+  "steps": [
+    {
+      "cast": {
+        "player": 0,
+        "card": "Lightning Bolt",
+        "choose": [
+          {
+            "target": "player 1"
+          }
+        ]
+      }
+    },
+    {
+      "expect": {
+        "cannot": [
+          {
+            "player": 0,
+            "cast": "Threaten"
+          }
+        ]
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "can": [
+          {
+            "player": 0,
+            "cast": "Threaten"
+          }
+        ]
+      }
+    },
+    {
+      "turn": {
+        "player": 1,
+        "until": "precombat_main"
+      }
+    },
+    {
+      "expect": {
+        "cannot": [
+          {
+            "player": 0,
+            "cast": "Threaten"
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,92 @@
+{
+  "name": "keyword-forage",
+  "rules": [
+    "701.61a"
+  ],
+  "about": "To forage is to exile three cards from one's graveyard or to sacrifice a Food. A cost of foraging may be paid either way, and with neither it cannot be paid.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Forage Adept",
+          "Food"
+        ],
+        "graveyard": [
+          "Lightning Bolt",
+          "Giant Growth",
+          "Island"
+        ]
+      },
+      {}
+    ]
+  },
+  "steps": [
+    {
+      "activate": {
+        "player": 0,
+        "card": "Forage Adept",
+        "choose": [
+          {
+            "object": "Lightning Bolt"
+          },
+          {
+            "object": "Giant Growth"
+          }
+        ]
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "graveyard": [
+          0,
+          0
+        ],
+        "battlefield": [
+          {
+            "name": "Forage Adept",
+            "counters": {
+              "+1/+1": 1
+            }
+          }
+        ]
+      }
+    },
+    {
+      "activate": {
+        "player": 0,
+        "card": "Forage Adept"
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "absent": [
+          "Food"
+        ],
+        "battlefield": [
+          {
+            "name": "Forage Adept",
+            "counters": {
+              "+1/+1": 2
+            }
+          }
+        ]
+      }
+    },
+    {
+      "expect": {
+        "cannot": [
+          {
+            "player": 0,
+            "activate": "Forage Adept"
+          }
+        ]
+      }
+    }
+  ]
+}

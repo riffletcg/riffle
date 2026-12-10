@@ -1,0 +1,12 @@
+{
+  "home.what": "Riffle collects card details, prices from stores and price guides, and tournament decklists every day, and publishes them as open data. Search the cards, read the metagame, and build lists without an account. With one, keep your collection and lists in step across your devices, encrypted so that only you can read them, and hold events and trade within your groups.",
+  "home.games": "Start with a game",
+  "home.tools": "Everything in Riffle",
+  "home.state": "Riffle is in development, so its pages and data still change. The code is public on <repository>GitHub</repository>, under the AGPL.",
+  "home.rules.heading": "What Riffle holds to",
+  "home.rules.free": "Every feature is free.",
+  "home.rules.reading": "Reading needs no account.",
+  "home.rules.tracking": "No other company’s tracker or script runs on any page.",
+  "home.rules.open": "The code is public.",
+  "home.rules.more": "<promises>Read Riffle’s promises</promises>."
+}

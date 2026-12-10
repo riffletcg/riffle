@@ -1,0 +1,10 @@
+Hero: Brisk Recruit
+Weapons: Training Blade
+Equipment: Plated Gauntlet
+
+6 Ember Strike (red)
+6 Ember Strike (blue)
+8 Steady Guard (blue)
+6 Second Wind (blue)
+6 Sharpen (yellow)
+8 Flick (blue)

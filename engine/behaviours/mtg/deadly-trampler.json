@@ -1,0 +1,31 @@
+{
+  "language_version": "0.5.0",
+  "item_id": "deadly-trampler",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "trample-with-deathtouch"
+  ],
+  "behaviour": {
+    "name": "Deadly Trampler",
+    "cost": "{2}{B}{G}",
+    "types": [
+      "creature"
+    ],
+    "subtypes": [
+      "soldier"
+    ],
+    "power": 3,
+    "toughness": 3,
+    "abilities": [
+      {
+        "kind": "keyword",
+        "keyword": "trample"
+      },
+      {
+        "kind": "keyword",
+        "keyword": "deathtouch"
+      }
+    ]
+  }
+}

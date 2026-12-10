@@ -1,0 +1,82 @@
+{
+  "name": "life-as-a-cost",
+  "rules": [
+    "119.4",
+    "118.3",
+    "704.5a"
+  ],
+  "about": "A player may pay life only up to the life the player has. At 4 life a cost of 2 life is paid twice, the second time leaving the player at 0, who then loses; at 1 life it cannot be paid.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Costly Tome"
+        ],
+        "library": [
+          "Forest",
+          "Forest"
+        ],
+        "life": 4
+      },
+      {
+        "battlefield": [
+          "Costly Tome"
+        ],
+        "life": 1
+      }
+    ]
+  },
+  "steps": [
+    {
+      "expect": {
+        "cannot": [
+          {
+            "player": 1,
+            "activate": "Costly Tome"
+          }
+        ]
+      }
+    },
+    {
+      "activate": {
+        "player": 0,
+        "card": "Costly Tome"
+      }
+    },
+    {
+      "expect": {
+        "life": [
+          2,
+          1
+        ],
+        "stack": [
+          "ability of Costly Tome"
+        ],
+        "can": [
+          {
+            "player": 0,
+            "activate": "Costly Tome"
+          }
+        ]
+      }
+    },
+    {
+      "activate": {
+        "player": 0,
+        "card": "Costly Tome"
+      }
+    },
+    {
+      "expect": {
+        "life": [
+          0,
+          1
+        ],
+        "lost": [
+          true,
+          false
+        ]
+      }
+    }
+  ]
+}

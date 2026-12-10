@@ -1,0 +1,128 @@
+{
+  "name": "split-card",
+  "rules": [
+    "709",
+    "202.3"
+  ],
+  "about": "Either half of a split card may be cast, and on the stack the spell is only that half: its mana value is 2, as the damage of an ability that counts it shows. In the graveyard the card has both halves' mana costs together, a mana value of 4.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Mountain",
+          "Island",
+          "Island",
+          "Swamp"
+        ],
+        "hand": [
+          "Fire Tester",
+          "Heavy Memory"
+        ],
+        "library": [
+          "Grizzly Bears"
+        ]
+      },
+      {
+        "battlefield": [
+          "Kaervek the Merciless"
+        ]
+      }
+    ]
+  },
+  "steps": [
+    {
+      "expect": {
+        "cannot": [
+          {
+            "player": 0,
+            "cast": "Heavy Memory"
+          }
+        ]
+      }
+    },
+    {
+      "cast": {
+        "player": 0,
+        "card": "Fire Tester",
+        "back": true,
+        "choose": [
+          {
+            "target": "player 0"
+          }
+        ]
+      }
+    },
+    {
+      "expect": {
+        "stack": [
+          "ability of Kaervek the Merciless",
+          "Ice Tester"
+        ]
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "life": [
+          18,
+          20
+        ]
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "hand": [
+          2,
+          0
+        ],
+        "zones": [
+          {
+            "card": "Fire Tester",
+            "zone": "graveyard"
+          }
+        ],
+        "can": [
+          {
+            "player": 0,
+            "cast": "Heavy Memory"
+          }
+        ]
+      }
+    },
+    {
+      "cast": {
+        "player": 0,
+        "card": "Heavy Memory",
+        "choose": [
+          {
+            "target": "player 0"
+          }
+        ]
+      }
+    },
+    {
+      "resolve": {
+        "times": 2
+      }
+    },
+    {
+      "expect": {
+        "life": [
+          17,
+          20
+        ],
+        "zones": [
+          {
+            "card": "Fire Tester",
+            "zone": "hand"
+          }
+        ]
+      }
+    }
+  ]
+}

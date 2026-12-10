@@ -1,0 +1,29 @@
+{
+  "language_version": "0.5.0",
+  "item_id": "pyre-of-ends",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "all-players-lose-at-once"
+  ],
+  "behaviour": {
+    "name": "Pyre of Ends",
+    "cost": "{R}",
+    "types": [
+      "sorcery"
+    ],
+    "abilities": [
+      {
+        "kind": "spell",
+        "effects": [
+          {
+            "damage": {
+              "amount": 1,
+              "to": "players"
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

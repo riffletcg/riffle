@@ -1,0 +1,84 @@
+{
+  "name": "keyword-flanking",
+  "rules": [
+    "702.25a"
+  ],
+  "about": "Whenever a creature without flanking blocks a creature with flanking, the blocker gets -1/-1 until the end of the turn. A blocker with flanking triggers nothing.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Flanking Adept"
+        ]
+      },
+      {
+        "battlefield": [
+          "Grizzly Bears",
+          "Flanking Adept"
+        ]
+      }
+    ]
+  },
+  "steps": [
+    {
+      "begin": {
+        "step": "declare_attackers",
+        "choose": [
+          {
+            "attack": {
+              "creature": "Flanking Adept (player 0)",
+              "attacks": "player 1"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "begin": {
+        "step": "declare_blockers",
+        "choose": [
+          {
+            "block": {
+              "creature": "Grizzly Bears",
+              "blocks": "Flanking Adept (player 0)"
+            }
+          },
+          {
+            "block": {
+              "creature": "Flanking Adept (player 1)",
+              "blocks": "Flanking Adept (player 0)"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "expect": {
+        "stack": [
+          "ability of Flanking Adept"
+        ]
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "stack": [],
+        "battlefield": [
+          {
+            "name": "Grizzly Bears",
+            "power": 1,
+            "toughness": 1
+          },
+          {
+            "name": "Flanking Adept",
+            "controller": 1,
+            "power": 2,
+            "toughness": 2
+          }
+        ]
+      }
+    }
+  ]
+}

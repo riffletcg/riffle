@@ -11,6 +11,7 @@ import pytest
 import typer
 
 import riffle.cli._common as cli_common
+import riffle.cli._contract as cli_contract
 import riffle.cli.sync as cli_sync
 from riffle import config, net, progress
 from riffle.ingest.remote import mtgjson, scryfall, scryfall_catalog
@@ -32,7 +33,8 @@ pytestmark = pytest.mark.usefixtures("backup_made")
 
 REAL_UPDATE = scryfall_catalog.update
 
-# ---- waiting for the network ---------------------------------------------------------------
+# ---- waiting for the
+# network ---------------------------------------------------------------
 
 
 def test_an_online_host_answers_at_once(monkeypatch):
@@ -50,10 +52,13 @@ def test_the_wait_ends_when_the_network_comes_up(monkeypatch):
 def test_the_wait_gives_up_at_its_timeout(monkeypatch):
     tried = network(monkeypatch, up_after=None)
     assert net.wait_online("api.scryfall.com", timeout=20, pause=5) is None
-    assert len(tried) == 5  # at 0, 5, 10, 15, and 20 seconds; the next would be past the timeout
+    assert (
+        len(tried) == 5
+    )  # at 0, 5, 10, 15, and 20 seconds; the next would be past the timeout
 
 
-# ---- failed steps --------------------------------------------------------------------------
+# ---- failed
+# steps --------------------------------------------------------------------------
 
 
 def test_watched_passes_steps_on_and_remembers_failures(tracker):
@@ -69,7 +74,11 @@ def test_watched_passes_steps_on_and_remembers_failures(tracker):
         "Scryfall set list": ("fail", "HTTP 503"),
         "network": ("drop",),
     }
-    assert (tracker.steps[0].total, tracker.steps[0].unit, tracker.steps[0].updates) == (
+    assert (
+        tracker.steps[0].total,
+        tracker.steps[0].unit,
+        tracker.steps[0].updates,
+    ) == (
         3,
         "printings",
         [(1, 3)],
@@ -94,7 +103,7 @@ def test_a_network_that_comes_up_late_is_waited_for(one_deck, monkeypatch):
     online_steps(monkeypatch, calls)
     result = invoke("sync")
     assert result.exit_code == 0, result.output
-    assert "network: up after 20.0s" in result.output
+    assert "network: up after 20s" in result.output
     assert calls == ONLINE
 
 
@@ -106,8 +115,12 @@ def test_a_network_that_is_up_goes_unmentioned(one_deck, monkeypatch):
     assert "network" not in result.output
 
 
-def test_an_online_sync_keeps_the_card_pictures_and_shows_them_coming(one_deck, monkeypatch):
-    config.config_path().write_text('vault = "~/vault"\nnotes = "games/tcg"\ncard_images = "cache"\n')
+def test_an_online_sync_keeps_the_card_pictures_and_shows_them_coming(
+    one_deck, monkeypatch
+):
+    config.config_path().write_text(
+        'vault = "~/vault"\nnotes = "games/tcg"\ncard_images = "cache"\n'
+    )
     network(monkeypatch, up_after=0)
     online_steps(monkeypatch, [])
     fetched: list[str] = []
@@ -130,8 +143,8 @@ def test_an_online_sync_keeps_the_card_pictures_and_shows_them_coming(one_deck, 
     assert "card pictures: 3 fetched" in result.output
     assert "card notes: 3 (3 written, 0 removed)" in result.output
     assert (
-        "  ! 1 card link can't open the card's note as written; riffle check vault lists them"
-        in result.output
+        "  ! 1 card link can't open the card's note as written; riffle check vault "
+        "lists them" in result.output
     )
     note = one_deck / "_generated" / "cards" / "Lightning Bolt.md"
     assert "![Lightning Bolt](img/s-o-bolt.jpg)" in note.read_text()
@@ -140,10 +153,16 @@ def test_an_online_sync_keeps_the_card_pictures_and_shows_them_coming(one_deck, 
 def test_the_picture_fetch_asks_scryfall_for_an_image(monkeypatch, tmp_path):
 
     asked = []
-    monkeypatch.setattr(net, "download", lambda url, dest, **kw: asked.append((url, dest, kw)) or 3)
+    monkeypatch.setattr(
+        net, "download", lambda url, dest, **kw: asked.append((url, dest, kw)) or 3
+    )
     assert workflow._picture("https://cards.scryfall.io/x.jpg", tmp_path / "x.jpg") == 3
     assert asked == [
-        ("https://cards.scryfall.io/x.jpg", tmp_path / "x.jpg", {"accept": "image/*", "timeout": 30})
+        (
+            "https://cards.scryfall.io/x.jpg",
+            tmp_path / "x.jpg",
+            {"accept": "image/*", "timeout": 30},
+        )
     ]
 
 
@@ -178,7 +197,8 @@ def test_watch_keeps_watching_after_a_failed_resync(monkeypatch, capsys):
     assert "resync failed; still watching" in capsys.readouterr().err
 
 
-# ---- the closing line of a run written as plain lines -------------------------------------------
+# ---- the closing line of a run written as plain
+# lines -------------------------------------------
 
 
 def closing(out: str) -> str:
@@ -187,7 +207,10 @@ def closing(out: str) -> str:
 
 
 def test_a_run_whose_step_failed_closes_with_exit_1_after_naming_the_step(capsys):
-    with pytest.raises(typer.Exit) as left, cli_common._tracked("riffle watch manapool") as tracker:
+    with (
+        pytest.raises(typer.Exit) as left,
+        cli_common._tracked("riffle watch manapool") as tracker,
+    ):
         tracker.step("Mana Pool singles").fail("HTTP 503")
     out, err = capsys.readouterr()
     assert left.value.exit_code == 1
@@ -196,17 +219,25 @@ def test_a_run_whose_step_failed_closes_with_exit_1_after_naming_the_step(capsys
 
 
 def test_a_run_that_exits_on_an_error_closes_with_that_exit_after_the_error(capsys):
-    with pytest.raises(typer.Exit) as left, cli_common._tracked("riffle sync"):
-        cli_common._echo("can't reach Postgres at postgresql+psycopg://tcg@localhost:5432/tcg", err=True)
+    with pytest.raises(typer.Exit) as left, cli_common._tracked("riffle sync"):  # noqa: PT012
+        cli_contract._echo(
+            "can't reach Postgres at postgresql+psycopg://tcg@localhost:5432/tcg",
+            err=True,
+        )
         raise typer.Exit(1)
     out, err = capsys.readouterr()
     assert left.value.exit_code == 1
-    assert err == "can't reach Postgres at postgresql+psycopg://tcg@localhost:5432/tcg\n"
+    assert (
+        err == "can't reach Postgres at postgresql+psycopg://tcg@localhost:5432/tcg\n"
+    )
     assert EXITED.fullmatch(closing(out)).group(1) == "1"
 
 
 def test_a_run_that_raises_still_closes_with_exit_1(capsys):
-    with pytest.raises(ValueError, match="bad"), cli_common._tracked("riffle watch manapool"):
+    with (
+        pytest.raises(ValueError, match="bad"),
+        cli_common._tracked("riffle watch manapool"),
+    ):
         raise ValueError("bad")
     assert EXITED.fullmatch(closing(capsys.readouterr().out)).group(1) == "1"
 
@@ -228,7 +259,64 @@ def test_a_run_on_a_terminal_has_no_closing_line(monkeypatch):
     assert "exited" not in sys.stdout.getvalue()
 
 
-# ---- one source down, one bug: only its own steps fail ---------------------------------------
+def notify_into(told: Path) -> None:
+    """Set the notice command to one that writes what it's told into a file."""
+    code = "import pathlib, sys; pathlib.Path(sys.argv[1]).write_text(sys.argv[2])"
+    with config.config_path().open("a", encoding="utf-8") as f:
+        f.write(f"notify = ['{sys.executable}', '-c', '{code}', '{told}']\n")
+
+
+def test_a_run_written_as_plain_lines_tells_the_owner_what_failed(capsys, tmp_path):
+    notify_into(tmp_path / "told")
+    with (
+        pytest.raises(typer.Exit),
+        cli_common._tracked("riffle watch manapool") as tracker,
+    ):
+        tracker.step("Mana Pool singles").fail("HTTP 503")
+    assert (
+        tmp_path / "told"
+    ).read_text() == "riffle watch manapool exited 1: Mana Pool singles failed"
+    assert "failure notice" not in capsys.readouterr().out
+
+
+def test_a_run_that_raises_tells_the_owner_too(tmp_path):
+    notify_into(tmp_path / "told")
+    with pytest.raises(ValueError, match="bad"), cli_common._tracked("riffle sync"):
+        raise ValueError("bad")
+    assert (tmp_path / "told").read_text() == "riffle sync exited 1"
+
+
+def test_a_notice_that_can_t_be_sent_is_the_run_s_last_warning(capsys):
+    with config.config_path().open("a", encoding="utf-8") as f:
+        f.write('notify = "no-such-command-riffle-tests"\n')
+    with (
+        pytest.raises(typer.Exit),
+        cli_common._tracked("riffle watch manapool") as tracker,
+    ):
+        tracker.step("Mana Pool singles").fail("HTTP 503")
+    out, err = capsys.readouterr()
+    assert "failure notice: not sent: " in closing(
+        err
+    ) and "no-such-command-riffle-tests" in closing(err)
+    assert EXITED.fullmatch(closing(out)).group(1) == "1"
+
+
+def test_a_run_on_a_terminal_or_a_clean_one_tells_no_one(monkeypatch, tmp_path):
+    notify_into(tmp_path / "told")
+    with cli_common._tracked("riffle watch manapool") as tracker:
+        tracker.step("Mana Pool singles").ok("kept")
+    monkeypatch.setenv("TERM", "xterm-256color")
+    monkeypatch.setattr(sys, "stdout", Terminal())
+    with (
+        pytest.raises(typer.Exit),
+        cli_common._tracked("riffle watch manapool") as tracker,
+    ):
+        tracker.step("Mana Pool singles").fail("HTTP 503")
+    assert not (tmp_path / "told").exists()
+
+
+# ---- one source down, one bug: only its own steps
+# fail ---------------------------------------
 
 
 def test_scryfall_alone_down_fails_only_its_own_steps(one_deck, monkeypatch):
@@ -244,11 +332,19 @@ def test_scryfall_alone_down_fails_only_its_own_steps(one_deck, monkeypatch):
 def test_the_network_wait_tries_every_source_scryfall_first():
     hosts = workflow._hosts()
     assert hosts[0] == "api.scryfall.com" and len(hosts) == len(set(hosts))
-    others = {"mtgjson.com", "www.goatbots.com", "tcgcsv.com", "api.cardkingdom.com", "manapool.com"}
+    others = {
+        "mtgjson.com",
+        "www.goatbots.com",
+        "tcgcsv.com",
+        "api.cardkingdom.com",
+        "manapool.com",
+    }
     assert others <= set(hosts)
 
 
-def test_a_bug_in_one_source_fails_its_steps_and_the_rest_still_run(one_deck, monkeypatch):
+def test_a_bug_in_one_source_fails_its_steps_and_the_rest_still_run(
+    one_deck, monkeypatch
+):
     network(monkeypatch, up_after=0)
     calls: list[str] = []
     online_steps(monkeypatch, calls)
@@ -268,7 +364,9 @@ def test_a_bug_in_one_source_fails_its_steps_and_the_rest_still_run(one_deck, mo
     assert before_closing(result.output) == "1 step failed: MTGJSON prices today"
 
 
-def test_a_bug_in_the_scryfall_price_step_is_reported_the_same_way(one_deck, monkeypatch):
+def test_a_bug_in_the_scryfall_price_step_is_reported_the_same_way(
+    one_deck, monkeypatch
+):
     def snapshot_prices():
         raise AttributeError("'list' object has no attribute 'get'")
 
@@ -278,7 +376,9 @@ def test_a_bug_in_the_scryfall_price_step_is_reported_the_same_way(one_deck, mon
     assert f"Scryfall prices: {why}" in result.output
 
 
-def test_a_database_url_that_cant_be_used_still_keeps_the_prices(prices_kept, monkeypatch):
+def test_a_database_url_that_cant_be_used_still_keeps_the_prices(
+    prices_kept, monkeypatch
+):
     config.config_path().write_text('vault = "~/vault"\ndatabase_url = "not a url"\n')
     (Path.home() / "vault" / "tcg" / "mtg").mkdir(parents=True)
     network(monkeypatch, up_after=0)
@@ -287,31 +387,47 @@ def test_a_database_url_that_cant_be_used_still_keeps_the_prices(prices_kept, mo
     monkeypatch.setattr(scryfall_catalog, "update", REAL_UPDATE)
     result = invoke("sync")
     assert result.exit_code == 1
-    assert calls == [c for c in ONLINE if c != "catalog"]  # every price source, after the failed load
+    assert calls == [
+        c for c in ONLINE if c != "catalog"
+    ]  # every price source, after the failed load
     assert "card catalog: database_url in " in result.output
-    assert result.output.count("can't be used") == 2  # the catalog load, then the vault half
+    assert (
+        result.output.count("can't be used") == 2
+    )  # the catalog load, then the vault half
 
 
-# ---- the vault half ---------------------------------------------------------------------------
+# ---- the vault
+# half ---------------------------------------------------------------------------
 
 
 def test_a_missing_vault_is_reported_and_nothing_is_built_there(mtg, prices_kept):
     notes, settings = mtg.parent, Path(os.environ["XDG_CONFIG_HOME"])
     result = invoke("sync", "--offline")
     assert result.exit_code == 1
-    assert f"vault: no notes folder at {notes}; set vault and notes in {settings}" in result.output
+    assert (
+        f"vault: no notes folder at {notes}; set vault and notes in {settings}"
+        in result.output
+    )
     assert not (Path.home() / "vault").exists()
     assert "0 decks" not in result.output
 
 
-def test_a_notes_folder_without_mtg_syncs_without_decks_and_writes_nothing_there(mtg, prices_kept):
+def test_a_notes_folder_without_mtg_syncs_without_decks_and_writes_nothing_there(
+    mtg, prices_kept
+):
     notes = mtg.parent
     (notes / "one-piece").mkdir(parents=True)
     (notes / "one-piece" / "red-zoro.md").write_text("---\ngame: one-piece\n---\n")
     result = invoke("sync", "--offline")
     assert result.exit_code == 0, result.output
-    assert f"vault: no MTG decks in {notes}; Riffle reads MTG decks only for now" in result.output
-    assert "no deck folder" not in result.output and "set vault and notes" not in result.output
+    assert (
+        f"vault: no MTG decks in {notes}; Riffle reads MTG decks only for now"
+        in result.output
+    )
+    assert (
+        "no deck folder" not in result.output
+        and "set vault and notes" not in result.output
+    )
     assert sorted(p.relative_to(notes).as_posix() for p in notes.rglob("*")) == [
         "one-piece",
         "one-piece/red-zoro.md",
@@ -340,7 +456,10 @@ def test_a_note_that_isnt_utf8_fails_a_step_naming_it(one_deck, monkeypatch):
     (one_deck / "modern" / "bogles.md").write_bytes(BURN_NOTE.encode() + b"caf\xe9\n")
     result = invoke("sync", "--offline")
     assert result.exit_code == 1
-    assert "vault notes: skipped, can't read mtg/modern/bogles.md (not UTF-8)" in result.output
+    assert (
+        "vault notes: skipped, can't read mtg/modern/bogles.md (not UTF-8)"
+        in result.output
+    )
     assert "1 decks · " in result.output  # burn still synced
     assert (one_deck / "_generated" / "burn-data.md").exists()
     assert before_closing(result.output) == "1 step failed: vault notes"
@@ -353,10 +472,13 @@ def test_watch_keeps_watching_after_an_unexpected_error(monkeypatch, capsys):
     monkeypatch.setattr(cli_sync, "_resync", resync)
     cli_sync._resync_and_keep_watching()
     err = capsys.readouterr().err
-    assert "resync failed: UnicodeDecodeError: " in err and err.rstrip().endswith("still watching")
+    assert "resync failed: UnicodeDecodeError: " in err and err.rstrip().endswith(
+        "still watching"
+    )
 
 
-# ---- one run at a time -------------------------------------------------------------------------
+# ---- one run at a
+# time -------------------------------------------------------------------------
 
 
 def test_a_second_run_waits_for_the_first_and_says_whose_turn_it_is(tracker, capsys):
@@ -364,11 +486,17 @@ def test_a_second_run_waits_for_the_first_and_says_whose_turn_it_is(tracker, cap
     path.parent.mkdir(parents=True, exist_ok=True)
     held = path.open("a+")
     fcntl.flock(held, fcntl.LOCK_EX)
-    path.write_text(json.dumps({"command": "riffle sync", "pid": 123, "since": "2026-09-28T13:02:00+00:00"}))
+    path.write_text(
+        json.dumps(
+            {"command": "riffle sync", "pid": 123, "since": "2026-09-28T13:02:00+00:00"}
+        )
+    )
     threading.Timer(0.2, held.close).start()  # the first run ends
     with cli_common._one_at_a_time(tracker, "riffle ingest prices"):
         assert json.loads(path.read_text())["command"] == "riffle ingest prices"
-    assert "waiting for riffle sync (pid 123), running since " in capsys.readouterr().out
+    assert (
+        "waiting for riffle sync (pid 123), running since " in capsys.readouterr().out
+    )
     assert tracker.outcomes()["waiting for its turn"][0] == "ok"
 
 
@@ -392,9 +520,14 @@ def test_a_bug_is_still_reported_when_errors_log_cant_be_written(data_dir):
     assert progress.failure(OSError()) == "OSError"
 
 
-def test_a_manabox_export_is_copied_whole_then_the_vault_resynced(one_deck, tmp_path, monkeypatch):
+def test_a_manabox_export_is_copied_whole_then_the_vault_resynced(
+    one_deck, tmp_path, monkeypatch
+):
     export = tmp_path / "ManaBox_Collection.csv"
-    export.write_text("Name,Set code,Collector number,Foil,Quantity\nLightning Bolt,m10,146,normal,4\n")
+    export.write_text(
+        "Name,Set code,Collector number,Foil,Quantity\nLightning "
+        "Bolt,m10,146,normal,4\n"
+    )
     result = invoke("ingest", "manabox", str(export))
     assert result.exit_code == 0, result.output
     stored = config.load().collection_csv
@@ -408,7 +541,9 @@ def test_watch_says_when_something_changed_in_the_mac_s_time(monkeypatch, denver
 
     from riffle import times
 
-    seen = iter([{"a.md": 1.0}, {"a.md": 1.0}, {"a.md": 2.0}, {"a.md": 2.0}])  # unchanged, then changed
+    seen = iter(
+        [{"a.md": 1.0}, {"a.md": 1.0}, {"a.md": 2.0}, {"a.md": 2.0}]
+    )  # unchanged, then changed
     naps = iter([None, None, KeyboardInterrupt])
 
     def nap(seconds):
@@ -417,11 +552,17 @@ def test_watch_says_when_something_changed_in_the_mac_s_time(monkeypatch, denver
 
     resyncs = []
     monkeypatch.setattr(cli_sync, "_watched", lambda cfg: next(seen))
-    monkeypatch.setattr(cli_sync, "_resync_and_keep_watching", lambda: resyncs.append(1))
+    monkeypatch.setattr(
+        cli_sync, "_resync_and_keep_watching", lambda: resyncs.append(1)
+    )
     monkeypatch.setattr("time.sleep", nap)
-    monkeypatch.setattr(times, "now", lambda: datetime(2026, 9, 28, 9, 41, 7, tzinfo=UTC))
+    monkeypatch.setattr(
+        times, "now", lambda: datetime(2026, 9, 28, 9, 41, 7, tzinfo=UTC)
+    )
     output = invoke("sync", "--watch").output
-    assert "\n03:41:07 MDT changed: a.md\n" in output and output.rstrip().endswith("stopped")
+    assert "\n03:41:07 MDT changed: a.md\n" in output and output.rstrip().endswith(
+        "stopped"
+    )
     assert len(resyncs) == 2  # once at the start, once for the change
 
 
@@ -440,7 +581,10 @@ def test_the_watch_follows_the_deck_notes_the_config_and_the_newest_export(one_d
 @pytest.mark.parametrize(
     ("lines", "shown"),
     [
-        ('vault = "~/vault"\nnotes = "games/tcg"\ncard_notes = false\n', "card notes: off (1 removed)"),
+        (
+            'vault = "~/vault"\nnotes = "games/tcg"\ncard_notes = false\n',
+            "card notes: off (1 removed)",
+        ),
         (
             'vault = "~/vault"\nnotes = "games/tcg"\ncard_notes = false\n',
             None,
@@ -461,10 +605,17 @@ def test_the_sync_says_what_the_card_note_settings_did(one_deck, opened, lines, 
     assert shown in result.output if shown else "card notes" not in result.output
 
 
-def test_a_vault_with_no_notes_folder_yet_syncs_and_says_where_decks_go(mtg, prices_kept):
+def test_a_vault_with_no_notes_folder_yet_syncs_and_says_where_decks_go(
+    mtg, prices_kept
+):
     (Path.home() / "vault").mkdir()
     result = invoke("sync", "--offline")
     assert result.exit_code == 0, result.output
     notes = mtg.parent
-    assert f"vault: no notes folder at {notes} yet: Riffle reads MTG decks from its mtg/" in result.output
-    assert list((Path.home() / "vault").iterdir()) == []  # nothing written into the vault
+    assert (
+        f"vault: no notes folder at {notes} yet: Riffle reads MTG decks from its mtg/"
+        in result.output
+    )
+    assert (
+        list((Path.home() / "vault").iterdir()) == []
+    )  # nothing written into the vault

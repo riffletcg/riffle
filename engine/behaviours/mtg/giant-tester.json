@@ -1,0 +1,27 @@
+{
+  "language_version": "0.5.0",
+  "item_id": "giant-tester",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "amplify",
+    "banding",
+    "behold",
+    "clash",
+    "collect-evidence",
+    "exchange-life-and-control",
+    "fateseal"
+  ],
+  "behaviour": {
+    "name": "Giant Tester",
+    "cost": "{3}{G}",
+    "types": [
+      "creature"
+    ],
+    "subtypes": [
+      "tester"
+    ],
+    "power": 4,
+    "toughness": 4
+  }
+}

@@ -1,0 +1,81 @@
+[package]
+name = "riffle-core-fuzz"
+version = "0.0.0"
+description = "Fuzz targets for every parser in the core that reads what a person or another program gives it"
+edition = "2024"
+license = "AGPL-3.0-or-later"
+publish = false
+
+[package.metadata]
+cargo-fuzz = true
+
+[dependencies]
+libfuzzer-sys = "0.4"
+riffle-core-api = { path = "../crates/api" }
+riffle-core-crypto = { path = "../crates/crypto" }
+riffle-core-imports = { path = "../crates/imports" }
+riffle-core-lists = { path = "../crates/lists" }
+riffle-core-query = { path = "../crates/query" }
+riffle-core-recognition = { path = "../crates/recognition" }
+riffle-core-store = { path = "../crates/store" }
+riffle-core-sync = { path = "../crates/sync" }
+serde_json = "1"
+
+[dev-dependencies]
+proptest = "1.12.0"
+
+[[bin]]
+name = "list_text"
+path = "fuzz_targets/list_text.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "query"
+path = "fuzz_targets/query.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "arena_log"
+path = "fuzz_targets/arena_log.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "format_definition"
+path = "fuzz_targets/format_definition.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "recognition_index"
+path = "fuzz_targets/recognition_index.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "printed_text"
+path = "fuzz_targets/printed_text.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "crypto_text"
+path = "fuzz_targets/crypto_text.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "sync_payloads"
+path = "fuzz_targets/sync_payloads.rs"
+test = false
+doc = false
+bench = false

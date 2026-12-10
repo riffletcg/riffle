@@ -1,0 +1,93 @@
+{
+  "name": "keyword-sunburst",
+  "rules": [
+    "702.44a",
+    "601.2h"
+  ],
+  "about": "A permanent with sunburst enters with a +1/+1 counter for each colour of mana spent to cast it when it is a creature, and with that many charge counters otherwise.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Plains",
+          "Island",
+          "Swamp",
+          "Mountain",
+          "Forest",
+          "Forest",
+          "Island"
+        ],
+        "hand": [
+          "Sunburst Engine",
+          "Sunburst Coil"
+        ]
+      },
+      {}
+    ]
+  },
+  "steps": [
+    {
+      "cast": {
+        "player": 0,
+        "card": "Sunburst Engine",
+        "choose": [
+          {
+            "tap": "Plains"
+          },
+          {
+            "tap": "Island"
+          },
+          {
+            "tap": "Swamp"
+          },
+          {
+            "tap": "Mountain"
+          }
+        ]
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "cast": {
+        "player": 0,
+        "card": "Sunburst Coil",
+        "choose": [
+          {
+            "tap": "Forest"
+          },
+          {
+            "tap": "Forest"
+          },
+          {
+            "tap": "Island"
+          }
+        ]
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "battlefield": [
+          {
+            "name": "Sunburst Engine",
+            "power": 4,
+            "toughness": 4,
+            "counters": {
+              "+1/+1": 4
+            }
+          },
+          {
+            "name": "Sunburst Coil",
+            "counters": {
+              "charge": 2
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

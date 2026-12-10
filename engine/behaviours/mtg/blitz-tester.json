@@ -1,0 +1,30 @@
+{
+  "language_version": "0.5.0",
+  "item_id": "blitz-tester",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "blitz"
+  ],
+  "behaviour": {
+    "name": "Blitz Tester",
+    "cost": "{2}{B}",
+    "types": [
+      "creature"
+    ],
+    "subtypes": [
+      "tester"
+    ],
+    "power": 2,
+    "toughness": 2,
+    "abilities": [
+      {
+        "kind": "keyword",
+        "keyword": "blitz",
+        "cost": {
+          "mana": "{B}"
+        }
+      }
+    ]
+  }
+}

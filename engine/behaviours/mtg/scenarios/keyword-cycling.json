@@ -1,0 +1,127 @@
+{
+  "name": "keyword-cycling",
+  "rules": [
+    "702.29a",
+    "701.9",
+    "602.2",
+    "701.2a"
+  ],
+  "about": "Cycling is an activated ability of the card in its owner's hand: pay the cost and discard the card, and draw a card when the ability resolves. It may be activated at any time, the card is in the graveyard before the ability resolves, and an ability that watches for a discard triggers. The card has no such ability in the graveyard.",
+  "setup": {
+    "active": 1,
+    "players": [
+      {
+        "battlefield": [
+          "Forest",
+          "Forest",
+          "Forest",
+          "Forest",
+          "Discard Adept"
+        ],
+        "hand": [
+          "Cycling Adept"
+        ],
+        "library": [
+          "Mountain",
+          "Island"
+        ]
+      },
+      {}
+    ]
+  },
+  "steps": [
+    {
+      "expect": {
+        "can": [
+          {
+            "player": 0,
+            "activate": "Cycling Adept"
+          }
+        ],
+        "cannot": [
+          {
+            "player": 0,
+            "cast": "Cycling Adept"
+          }
+        ]
+      }
+    },
+    {
+      "activate": {
+        "player": 0,
+        "card": "Cycling Adept"
+      }
+    },
+    {
+      "expect": {
+        "stack": [
+          "ability of Discard Adept",
+          "ability of Cycling Adept"
+        ],
+        "hand": [
+          0,
+          0
+        ],
+        "zones": [
+          {
+            "card": "Cycling Adept",
+            "zone": "graveyard"
+          }
+        ],
+        "battlefield": [
+          {
+            "name": "Forest",
+            "count": 2,
+            "tapped": true
+          }
+        ],
+        "cannot": [
+          {
+            "player": 0,
+            "activate": "Cycling Adept"
+          }
+        ]
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "life": [
+          21,
+          20
+        ],
+        "stack": [
+          "ability of Cycling Adept"
+        ],
+        "hand": [
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "stack": [],
+        "hand": [
+          1,
+          0
+        ],
+        "library": [
+          1,
+          0
+        ],
+        "zones": [
+          {
+            "card": "Mountain",
+            "zone": "hand"
+          }
+        ]
+      }
+    }
+  ]
+}

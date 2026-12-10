@@ -1,0 +1,81 @@
+{
+  "name": "keyword-split-second",
+  "rules": [
+    "702.61a",
+    "605"
+  ],
+  "about": "While a spell with split second is on the stack, no player may cast a spell or activate an ability that is not a mana ability. Mana abilities may still be activated, and once the spell has resolved, players may cast spells again.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Mountain",
+          "Mountain"
+        ],
+        "hand": [
+          "Split Lesson"
+        ]
+      },
+      {
+        "battlefield": [
+          "Grizzly Bears",
+          "Llanowar Elves",
+          "Forest",
+          "Prodding Rod"
+        ],
+        "hand": [
+          "Giant Growth"
+        ]
+      }
+    ]
+  },
+  "steps": [
+    {
+      "cast": {
+        "player": 0,
+        "card": "Split Lesson",
+        "choose": [
+          {
+            "target": "Grizzly Bears"
+          }
+        ]
+      }
+    },
+    {
+      "expect": {
+        "cannot": [
+          {
+            "player": 1,
+            "cast": "Giant Growth"
+          },
+          {
+            "player": 1,
+            "activate": "Prodding Rod"
+          }
+        ],
+        "can": [
+          {
+            "player": 1,
+            "activate": "Llanowar Elves"
+          }
+        ]
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "absent": [
+          "Grizzly Bears"
+        ],
+        "can": [
+          {
+            "player": 1,
+            "cast": "Giant Growth"
+          }
+        ]
+      }
+    }
+  ]
+}

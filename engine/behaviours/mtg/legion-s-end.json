@@ -1,0 +1,42 @@
+{
+  "language_version": "0.5.0",
+  "item_id": "legion-s-end",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "commander-to-command-zone",
+    "indestructible",
+    "regenerated-attacker-leaves-combat",
+    "regeneration"
+  ],
+  "behaviour": {
+    "name": "Legion's End",
+    "cost": "{1}{B}",
+    "types": [
+      "instant"
+    ],
+    "abilities": [
+      {
+        "kind": "spell",
+        "targets": [
+          {
+            "objects": {
+              "types": [
+                "creature"
+              ]
+            }
+          }
+        ],
+        "effects": [
+          {
+            "destroy": {
+              "what": {
+                "target": 0
+              }
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

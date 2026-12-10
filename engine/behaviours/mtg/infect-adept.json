@@ -1,0 +1,28 @@
+{
+  "language_version": "0.5.0",
+  "item_id": "infect-adept",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "keyword-infect",
+    "keyword-infect-tenth-counter"
+  ],
+  "behaviour": {
+    "name": "Infect Adept",
+    "cost": "{1}{G}",
+    "types": [
+      "creature"
+    ],
+    "subtypes": [
+      "adept"
+    ],
+    "power": 2,
+    "toughness": 2,
+    "abilities": [
+      {
+        "kind": "keyword",
+        "keyword": "infect"
+      }
+    ]
+  }
+}

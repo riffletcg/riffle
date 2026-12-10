@@ -1,0 +1,30 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT CASE WHEN r.player_name IS NULL THEN r.user_id ELSE e.organiser_id END AS \"author!\",\n                          coalesce(r.player_name || E'\\n', '') || r.list_text AS \"text!\"\n                   FROM registrations r JOIN events e USING (event_id)\n                   WHERE r.list_shown_id = $1 AND r.list_text IS NOT NULL",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "author!",
+        "type_info": "Uuid",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 1,
+        "name": "text!",
+        "type_info": "Text",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      null,
+      null
+    ]
+  },
+  "hash": "c32bd01be04359e10170dab527667f6ac11be013e31ad9fbc94b0d17017fe558"
+}

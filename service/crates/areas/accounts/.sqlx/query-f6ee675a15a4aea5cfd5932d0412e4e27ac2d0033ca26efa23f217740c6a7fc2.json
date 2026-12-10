@@ -1,0 +1,90 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE device_approvals SET sealed_master_key = $2, approved_by_session = $3, state = CASE WHEN $2::text IS NULL THEN 'refused' ELSE 'approved' END WHERE request_id = $1 AND state = 'pending' AND expires_at > now() RETURNING request_id, new_device_public_key, sealed_master_key, state, created_at, expires_at",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "request_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "device_approvals",
+            "name": "request_id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "new_device_public_key",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "device_approvals",
+            "name": "new_device_public_key"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "sealed_master_key",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "device_approvals",
+            "name": "sealed_master_key"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "state",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "device_approvals",
+            "name": "state"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "created_at",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "device_approvals",
+            "name": "created_at"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "expires_at",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "device_approvals",
+            "name": "expires_at"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      true,
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "f6ee675a15a4aea5cfd5932d0412e4e27ac2d0033ca26efa23f217740c6a7fc2"
+}

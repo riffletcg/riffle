@@ -1,0 +1,175 @@
+{
+  "name": "multiplayer-attack-several-players",
+  "rules": [
+    "802",
+    "806",
+    "508.1",
+    "509.1"
+  ],
+  "about": "The active player's creatures attack two players and a planeswalker at once, each one what its controller chose for it. The defending player of the creature attacking the planeswalker is the planeswalker's controller, and only that player loses life to its ability. Each defending player may block only the creatures attacking them or their planeswalker, and a creature no one blocks deals its damage to what it attacks.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Raiding Brute",
+          "Grizzly Bears",
+          "Raging Goblin"
+        ]
+      },
+      {
+        "battlefield": [
+          "Grizzly Bears"
+        ]
+      },
+      {
+        "battlefield": [
+          "Gate Sentry",
+          "Census Walker"
+        ]
+      }
+    ]
+  },
+  "steps": [
+    {
+      "begin": {
+        "step": "declare_attackers",
+        "choose": [
+          {
+            "attack": {
+              "creature": "Raiding Brute",
+              "attacks": "Census Walker"
+            }
+          },
+          {
+            "attack": {
+              "creature": "Grizzly Bears",
+              "attacks": "player 2"
+            }
+          },
+          {
+            "attack": {
+              "creature": "Raging Goblin",
+              "attacks": "player 1"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "expect": {
+        "stack": [
+          "ability of Raiding Brute"
+        ],
+        "battlefield": [
+          {
+            "name": "Raiding Brute",
+            "attacking": true
+          },
+          {
+            "name": "Grizzly Bears",
+            "controller": 0,
+            "attacking": true
+          },
+          {
+            "name": "Raging Goblin",
+            "attacking": true
+          }
+        ],
+        "can_block": [
+          {
+            "creature": "Grizzly Bears (player 1)",
+            "blocks": "Raging Goblin"
+          },
+          {
+            "creature": "Gate Sentry",
+            "blocks": "Raiding Brute"
+          },
+          {
+            "creature": "Gate Sentry",
+            "blocks": "Grizzly Bears (player 0)"
+          }
+        ],
+        "cannot_block": [
+          {
+            "creature": "Grizzly Bears (player 1)",
+            "blocks": "Raiding Brute"
+          },
+          {
+            "creature": "Grizzly Bears (player 1)",
+            "blocks": "Grizzly Bears (player 0)"
+          },
+          {
+            "creature": "Gate Sentry",
+            "blocks": "Raging Goblin"
+          }
+        ]
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "life": [
+          20,
+          20,
+          19
+        ],
+        "stack": []
+      }
+    },
+    {
+      "begin": {
+        "step": "declare_blockers",
+        "choose": [
+          {
+            "block": {
+              "creature": "Gate Sentry",
+              "blocks": "Raiding Brute"
+            }
+          },
+          {
+            "block": {
+              "creature": "Grizzly Bears (player 1)",
+              "blocks": "Raging Goblin"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "begin": {
+        "step": "combat_damage"
+      }
+    },
+    {
+      "expect": {
+        "life": [
+          20,
+          20,
+          17
+        ],
+        "absent": [
+          "Raging Goblin"
+        ],
+        "battlefield": [
+          {
+            "name": "Census Walker",
+            "counters": {
+              "loyalty": 4
+            }
+          },
+          {
+            "name": "Gate Sentry",
+            "damage": 3
+          },
+          {
+            "name": "Grizzly Bears",
+            "controller": 1,
+            "damage": 1
+          }
+        ]
+      }
+    }
+  ]
+}

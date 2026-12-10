@@ -1,0 +1,30 @@
+{
+  "language_version": "0.5.0",
+  "item_id": "transfigure-adept",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "keyword-transfigure"
+  ],
+  "behaviour": {
+    "name": "Transfigure Adept",
+    "cost": "{1}{B}{B}",
+    "types": [
+      "creature"
+    ],
+    "subtypes": [
+      "adept"
+    ],
+    "power": 3,
+    "toughness": 3,
+    "abilities": [
+      {
+        "kind": "keyword",
+        "keyword": "transfigure",
+        "cost": {
+          "mana": "{1}{B}{B}"
+        }
+      }
+    ]
+  }
+}

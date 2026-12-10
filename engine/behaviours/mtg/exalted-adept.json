@@ -1,0 +1,29 @@
+{
+  "language_version": "0.5.0",
+  "item_id": "exalted-adept",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "keyword-convoke",
+    "keyword-exalted",
+    "keyword-exalted-not-alone"
+  ],
+  "behaviour": {
+    "name": "Exalted Adept",
+    "cost": "{W}",
+    "types": [
+      "creature"
+    ],
+    "subtypes": [
+      "adept"
+    ],
+    "power": 1,
+    "toughness": 1,
+    "abilities": [
+      {
+        "kind": "keyword",
+        "keyword": "exalted"
+      }
+    ]
+  }
+}

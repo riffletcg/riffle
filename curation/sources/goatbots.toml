@@ -1,0 +1,24 @@
+# GoatBots: Magic Online prices as a zip a day, card definitions, and a zip for each year.
+# Limits are in whole seconds and whole bytes. The provider reads [options].
+version = 1
+name = "goatbots"
+store = "captures"
+hosts = ["www.goatbots.com"]
+attribution = "Magic Online prices are from GoatBots."
+
+[pace]
+requests = 6
+window_seconds = 60
+gap_seconds = 5
+
+[options]
+# The folders the files have been served from. After an answer that a file is not in
+# one, the next request tries the next.
+bases = ["https://www.goatbots.com/download/prices", "https://www.goatbots.com/download"]
+# No archive can be older than the year the source began.
+first_year = 2012
+# A year's archive that is not kept to the year's last day is asked for this often.
+year_every_seconds = 604800
+file_max_bytes = 268435456
+# The most any one file inside a zip may unpack to.
+unpacked_max_bytes = 268435456

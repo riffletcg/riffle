@@ -1,0 +1,38 @@
+{
+  "language_version": "0.5.0",
+  "item_id": "swapping-aura",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "aura-swap"
+  ],
+  "behaviour": {
+    "name": "Swapping Aura",
+    "cost": "{W}",
+    "types": [
+      "enchantment"
+    ],
+    "subtypes": [
+      "aura"
+    ],
+    "abilities": [
+      {
+        "kind": "enchant",
+        "target": {
+          "objects": {
+            "types": [
+              "creature"
+            ]
+          }
+        }
+      },
+      {
+        "kind": "keyword",
+        "keyword": "aura swap",
+        "cost": {
+          "mana": "{W}"
+        }
+      }
+    ]
+  }
+}

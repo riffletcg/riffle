@@ -1,0 +1,52 @@
+# Magic: The Gathering, as Riffle covers it: what the game is made of, where a copy exists
+# and is priced, how a copy is finished, what Riffle is declared to do for the game, and the
+# source whose identifiers seed its catalog rows.
+version = 1
+code = "mtg"
+name = "Magic: The Gathering"
+components = ["card", "token", "emblem"]
+markets = ["paper", "mtgo", "arena"]
+finishes = ["nonfoil", "foil", "etched"]
+capabilities = [
+    "identity",
+    "parts",
+    "variants",
+    "list_rules",
+    "resources",
+    "search_fields",
+    "recognition",
+    "boosters",
+    "imports",
+    "rules",
+]
+creating_source = "scryfall"
+
+# The identifier scheme each kind of row is seeded from. A row's Riffle id is derived from
+# "<scheme>:<the source's id>", so a scheme, once released, never changes.
+[seeds]
+card = "scryfall_oracle"
+printing = "scryfall"
+set = "scryfall_set"
+illustration = "scryfall_illustration"
+
+# The numbers a scan against the game's recognition index is decided by. No labelled photo
+# set exists yet, so they are not measured: they let an index be built and tried, and are
+# replaced by the measured ones before any index is released. The method is the core's
+# perceptual hash, which the phones and the website all compute the same way.
+[recognition]
+method = "card-dct256-1"
+measured = false
+threshold = 0.9
+margin = 0.05
+picture_weight = 0.5
+code_weight = 0.25
+number_weight = 0.2
+language_weight = 0.05
+code_vetoes = true
+
+# What a person reads of a printing to tell it from the others, beside its name, set code,
+# number, and language: each label by the catalog's table and column it is read from.
+[recognition.labels]
+frame = "mtg_printings.frame"
+border = "mtg_printings.border"
+promo = "mtg_printings.promo"

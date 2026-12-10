@@ -1,0 +1,74 @@
+{
+  "name": "lifelink",
+  "rules": [
+    "702.15"
+  ],
+  "about": "Damage from a source with lifelink has its controller gain that much life as it is dealt, with no ability on the stack, whether it is dealt to a player or a creature. A creature with two instances of lifelink gains no more.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Vital Legionary",
+          "Twice-Vital Legionary"
+        ]
+      },
+      {
+        "battlefield": [
+          "Line Legionary"
+        ]
+      }
+    ]
+  },
+  "steps": [
+    {
+      "begin": {
+        "step": "declare_attackers",
+        "choose": [
+          {
+            "attack": {
+              "creature": "Vital Legionary",
+              "attacks": "player 1"
+            }
+          },
+          {
+            "attack": {
+              "creature": "Twice-Vital Legionary",
+              "attacks": "player 1"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "begin": {
+        "step": "declare_blockers",
+        "choose": [
+          {
+            "block": {
+              "creature": "Line Legionary",
+              "blocks": "Twice-Vital Legionary"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "begin": {
+        "step": "combat_damage"
+      }
+    },
+    {
+      "expect": {
+        "life": [
+          24,
+          18
+        ],
+        "stack": [],
+        "absent": [
+          "Line Legionary",
+          "Twice-Vital Legionary"
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,6 @@
+{"expected":{},"game":"mtg","name":"a search that can be read has no errors","query":"t:goblin mv<=2 (c:r or c:g)"}
+{"expected":{"errors":[{"code":"query.unknown_field","params":{"field":"pitch"},"span":{"end":5,"start":0}}]},"game":"mtg","name":"a field another game has is not a field of this one","query":"pitch:1"}
+{"expected":{"errors":[{"code":"query.unknown_value","params":{"field":"rarity","value":"shiny"},"span":{"end":7,"start":0}},{"code":"query.unknown_value","params":{"field":"color","value":"purple"},"span":{"end":16,"start":8}}]},"game":"mtg","name":"each value that is not one of a field's is an error of its own","query":"r:shiny c:purple"}
+{"expected":{"errors":[{"code":"query.unclosed_group","span":{"end":1,"start":0}}]},"game":"mtg","name":"a group never closed","query":"(t:goblin"}
+{"expected":{},"game":"fab","name":"a field of Flesh and Blood is read for Flesh and Blood","query":"pitch:1"}
+{"expected":{"errors":[{"code":"query.unknown_game","params":{"game":"chess"},"span":{"end":0,"start":0}}]},"game":"chess","name":"a game Riffle does not know","query":"t:queen"}

@@ -1,0 +1,7 @@
+version: 2
+
+models:
+  - name: stg_cardkingdom__pricelist__v1
+    description: One Card Kingdom price a row, by condition and by whether it sells or buys.
+    columns:
+      - {name: sku, data_tests: [present]}

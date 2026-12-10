@@ -1,0 +1,12 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "DELETE FROM sessions WHERE least(expires_at, idle_until) < now()",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": []
+  },
+  "hash": "9cd16f81a27bef906503786bfd5d8eb863f68bd31763c14eeefcee97dbe20047"
+}

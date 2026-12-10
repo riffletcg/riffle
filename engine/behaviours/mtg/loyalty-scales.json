@@ -1,0 +1,38 @@
+{
+  "language_version": "0.5.0",
+  "item_id": "loyalty-scales",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "printed-loyalty-is-put-on-as-it-enters"
+  ],
+  "behaviour": {
+    "name": "Loyalty Scales",
+    "cost": "{G}",
+    "types": [
+      "artifact"
+    ],
+    "abilities": [
+      {
+        "kind": "static",
+        "effect": {
+          "replacement": {
+            "event": {
+              "counters": {
+                "on": {
+                  "each": {
+                    "controller": "you"
+                  }
+                },
+                "counter": "loyalty"
+              }
+            },
+            "with": {
+              "plus": 1
+            }
+          }
+        }
+      }
+    ]
+  }
+}

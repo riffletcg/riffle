@@ -1,0 +1,99 @@
+{
+  "name": "enchant-restricts-the-target",
+  "rules": [
+    "303.4a",
+    "702.5a",
+    "601.2c"
+  ],
+  "about": "An Aura spell targets what its enchant ability names. With no creature of power 2 or less to target, the Aura may not be cast; once there is one, it may.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Plains",
+          "Forest",
+          "Forest"
+        ],
+        "hand": [
+          "Featherweight Charm",
+          "Grizzly Bears"
+        ]
+      },
+      {
+        "battlefield": [
+          "Permanent Ogre"
+        ]
+      }
+    ]
+  },
+  "steps": [
+    {
+      "expect": {
+        "cannot": [
+          {
+            "player": 0,
+            "cast": "Featherweight Charm"
+          }
+        ]
+      }
+    },
+    {
+      "cast": {
+        "player": 0,
+        "card": "Grizzly Bears",
+        "choose": [
+          {
+            "tap": "Forest"
+          },
+          {
+            "tap": "Forest"
+          }
+        ]
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "can": [
+          {
+            "player": 0,
+            "cast": "Featherweight Charm"
+          }
+        ]
+      }
+    },
+    {
+      "cast": {
+        "player": 0,
+        "card": "Featherweight Charm"
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "battlefield": [
+          {
+            "name": "Featherweight Charm",
+            "attached_to": "Grizzly Bears"
+          },
+          {
+            "name": "Grizzly Bears",
+            "keywords": [
+              "flying"
+            ]
+          },
+          {
+            "name": "Permanent Ogre",
+            "not_keywords": [
+              "flying"
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,45 @@
+{
+  "language_version": "0.5.0",
+  "item_id": "legion-blade",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "illegal-attachments-come-off",
+    "protection-sheds-attachments"
+  ],
+  "behaviour": {
+    "name": "Legion Blade",
+    "cost": "{1}",
+    "types": [
+      "artifact"
+    ],
+    "subtypes": [
+      "equipment"
+    ],
+    "abilities": [
+      {
+        "kind": "static",
+        "effect": {
+          "continuous": {
+            "affects": "attached",
+            "modify": [
+              {
+                "add_power_toughness": [
+                  2,
+                  0
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "kind": "keyword",
+        "keyword": "equip",
+        "cost": {
+          "mana": "{1}"
+        }
+      }
+    ]
+  }
+}

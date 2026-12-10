@@ -1,0 +1,3444 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://riffle.gg/contracts/results/schema.json",
+  "title": "The results of Riffle's core",
+  "description": "Every result of the core, as it is written in JSON. A result names the core that judged it in its stamp, and says what is wrong in problems or errors; an absent list is an empty one.",
+  "$defs": {
+    "stamp": {
+      "description": "What judged a result: the core's version, and the release whose data it read.",
+      "type": "object",
+      "properties": {
+        "core_version": {
+          "type": "string"
+        },
+        "release": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "core_version"
+      ],
+      "additionalProperties": false
+    },
+    "value": {
+      "description": "A value of a row or of a parameter: a boolean, a string, a number, a list of strings, or an object of strings.",
+      "anyOf": [
+        {
+          "type": "boolean"
+        },
+        {
+          "type": "string"
+        },
+        {
+          "type": "number"
+        },
+        {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        }
+      ]
+    },
+    "problem": {
+      "description": "Something wrong with a list or a document. The code's words are in the message files; the path is a JSON Pointer into what was judged.",
+      "type": "object",
+      "properties": {
+        "code": {
+          "type": "string"
+        },
+        "severity": {
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "path": {
+          "type": "string"
+        },
+        "params": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/value"
+          }
+        }
+      },
+      "required": [
+        "code",
+        "severity",
+        "path"
+      ],
+      "additionalProperties": false
+    },
+    "span": {
+      "description": "A stretch of text, counted in Unicode scalar values from the start.",
+      "type": "object",
+      "properties": {
+        "start": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "end": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "start",
+        "end"
+      ],
+      "additionalProperties": false
+    },
+    "query_error": {
+      "description": "Something wrong with search text, and where.",
+      "type": "object",
+      "properties": {
+        "code": {
+          "type": "string"
+        },
+        "span": {
+          "$ref": "#/$defs/span"
+        },
+        "params": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/value"
+          }
+        }
+      },
+      "required": [
+        "code",
+        "span"
+      ],
+      "additionalProperties": false
+    },
+    "choice": {
+      "description": "An option chosen for a unit.",
+      "type": "object",
+      "properties": {
+        "count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "name": {
+          "type": "string"
+        },
+        "points": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "count",
+        "name"
+      ],
+      "additionalProperties": false
+    },
+    "entry": {
+      "description": "One line of a list, read.",
+      "type": "object",
+      "properties": {
+        "line": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "input": {
+          "type": "string"
+        },
+        "count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "name": {
+          "type": "string"
+        },
+        "section": {
+          "type": "string"
+        },
+        "qualifier": {
+          "type": "string"
+        },
+        "set_code": {
+          "type": "string"
+        },
+        "collector_number": {
+          "type": "string"
+        },
+        "finish": {
+          "type": "string"
+        },
+        "points": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "options": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/choice"
+          }
+        },
+        "tags": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "external_id": {
+          "type": "string"
+        },
+        "edition": {
+          "type": "string"
+        },
+        "art_variation": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "line",
+        "input",
+        "count",
+        "name",
+        "section"
+      ],
+      "additionalProperties": false
+    },
+    "list_text": {
+      "description": "List text, read.",
+      "type": "object",
+      "properties": {
+        "stamp": {
+          "$ref": "#/$defs/stamp"
+        },
+        "game": {
+          "type": "string"
+        },
+        "entries": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/entry"
+          }
+        },
+        "title": {
+          "type": "string"
+        },
+        "problems": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/problem"
+          }
+        }
+      },
+      "required": [
+        "stamp",
+        "game",
+        "entries"
+      ],
+      "additionalProperties": false
+    },
+    "alternative": {
+      "type": "object",
+      "properties": {
+        "item_id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "product_id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "item_id",
+        "name"
+      ],
+      "additionalProperties": false
+    },
+    "resolved_entry": {
+      "description": "An entry and what it was matched to. An entry that was not matched has no item.",
+      "type": "object",
+      "properties": {
+        "entry": {
+          "$ref": "#/$defs/entry"
+        },
+        "item_id": {
+          "type": "string"
+        },
+        "product_id": {
+          "type": "string"
+        },
+        "how": {
+          "enum": [
+            "external_id",
+            "set_and_number",
+            "name",
+            "chosen"
+          ]
+        },
+        "alternatives": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/alternative"
+          }
+        }
+      },
+      "required": [
+        "entry"
+      ],
+      "additionalProperties": false
+    },
+    "resolved_list": {
+      "type": "object",
+      "properties": {
+        "stamp": {
+          "$ref": "#/$defs/stamp"
+        },
+        "game": {
+          "type": "string"
+        },
+        "entries": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/resolved_entry"
+          }
+        },
+        "problems": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/problem"
+          }
+        }
+      },
+      "required": [
+        "stamp",
+        "game",
+        "entries"
+      ],
+      "additionalProperties": false
+    },
+    "check": {
+      "description": "A list checked against a format in one market. A list that could not be judged is not_checked, never legal.",
+      "type": "object",
+      "properties": {
+        "stamp": {
+          "$ref": "#/$defs/stamp"
+        },
+        "game": {
+          "type": "string"
+        },
+        "format": {
+          "type": "string"
+        },
+        "market": {
+          "type": "string"
+        },
+        "verdict": {
+          "enum": [
+            "legal",
+            "not_legal",
+            "not_checked"
+          ]
+        },
+        "problems": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/problem"
+          }
+        }
+      },
+      "required": [
+        "stamp",
+        "game",
+        "format",
+        "market",
+        "verdict"
+      ],
+      "additionalProperties": false
+    },
+    "matches": {
+      "description": "The rows a search matched, with the name it asks for, or the errors in its text.",
+      "type": "object",
+      "properties": {
+        "stamp": {
+          "$ref": "#/$defs/stamp"
+        },
+        "ids": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "asked": {
+          "description": "The name the search asks for, folded as names are compared; absent when it asks for none.",
+          "type": "string"
+        },
+        "suggestion": {
+          "description": "When the search asks for a name and matches nothing, the nearest name a row has, as the release writes it, to offer as \"Did you mean\": from one to three edits away, and no more than one for every four letters of the name asked for, an edit being a letter added, dropped, or changed, or two side by side swapped. Absent otherwise, and when the name asked for is one a row has.",
+          "type": "string"
+        },
+        "errors": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/query_error"
+          }
+        }
+      },
+      "required": [
+        "stamp",
+        "ids"
+      ],
+      "additionalProperties": false
+    },
+    "search_dataset": {
+      "description": "A game's search dataset joined: a row for each printing, the names each item goes by, the printings a set and number are matched by, and the items a list can be built from, whose names and printings alone a list's lines are matched to.",
+      "type": "object",
+      "properties": {
+        "stamp": {
+          "$ref": "#/$defs/stamp"
+        },
+        "rows": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "fields": {
+                "type": "object",
+                "additionalProperties": {
+                  "$ref": "#/$defs/value"
+                }
+              }
+            },
+            "required": [
+              "id",
+              "fields"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "names": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "item_id": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "qualifier": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "item_id",
+              "name"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "products": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "product_id": {
+                "type": "string"
+              },
+              "item_id": {
+                "type": "string"
+              },
+              "set_code": {
+                "type": "string"
+              },
+              "collector_number": {
+                "type": "string"
+              },
+              "external_ids": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "card_id": {
+                "type": "string"
+              },
+              "edition": {
+                "type": "string"
+              },
+              "art_variation": {
+                "type": "string"
+              },
+              "frame": {
+                "type": "string"
+              },
+              "border": {
+                "type": "string"
+              },
+              "promo": {
+                "type": "boolean"
+              },
+              "pitch": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 3
+              }
+            },
+            "required": [
+              "product_id",
+              "item_id",
+              "set_code",
+              "collector_number"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "collectible": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "stamp",
+        "rows",
+        "names",
+        "products",
+        "collectible"
+      ],
+      "additionalProperties": false
+    },
+    "swaps": {
+      "description": "The swaps between every two of a set of lists' zones, by their places in the set: a swap is one card out and one in.",
+      "type": "object",
+      "properties": {
+        "stamp": {
+          "$ref": "#/$defs/stamp"
+        },
+        "swaps": {
+          "type": "array",
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        },
+        "problems": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/problem"
+          }
+        }
+      },
+      "required": [
+        "stamp",
+        "swaps"
+      ],
+      "additionalProperties": false
+    },
+    "shape": {
+      "description": "How a list plays: the share of its spells at each mana value from none upward, the last share holding every higher one too, and the share of its cards of each card type.",
+      "type": "object",
+      "properties": {
+        "stamp": {
+          "$ref": "#/$defs/stamp"
+        },
+        "curve": {
+          "type": "array",
+          "items": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          }
+        },
+        "types": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "card_type": {
+                "type": "string"
+              },
+              "share": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              }
+            },
+            "required": [
+              "card_type",
+              "share"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "stamp",
+        "curve",
+        "types"
+      ],
+      "additionalProperties": false
+    },
+    "exact": {
+      "description": "A probability as an exact fraction in lowest terms, with the nearest double.",
+      "type": "object",
+      "properties": {
+        "numerator": {
+          "type": "string",
+          "pattern": "^[0-9]+$"
+        },
+        "denominator": {
+          "type": "string",
+          "pattern": "^[1-9][0-9]*$"
+        },
+        "value": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        }
+      },
+      "required": [
+        "numerator",
+        "denominator",
+        "value"
+      ],
+      "additionalProperties": false
+    },
+    "odds": {
+      "type": "object",
+      "properties": {
+        "stamp": {
+          "$ref": "#/$defs/stamp"
+        },
+        "exactly": {
+          "$ref": "#/$defs/exact"
+        },
+        "at_least": {
+          "$ref": "#/$defs/exact"
+        },
+        "at_most": {
+          "$ref": "#/$defs/exact"
+        },
+        "problems": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/problem"
+          }
+        }
+      },
+      "required": [
+        "stamp"
+      ],
+      "additionalProperties": false
+    },
+    "chance": {
+      "type": "object",
+      "properties": {
+        "stamp": {
+          "$ref": "#/$defs/stamp"
+        },
+        "chance": {
+          "$ref": "#/$defs/exact"
+        },
+        "problems": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/problem"
+          }
+        }
+      },
+      "required": [
+        "stamp"
+      ],
+      "additionalProperties": false
+    },
+    "distribution": {
+      "type": "object",
+      "properties": {
+        "stamp": {
+          "$ref": "#/$defs/stamp"
+        },
+        "chances": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/exact"
+          }
+        },
+        "problems": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/problem"
+          }
+        }
+      },
+      "required": [
+        "stamp",
+        "chances"
+      ],
+      "additionalProperties": false
+    },
+    "kept": {
+      "type": "object",
+      "properties": {
+        "reached": {
+          "$ref": "#/$defs/exact"
+        },
+        "kept": {
+          "$ref": "#/$defs/exact"
+        },
+        "kept_by_now": {
+          "$ref": "#/$defs/exact"
+        }
+      },
+      "required": [
+        "reached",
+        "kept",
+        "kept_by_now"
+      ],
+      "additionalProperties": false
+    },
+    "mulligans": {
+      "type": "object",
+      "properties": {
+        "stamp": {
+          "$ref": "#/$defs/stamp"
+        },
+        "looks": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/kept"
+          }
+        },
+        "problems": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/problem"
+          }
+        }
+      },
+      "required": [
+        "stamp",
+        "looks"
+      ],
+      "additionalProperties": false
+    },
+    "castability": {
+      "type": "object",
+      "properties": {
+        "stamp": {
+          "$ref": "#/$defs/stamp"
+        },
+        "castable": {
+          "$ref": "#/$defs/exact"
+        },
+        "enough_sources": {
+          "$ref": "#/$defs/exact"
+        },
+        "given_enough": {
+          "$ref": "#/$defs/exact"
+        },
+        "problems": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/problem"
+          }
+        }
+      },
+      "required": [
+        "stamp"
+      ],
+      "additionalProperties": false
+    },
+    "hybrid": {
+      "description": "A symbol of a cost that can be paid in more than one way: one resource of any of its kinds, or instead a number of resources of any kind, or instead two life.",
+      "type": "object",
+      "properties": {
+        "kinds": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "generic": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "life": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "kinds",
+        "generic",
+        "life"
+      ],
+      "additionalProperties": false
+    },
+    "cost": {
+      "description": "A cost: resources of named kinds, a number payable with any kind, and the symbols that can be paid in more than one way.",
+      "type": "object",
+      "properties": {
+        "kinds": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "generic": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "hybrid": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/hybrid"
+          }
+        }
+      },
+      "required": [
+        "kinds",
+        "generic"
+      ],
+      "additionalProperties": false
+    },
+    "mana_cost": {
+      "description": "A mana cost as it is written, read into a cost, with each X counted as nothing and the number of X symbols apart. A cost that cannot be read has no cost and a problem for each symbol.",
+      "type": "object",
+      "properties": {
+        "stamp": {
+          "$ref": "#/$defs/stamp"
+        },
+        "cost": {
+          "$ref": "#/$defs/cost"
+        },
+        "x": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "problems": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/problem"
+          }
+        }
+      },
+      "required": [
+        "stamp",
+        "x"
+      ],
+      "additionalProperties": false
+    },
+    "proportion": {
+      "description": "A share of successes in a sample, with its interval and the method that gave it. A sample of nothing has no value and no interval.",
+      "type": "object",
+      "properties": {
+        "stamp": {
+          "$ref": "#/$defs/stamp"
+        },
+        "successes": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "n": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "value": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "interval_low": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "interval_high": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "level": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "exclusiveMaximum": 1
+        },
+        "method": {
+          "const": "wilson"
+        },
+        "method_version": {
+          "type": "string"
+        },
+        "problems": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/problem"
+          }
+        }
+      },
+      "required": [
+        "stamp",
+        "successes",
+        "n",
+        "level",
+        "method",
+        "method_version"
+      ],
+      "additionalProperties": false
+    },
+    "expected_win_rate": {
+      "description": "The match win rate an archetype can expect against a field, with its 95 % percentile bootstrap interval. A field of which nothing is covered has no value and no interval.",
+      "type": "object",
+      "properties": {
+        "stamp": {
+          "$ref": "#/$defs/stamp"
+        },
+        "n": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "value": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "interval_low": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "interval_high": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "covered": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "level": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "exclusiveMaximum": 1
+        },
+        "method": {
+          "const": "percentile_bootstrap"
+        },
+        "method_version": {
+          "type": "string"
+        },
+        "problems": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/problem"
+          }
+        }
+      },
+      "required": [
+        "stamp",
+        "n",
+        "covered",
+        "level",
+        "method",
+        "method_version"
+      ],
+      "additionalProperties": false
+    },
+    "bootstrap": {
+      "description": "How the bootstrap behind an expected win rate resamples: version 1 of the method, from a fixed seed, so the same matches give the same interval on every host.",
+      "type": "object",
+      "properties": {
+        "stamp": {
+          "$ref": "#/$defs/stamp"
+        },
+        "replicates": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "seed": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "stamp",
+        "replicates",
+        "seed"
+      ],
+      "additionalProperties": false
+    },
+    "standings": {
+      "description": "An event's players' places, best first, by the game's scoring: by points, then by each tiebreaker in turn, each read to nine decimal places. Players level on points and every tiebreaker share a place and are listed by id; a random tiebreaker draws each player's number from the seed given. Empty standings, and problems, when the scoring's numbers cannot be used.",
+      "type": "object",
+      "properties": {
+        "stamp": {
+          "$ref": "#/$defs/stamp"
+        },
+        "standings": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "player": {
+                "type": "string"
+              },
+              "place": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "points": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "wins": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "losses": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "draws": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "tiebreakers": {
+                "description": "The value of each of the scoring's tiebreakers, in its order.",
+                "type": "array",
+                "items": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1
+                }
+              }
+            },
+            "required": [
+              "player",
+              "place",
+              "points",
+              "wins",
+              "losses",
+              "draws",
+              "tiebreakers"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "problems": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/problem"
+          }
+        }
+      },
+      "required": [
+        "stamp",
+        "standings"
+      ],
+      "additionalProperties": false
+    },
+    "round": {
+      "description": "The tables of an event's next round, in order: two players, or one with a bye. Empty tables, and problems, when the scoring's numbers cannot be used.",
+      "type": "object",
+      "properties": {
+        "stamp": {
+          "$ref": "#/$defs/stamp"
+        },
+        "tables": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "first": {
+                "type": "string"
+              },
+              "second": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "first"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "problems": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/problem"
+          }
+        }
+      },
+      "required": [
+        "stamp",
+        "tables"
+      ],
+      "additionalProperties": false
+    },
+    "scoring": {
+      "description": "How a game scores a Swiss event: points for a match won, a match drawn, and a bye; whether a bye counts as a match played, won two games to none; and the tiebreakers that order equal points, first to last, each with the least share it counts. match_loss and opponents_match_loss place lower values higher.",
+      "type": "object",
+      "properties": {
+        "win": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "draw": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "bye": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "bye_is_played": {
+          "type": "boolean"
+        },
+        "tiebreakers": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "tiebreaker": {
+                "enum": [
+                  "opponents_match_win",
+                  "game_win",
+                  "opponents_game_win",
+                  "opponents_opponents_match_win",
+                  "cumulative_match_points",
+                  "match_loss",
+                  "opponents_match_loss",
+                  "opponents_cumulative_match_points",
+                  "random"
+                ]
+              },
+              "floor": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              }
+            },
+            "required": [
+              "tiebreaker",
+              "floor"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "win",
+        "draw",
+        "bye",
+        "bye_is_played",
+        "tiebreakers"
+      ],
+      "additionalProperties": false
+    },
+    "game_scoring": {
+      "description": "How a game scores a Swiss event, as its publisher's tournament rules set it: the Magic Tournament Rules' appendix C for mtg, and Legend Story Studios' Tournament Rules and Policy, appendix A.4, for fab. No scoring, and a problem, for a game the core does not know.",
+      "type": "object",
+      "properties": {
+        "stamp": {
+          "$ref": "#/$defs/stamp"
+        },
+        "scoring": {
+          "$ref": "#/$defs/scoring"
+        },
+        "problems": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/problem"
+          }
+        }
+      },
+      "required": [
+        "stamp"
+      ],
+      "additionalProperties": false
+    },
+    "event_plan": {
+      "description": "The Swiss rounds and top cut a game's tournament rules recommend for a number of players: the Magic Tournament Rules' appendix E for mtg, and the single-day table of the Tournament Rules and Policy's appendix A.2 for fab. No cut is absent. Rounds 0, and a problem, for a game the core does not know.",
+      "type": "object",
+      "properties": {
+        "stamp": {
+          "$ref": "#/$defs/stamp"
+        },
+        "rounds": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "cut": {
+          "type": "integer",
+          "minimum": 2
+        },
+        "problems": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/problem"
+          }
+        }
+      },
+      "required": [
+        "stamp",
+        "rounds"
+      ],
+      "additionalProperties": false
+    },
+    "cut_odds": {
+      "description": "Each player's chance of making an event's cut, in the order of the standings before this round, and the asked player's chances after each result of this round. method is exact when every outcome of the matches left, ten at most, was counted with its chance, and monte_carlo when the event was played out the given number of runs from the seed, when each chance is the mean over the runs with its standard error. pairings/README.md gives the rules of the projection. Empty players, and problems, when the projection's numbers cannot be used.",
+      "type": "object",
+      "properties": {
+        "stamp": {
+          "$ref": "#/$defs/stamp"
+        },
+        "method": {
+          "enum": [
+            "exact",
+            "monte_carlo"
+          ]
+        },
+        "players": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "player": {
+                "type": "string"
+              },
+              "cut": {
+                "$ref": "#/$defs/cut_chance"
+              }
+            },
+            "required": [
+              "player",
+              "cut"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "this_round": {
+          "type": "object",
+          "properties": {
+            "player": {
+              "type": "string"
+            },
+            "opponent": {
+              "type": "string"
+            },
+            "win": {
+              "$ref": "#/$defs/cut_chance"
+            },
+            "draw": {
+              "$ref": "#/$defs/cut_chance"
+            },
+            "loss": {
+              "$ref": "#/$defs/cut_chance"
+            }
+          },
+          "required": [
+            "player",
+            "opponent",
+            "win",
+            "draw",
+            "loss"
+          ],
+          "additionalProperties": false
+        },
+        "problems": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/problem"
+          }
+        }
+      },
+      "required": [
+        "stamp",
+        "method",
+        "players"
+      ],
+      "additionalProperties": false
+    },
+    "cut_chance": {
+      "description": "A chance of making the cut, from 0 to 1, and its standard error when it was estimated.",
+      "type": "object",
+      "properties": {
+        "chance": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "error": {
+          "type": "number",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "chance"
+      ],
+      "additionalProperties": false
+    },
+    "ordered": {
+      "description": "The ids of a search's items in the order its answer shows them: those whose own name, folded, is the name asked for first, then those whose name starts with it, then the rest, each by folded name and then by id.",
+      "type": "object",
+      "properties": {
+        "stamp": {
+          "$ref": "#/$defs/stamp"
+        },
+        "ids": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "stamp",
+        "ids"
+      ],
+      "additionalProperties": false
+    },
+    "text_found": {
+      "description": "The entries a text search found, by their places in the entries searched, counted from zero: those with a part that is the search first, then those with a part that starts with it, then those with a part that holds every word, then the rest; within each, by the earliest such part, then in the order given.",
+      "type": "object",
+      "properties": {
+        "stamp": {
+          "$ref": "#/$defs/stamp"
+        },
+        "positions": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      },
+      "required": [
+        "stamp",
+        "positions"
+      ],
+      "additionalProperties": false
+    },
+    "candidate": {
+      "description": "One product a scanned card might be. picture is how alike the fingerprints are; score joins it with the text that was read; excluded says why a candidate was set aside.",
+      "type": "object",
+      "properties": {
+        "product_id": {
+          "type": "string"
+        },
+        "finish": {
+          "type": "string"
+        },
+        "lang": {
+          "type": "string"
+        },
+        "picture": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "score": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "illustration_id": {
+          "type": "string"
+        },
+        "printed_code": {
+          "type": "string"
+        },
+        "printed_number": {
+          "type": "string"
+        },
+        "excluded": {
+          "enum": [
+            "thin_margin",
+            "code_veto",
+            "lock",
+            "no_match"
+          ]
+        }
+      },
+      "required": [
+        "product_id",
+        "finish",
+        "lang",
+        "picture",
+        "score"
+      ],
+      "additionalProperties": false
+    },
+    "scan": {
+      "description": "What the core decided about one card, with the numbers it decided by.",
+      "type": "object",
+      "properties": {
+        "stamp": {
+          "$ref": "#/$defs/stamp"
+        },
+        "outcome": {
+          "enum": [
+            "accept",
+            "ask",
+            "refuse"
+          ]
+        },
+        "score": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "margin": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "threshold": {
+          "type": "number"
+        },
+        "required_margin": {
+          "type": "number"
+        },
+        "reason": {
+          "enum": [
+            "thin_margin",
+            "code_veto",
+            "lock",
+            "no_match"
+          ]
+        },
+        "product_id": {
+          "type": "string"
+        },
+        "finish": {
+          "type": "string"
+        },
+        "model_version": {
+          "type": "string"
+        },
+        "candidates": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/candidate"
+          }
+        },
+        "problems": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/problem"
+          }
+        }
+      },
+      "required": [
+        "stamp",
+        "outcome",
+        "score",
+        "margin",
+        "threshold",
+        "required_margin"
+      ],
+      "additionalProperties": false
+    },
+    "photo_reading": {
+      "description": "What a photograph of a card gives a scan: its fingerprint as base64url text without padding, made by the method its index names; what its printed text shows; and reader, the method the fingerprint was made by.",
+      "type": "object",
+      "properties": {
+        "stamp": {
+          "$ref": "#/$defs/stamp"
+        },
+        "fingerprint": {
+          "type": "string"
+        },
+        "signals": {
+          "$ref": "#/$defs/signals"
+        },
+        "reader": {
+          "type": "string"
+        },
+        "problems": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/problem"
+          }
+        }
+      },
+      "required": [
+        "stamp",
+        "signals"
+      ],
+      "additionalProperties": false
+    },
+    "index_info": {
+      "description": "What a recognition index says about itself.",
+      "type": "object",
+      "properties": {
+        "stamp": {
+          "$ref": "#/$defs/stamp"
+        },
+        "fingerprint_bytes": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "entries": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "game": {
+          "type": "string"
+        },
+        "model_version": {
+          "type": "string"
+        },
+        "metric": {
+          "enum": [
+            "hamming",
+            "cosine"
+          ]
+        },
+        "problems": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/problem"
+          }
+        }
+      },
+      "required": [
+        "stamp",
+        "fingerprint_bytes",
+        "entries"
+      ],
+      "additionalProperties": false
+    },
+    "built_index": {
+      "description": "A recognition index as the bytes of its file.",
+      "type": "object",
+      "properties": {
+        "stamp": {
+          "$ref": "#/$defs/stamp"
+        },
+        "bytes": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 255
+          }
+        },
+        "problems": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/problem"
+          }
+        }
+      },
+      "required": [
+        "stamp",
+        "bytes"
+      ],
+      "additionalProperties": false
+    },
+    "calibration": {
+      "description": "A threshold and margin measured on labelled cards, and how many of the cards they accept rightly and wrongly. Both are absent when no card was ranked rightly.",
+      "type": "object",
+      "properties": {
+        "stamp": {
+          "$ref": "#/$defs/stamp"
+        },
+        "threshold": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "margin": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "accepted_right": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "accepted_wrong": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "stamp",
+        "accepted_right",
+        "accepted_wrong"
+      ],
+      "additionalProperties": false
+    },
+    "kdf_params": {
+      "description": "How a passphrase was stretched into a key.",
+      "type": "object",
+      "properties": {
+        "algorithm": {
+          "type": "string"
+        },
+        "memory_kib": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "iterations": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "parallelism": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "salt": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "algorithm",
+        "memory_kib",
+        "iterations",
+        "parallelism",
+        "salt"
+      ],
+      "additionalProperties": false
+    },
+    "account_keys": {
+      "description": "The parts of a new account's keys that the service stores.",
+      "type": "object",
+      "properties": {
+        "key_id": {
+          "type": "string"
+        },
+        "wrapped_by_recovery": {
+          "type": "string"
+        },
+        "recovery_wrapped_by_master": {
+          "type": "string"
+        },
+        "public_key": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "key_id",
+        "wrapped_by_recovery",
+        "recovery_wrapped_by_master",
+        "public_key"
+      ],
+      "additionalProperties": false
+    },
+    "new_account": {
+      "description": "A new account's keys: the master key and the recovery words for the device, and the wrapped forms for the service.",
+      "type": "object",
+      "properties": {
+        "stamp": {
+          "$ref": "#/$defs/stamp"
+        },
+        "master_key": {
+          "type": "string"
+        },
+        "recovery_words": {
+          "type": "string"
+        },
+        "keys": {
+          "$ref": "#/$defs/account_keys"
+        },
+        "problems": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/problem"
+          }
+        }
+      },
+      "required": [
+        "stamp"
+      ],
+      "additionalProperties": false
+    },
+    "sealed": {
+      "description": "Something protected, which may be stored and sent: a wrapped key or a ciphertext.",
+      "type": "object",
+      "properties": {
+        "stamp": {
+          "$ref": "#/$defs/stamp"
+        },
+        "sealed": {
+          "type": "string"
+        },
+        "problems": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/problem"
+          }
+        }
+      },
+      "required": [
+        "stamp"
+      ],
+      "additionalProperties": false
+    },
+    "opened": {
+      "description": "A secret in the clear: a key, a row's contents, or the recovery words.",
+      "type": "object",
+      "properties": {
+        "stamp": {
+          "$ref": "#/$defs/stamp"
+        },
+        "opened": {
+          "type": "string"
+        },
+        "problems": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/problem"
+          }
+        }
+      },
+      "required": [
+        "stamp"
+      ],
+      "additionalProperties": false
+    },
+    "passphrase_wrap": {
+      "description": "A master key wrapped by a passphrase, with how the passphrase was stretched.",
+      "type": "object",
+      "properties": {
+        "stamp": {
+          "$ref": "#/$defs/stamp"
+        },
+        "sealed": {
+          "type": "string"
+        },
+        "kdf_params": {
+          "$ref": "#/$defs/kdf_params"
+        },
+        "problems": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/problem"
+          }
+        }
+      },
+      "required": [
+        "stamp"
+      ],
+      "additionalProperties": false
+    },
+    "space_key": {
+      "description": "A key that encrypts a space's rows, with the id that travels with every ciphertext.",
+      "type": "object",
+      "properties": {
+        "key_id": {
+          "type": "string"
+        },
+        "key": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "key_id",
+        "key"
+      ],
+      "additionalProperties": false
+    },
+    "new_space_key": {
+      "description": "A new space key for the device, and its wrapped form for the service.",
+      "type": "object",
+      "properties": {
+        "stamp": {
+          "$ref": "#/$defs/stamp"
+        },
+        "key": {
+          "$ref": "#/$defs/space_key"
+        },
+        "wrapped_by_master": {
+          "type": "string"
+        },
+        "problems": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/problem"
+          }
+        }
+      },
+      "required": [
+        "stamp"
+      ],
+      "additionalProperties": false
+    },
+    "device_keys": {
+      "description": "A device's own key pair.",
+      "type": "object",
+      "properties": {
+        "stamp": {
+          "$ref": "#/$defs/stamp"
+        },
+        "public_key": {
+          "type": "string"
+        },
+        "secret_key": {
+          "type": "string"
+        },
+        "problems": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/problem"
+          }
+        }
+      },
+      "required": [
+        "stamp"
+      ],
+      "additionalProperties": false
+    },
+    "applied": {
+      "description": "What applying an operation on the device gave: the row it made or changed.",
+      "type": "object",
+      "properties": {
+        "stamp": {
+          "$ref": "#/$defs/stamp"
+        },
+        "row_id": {
+          "type": "string"
+        },
+        "problems": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/problem"
+          }
+        }
+      },
+      "required": [
+        "stamp"
+      ],
+      "additionalProperties": false
+    },
+    "applied_all": {
+      "description": "What applying operations together on the device gave: the row each made or changed, in order, when all were applied; or, when one could not be, none applied, and the place of the first that could not be with its problem.",
+      "type": "object",
+      "properties": {
+        "stamp": {
+          "$ref": "#/$defs/stamp"
+        },
+        "row_ids": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "failed_at": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "problems": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/problem"
+          }
+        }
+      },
+      "required": [
+        "stamp"
+      ],
+      "additionalProperties": false
+    },
+    "change": {
+      "description": "A change as a device sends it: a named operation on one row. With a key_id the payload is ciphertext; without one it is the row's JSON.",
+      "type": "object",
+      "properties": {
+        "change_id": {
+          "type": "string"
+        },
+        "space_id": {
+          "type": "string"
+        },
+        "entity": {
+          "type": "string"
+        },
+        "row_id": {
+          "type": "string"
+        },
+        "operation": {
+          "type": "string"
+        },
+        "protocol_version": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "client_version": {
+          "type": "string"
+        },
+        "core_version": {
+          "type": "string"
+        },
+        "base_version": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "key_id": {
+          "type": "string"
+        },
+        "payload": {
+          "type": "string"
+        },
+        "consumes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "change_id",
+        "space_id",
+        "entity",
+        "row_id",
+        "operation",
+        "protocol_version",
+        "client_version",
+        "core_version"
+      ],
+      "additionalProperties": false
+    },
+    "answer": {
+      "description": "The service's answer to one change.",
+      "type": "object",
+      "properties": {
+        "change_id": {
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "accepted",
+            "stale",
+            "gone",
+            "refused",
+            "update_required",
+            "erased"
+          ]
+        },
+        "number": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "version": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "key_id": {
+          "type": "string"
+        },
+        "payload": {
+          "type": "string"
+        },
+        "code": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "change_id",
+        "kind"
+      ],
+      "additionalProperties": false
+    },
+    "accepted_change": {
+      "description": "One accepted change, or one row of a whole download, as the service holds it.",
+      "type": "object",
+      "properties": {
+        "number": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "entity": {
+          "type": "string"
+        },
+        "row_id": {
+          "type": "string"
+        },
+        "version": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "operation": {
+          "type": "string"
+        },
+        "protocol_version": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "key_id": {
+          "type": "string"
+        },
+        "payload": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "number",
+        "entity",
+        "row_id",
+        "version",
+        "operation",
+        "protocol_version"
+      ],
+      "additionalProperties": false
+    },
+    "pulled": {
+      "description": "A checkpoint: what the service holds up to a number.",
+      "type": "object",
+      "properties": {
+        "kind": {
+          "enum": [
+            "changes",
+            "snapshot",
+            "resync",
+            "erased"
+          ]
+        },
+        "number": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "changes": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/accepted_change"
+          }
+        }
+      },
+      "required": [
+        "kind",
+        "number"
+      ],
+      "additionalProperties": false
+    },
+    "outgoing": {
+      "description": "The changes a device has not had answered, in the order to send them.",
+      "type": "object",
+      "properties": {
+        "stamp": {
+          "$ref": "#/$defs/stamp"
+        },
+        "changes": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/change"
+          }
+        },
+        "problems": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/problem"
+          }
+        }
+      },
+      "required": [
+        "stamp"
+      ],
+      "additionalProperties": false
+    },
+    "progress": {
+      "description": "Where a device stands after a step of sync: what to do next, the last checkpoint, the changes still to be answered, the things the person did that they make up, and how many notices wait.",
+      "type": "object",
+      "properties": {
+        "stamp": {
+          "$ref": "#/$defs/stamp"
+        },
+        "state": {
+          "enum": [
+            "idle",
+            "send",
+            "download",
+            "update_required",
+            "erased"
+          ]
+        },
+        "applied": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "queued": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "notices": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "things_waiting": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "problems": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/problem"
+          }
+        }
+      },
+      "required": [
+        "stamp",
+        "state",
+        "applied",
+        "queued",
+        "notices",
+        "things_waiting"
+      ],
+      "additionalProperties": false
+    },
+    "entity_digest": {
+      "description": "The rows of one kind that both sides should hold: how many, and a digest of their ids and versions.",
+      "type": "object",
+      "properties": {
+        "entity": {
+          "type": "string"
+        },
+        "count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "digest": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        }
+      },
+      "required": [
+        "entity",
+        "count",
+        "digest"
+      ],
+      "additionalProperties": false
+    },
+    "verification": {
+      "description": "A device's digests, and, held against the service's, whether the two agree. unsent is the queue as a JSON document, kept when the device must download the space again.",
+      "type": "object",
+      "properties": {
+        "stamp": {
+          "$ref": "#/$defs/stamp"
+        },
+        "matches": {
+          "type": "boolean"
+        },
+        "entities": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/entity_digest"
+          }
+        },
+        "unsent": {
+          "type": "string"
+        },
+        "problems": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/problem"
+          }
+        }
+      },
+      "required": [
+        "stamp",
+        "matches"
+      ],
+      "additionalProperties": false
+    },
+    "notice": {
+      "description": "Something sync did that the person should see. detail is a JSON object.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "kind": {
+          "type": "string"
+        },
+        "entity": {
+          "type": "string"
+        },
+        "row_id": {
+          "type": "string"
+        },
+        "detail": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "kind",
+        "entity",
+        "row_id",
+        "detail"
+      ],
+      "additionalProperties": false
+    },
+    "record": {
+      "description": "A row of the local database. record is a JSON object.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "version": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "record": {
+          "type": "string"
+        },
+        "pending": {
+          "type": "boolean"
+        },
+        "quantity": {
+          "type": "integer"
+        },
+        "current": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "id",
+        "version",
+        "record",
+        "pending"
+      ],
+      "additionalProperties": false
+    },
+    "rows": {
+      "description": "What the local database holds: the rows asked for, and what waits to be shown.",
+      "type": "object",
+      "properties": {
+        "stamp": {
+          "$ref": "#/$defs/stamp"
+        },
+        "rows": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/record"
+          }
+        },
+        "notices": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/notice"
+          }
+        },
+        "problems": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/problem"
+          }
+        }
+      },
+      "required": [
+        "stamp"
+      ],
+      "additionalProperties": false
+    },
+    "card_count": {
+      "description": "A card, by the game client's own number for it, and how many.",
+      "type": "object",
+      "properties": {
+        "card": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "count": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "card",
+        "count"
+      ],
+      "additionalProperties": false
+    },
+    "logged_deck": {
+      "description": "A deck as a game client's log holds it.",
+      "type": "object",
+      "properties": {
+        "main": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/card_count"
+          }
+        },
+        "event": {
+          "type": "string"
+        },
+        "sideboard": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/card_count"
+          }
+        },
+        "command": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/card_count"
+          }
+        },
+        "companions": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/card_count"
+          }
+        }
+      },
+      "required": [
+        "main"
+      ],
+      "additionalProperties": false
+    },
+    "logged_game": {
+      "description": "One game of a match, from the person's own side.",
+      "type": "object",
+      "properties": {
+        "number": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "mulligans": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "on_the_play": {
+          "type": "boolean"
+        },
+        "won": {
+          "type": "boolean"
+        },
+        "turns": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "deck": {
+          "$ref": "#/$defs/logged_deck"
+        },
+        "opponent_cards": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      },
+      "required": [
+        "number",
+        "mulligans"
+      ],
+      "additionalProperties": false
+    },
+    "logged_match": {
+      "description": "One match. started_at is in milliseconds since the start of 1970 in UTC.",
+      "type": "object",
+      "properties": {
+        "match_id": {
+          "type": "string"
+        },
+        "games": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/logged_game"
+          }
+        },
+        "event": {
+          "type": "string"
+        },
+        "started_at": {
+          "type": "integer"
+        },
+        "won": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "match_id",
+        "games"
+      ],
+      "additionalProperties": false
+    },
+    "logged_pick": {
+      "description": "One pick of a draft: what was shown, when the log says, and what was taken.",
+      "type": "object",
+      "properties": {
+        "pack": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "pick": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "picked": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "shown": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      },
+      "required": [
+        "pack",
+        "pick",
+        "picked"
+      ],
+      "additionalProperties": false
+    },
+    "logged_draft": {
+      "description": "The picks of one draft.",
+      "type": "object",
+      "properties": {
+        "event": {
+          "type": "string"
+        },
+        "picks": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/logged_pick"
+          }
+        }
+      },
+      "required": [
+        "event",
+        "picks"
+      ],
+      "additionalProperties": false
+    },
+    "rank_reading": {
+      "description": "A reading of the person's rank on one ladder.",
+      "type": "object",
+      "properties": {
+        "ladder": {
+          "type": "string"
+        },
+        "class": {
+          "type": "string"
+        },
+        "level": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "step": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "ladder"
+      ],
+      "additionalProperties": false
+    },
+    "counter": {
+      "description": "A count the client keeps, by the client's own name for it.",
+      "type": "object",
+      "properties": {
+        "counter": {
+          "type": "string"
+        },
+        "value": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "counter",
+        "value"
+      ],
+      "additionalProperties": false
+    },
+    "logged_inventory": {
+      "description": "A snapshot of what the person holds in the client.",
+      "type": "object",
+      "properties": {
+        "counters": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/counter"
+          }
+        },
+        "cards": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/card_count"
+          }
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "game_log": {
+      "description": "A game client's log, read: the person's own games, with nothing that names an account, a player, or a computer. lines counts the log's lines and unknown the messages that were not understood.",
+      "type": "object",
+      "properties": {
+        "stamp": {
+          "$ref": "#/$defs/stamp"
+        },
+        "client": {
+          "type": "string"
+        },
+        "lines": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "unknown": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "client_version": {
+          "type": "string"
+        },
+        "matches": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/logged_match"
+          }
+        },
+        "decks": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/logged_deck"
+          }
+        },
+        "drafts": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/logged_draft"
+          }
+        },
+        "ranks": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/rank_reading"
+          }
+        },
+        "inventories": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/logged_inventory"
+          }
+        },
+        "problems": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/problem"
+          }
+        }
+      },
+      "required": [
+        "stamp",
+        "client",
+        "lines",
+        "unknown"
+      ],
+      "additionalProperties": false
+    },
+    "signals": {
+      "description": "The code, number, and language a card's printed text shows, each absent when it was not legible.",
+      "type": "object",
+      "properties": {
+        "code": {
+          "type": "string"
+        },
+        "number": {
+          "type": "string"
+        },
+        "language": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    },
+    "distance": {
+      "description": "How far apart two shapes are: the length of the straight line between them, absent when they cannot be compared.",
+      "type": "object",
+      "properties": {
+        "stamp": {
+          "$ref": "#/$defs/stamp"
+        },
+        "distance": {
+          "type": "number",
+          "minimum": 0
+        },
+        "problems": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/problem"
+          }
+        }
+      },
+      "required": [
+        "stamp"
+      ],
+      "additionalProperties": false
+    },
+    "normalized": {
+      "description": "A text in one of the normal forms names are kept in: folded, a seed's, or a handle's.",
+      "type": "object",
+      "properties": {
+        "stamp": {
+          "$ref": "#/$defs/stamp"
+        },
+        "text": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "stamp",
+        "text"
+      ],
+      "additionalProperties": false
+    },
+    "cards_seen": {
+      "description": "The cards a player has seen by a turn.",
+      "type": "object",
+      "properties": {
+        "stamp": {
+          "$ref": "#/$defs/stamp"
+        },
+        "cards": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "stamp",
+        "cards"
+      ],
+      "additionalProperties": false
+    },
+    "query_check": {
+      "description": "The errors in search text; none when it can be read.",
+      "type": "object",
+      "properties": {
+        "stamp": {
+          "$ref": "#/$defs/stamp"
+        },
+        "errors": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/query_error"
+          }
+        }
+      },
+      "required": [
+        "stamp"
+      ],
+      "additionalProperties": false
+    },
+    "printed": {
+      "description": "What the lines of text read from a card show of its printing.",
+      "type": "object",
+      "properties": {
+        "stamp": {
+          "$ref": "#/$defs/stamp"
+        },
+        "signals": {
+          "$ref": "#/$defs/signals"
+        }
+      },
+      "required": [
+        "stamp",
+        "signals"
+      ],
+      "additionalProperties": false
+    },
+    "resealed": {
+      "description": "The rows queued to be sent again under a space's current key, and the ids of the other keys an accepted row is still sealed under.",
+      "type": "object",
+      "properties": {
+        "stamp": {
+          "$ref": "#/$defs/stamp"
+        },
+        "queued": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "held": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "problems": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/problem"
+          }
+        }
+      },
+      "required": [
+        "stamp",
+        "queued"
+      ],
+      "additionalProperties": false
+    },
+    "stack_count": {
+      "description": "A count of a stack of cards shown to the camera one at a time, frame by frame: the frames that must agree, what the last frame showed, the product offered for it, how many frames in a row have shown the same, whether it has been counted, and whether the last frame is the one to act on. It is a step's state, not a judgement, so it has no stamp.",
+      "type": "object",
+      "properties": {
+        "steady_frames": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "card": {
+          "type": "boolean"
+        },
+        "offered": {
+          "type": "string"
+        },
+        "run": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "counted": {
+          "type": "boolean"
+        },
+        "counts": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "steady_frames",
+        "card",
+        "run",
+        "counted",
+        "counts"
+      ],
+      "additionalProperties": false
+    },
+    "printing": {
+      "description": "One printing of a card, by what is printed on it. A game that prints no card id or edition, such as Magic, has none. Magic's frame, border, and promo, as Scryfall gives them, describe a printing and never tell two apart; a game that prints none has none.",
+      "type": "object",
+      "properties": {
+        "game": {
+          "type": "string"
+        },
+        "card_id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "set_code": {
+          "type": "string"
+        },
+        "edition": {
+          "type": "string"
+        },
+        "collector_number": {
+          "type": "string"
+        },
+        "art_variation": {
+          "type": "string"
+        },
+        "pitch": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 3
+        },
+        "language": {
+          "type": "string"
+        },
+        "frame": {
+          "type": "string"
+        },
+        "border": {
+          "type": "string"
+        },
+        "promo": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "game",
+        "name",
+        "set_code",
+        "language"
+      ],
+      "additionalProperties": false
+    },
+    "holding": {
+      "description": "What the copies in one lot share: a printing in one finish and condition.",
+      "type": "object",
+      "properties": {
+        "printing": {
+          "$ref": "#/$defs/printing"
+        },
+        "finish": {
+          "type": "string"
+        },
+        "condition": {
+          "enum": [
+            "near_mint",
+            "lightly_played",
+            "moderately_played",
+            "heavily_played",
+            "damaged"
+          ]
+        }
+      },
+      "required": [
+        "printing",
+        "finish"
+      ],
+      "additionalProperties": false
+    },
+    "product_printing": {
+      "description": "A printing with the product id an index names it by, and the id of the item it is a printing of.",
+      "type": "object",
+      "properties": {
+        "product_id": {
+          "type": "string"
+        },
+        "item_id": {
+          "type": "string"
+        },
+        "printing": {
+          "$ref": "#/$defs/printing"
+        }
+      },
+      "required": [
+        "product_id",
+        "item_id",
+        "printing"
+      ],
+      "additionalProperties": false
+    },
+    "lot": {
+      "description": "One or more copies of one printing in one finish and condition, with the newest scan whose copy it holds. Times are RFC 3339 to the millisecond, with the offset they were read in.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "holding": {
+          "$ref": "#/$defs/holding"
+        },
+        "quantity": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "first_saved": {
+          "type": "string"
+        },
+        "last_changed": {
+          "type": "string"
+        },
+        "newest_scan": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "holding",
+        "quantity",
+        "first_saved",
+        "last_changed"
+      ],
+      "additionalProperties": false
+    },
+    "scan_record": {
+      "description": "One card shown to the scanner: what it decided alone, and what is saved in the end.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "scanned_at": {
+          "type": "string"
+        },
+        "decision": {
+          "enum": [
+            "accepted",
+            "asked",
+            "refused"
+          ]
+        },
+        "offered": {
+          "$ref": "#/$defs/holding"
+        },
+        "score": {
+          "type": "number"
+        },
+        "method": {
+          "type": "string"
+        },
+        "saved": {
+          "$ref": "#/$defs/holding"
+        },
+        "lot_id": {
+          "type": "string"
+        },
+        "corrected": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "id",
+        "scanned_at",
+        "decision",
+        "method",
+        "corrected"
+      ],
+      "additionalProperties": false
+    },
+    "saved": {
+      "description": "The scanner's saved cards: the lots that hold a copy and every scan, oldest first.",
+      "type": "object",
+      "properties": {
+        "stamp": {
+          "$ref": "#/$defs/stamp"
+        },
+        "lots": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/lot"
+          }
+        },
+        "scans": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/scan_record"
+          }
+        },
+        "problems": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/problem"
+          }
+        }
+      },
+      "required": [
+        "stamp"
+      ],
+      "additionalProperties": false
+    },
+    "recorded": {
+      "description": "What recording a scan, or moving its copy, gave: the scan.",
+      "type": "object",
+      "properties": {
+        "stamp": {
+          "$ref": "#/$defs/stamp"
+        },
+        "scan_id": {
+          "type": "string"
+        },
+        "problems": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/problem"
+          }
+        }
+      },
+      "required": [
+        "stamp"
+      ],
+      "additionalProperties": false
+    },
+    "scan_settings": {
+      "description": "A scan session's settings: its mode, its locks, and how many candidates a scan lists.",
+      "type": "object",
+      "properties": {
+        "mode": {
+          "enum": [
+            "ask",
+            "first_match"
+          ]
+        },
+        "set_lock": {
+          "type": "string"
+        },
+        "language_lock": {
+          "type": "string"
+        },
+        "candidates": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "mode",
+        "candidates"
+      ],
+      "additionalProperties": false
+    },
+    "session_settings": {
+      "description": "What a scan session keeps for the next time the app is opened: how it scans, the finish and condition new copies are saved with, and whether the first-run screen has been read.",
+      "type": "object",
+      "properties": {
+        "scan": {
+          "$ref": "#/$defs/scan_settings"
+        },
+        "finish": {
+          "type": "string"
+        },
+        "condition": {
+          "enum": [
+            "near_mint",
+            "lightly_played",
+            "moderately_played",
+            "heavily_played",
+            "damaged"
+          ]
+        },
+        "welcomed": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "scan",
+        "finish",
+        "welcomed"
+      ],
+      "additionalProperties": false
+    },
+    "kept_settings": {
+      "description": "A scan session's settings as the local database keeps them, or the usual ones.",
+      "type": "object",
+      "properties": {
+        "stamp": {
+          "$ref": "#/$defs/stamp"
+        },
+        "settings": {
+          "$ref": "#/$defs/session_settings"
+        },
+        "problems": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/problem"
+          }
+        }
+      },
+      "required": [
+        "stamp",
+        "settings"
+      ],
+      "additionalProperties": false
+    },
+    "printing_choices": {
+      "description": "What a person chooses from when saving a copy of a game's card by hand: whether the game prints a card id, its finishes and editions, and the conditions.",
+      "type": "object",
+      "properties": {
+        "stamp": {
+          "$ref": "#/$defs/stamp"
+        },
+        "prints_card_id": {
+          "type": "boolean"
+        },
+        "finishes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "editions": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "conditions": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "near_mint",
+              "lightly_played",
+              "moderately_played",
+              "heavily_played",
+              "damaged"
+            ]
+          }
+        },
+        "problems": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/problem"
+          }
+        }
+      },
+      "required": [
+        "stamp",
+        "prints_card_id"
+      ],
+      "additionalProperties": false
+    },
+    "printings": {
+      "description": "A printings file as it was read: each product's printing, in the order of the products' ids.",
+      "type": "object",
+      "properties": {
+        "stamp": {
+          "$ref": "#/$defs/stamp"
+        },
+        "printings": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/product_printing"
+          }
+        },
+        "problems": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/problem"
+          }
+        }
+      },
+      "required": [
+        "stamp"
+      ],
+      "additionalProperties": false
+    },
+    "collection_row": {
+      "description": "One row of a collection file: copies of one printing in one finish and condition, the line it starts on, and what the file gives besides, such as what one copy cost.",
+      "type": "object",
+      "properties": {
+        "line": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "holding": {
+          "$ref": "#/$defs/holding"
+        },
+        "quantity": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "unit_cost": {
+          "$ref": "#/$defs/money"
+        },
+        "external_id": {
+          "type": "string"
+        },
+        "lot_id": {
+          "type": "string"
+        },
+        "first_saved": {
+          "type": "string"
+        },
+        "last_changed": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "line",
+        "holding",
+        "quantity"
+      ],
+      "additionalProperties": false
+    },
+    "collection": {
+      "description": "A collection file read into rows, in the layout that fits its header, with a problem for every row that could not be read and a count of the rows of no copies left out. A file no layout fits has no layout and no rows.",
+      "type": "object",
+      "properties": {
+        "stamp": {
+          "$ref": "#/$defs/stamp"
+        },
+        "layout": {
+          "enum": [
+            "collection_csv",
+            "manabox",
+            "moxfield",
+            "archidekt",
+            "dragon_shield",
+            "tcgplayer_app",
+            "tcgplayer_seller"
+          ]
+        },
+        "rows": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/collection_row"
+          }
+        },
+        "skipped_empty": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "problems": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/problem"
+          }
+        }
+      },
+      "required": [
+        "stamp",
+        "skipped_empty"
+      ],
+      "additionalProperties": false
+    },
+    "file_text": {
+      "description": "The text of a file the core wrote, such as collection.csv, to be saved as UTF-8 with no byte-order mark.",
+      "type": "object",
+      "properties": {
+        "stamp": {
+          "$ref": "#/$defs/stamp"
+        },
+        "text": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "stamp",
+        "text"
+      ],
+      "additionalProperties": false
+    },
+    "money": {
+      "description": "An amount of money in one currency: a decimal with at most six places, written as text and never as a number, beside the code of its currency.",
+      "type": "object",
+      "properties": {
+        "amount": {
+          "type": "string",
+          "pattern": "^-?(0|[1-9][0-9]{0,11})(\\.[0-9]{0,5}[1-9])?$"
+        },
+        "currency": {
+          "type": "string",
+          "pattern": "^[A-Z][A-Z0-9_]{1,11}$"
+        }
+      },
+      "required": [
+        "amount",
+        "currency"
+      ],
+      "additionalProperties": false
+    },
+    "lot_gain": {
+      "description": "Copies of one acquisition taken from a lot by one transaction: what they cost, what was got for them, and the gain or loss, in the space's home currency where both sides fixed an amount in it and otherwise in the currency paid. A figure the ledger does not hold is absent, never zero. Read from a local database, each names its lot's holding.",
+      "type": "object",
+      "properties": {
+        "transaction_id": {
+          "type": "string"
+        },
+        "holding_id": {
+          "type": "string"
+        },
+        "holding": {
+          "$ref": "#/$defs/holding"
+        },
+        "acquired_in": {
+          "type": "string"
+        },
+        "acquired_on": {
+          "type": "string",
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+        },
+        "disposed_on": {
+          "type": "string",
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+        },
+        "quantity": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "cost": {
+          "$ref": "#/$defs/money"
+        },
+        "proceeds": {
+          "$ref": "#/$defs/money"
+        },
+        "gain": {
+          "$ref": "#/$defs/money"
+        },
+        "long_term": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "transaction_id",
+        "holding_id",
+        "disposed_on",
+        "quantity"
+      ],
+      "additionalProperties": false
+    },
+    "gain_total": {
+      "description": "The gains and losses of one year in one currency, over the copies whose gain is known: those held a year or less, those held longer, and, with long_term null, those whose day of purchase is unknown, which are totalled apart.",
+      "type": "object",
+      "properties": {
+        "year": {
+          "type": "integer"
+        },
+        "currency": {
+          "type": "string",
+          "pattern": "^[A-Z][A-Z0-9_]{1,11}$"
+        },
+        "long_term": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "quantity": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "proceeds": {
+          "type": "string",
+          "pattern": "^-?(0|[1-9][0-9]{0,11})(\\.[0-9]{0,5}[1-9])?$"
+        },
+        "cost": {
+          "type": "string",
+          "pattern": "^-?(0|[1-9][0-9]{0,11})(\\.[0-9]{0,5}[1-9])?$"
+        },
+        "gain": {
+          "type": "string",
+          "pattern": "^-?(0|[1-9][0-9]{0,11})(\\.[0-9]{0,5}[1-9])?$"
+        }
+      },
+      "required": [
+        "year",
+        "currency",
+        "long_term",
+        "quantity",
+        "proceeds",
+        "cost",
+        "gain"
+      ],
+      "additionalProperties": false
+    },
+    "gains": {
+      "description": "The gains and losses of a ledger's transactions: the copies of each acquisition each transaction took, in the order taken, oldest first unless a line names its acquisition, and the totals by year, currency, and holding period. A transaction that cannot be read is left out with its problem.",
+      "type": "object",
+      "properties": {
+        "stamp": {
+          "$ref": "#/$defs/stamp"
+        },
+        "lots": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/lot_gain"
+          }
+        },
+        "totals": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/gain_total"
+          }
+        },
+        "problems": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/problem"
+          }
+        }
+      },
+      "required": [
+        "stamp"
+      ],
+      "additionalProperties": false
+    },
+    "booked": {
+      "description": "What a count of a lot's copies, or a move of them, wrote in the ledger: the transaction, and the lot the copies are in after.",
+      "type": "object",
+      "properties": {
+        "stamp": {
+          "$ref": "#/$defs/stamp"
+        },
+        "transaction_id": {
+          "type": "string"
+        },
+        "lot_id": {
+          "type": "string"
+        },
+        "problems": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/problem"
+          }
+        }
+      },
+      "required": [
+        "stamp"
+      ],
+      "additionalProperties": false
+    },
+    "imported": {
+      "description": "What a collection import, a preview of one, a run of it again, or its undoing did or would do: the import's id and the layout its file was read in, its rows by outcome as they stand after the step, how many copies the step added or took back, and what the file said that was not read.",
+      "type": "object",
+      "properties": {
+        "stamp": {
+          "$ref": "#/$defs/stamp"
+        },
+        "import_id": {
+          "type": "string"
+        },
+        "layout": {
+          "type": "string"
+        },
+        "matched": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "ambiguous": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "unmatched": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "unreadable": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "other_game": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "skipped_empty": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "copies": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "warnings": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/problem"
+          }
+        },
+        "problems": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/problem"
+          }
+        }
+      },
+      "required": [
+        "stamp",
+        "matched",
+        "ambiguous",
+        "unmatched",
+        "unreadable",
+        "other_game",
+        "skipped_empty",
+        "copies"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

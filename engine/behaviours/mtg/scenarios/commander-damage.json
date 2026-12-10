@@ -1,0 +1,157 @@
+{
+  "name": "commander-damage",
+  "rules": [
+    "903.10a",
+    "704.6c"
+  ],
+  "about": "A player dealt 21 or more combat damage by one commander over the game loses, whatever the player's life. Combat damage from a creature that is not a commander does not count.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Forest",
+          "Towering Tester"
+        ],
+        "commander": "Towering Commander"
+      },
+      {
+        "commander": "Second Commander",
+        "life": 60
+      }
+    ]
+  },
+  "steps": [
+    {
+      "cast": {
+        "player": 0,
+        "card": "Towering Commander"
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "begin": {
+        "step": "declare_attackers",
+        "choose": [
+          {
+            "attack": {
+              "creature": "Towering Commander",
+              "attacks": "player 1"
+            }
+          },
+          {
+            "attack": {
+              "creature": "Towering Tester",
+              "attacks": "player 1"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "begin": {
+        "step": "declare_blockers"
+      }
+    },
+    {
+      "begin": {
+        "step": "combat_damage"
+      }
+    },
+    {
+      "expect": {
+        "life": [
+          40,
+          44
+        ],
+        "lost": [
+          false,
+          false
+        ]
+      }
+    },
+    {
+      "end_combat": {}
+    },
+    {
+      "begin": {
+        "step": "declare_attackers",
+        "choose": [
+          {
+            "attack": {
+              "creature": "Towering Commander",
+              "attacks": "player 1"
+            }
+          },
+          {
+            "attack": {
+              "creature": "Towering Tester",
+              "attacks": "player 1"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "begin": {
+        "step": "declare_blockers"
+      }
+    },
+    {
+      "begin": {
+        "step": "combat_damage"
+      }
+    },
+    {
+      "expect": {
+        "life": [
+          40,
+          28
+        ],
+        "lost": [
+          false,
+          false
+        ]
+      }
+    },
+    {
+      "end_combat": {}
+    },
+    {
+      "begin": {
+        "step": "declare_attackers",
+        "choose": [
+          {
+            "attack": {
+              "creature": "Towering Commander",
+              "attacks": "player 1"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "begin": {
+        "step": "declare_blockers"
+      }
+    },
+    {
+      "begin": {
+        "step": "combat_damage"
+      }
+    },
+    {
+      "expect": {
+        "life": [
+          40,
+          20
+        ],
+        "lost": [
+          false,
+          true
+        ]
+      }
+    }
+  ]
+}

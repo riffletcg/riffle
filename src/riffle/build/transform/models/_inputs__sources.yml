@@ -1,0 +1,56 @@
+version: 2
+
+# What the build loads beside the captures before the models run.
+sources:
+  - name: build
+    description: The build's own facts.
+    tables:
+      - name: inputs
+        description: The captures the build reads, one a row.
+      - name: run
+        description: When the build was started.
+      - name: previous
+        description: The rows each table held in the build its dataset is read from now.
+      - name: previous_matching
+        description: How many of each source's ids that build matched.
+
+  - name: curation
+    description: What a person keeps about the data, a table per kind of file.
+    tables:
+      - name: games
+      - name: seeds
+      - name: formats
+      - name: format_aliases
+      - name: aliases
+        description: An id a source renamed, with the id its row was first derived from.
+      - name: merges
+        description: A row a source folded into another, with the row that is kept.
+      - name: languages
+        description: A source's language code, with its BCP 47 tag.
+      - name: tags
+      - name: legality_changes
+      - name: external_ids
+        description: An id of another source settled by hand, with the seed of the row it belongs to.
+      - name: known_items
+      - name: sources
+        description: Each source, whether its rows stay out of every release, whether its players' handles may be shown, whether its results may be made into win rates, the address of a player's profile page with {handle} in it (empty where it has none a player can edit), its own name and the games its results are of where it gives them, and the zone its days are in.
+      - name: rules_documents
+        description: Each publisher's rules document its source's definition lists, with the game, kind, and title it is given.
+      - name: currencies
+      - name: vendors
+      - name: conditions
+        description: Each grade of each condition scale, best first.
+      - name: condition_mappings
+      - name: archetypes
+        description: Each format's archetypes, by the cards a deck of one holds, in the order they are tried.
+
+  # The tables a build serves now, which the private dataset is built over.
+  - name: served_catalog
+    description: The catalog the build served when the private dataset was built.
+    tables:
+      - name: items
+      - name: products
+      - name: printings
+      - name: sets
+      - name: external_ids
+      - name: faces

@@ -1,0 +1,128 @@
+version: 2
+
+# Scryfall's feeds, each at one version of its shape. `feed` is the pattern a feed's whole
+# name matches, `rows` says where the rows are in the payload, and a column marked required
+# must be in every capture the version reads.
+sources:
+  - name: scryfall
+    description: Card data for Magic.
+    tables:
+      - name: cards__v1
+        description: One printing a row, from the bulk file of every printing.
+        config: {meta: {feed: "bulk/default_cards", version: 1, rows: "$[*]"}}
+        columns:
+          - {name: id, data_type: varchar, config: {meta: {required: true}}}
+          - {name: oracle_id, data_type: varchar}
+          - {name: name, data_type: varchar, config: {meta: {required: true}}}
+          - {name: lang, data_type: varchar, config: {meta: {required: true}}}
+          - {name: released_at, data_type: date}
+          - {name: layout, data_type: varchar, config: {meta: {required: true}}}
+          - {name: mana_cost, data_type: varchar}
+          - {name: cmc, data_type: double}
+          - {name: type_line, data_type: varchar}
+          - {name: oracle_text, data_type: varchar}
+          - {name: colors, data_type: "varchar[]"}
+          - {name: color_identity, data_type: "varchar[]"}
+          - {name: color_indicator, data_type: "varchar[]"}
+          - {name: keywords, data_type: "varchar[]"}
+          - {name: produced_mana, data_type: "varchar[]"}
+          - {name: power, data_type: varchar}
+          - {name: toughness, data_type: varchar}
+          - {name: loyalty, data_type: varchar}
+          - {name: defense, data_type: varchar}
+          - {name: hand_modifier, data_type: varchar}
+          - {name: life_modifier, data_type: varchar}
+          - {name: game_changer, data_type: boolean}
+          - {name: legalities, data_type: "map(varchar, varchar)", config: {meta: {required: true}}}
+          - {name: games, data_type: "varchar[]"}
+          - {name: finishes, data_type: "varchar[]"}
+          - {name: oversized, data_type: boolean}
+          - {name: promo, data_type: boolean}
+          - {name: promo_types, data_type: "varchar[]"}
+          - {name: reprint, data_type: boolean}
+          - {name: variation, data_type: boolean}
+          - {name: set_id, data_type: varchar, config: {meta: {required: true}}}
+          - {name: set, data_type: varchar, config: {meta: {required: true}}}
+          - {name: set_name, data_type: varchar, config: {meta: {required: true}}}
+          - {name: set_type, data_type: varchar}
+          - {name: collector_number, data_type: varchar, config: {meta: {required: true}}}
+          - {name: digital, data_type: boolean}
+          - {name: rarity, data_type: varchar}
+          - {name: flavor_text, data_type: varchar}
+          - {name: artist, data_type: varchar}
+          - {name: artist_ids, data_type: "varchar[]"}
+          - {name: illustration_id, data_type: varchar}
+          - {name: border_color, data_type: varchar}
+          - {name: frame, data_type: varchar}
+          - {name: frame_effects, data_type: "varchar[]"}
+          - {name: security_stamp, data_type: varchar}
+          - {name: watermark, data_type: varchar}
+          - {name: full_art, data_type: boolean}
+          - {name: textless, data_type: boolean}
+          - {name: booster, data_type: boolean}
+          - {name: content_warning, data_type: boolean}
+          - {name: printed_name, data_type: varchar}
+          - {name: printed_type_line, data_type: varchar}
+          - {name: printed_text, data_type: varchar}
+          - {name: image_uris, data_type: "struct(normal varchar)"}
+          - name: card_faces
+            data_type: >-
+              struct(name varchar, mana_cost varchar, type_line varchar, oracle_text varchar,
+              colors varchar[], color_indicator varchar[], power varchar, toughness varchar,
+              loyalty varchar, defense varchar, flavor_text varchar, artist varchar,
+              illustration_id varchar, printed_name varchar, printed_type_line varchar,
+              printed_text varchar, oracle_id varchar, image_uris struct(normal varchar))[]
+          - {name: all_parts, data_type: "struct(id varchar, component varchar, name varchar)[]"}
+          - {name: mtgo_id, data_type: bigint}
+          - {name: mtgo_foil_id, data_type: bigint}
+          - {name: arena_id, data_type: bigint}
+          - {name: tcgplayer_id, data_type: bigint}
+          - {name: tcgplayer_etched_id, data_type: bigint}
+          - {name: cardmarket_id, data_type: bigint}
+          - {name: multiverse_ids, data_type: "bigint[]"}
+          - name: prices
+            data_type: >-
+              struct(usd varchar, usd_foil varchar, usd_etched varchar, eur varchar, eur_foil varchar,
+              eur_etched varchar, tix varchar)
+
+      - name: sets__v1
+        description: One set a row, from the pages of the set list.
+        config: {meta: {feed: 'sets(/\d+)?', version: 1, rows: "$.data[*]"}}
+        columns:
+          - {name: id, data_type: varchar, config: {meta: {required: true}}}
+          - {name: code, data_type: varchar, config: {meta: {required: true}}}
+          - {name: name, data_type: varchar, config: {meta: {required: true}}}
+          - {name: set_type, data_type: varchar}
+          - {name: released_at, data_type: date}
+          - {name: parent_set_code, data_type: varchar}
+          - {name: block_code, data_type: varchar}
+          - {name: block, data_type: varchar}
+          - {name: card_count, data_type: bigint}
+          - {name: printed_size, data_type: bigint}
+          - {name: digital, data_type: boolean}
+          - {name: foil_only, data_type: boolean}
+          - {name: nonfoil_only, data_type: boolean}
+          - {name: icon_svg_uri, data_type: varchar}
+          - {name: mtgo_code, data_type: varchar}
+          - {name: arena_code, data_type: varchar}
+          - {name: tcgplayer_id, data_type: bigint}
+
+      - name: migrations__v1
+        description: One change Scryfall made to a printing's id a row, from the pages of its migrations.
+        config: {meta: {feed: 'migrations(/\d+)?', version: 1, rows: "$.data[*]"}}
+        columns:
+          - {name: id, data_type: varchar, config: {meta: {required: true}}}
+          - {name: performed_at, data_type: date}
+          - {name: migration_strategy, data_type: varchar, config: {meta: {required: true}}}
+          - {name: old_scryfall_id, data_type: varchar, config: {meta: {required: true}}}
+          - {name: new_scryfall_id, data_type: varchar}
+          - {name: note, data_type: varchar}
+
+      - name: rulings__v1
+        description: One ruling on a card a row, from the bulk file of rulings.
+        config: {meta: {feed: "bulk/rulings", version: 1, rows: "$[*]"}}
+        columns:
+          - {name: oracle_id, data_type: varchar, config: {meta: {required: true}}}
+          - {name: source, data_type: varchar, config: {meta: {required: true}}}
+          - {name: published_at, data_type: date, config: {meta: {required: true}}}
+          - {name: comment, data_type: varchar, config: {meta: {required: true}}}

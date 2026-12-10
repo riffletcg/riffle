@@ -1,0 +1,8 @@
+# The profile SQLFluff's dbt templater compiles the project with: an empty in-memory database,
+# since compiling reads no table. The build writes its own profile for each run.
+riffle:
+  target: lint
+  outputs:
+    lint:
+      type: duckdb
+      path: ":memory:"

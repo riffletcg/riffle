@@ -1,0 +1,913 @@
+# The contract of every table of the catalog: its key, its columns, and its tests. A column's
+# `origin` says whose value it is: riffle for what Riffle derives or curates, or the source it
+# is taken from. The schemas in contracts/tables are written from this file.
+version: 2
+
+models:
+  - name: games
+    description: "The games the catalog covers, and what each is made of."
+    config: {meta: {key: [game_id], schema_version: 1}}
+    data_tests:
+      - key_is_unique
+      - keeps_rows
+    columns:
+      - {name: game_id, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "The game the row belongs to."}
+      - {name: name, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}}
+      - {name: components, data_type: "varchar[]", constraints: [{type: not_null}], config: {meta: {origin: riffle}}}
+      - {name: markets, data_type: "varchar[]", constraints: [{type: not_null}], config: {meta: {origin: riffle}}}
+      - {name: finishes, data_type: "varchar[]", constraints: [{type: not_null}], config: {meta: {origin: riffle}}}
+      - {name: updated_at, data_type: timestamp, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "The stamp of the capture where the row last changed."}
+
+  - name: rules_editions
+    description: "The editions of a game's rules, each from the day it holds."
+    config: {meta: {key: [edition_id], schema_version: 1}}
+    data_tests:
+      - key_is_unique
+      - keeps_rows
+      - {"in_order": {"arguments": {"first": "valid_from", "second": "valid_to"}}}
+    columns:
+      - {name: edition_id, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}}
+      - {name: game_id, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "The game the row belongs to."}
+      - {name: kind, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, data_tests: [{"in_domain": {"arguments": {"values": ["core_rules", "points_update", "balance_update", "client_build", "policy"]}}}]}
+      - {name: name, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}}
+      - {name: valid_from, data_type: date, constraints: [{type: not_null}], config: {meta: {origin: riffle}}}
+      - {name: valid_to, data_type: date, config: {meta: {origin: riffle}}}
+      - {name: valid_from_basis, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "Whether valid_from is the day it was announced to take effect or the day it was first observed.", data_tests: [{"in_domain": {"arguments": {"values": ["announced", "observed"]}}}]}
+      - {name: document_id, data_type: varchar, config: {meta: {origin: riffle}}, data_tests: [{"resolves": {"arguments": {"to": "ref('documents')", "field": "document_id"}}}]}
+      - {name: recorded_at, data_type: timestamp, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "When this was learned: a later row with the same key corrects an earlier one."}
+      - {name: updated_at, data_type: timestamp, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "The stamp of the capture where the row last changed."}
+
+  - name: documents
+    description: "The documents a game is played by: its rules, its policies, and its points."
+    config: {meta: {key: [document_id], schema_version: 1}}
+    data_tests:
+      - key_is_unique
+      - keeps_rows
+    columns:
+      - {name: document_id, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}}
+      - {name: game_id, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "The game the row belongs to."}
+      - {name: kind, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, data_tests: [{"in_domain": {"arguments": {"values": ["comprehensive_rules", "tournament_rules", "penalty_guide", "points_document", "mission_pack", "policy", "release_notes"]}}}]}
+      - {name: title, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}}
+      - {name: version, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}}
+      - {name: edition_id, data_type: varchar, config: {meta: {origin: riffle}}, data_tests: [{"resolves": {"arguments": {"to": "ref('rules_editions')", "field": "edition_id"}}}]}
+      - {name: published_at, data_type: date, constraints: [{type: not_null}], config: {meta: {origin: riffle}}}
+      - {name: effective_from, data_type: date, config: {meta: {origin: riffle}}}
+      - {name: url, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}}
+      - {name: capture_sha256, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}}
+      - {name: text_released, data_type: boolean, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "Whether the text may be part of a release."}
+      - {name: source, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "The source the document was captured from, whose row in the rights register says whether its text may be released."}
+      - {name: updated_at, data_type: timestamp, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "The stamp of the capture where the row last changed."}
+
+  - name: document_sections
+    description: "A document's sections, by the document's own numbering."
+    config: {meta: {key: [document_id, section], schema_version: 1}}
+    data_tests:
+      - key_is_unique
+      - keeps_rows
+    columns:
+      - {name: document_id, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, data_tests: [{"resolves": {"arguments": {"to": "ref('documents')", "field": "document_id"}}}]}
+      - {name: section, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}}
+      - {name: game_id, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "The game the row belongs to."}
+      - {name: heading, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}}
+      - {name: text, data_type: varchar, config: {meta: {origin: riffle}}, description: "Held only where the document's text may be released."}
+      - {name: spoken_text, data_type: varchar, config: {meta: {origin: riffle}}, description: "The text as a screen reader should say it."}
+      - {name: position, data_type: integer, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "Where the section comes in the document, from 1.", data_tests: ["not_negative"]}
+      - {name: updated_at, data_type: timestamp, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "The stamp of the capture where the row last changed."}
+
+  - name: glossary_terms
+    description: "The terms a document's glossary defines, each with the section that defines it."
+    config: {meta: {key: [document_id, term], schema_version: 1}}
+    data_tests:
+      - key_is_unique
+      - keeps_rows
+    columns:
+      - {name: document_id, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, data_tests: [{"resolves": {"arguments": {"to": "ref('documents')", "field": "document_id"}}}]}
+      - {name: term, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}}
+      - {name: game_id, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "The game the row belongs to."}
+      - {name: section, data_type: varchar, config: {meta: {origin: riffle}}, description: "The section of the document that defines the term: the rule its definition first cites, or else the section headed by the term; empty where neither is found."}
+      - {name: keyword, data_type: boolean, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "Whether the term is one of the game's keywords: whether the section that defines it is in the part of the rules that defines keywords."}
+      - {name: text, data_type: varchar, config: {meta: {origin: riffle}}, description: "What the term means, as the glossary says it. Held only where the document's text may be released."}
+      - {name: updated_at, data_type: timestamp, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "The stamp of the capture where the row last changed."}
+
+  - name: sets
+    description: "The sets a game's products are released in."
+    config: {meta: {key: [set_id], schema_version: 1}}
+    data_tests:
+      - key_is_unique
+      - keeps_rows
+      - {"in_order": {"arguments": {"first": "first_seen", "second": "last_seen"}}}
+    columns:
+      - {name: set_id, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, data_tests: [{"derives": {"arguments": {"entity": "set"}}}]}
+      - {name: game_id, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "The game the row belongs to."}
+      - {name: code, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: scryfall}}}
+      - {name: name, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: scryfall}}}
+      - {name: set_type, data_type: varchar, config: {meta: {origin: scryfall}}}
+      - {name: region, data_type: varchar, config: {meta: {origin: riffle}}}
+      - {name: released_at, data_type: date, config: {meta: {origin: scryfall}}}
+      - {name: parent_set_id, data_type: varchar, config: {meta: {origin: riffle}}, description: "The set this one is part of.", data_tests: [{"resolves": {"arguments": {"to": "ref('sets')", "field": "set_id"}}}]}
+      - {name: symbol, data_type: varchar, config: {meta: {origin: riffle}}}
+      - {name: card_count, data_type: integer, config: {meta: {origin: riffle, computed: true}}, description: "How many cards the set has: the distinct collector numbers among the printings the catalog holds now; empty where it holds none.", data_tests: ["not_negative"]}
+      - {name: extra, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: scryfall}}, description: "What the source gives that no column holds yet, as JSON text. It never holds a price."}
+      - {name: first_seen, data_type: timestamp, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "The stamp of the first capture that held the row."}
+      - {name: last_seen, data_type: timestamp, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "The stamp of the last capture that held the row."}
+      - {name: retired_at, data_type: timestamp, config: {meta: {origin: riffle}}, description: "The stamp of the first capture that no longer held the row; empty while it is held."}
+      - {name: updated_at, data_type: timestamp, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "The stamp of the capture where the row last changed."}
+
+  - name: set_mappings
+    description: "How a set of one source stands to a set of another."
+    config: {meta: {key: [from_set_id, to_set_id], schema_version: 1}}
+    data_tests:
+      - key_is_unique
+      - keeps_rows
+    columns:
+      - {name: from_set_id, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, data_tests: [{"resolves": {"arguments": {"to": "ref('sets')", "field": "set_id"}}}]}
+      - {name: to_set_id, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, data_tests: [{"resolves": {"arguments": {"to": "ref('sets')", "field": "set_id"}}}]}
+      - {name: game_id, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "The game the row belongs to."}
+      - {name: relation, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, data_tests: [{"in_domain": {"arguments": {"values": ["direct", "merged", "split", "partial", "none"]}}}]}
+      - {name: source, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}}
+      - {name: updated_at, data_type: timestamp, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "The stamp of the capture where the row last changed."}
+
+  - name: items
+    description: "What a game is played with, whatever it is printed on or sold as: a card, a token, a unit."
+    config: {meta: {key: [item_id], schema_version: 1}}
+    data_tests:
+      - key_is_unique
+      - keeps_rows
+      - {"in_order": {"arguments": {"first": "first_seen", "second": "last_seen"}}}
+    columns:
+      - {name: item_id, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, data_tests: [{"derives": {"arguments": {"entity": "item"}}}]}
+      - {name: game_id, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "The game the row belongs to."}
+      - {name: component, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "Which of the game's components it is.", data_tests: [{"in_curated_domain": {"arguments": {"field": "components"}}}]}
+      - {name: name, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: scryfall}}}
+      - {name: collectible, data_type: boolean, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "Whether a list can be built from it."}
+      - {name: merged_into, data_type: varchar, config: {meta: {origin: riffle}}, description: "The row this one was folded into, which stands for it now.", data_tests: [{"resolves": {"arguments": {"to": "ref('items')", "field": "item_id"}}}]}
+      - {name: first_seen, data_type: timestamp, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "The stamp of the first capture that held the row."}
+      - {name: last_seen, data_type: timestamp, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "The stamp of the last capture that held the row."}
+      - {name: retired_at, data_type: timestamp, config: {meta: {origin: riffle}}, description: "The stamp of the first capture that no longer held the row; empty while it is held."}
+      - {name: updated_at, data_type: timestamp, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "The stamp of the capture where the row last changed."}
+
+  - name: cards
+    description: "An item of a card game as a card: its type line and its rules text."
+    config: {meta: {key: [item_id], schema_version: 1}}
+    data_tests:
+      - key_is_unique
+      - keeps_rows
+      - {"in_order": {"arguments": {"first": "first_seen", "second": "last_seen"}}}
+    columns:
+      - {name: item_id, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, data_tests: [{"resolves": {"arguments": {"to": "ref('items')", "field": "item_id"}}}]}
+      - {name: game_id, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "The game the row belongs to."}
+      - {name: type_line, data_type: varchar, config: {meta: {origin: scryfall}}}
+      - {name: rules_text, data_type: varchar, config: {meta: {origin: scryfall}}, description: "The sides' texts, one to a line, where the card has several."}
+      - {name: spoken_text, data_type: varchar, config: {meta: {origin: riffle}}, description: "The text as a screen reader should say it."}
+      - {name: extra, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: scryfall}}, description: "What the source gives that no column holds yet, as JSON text. It never holds a price."}
+      - {name: first_seen, data_type: timestamp, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "The stamp of the first capture that held the row."}
+      - {name: last_seen, data_type: timestamp, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "The stamp of the last capture that held the row."}
+      - {name: retired_at, data_type: timestamp, config: {meta: {origin: riffle}}, description: "The stamp of the first capture that no longer held the row; empty while it is held."}
+      - {name: updated_at, data_type: timestamp, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "The stamp of the capture where the row last changed."}
+
+  - name: faces
+    description: "Each side of a card; a card with one side has one."
+    config: {meta: {key: [item_id, face], schema_version: 1}}
+    data_tests:
+      - key_is_unique
+      - keeps_rows
+      - {"in_order": {"arguments": {"first": "first_seen", "second": "last_seen"}}}
+    columns:
+      - {name: item_id, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, data_tests: [{"resolves": {"arguments": {"to": "ref('cards')", "field": "item_id"}}}]}
+      - {name: face, data_type: smallint, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "0 is the front.", data_tests: ["not_negative"]}
+      - {name: game_id, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "The game the row belongs to."}
+      - {name: name, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: scryfall}}}
+      - {name: type_line, data_type: varchar, config: {meta: {origin: scryfall}}}
+      - {name: rules_text, data_type: varchar, config: {meta: {origin: scryfall}}}
+      - {name: cost, data_type: varchar, config: {meta: {origin: scryfall}}}
+      - {name: spoken_text, data_type: varchar, config: {meta: {origin: riffle}}, description: "The text as a screen reader should say it."}
+      - {name: extra, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: scryfall}}, description: "What the source gives that no column holds yet, as JSON text. It never holds a price."}
+      - {name: first_seen, data_type: timestamp, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "The stamp of the first capture that held the row."}
+      - {name: last_seen, data_type: timestamp, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "The stamp of the last capture that held the row."}
+      - {name: retired_at, data_type: timestamp, config: {meta: {origin: riffle}}, description: "The stamp of the first capture that no longer held the row; empty while it is held."}
+      - {name: updated_at, data_type: timestamp, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "The stamp of the capture where the row last changed."}
+
+  - name: relations
+    description: "How one item stands to another."
+    config: {meta: {key: [item_id, related_id, relation], schema_version: 1}}
+    data_tests:
+      - key_is_unique
+      - keeps_rows
+      - {"in_order": {"arguments": {"first": "first_seen", "second": "last_seen"}}}
+    columns:
+      - {name: item_id, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, data_tests: [{"resolves": {"arguments": {"to": "ref('items')", "field": "item_id"}}}]}
+      - {name: related_id, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, data_tests: [{"resolves": {"arguments": {"to": "ref('items')", "field": "item_id"}}}]}
+      - {name: relation, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, data_tests: [{"in_domain": {"arguments": {"values": ["token", "meld_part", "meld_result", "specializes", "transforms_into", "creates"]}}}]}
+      - {name: game_id, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "The game the row belongs to."}
+      - {name: source, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}}
+      - {name: first_seen, data_type: timestamp, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "The stamp of the first capture that held the row."}
+      - {name: last_seen, data_type: timestamp, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "The stamp of the last capture that held the row."}
+      - {name: retired_at, data_type: timestamp, config: {meta: {origin: riffle}}, description: "The stamp of the first capture that no longer held the row; empty while it is held."}
+      - {name: updated_at, data_type: timestamp, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "The stamp of the capture where the row last changed."}
+
+  - name: units
+    description: "An item of a game of units as a unit."
+    config: {meta: {key: [item_id], schema_version: 0}}
+    data_tests:
+      - key_is_unique
+      - keeps_rows
+      - {"in_order": {"arguments": {"first": "first_seen", "second": "last_seen"}}}
+    columns:
+      - {name: item_id, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, data_tests: [{"resolves": {"arguments": {"to": "ref('items')", "field": "item_id"}}}]}
+      - {name: game_id, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "The game the row belongs to."}
+      - {name: faction, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}}
+      - {name: keywords, data_type: "varchar[]", constraints: [{type: not_null}], config: {meta: {origin: riffle}}}
+      - {name: role, data_type: varchar, config: {meta: {origin: riffle}}, description: "The unit's place in an army, where its game's army rules count units by one: Legion's rank. Empty where they do not."}
+      - {name: extra, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "What the source gives that no column holds yet, as JSON text. It never holds a price."}
+      - {name: first_seen, data_type: timestamp, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "The stamp of the first capture that held the row."}
+      - {name: last_seen, data_type: timestamp, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "The stamp of the last capture that held the row."}
+      - {name: retired_at, data_type: timestamp, config: {meta: {origin: riffle}}, description: "The stamp of the first capture that no longer held the row; empty while it is held."}
+      - {name: updated_at, data_type: timestamp, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "The stamp of the capture where the row last changed."}
+
+  - name: profiles
+    description: "A unit's numbers under one edition of the rules, by the game's own names."
+    config: {meta: {key: [profile_id, edition_id], schema_version: 0}}
+    data_tests:
+      - key_is_unique
+      - keeps_rows
+      - {"in_order": {"arguments": {"first": "first_seen", "second": "last_seen"}}}
+    columns:
+      - {name: profile_id, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}}
+      - {name: edition_id, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, data_tests: [{"resolves": {"arguments": {"to": "ref('rules_editions')", "field": "edition_id"}}}]}
+      - {name: game_id, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "The game the row belongs to."}
+      - {name: profile_type, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}}
+      - {name: name, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}}
+      - {name: characteristics, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "JSON text, by the game's own names."}
+      - {name: phases, data_type: "varchar[]", config: {meta: {origin: riffle}}}
+      - {name: spoken_text, data_type: varchar, config: {meta: {origin: riffle}}, description: "The text as a screen reader should say it."}
+      - {name: first_seen, data_type: timestamp, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "The stamp of the first capture that held the row."}
+      - {name: last_seen, data_type: timestamp, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "The stamp of the last capture that held the row."}
+      - {name: retired_at, data_type: timestamp, config: {meta: {origin: riffle}}, description: "The stamp of the first capture that no longer held the row; empty while it is held."}
+      - {name: updated_at, data_type: timestamp, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "The stamp of the capture where the row last changed."}
+
+  - name: item_profiles
+    description: "Which profiles an item has under an edition of the rules."
+    config: {meta: {key: [item_id, profile_id, edition_id], schema_version: 0}}
+    data_tests:
+      - key_is_unique
+      - keeps_rows
+      - {"in_order": {"arguments": {"first": "first_seen", "second": "last_seen"}}}
+    columns:
+      - {name: item_id, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, data_tests: [{"resolves": {"arguments": {"to": "ref('items')", "field": "item_id"}}}]}
+      - {name: profile_id, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}}
+      - {name: edition_id, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}}
+      - {name: game_id, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "The game the row belongs to."}
+      - {name: count, data_type: integer, config: {meta: {origin: riffle}}, data_tests: ["not_negative"]}
+      - {name: first_seen, data_type: timestamp, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "The stamp of the first capture that held the row."}
+      - {name: last_seen, data_type: timestamp, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "The stamp of the last capture that held the row."}
+      - {name: retired_at, data_type: timestamp, config: {meta: {origin: riffle}}, description: "The stamp of the first capture that no longer held the row; empty while it is held."}
+      - {name: updated_at, data_type: timestamp, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "The stamp of the capture where the row last changed."}
+
+  - name: options
+    description: "What a unit may take, in groups, under an edition of the rules."
+    config: {meta: {key: [item_id, option_id, option_group, edition_id], schema_version: 0}}
+    data_tests:
+      - key_is_unique
+      - keeps_rows
+      - {"in_order": {"arguments": {"first": "first_seen", "second": "last_seen"}}}
+    columns:
+      - {name: item_id, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, data_tests: [{"resolves": {"arguments": {"to": "ref('items')", "field": "item_id"}}}]}
+      - {name: option_id, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, data_tests: [{"resolves": {"arguments": {"to": "ref('items')", "field": "item_id"}}}]}
+      - {name: option_group, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}}
+      - {name: edition_id, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}}
+      - {name: game_id, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "The game the row belongs to."}
+      - {name: min, data_type: integer, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, data_tests: ["not_negative"]}
+      - {name: max, data_type: integer, config: {meta: {origin: riffle}}}
+      - {name: first_seen, data_type: timestamp, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "The stamp of the first capture that held the row."}
+      - {name: last_seen, data_type: timestamp, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "The stamp of the last capture that held the row."}
+      - {name: retired_at, data_type: timestamp, config: {meta: {origin: riffle}}, description: "The stamp of the first capture that no longer held the row; empty while it is held."}
+      - {name: updated_at, data_type: timestamp, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "The stamp of the capture where the row last changed."}
+
+  - name: costs
+    description: "What an item costs in a list, by edition and by the number of models."
+    config: {meta: {key: [item_id, context_id, edition_id, cost_type, models_min, recorded_at], schema_version: 0}}
+    data_tests:
+      - key_is_unique
+      - keeps_rows
+    columns:
+      - {name: item_id, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, data_tests: [{"resolves": {"arguments": {"to": "ref('items')", "field": "item_id"}}}]}
+      - {name: context_id, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "The unit an option is taken through; the item itself for its own cost."}
+      - {name: edition_id, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}}
+      - {name: cost_type, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}}
+      - {name: models_min, data_type: integer, constraints: [{type: not_null}], config: {meta: {origin: riffle}}}
+      - {name: recorded_at, data_type: timestamp, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "When this was learned: a later row with the same key corrects an earlier one."}
+      - {name: game_id, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "The game the row belongs to."}
+      - {name: models_max, data_type: integer, config: {meta: {origin: riffle}}}
+      - {name: amount, data_type: integer, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, data_tests: ["not_negative"]}
+      - {name: updated_at, data_type: timestamp, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "The stamp of the capture where the row last changed."}
+
+  - name: products
+    description: "What a person can own: a printing of a card, a sealed product, a kit, a paint."
+    config: {meta: {key: [product_id], schema_version: 1}}
+    data_tests:
+      - key_is_unique
+      - keeps_rows
+      - {"in_order": {"arguments": {"first": "first_seen", "second": "last_seen"}}}
+    columns:
+      - {name: product_id, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, data_tests: [{"derives": {"arguments": {"entity": "product"}}}]}
+      - {name: game_id, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "The game the row belongs to."}
+      - {name: product_type, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, data_tests: [{"in_domain": {"arguments": {"values": ["printing", "sealed", "kit", "paint"]}}}]}
+      - {name: set_id, data_type: varchar, config: {meta: {origin: riffle}}, data_tests: [{"resolves": {"arguments": {"to": "ref('sets')", "field": "set_id"}}}]}
+      - {name: name, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: "scryfall,mtgjson"}}}
+      - {name: markets, data_type: "varchar[]", constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "Where a copy exists and is priced.", data_tests: [{"in_curated_domain": {"arguments": {"field": "markets", "each": true}}}]}
+      - {name: released_at, data_type: date, config: {meta: {origin: "scryfall,mtgjson"}}}
+      - {name: merged_into, data_type: varchar, config: {meta: {origin: riffle}}, description: "The row this one was folded into, which stands for it now.", data_tests: [{"resolves": {"arguments": {"to": "ref('products')", "field": "product_id"}}}]}
+      - {name: first_seen, data_type: timestamp, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "The stamp of the first capture that held the row."}
+      - {name: last_seen, data_type: timestamp, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "The stamp of the last capture that held the row."}
+      - {name: retired_at, data_type: timestamp, config: {meta: {origin: riffle}}, description: "The stamp of the first capture that no longer held the row; empty while it is held."}
+      - {name: updated_at, data_type: timestamp, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "The stamp of the capture where the row last changed."}
+
+  - name: printings
+    description: "A product that is one printing of a card."
+    config: {meta: {key: [product_id], schema_version: 1}}
+    data_tests:
+      - key_is_unique
+      - keeps_rows
+      - {"in_order": {"arguments": {"first": "first_seen", "second": "last_seen"}}}
+    columns:
+      - {name: product_id, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, data_tests: [{"resolves": {"arguments": {"to": "ref('products')", "field": "product_id"}}}]}
+      - {name: game_id, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "The game the row belongs to."}
+      - {name: item_id, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, data_tests: [{"resolves": {"arguments": {"to": "ref('items')", "field": "item_id"}}}]}
+      - {name: set_id, data_type: varchar, config: {meta: {origin: riffle}}, description: "The set the printing's product is in.", data_tests: [{"resolves": {"arguments": {"to": "ref('sets')", "field": "set_id"}}}]}
+      - {name: collector_number, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: scryfall}}}
+      - {name: lang, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "A BCP 47 language tag; und where the source does not say."}
+      - {name: rarity, data_type: varchar, config: {meta: {origin: scryfall}}}
+      - {name: finishes, data_type: "varchar[]", constraints: [{type: not_null}], config: {meta: {origin: scryfall}}, data_tests: [{"in_curated_domain": {"arguments": {"field": "finishes", "each": true}}}]}
+      - {name: illustration_id, data_type: varchar, config: {meta: {origin: riffle}}, description: "The front's.", data_tests: [{"resolves": {"arguments": {"to": "ref('illustrations')", "field": "illustration_id"}}}]}
+      - {name: frame, data_type: varchar, config: {meta: {origin: scryfall}}}
+      - {name: image_url, data_type: varchar, config: {meta: {origin: scryfall}}}
+      - {name: extra, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: scryfall}}, description: "What the source gives that no column holds yet, as JSON text. It never holds a price."}
+      - {name: first_seen, data_type: timestamp, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "The stamp of the first capture that held the row."}
+      - {name: last_seen, data_type: timestamp, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "The stamp of the last capture that held the row."}
+      - {name: retired_at, data_type: timestamp, config: {meta: {origin: riffle}}, description: "The stamp of the first capture that no longer held the row; empty while it is held."}
+      - {name: updated_at, data_type: timestamp, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "The stamp of the capture where the row last changed."}
+
+  - name: printed_faces
+    description: "Each side of a printing as it is printed, in the printing's language."
+    config: {meta: {key: [product_id, face], schema_version: 1}}
+    data_tests:
+      - key_is_unique
+      - keeps_rows
+      - {"in_order": {"arguments": {"first": "first_seen", "second": "last_seen"}}}
+    columns:
+      - {name: product_id, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, data_tests: [{"resolves": {"arguments": {"to": "ref('printings')", "field": "product_id"}}}]}
+      - {name: face, data_type: smallint, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, data_tests: ["not_negative"]}
+      - {name: game_id, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "The game the row belongs to."}
+      - {name: printed_name, data_type: varchar, config: {meta: {origin: scryfall}}}
+      - {name: printed_type_line, data_type: varchar, config: {meta: {origin: scryfall}}}
+      - {name: printed_text, data_type: varchar, config: {meta: {origin: scryfall}}}
+      - {name: flavor_text, data_type: varchar, config: {meta: {origin: scryfall}}}
+      - {name: illustration_id, data_type: varchar, config: {meta: {origin: riffle}}, data_tests: [{"resolves": {"arguments": {"to": "ref('illustrations')", "field": "illustration_id"}}}]}
+      - {name: artist, data_type: varchar, config: {meta: {origin: scryfall}}}
+      - {name: spoken_text, data_type: varchar, config: {meta: {origin: riffle}}, description: "The text as a screen reader should say it."}
+      - {name: first_seen, data_type: timestamp, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "The stamp of the first capture that held the row."}
+      - {name: last_seen, data_type: timestamp, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "The stamp of the last capture that held the row."}
+      - {name: retired_at, data_type: timestamp, config: {meta: {origin: riffle}}, description: "The stamp of the first capture that no longer held the row; empty while it is held."}
+      - {name: updated_at, data_type: timestamp, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "The stamp of the capture where the row last changed."}
+
+  - name: illustrations
+    description: "Each piece of art, whatever number of printings carry it."
+    config: {meta: {key: [illustration_id], schema_version: 1}}
+    data_tests:
+      - key_is_unique
+      - keeps_rows
+      - {"in_order": {"arguments": {"first": "first_seen", "second": "last_seen"}}}
+    columns:
+      - {name: illustration_id, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, data_tests: [{"derives": {"arguments": {"entity": "illustration"}}}]}
+      - {name: game_id, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "The game the row belongs to."}
+      - {name: artists, data_type: "varchar[]", constraints: [{type: not_null}], config: {meta: {origin: scryfall}}}
+      - {name: first_product_id, data_type: varchar, config: {meta: {origin: riffle}}, description: "The first printing to carry it.", data_tests: [{"resolves": {"arguments": {"to": "ref('products')", "field": "product_id"}}}]}
+      - {name: first_seen, data_type: timestamp, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "The stamp of the first capture that held the row."}
+      - {name: last_seen, data_type: timestamp, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "The stamp of the last capture that held the row."}
+      - {name: retired_at, data_type: timestamp, config: {meta: {origin: riffle}}, description: "The stamp of the first capture that no longer held the row; empty while it is held."}
+      - {name: updated_at, data_type: timestamp, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "The stamp of the capture where the row last changed."}
+
+  - name: sealed
+    description: "A product that is sealed: a booster, a box, a deck."
+    config: {meta: {key: [product_id], schema_version: 1}}
+    data_tests:
+      - key_is_unique
+      - keeps_rows
+      - {"in_order": {"arguments": {"first": "first_seen", "second": "last_seen"}}}
+    columns:
+      - {name: product_id, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, data_tests: [{"resolves": {"arguments": {"to": "ref('products')", "field": "product_id"}}}]}
+      - {name: game_id, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "The game the row belongs to."}
+      - {name: sealed_type, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: mtgjson}}}
+      - {name: card_count, data_type: integer, config: {meta: {origin: mtgjson}}, data_tests: ["not_negative"]}
+      - {name: extra, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: mtgjson}}, description: "What the source gives that no column holds yet, as JSON text. It never holds a price."}
+      - {name: first_seen, data_type: timestamp, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "The stamp of the first capture that held the row."}
+      - {name: last_seen, data_type: timestamp, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "The stamp of the last capture that held the row."}
+      - {name: retired_at, data_type: timestamp, config: {meta: {origin: riffle}}, description: "The stamp of the first capture that no longer held the row; empty while it is held."}
+      - {name: updated_at, data_type: timestamp, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "The stamp of the capture where the row last changed."}
+
+  - name: contents
+    description: "What a sealed product holds, a line each."
+    config: {meta: {key: [product_id, config, line], schema_version: 1}}
+    data_tests:
+      - key_is_unique
+      - keeps_rows
+      - {"in_order": {"arguments": {"first": "first_seen", "second": "last_seen"}}}
+    columns:
+      - {name: product_id, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, data_tests: [{"resolves": {"arguments": {"to": "ref('sealed')", "field": "product_id"}}}]}
+      - {name: config, data_type: smallint, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "0 for fixed contents; 1 and up for each of several alternatives."}
+      - {name: line, data_type: smallint, constraints: [{type: not_null}], config: {meta: {origin: riffle}}}
+      - {name: game_id, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "The game the row belongs to."}
+      - {name: contains_kind, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: mtgjson}}, data_tests: [{"in_domain": {"arguments": {"values": ["card", "deck", "pack", "sealed", "other"]}}}]}
+      - {name: contains_id, data_type: varchar, config: {meta: {origin: riffle}}, description: "The product held, where it is one the catalog has.", data_tests: [{"resolves": {"arguments": {"to": "ref('products')", "field": "product_id"}}}]}
+      - {name: contains_name, data_type: varchar, config: {meta: {origin: mtgjson}}}
+      - {name: finish, data_type: varchar, config: {meta: {origin: mtgjson}}, data_tests: [{"in_curated_domain": {"arguments": {"field": "finishes"}}}]}
+      - {name: qty, data_type: integer, constraints: [{type: not_null}], config: {meta: {origin: mtgjson}}, data_tests: ["not_negative"]}
+      - {name: first_seen, data_type: timestamp, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "The stamp of the first capture that held the row."}
+      - {name: last_seen, data_type: timestamp, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "The stamp of the last capture that held the row."}
+      - {name: retired_at, data_type: timestamp, config: {meta: {origin: riffle}}, description: "The stamp of the first capture that no longer held the row; empty while it is held."}
+      - {name: updated_at, data_type: timestamp, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "The stamp of the capture where the row last changed."}
+
+  - name: kits
+    description: "A product that is a kit of models."
+    config: {meta: {key: [product_id], schema_version: 1}}
+    data_tests:
+      - key_is_unique
+      - keeps_rows
+      - {"in_order": {"arguments": {"first": "first_seen", "second": "last_seen"}}}
+    columns:
+      - {name: product_id, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, data_tests: [{"resolves": {"arguments": {"to": "ref('products')", "field": "product_id"}}}]}
+      - {name: game_id, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "The game the row belongs to."}
+      - {name: models, data_type: integer, config: {meta: {origin: riffle}}, data_tests: ["not_negative"]}
+      - {name: first_seen, data_type: timestamp, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "The stamp of the first capture that held the row."}
+      - {name: last_seen, data_type: timestamp, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "The stamp of the last capture that held the row."}
+      - {name: retired_at, data_type: timestamp, config: {meta: {origin: riffle}}, description: "The stamp of the first capture that no longer held the row; empty while it is held."}
+      - {name: updated_at, data_type: timestamp, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "The stamp of the capture where the row last changed."}
+
+  - name: kit_units
+    description: "Which units a kit builds, and how many models of each."
+    config: {meta: {key: [product_id, item_id], schema_version: 0}}
+    data_tests:
+      - key_is_unique
+      - keeps_rows
+      - {"in_order": {"arguments": {"first": "first_seen", "second": "last_seen"}}}
+    columns:
+      - {name: product_id, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, data_tests: [{"resolves": {"arguments": {"to": "ref('kits')", "field": "product_id"}}}]}
+      - {name: item_id, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, data_tests: [{"resolves": {"arguments": {"to": "ref('items')", "field": "item_id"}}}]}
+      - {name: game_id, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "The game the row belongs to."}
+      - {name: models, data_type: integer, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, data_tests: ["not_negative"]}
+      - {name: first_seen, data_type: timestamp, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "The stamp of the first capture that held the row."}
+      - {name: last_seen, data_type: timestamp, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "The stamp of the last capture that held the row."}
+      - {name: retired_at, data_type: timestamp, config: {meta: {origin: riffle}}, description: "The stamp of the first capture that no longer held the row; empty while it is held."}
+      - {name: updated_at, data_type: timestamp, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "The stamp of the capture where the row last changed."}
+
+  - name: paints
+    description: "A product that is a paint."
+    config: {meta: {key: [product_id], schema_version: 1}}
+    data_tests:
+      - key_is_unique
+      - keeps_rows
+      - {"in_order": {"arguments": {"first": "first_seen", "second": "last_seen"}}}
+    columns:
+      - {name: product_id, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, data_tests: [{"resolves": {"arguments": {"to": "ref('products')", "field": "product_id"}}}]}
+      - {name: game_id, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "The game the row belongs to."}
+      - {name: brand, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}}
+      - {name: paint_range, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}}
+      - {name: colour_name, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}}
+      - {name: finish, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}}
+      - {name: lab, data_type: "double[3]", config: {meta: {origin: riffle}}, description: "The colour in CIELAB."}
+      - {name: barcode, data_type: varchar, config: {meta: {origin: riffle}}}
+      - {name: first_seen, data_type: timestamp, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "The stamp of the first capture that held the row."}
+      - {name: last_seen, data_type: timestamp, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "The stamp of the last capture that held the row."}
+      - {name: retired_at, data_type: timestamp, config: {meta: {origin: riffle}}, description: "The stamp of the first capture that no longer held the row; empty while it is held."}
+      - {name: updated_at, data_type: timestamp, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "The stamp of the capture where the row last changed."}
+
+  - name: paint_equivalents
+    description: "A paint that stands in for another, and how far apart the two colours are."
+    config: {meta: {key: [product_id, equivalent_id], schema_version: 1}}
+    data_tests:
+      - key_is_unique
+      - keeps_rows
+    columns:
+      - {name: product_id, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, data_tests: [{"resolves": {"arguments": {"to": "ref('paints')", "field": "product_id"}}}]}
+      - {name: equivalent_id, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, data_tests: [{"resolves": {"arguments": {"to": "ref('paints')", "field": "product_id"}}}]}
+      - {name: game_id, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "The game the row belongs to."}
+      - {name: delta_e, data_type: "decimal(6,2)", constraints: [{type: not_null}], config: {meta: {origin: riffle}}, data_tests: ["not_negative"]}
+      - {name: method, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, data_tests: [{"in_domain": {"arguments": {"values": ["CIEDE2000"]}}}]}
+      - {name: updated_at, data_type: timestamp, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "The stamp of the capture where the row last changed."}
+
+  - name: external_ids
+    description: "Each id a source knows a row by, with the row. Everything outside the catalog finds a row here."
+    config: {meta: {key: [source, external_id], schema_version: 1}}
+    data_tests:
+      - key_is_unique
+      - keeps_rows
+      - {"in_order": {"arguments": {"first": "first_seen", "second": "last_seen"}}}
+    columns:
+      - {name: source, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "The identifier scheme: a source, or one of its kinds of id."}
+      - {name: external_id, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}}
+      - {name: game_id, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "The game the row belongs to."}
+      - {name: entity, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, data_tests: [{"in_domain": {"arguments": {"values": ["item", "product", "set", "illustration", "profile", "edition"]}}}]}
+      - {name: riffle_id, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}}
+      - {name: first_seen, data_type: timestamp, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "The stamp of the first capture that held the row."}
+      - {name: last_seen, data_type: timestamp, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "The stamp of the last capture that held the row."}
+      - {name: retired_at, data_type: timestamp, config: {meta: {origin: riffle}}, description: "The stamp of the first capture that no longer held the row; empty while it is held."}
+      - {name: updated_at, data_type: timestamp, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "The stamp of the capture where the row last changed."}
+
+  - name: merges
+    description: "Each row that was folded into another, and the row that stands for it now."
+    config: {meta: {key: [entity, retired_id], schema_version: 1}}
+    data_tests:
+      - key_is_unique
+      - keeps_rows
+    columns:
+      - {name: entity, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, data_tests: [{"in_domain": {"arguments": {"values": ["item", "product", "set", "illustration", "profile", "edition"]}}}]}
+      - {name: retired_id, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}}
+      - {name: game_id, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "The game the row belongs to."}
+      - {name: survivor_id, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}}
+      - {name: source, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, data_tests: [{"in_domain": {"arguments": {"values": ["scryfall_migrations", "curation"]}}}]}
+      - {name: recorded_at, data_type: timestamp, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "When this was learned: a later row with the same key corrects an earlier one."}
+      - {name: updated_at, data_type: timestamp, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "The stamp of the capture where the row last changed."}
+
+  - name: formats
+    description: "The official formats of each game. A format's rules for a list are its definition, a file beside the tables."
+    config: {meta: {key: [game_id, format], schema_version: 1}}
+    data_tests:
+      - key_is_unique
+      - keeps_rows
+    columns:
+      - {name: game_id, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "The game the row belongs to."}
+      - {name: format, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}}
+      - {name: name, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}}
+      - {name: kind, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, data_tests: [{"in_domain": {"arguments": {"values": ["deck", "army", "cube"]}}}]}
+      - {name: markets, data_type: "varchar[]", constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "The markets it is played in; every market where none is named.", data_tests: [{"in_curated_domain": {"arguments": {"field": "markets", "each": true}}}]}
+      - {name: definition_version, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}}
+      - {name: legality_source, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "Where each item's status in the format comes from."}
+      - {name: edition_id, data_type: varchar, config: {meta: {origin: riffle}}, data_tests: [{"resolves": {"arguments": {"to": "ref('rules_editions')", "field": "edition_id"}}}]}
+      - {name: updated_at, data_type: timestamp, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "The stamp of the capture where the row last changed."}
+
+  - name: legalities
+    description: "What each item is in each format now."
+    config: {meta: {key: [game_id, format, item_id, market], schema_version: 1}}
+    data_tests:
+      - key_is_unique
+      - keeps_rows
+      - {"in_order": {"arguments": {"first": "first_seen", "second": "last_seen"}}}
+    columns:
+      - {name: game_id, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "The game the row belongs to."}
+      - {name: format, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, data_tests: [{"resolves": {"arguments": {"to": "ref('formats')", "field": "format"}}}]}
+      - {name: item_id, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, data_tests: [{"resolves": {"arguments": {"to": "ref('items')", "field": "item_id"}}}]}
+      - {name: market, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "The market the status holds in; all where it holds in every one.", data_tests: [{"in_curated_domain": {"arguments": {"field": "markets", "also": ["client", "all"]}}}]}
+      - {name: status, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: scryfall}}, data_tests: [{"in_domain": {"arguments": {"values": ["legal", "not_legal", "banned", "restricted"]}}}]}
+      - {name: first_seen, data_type: timestamp, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "The stamp of the first capture that held the row."}
+      - {name: last_seen, data_type: timestamp, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "The stamp of the last capture that held the row."}
+      - {name: retired_at, data_type: timestamp, config: {meta: {origin: riffle}}, description: "The stamp of the first capture that no longer held the row; empty while it is held."}
+      - {name: updated_at, data_type: timestamp, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "The stamp of the capture where the row last changed."}
+
+  - name: legality_history
+    description: "What each item has been in each format, and from when."
+    config: {meta: {key: [game_id, format, item_id, market, valid_from, recorded_at], schema_version: 1}}
+    data_tests:
+      - key_is_unique
+      - keeps_rows
+      - {"in_order": {"arguments": {"first": "valid_from", "second": "valid_to"}}}
+    columns:
+      - {name: game_id, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "The game the row belongs to."}
+      - {name: format, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, data_tests: [{"resolves": {"arguments": {"to": "ref('formats')", "field": "format"}}}]}
+      - {name: item_id, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}}
+      - {name: market, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, data_tests: [{"in_curated_domain": {"arguments": {"field": "markets", "also": ["client", "all"]}}}]}
+      - {name: valid_from, data_type: date, constraints: [{type: not_null}], config: {meta: {origin: riffle}}}
+      - {name: recorded_at, data_type: timestamp, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "When this was learned: a later row with the same key corrects an earlier one."}
+      - {name: status, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: scryfall}}, data_tests: [{"in_domain": {"arguments": {"values": ["legal", "not_legal", "banned", "restricted"]}}}]}
+      - {name: valid_to, data_type: date, config: {meta: {origin: riffle}}}
+      - {name: valid_from_basis, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "Whether valid_from is the day it was announced to take effect or the day it was first observed.", data_tests: [{"in_domain": {"arguments": {"values": ["announced", "observed"]}}}]}
+      - {name: announcement_url, data_type: varchar, config: {meta: {origin: riffle}}}
+      - {name: updated_at, data_type: timestamp, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "The stamp of the capture where the row last changed."}
+
+  - name: text_history
+    description: "How each side of each item has read, and from when."
+    config: {meta: {key: [item_id, face, valid_from, recorded_at], schema_version: 1}}
+    data_tests:
+      - key_is_unique
+      - keeps_rows
+      - {"in_order": {"arguments": {"first": "valid_from", "second": "valid_to"}}}
+    columns:
+      - {name: item_id, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, data_tests: [{"resolves": {"arguments": {"to": "ref('items')", "field": "item_id"}}}]}
+      - {name: face, data_type: smallint, constraints: [{type: not_null}], config: {meta: {origin: riffle}}}
+      - {name: valid_from, data_type: date, constraints: [{type: not_null}], config: {meta: {origin: riffle}}}
+      - {name: recorded_at, data_type: timestamp, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "When this was learned: a later row with the same key corrects an earlier one."}
+      - {name: game_id, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "The game the row belongs to."}
+      - {name: name, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: scryfall}}}
+      - {name: type_line, data_type: varchar, config: {meta: {origin: scryfall}}}
+      - {name: rules_text, data_type: varchar, config: {meta: {origin: scryfall}}}
+      - {name: valid_to, data_type: date, config: {meta: {origin: riffle}}}
+      - {name: valid_from_basis, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "Whether valid_from is the day it was announced to take effect or the day it was first observed.", data_tests: [{"in_domain": {"arguments": {"values": ["announced", "observed"]}}}]}
+      - {name: updated_at, data_type: timestamp, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "The stamp of the capture where the row last changed."}
+
+  - name: rulings
+    description: "The rulings on each item."
+    config: {meta: {key: [item_id, published_at, source, text_sha256], schema_version: 1}}
+    data_tests:
+      - key_is_unique
+      - keeps_rows
+    columns:
+      - {name: item_id, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, data_tests: [{"resolves": {"arguments": {"to": "ref('items')", "field": "item_id"}}}]}
+      - {name: published_at, data_type: date, constraints: [{type: not_null}], config: {meta: {origin: scryfall}}}
+      - {name: source, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: scryfall}}, description: "Who made the ruling."}
+      - {name: text_sha256, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "The SHA-256 of the text."}
+      - {name: game_id, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "The game the row belongs to."}
+      - {name: text, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: scryfall}}}
+      - {name: edition_id, data_type: varchar, config: {meta: {origin: riffle}}}
+      - {name: updated_at, data_type: timestamp, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "The stamp of the capture where the row last changed."}
+
+  - name: tags
+    description: "The tags an item or a piece of art can carry."
+    config: {meta: {key: [tag, kind, source], schema_version: 1}}
+    data_tests:
+      - key_is_unique
+      - keeps_rows
+    columns:
+      - {name: tag, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}}
+      - {name: kind, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, data_tests: [{"in_domain": {"arguments": {"values": ["item", "art"]}}}]}
+      - {name: source, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}}
+      - {name: game_id, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "The game the row belongs to."}
+      - {name: name, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}}
+      - {name: parent_tag, data_type: varchar, config: {meta: {origin: riffle}}}
+      - {name: description, data_type: varchar, config: {meta: {origin: riffle}}}
+      - {name: updated_at, data_type: timestamp, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "The stamp of the capture where the row last changed."}
+
+  - name: item_tags
+    description: "The tags each item carries."
+    config: {meta: {key: [item_id, tag, source], schema_version: 1}}
+    data_tests:
+      - key_is_unique
+      - keeps_rows
+      - {"in_order": {"arguments": {"first": "first_seen", "second": "last_seen"}}}
+    columns:
+      - {name: item_id, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, data_tests: [{"resolves": {"arguments": {"to": "ref('items')", "field": "item_id"}}}]}
+      - {name: tag, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, data_tests: [{"resolves": {"arguments": {"to": "ref('tags')", "field": "tag"}}}]}
+      - {name: source, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}}
+      - {name: game_id, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "The game the row belongs to."}
+      - {name: first_seen, data_type: timestamp, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "The stamp of the first capture that held the row."}
+      - {name: last_seen, data_type: timestamp, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "The stamp of the last capture that held the row."}
+      - {name: retired_at, data_type: timestamp, config: {meta: {origin: riffle}}, description: "The stamp of the first capture that no longer held the row; empty while it is held."}
+      - {name: updated_at, data_type: timestamp, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "The stamp of the capture where the row last changed."}
+
+  - name: art_tags
+    description: "The tags each piece of art carries."
+    config: {meta: {key: [illustration_id, tag, source], schema_version: 1}}
+    data_tests:
+      - key_is_unique
+      - keeps_rows
+      - {"in_order": {"arguments": {"first": "first_seen", "second": "last_seen"}}}
+    columns:
+      - {name: illustration_id, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, data_tests: [{"resolves": {"arguments": {"to": "ref('illustrations')", "field": "illustration_id"}}}]}
+      - {name: tag, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, data_tests: [{"resolves": {"arguments": {"to": "ref('tags')", "field": "tag"}}}]}
+      - {name: source, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}}
+      - {name: game_id, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "The game the row belongs to."}
+      - {name: first_seen, data_type: timestamp, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "The stamp of the first capture that held the row."}
+      - {name: last_seen, data_type: timestamp, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "The stamp of the last capture that held the row."}
+      - {name: retired_at, data_type: timestamp, config: {meta: {origin: riffle}}, description: "The stamp of the first capture that no longer held the row; empty while it is held."}
+      - {name: updated_at, data_type: timestamp, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "The stamp of the capture where the row last changed."}
+
+  - name: item_translations
+    description: "Each side of an item in another language."
+    config: {meta: {key: [item_id, face, lang, source], schema_version: 1}}
+    data_tests:
+      - key_is_unique
+      - keeps_rows
+      - {"in_order": {"arguments": {"first": "first_seen", "second": "last_seen"}}}
+    columns:
+      - {name: item_id, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, data_tests: [{"resolves": {"arguments": {"to": "ref('items')", "field": "item_id"}}}]}
+      - {name: face, data_type: smallint, constraints: [{type: not_null}], config: {meta: {origin: riffle}}}
+      - {name: lang, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "A BCP 47 language tag; und where the source does not say."}
+      - {name: source, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}}
+      - {name: game_id, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "The game the row belongs to."}
+      - {name: name, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: mtgjson}}}
+      - {name: type_line, data_type: varchar, config: {meta: {origin: mtgjson}}}
+      - {name: rules_text, data_type: varchar, config: {meta: {origin: mtgjson}}}
+      - {name: official, data_type: boolean, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "Whether the publisher printed it."}
+      - {name: translator, data_type: varchar, config: {meta: {origin: riffle}}}
+      - {name: spoken_text, data_type: varchar, config: {meta: {origin: riffle}}, description: "The text as a screen reader should say it."}
+      - {name: first_seen, data_type: timestamp, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "The stamp of the first capture that held the row."}
+      - {name: last_seen, data_type: timestamp, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "The stamp of the last capture that held the row."}
+      - {name: retired_at, data_type: timestamp, config: {meta: {origin: riffle}}, description: "The stamp of the first capture that no longer held the row; empty while it is held."}
+      - {name: updated_at, data_type: timestamp, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "The stamp of the capture where the row last changed."}
+
+  - name: symbols
+    description: "The symbols a game prints, by a code that does not change."
+    config: {meta: {key: [game_id, symbol], schema_version: 1}}
+    data_tests:
+      - key_is_unique
+      - keeps_rows
+      - {"in_order": {"arguments": {"first": "first_seen", "second": "last_seen"}}}
+    columns:
+      - {name: game_id, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "The game the row belongs to."}
+      - {name: symbol, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}}
+      - {name: kind, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, data_tests: [{"in_domain": {"arguments": {"values": ["cost", "type", "set", "rarity", "other"]}}}]}
+      - {name: markup, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}}
+      - {name: svg_path, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}}
+      - {name: svg_sha256, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}}
+      - {name: set_id, data_type: varchar, config: {meta: {origin: riffle}}, data_tests: [{"resolves": {"arguments": {"to": "ref('sets')", "field": "set_id"}}}]}
+      - {name: first_seen, data_type: timestamp, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "The stamp of the first capture that held the row."}
+      - {name: last_seen, data_type: timestamp, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "The stamp of the last capture that held the row."}
+      - {name: retired_at, data_type: timestamp, config: {meta: {origin: riffle}}, description: "The stamp of the first capture that no longer held the row; empty while it is held."}
+      - {name: updated_at, data_type: timestamp, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "The stamp of the capture where the row last changed."}
+
+  - name: symbol_speech
+    description: "How each symbol is said, in each language."
+    config: {meta: {key: [game_id, symbol, lang], schema_version: 1}}
+    data_tests:
+      - key_is_unique
+      - keeps_rows
+    columns:
+      - {name: game_id, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "The game the row belongs to."}
+      - {name: symbol, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}}
+      - {name: lang, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "A BCP 47 language tag; und where the source does not say."}
+      - {name: spoken, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}}
+      - {name: updated_at, data_type: timestamp, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "The stamp of the capture where the row last changed."}
+
+  - name: booster_sheets
+    description: "What each sheet of a pack holds, and how often each product on it is drawn."
+    config: {meta: {key: [product_id, sheet, contains_id, finish], schema_version: 1}}
+    data_tests:
+      - key_is_unique
+      - keeps_rows
+      - {"in_order": {"arguments": {"first": "first_seen", "second": "last_seen"}}}
+    columns:
+      - {name: product_id, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "The pack.", data_tests: [{"resolves": {"arguments": {"to": "ref('sealed')", "field": "product_id"}}}]}
+      - {name: sheet, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: mtgjson}}}
+      - {name: contains_id, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "The product drawn.", data_tests: [{"resolves": {"arguments": {"to": "ref('products')", "field": "product_id"}}}]}
+      - {name: finish, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: mtgjson}}, data_tests: [{"in_curated_domain": {"arguments": {"field": "finishes"}}}]}
+      - {name: game_id, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "The game the row belongs to."}
+      - {name: weight, data_type: integer, constraints: [{type: not_null}], config: {meta: {origin: mtgjson}}, data_tests: ["not_negative"]}
+      - {name: first_seen, data_type: timestamp, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "The stamp of the first capture that held the row."}
+      - {name: last_seen, data_type: timestamp, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "The stamp of the last capture that held the row."}
+      - {name: retired_at, data_type: timestamp, config: {meta: {origin: riffle}}, description: "The stamp of the first capture that no longer held the row; empty while it is held."}
+      - {name: updated_at, data_type: timestamp, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "The stamp of the capture where the row last changed."}
+
+  - name: booster_slots
+    description: "What a pack is made of: for each variant of it, how many cards come from each sheet."
+    config: {meta: {key: [product_id, variant, sheet], schema_version: 1}}
+    data_tests:
+      - key_is_unique
+      - keeps_rows
+      - {"in_order": {"arguments": {"first": "first_seen", "second": "last_seen"}}}
+    columns:
+      - {name: product_id, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, data_tests: [{"resolves": {"arguments": {"to": "ref('sealed')", "field": "product_id"}}}]}
+      - {name: variant, data_type: integer, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "Numbered from 1."}
+      - {name: sheet, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: mtgjson}}}
+      - {name: game_id, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "The game the row belongs to."}
+      - {name: count, data_type: integer, constraints: [{type: not_null}], config: {meta: {origin: mtgjson}}, data_tests: ["not_negative"]}
+      - {name: variant_weight, data_type: integer, constraints: [{type: not_null}], config: {meta: {origin: mtgjson}}, description: "How often the variant is drawn against the others.", data_tests: ["not_negative"]}
+      - {name: first_seen, data_type: timestamp, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "The stamp of the first capture that held the row."}
+      - {name: last_seen, data_type: timestamp, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "The stamp of the last capture that held the row."}
+      - {name: retired_at, data_type: timestamp, config: {meta: {origin: riffle}}, description: "The stamp of the first capture that no longer held the row; empty while it is held."}
+      - {name: updated_at, data_type: timestamp, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "The stamp of the capture where the row last changed."}
+
+  - name: layouts
+    description: "The table layouts a game is played on."
+    config: {meta: {key: [layout_id], schema_version: 1}}
+    data_tests:
+      - key_is_unique
+      - keeps_rows
+    columns:
+      - {name: layout_id, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}}
+      - {name: game_id, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "The game the row belongs to."}
+      - {name: publisher, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}}
+      - {name: name, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}}
+      - {name: edition_id, data_type: varchar, config: {meta: {origin: riffle}}, data_tests: [{"resolves": {"arguments": {"to": "ref('rules_editions')", "field": "edition_id"}}}]}
+      - {name: board_width, data_type: "decimal(6,2)", constraints: [{type: not_null}], config: {meta: {origin: riffle}}}
+      - {name: board_depth, data_type: "decimal(6,2)", constraints: [{type: not_null}], config: {meta: {origin: riffle}}}
+      - {name: deployment, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "JSON text."}
+      - {name: objectives, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "JSON text."}
+      - {name: terrain, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "JSON text."}
+      - {name: valid_from, data_type: date, constraints: [{type: not_null}], config: {meta: {origin: riffle}}}
+      - {name: document_id, data_type: varchar, config: {meta: {origin: riffle}}, data_tests: [{"resolves": {"arguments": {"to": "ref('documents')", "field": "document_id"}}}]}
+      - {name: updated_at, data_type: timestamp, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "The stamp of the capture where the row last changed."}
+
+  - name: seasons
+    description: "The seasons of organised play, and how each scores."
+    config: {meta: {key: [season_id], schema_version: 1}}
+    data_tests:
+      - key_is_unique
+      - keeps_rows
+      - {"in_order": {"arguments": {"first": "valid_from", "second": "valid_to"}}}
+    columns:
+      - {name: season_id, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}}
+      - {name: game_id, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "The game the row belongs to."}
+      - {name: organiser, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}}
+      - {name: name, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}}
+      - {name: valid_from, data_type: date, constraints: [{type: not_null}], config: {meta: {origin: riffle}}}
+      - {name: valid_to, data_type: date, config: {meta: {origin: riffle}}}
+      - {name: rules, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "JSON text."}
+      - {name: document_id, data_type: varchar, config: {meta: {origin: riffle}}, data_tests: [{"resolves": {"arguments": {"to": "ref('documents')", "field": "document_id"}}}]}
+      - {name: updated_at, data_type: timestamp, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "The stamp of the capture where the row last changed."}
+
+  - name: event_structures
+    description: "What an event of a market costs to enter and pays out."
+    config: {meta: {key: [structure_id, valid_from], schema_version: 1}}
+    data_tests:
+      - key_is_unique
+      - keeps_rows
+      - {"in_order": {"arguments": {"first": "valid_from", "second": "valid_to"}}}
+    columns:
+      - {name: structure_id, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}}
+      - {name: valid_from, data_type: date, constraints: [{type: not_null}], config: {meta: {origin: riffle}}}
+      - {name: game_id, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "The game the row belongs to."}
+      - {name: market, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, data_tests: [{"in_curated_domain": {"arguments": {"field": "markets"}}}]}
+      - {name: name, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}}
+      - {name: entry, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "JSON text."}
+      - {name: prizes, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "JSON text."}
+      - {name: valid_to, data_type: date, config: {meta: {origin: riffle}}}
+      - {name: updated_at, data_type: timestamp, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "The stamp of the capture where the row last changed."}
+
+  - name: ladders
+    description: "The ladders of a market, and their tiers."
+    config: {meta: {key: [game_id, market, ladder, valid_from], schema_version: 1}}
+    data_tests:
+      - key_is_unique
+      - keeps_rows
+      - {"in_order": {"arguments": {"first": "valid_from", "second": "valid_to"}}}
+    columns:
+      - {name: game_id, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "The game the row belongs to."}
+      - {name: market, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, data_tests: [{"in_curated_domain": {"arguments": {"field": "markets"}}}]}
+      - {name: ladder, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}}
+      - {name: valid_from, data_type: date, constraints: [{type: not_null}], config: {meta: {origin: riffle}}}
+      - {name: measure, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, data_tests: [{"in_domain": {"arguments": {"values": ["rank", "rating", "cubes"]}}}]}
+      - {name: tiers, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "JSON text."}
+      - {name: valid_to, data_type: date, config: {meta: {origin: riffle}}}
+      - {name: updated_at, data_type: timestamp, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "The stamp of the capture where the row last changed."}
+
+  - name: trade_rules
+    description: "What a market lets its players trade."
+    config: {meta: {key: [game_id, market, valid_from], schema_version: 1}}
+    data_tests:
+      - key_is_unique
+      - keeps_rows
+    columns:
+      - {name: game_id, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "The game the row belongs to."}
+      - {name: market, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, data_tests: [{"in_curated_domain": {"arguments": {"field": "markets"}}}]}
+      - {name: valid_from, data_type: date, constraints: [{type: not_null}], config: {meta: {origin: riffle}}}
+      - {name: rules, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "JSON text."}
+      - {name: updated_at, data_type: timestamp, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "The stamp of the capture where the row last changed."}
+
+  - name: attack_sequences
+    description: "The steps of an attack under an edition of a game's rules."
+    config: {meta: {key: [game_id, edition_id], schema_version: 1}}
+    data_tests:
+      - key_is_unique
+      - keeps_rows
+    columns:
+      - {name: game_id, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "The game the row belongs to."}
+      - {name: edition_id, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, data_tests: [{"resolves": {"arguments": {"to": "ref('rules_editions')", "field": "edition_id"}}}]}
+      - {name: sequence, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "JSON text."}
+      - {name: updated_at, data_type: timestamp, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "The stamp of the capture where the row last changed."}
+
+  - name: authenticity_notes
+    description: "How to tell a real copy of a product from a false one."
+    config: {meta: {key: [product_id, note], schema_version: 1}}
+    data_tests:
+      - key_is_unique
+      - keeps_rows
+    columns:
+      - {name: product_id, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, data_tests: [{"resolves": {"arguments": {"to": "ref('products')", "field": "product_id"}}}]}
+      - {name: note, data_type: smallint, constraints: [{type: not_null}], config: {meta: {origin: riffle}}}
+      - {name: game_id, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "The game the row belongs to."}
+      - {name: kind, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, data_tests: [{"in_domain": {"arguments": {"values": ["font", "back", "light", "texture", "known_counterfeit"]}}}]}
+      - {name: text, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}}
+      - {name: source, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}}
+      - {name: photo_url, data_type: varchar, config: {meta: {origin: riffle}}}
+      - {name: updated_at, data_type: timestamp, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "The stamp of the capture where the row last changed."}
+
+  - name: rules_questions
+    description: "Questions about a game's rules, each with its answer and where the answer is from."
+    config: {meta: {key: [question_id], schema_version: 1}}
+    data_tests:
+      - key_is_unique
+      - keeps_rows
+      - {"in_order": {"arguments": {"first": "valid_from", "second": "valid_to"}}}
+    columns:
+      - {name: question_id, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}}
+      - {name: game_id, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "The game the row belongs to."}
+      - {name: question, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}}
+      - {name: answer, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}}
+      - {name: source_kind, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, data_tests: [{"in_domain": {"arguments": {"values": ["ruling", "rules_document", "judge_material"]}}}]}
+      - {name: source_ref, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}}
+      - {name: edition_id, data_type: varchar, config: {meta: {origin: riffle}}, data_tests: [{"resolves": {"arguments": {"to": "ref('rules_editions')", "field": "edition_id"}}}]}
+      - {name: valid_from, data_type: date, constraints: [{type: not_null}], config: {meta: {origin: riffle}}}
+      - {name: valid_to, data_type: date, config: {meta: {origin: riffle}}}
+      - {name: updated_at, data_type: timestamp, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "The stamp of the capture where the row last changed."}
+
+  - name: item_embeddings
+    description: "Each item as a vector, by the model that made it."
+    config: {meta: {key: [item_id, model, model_version], schema_version: 1}}
+    data_tests:
+      - key_is_unique
+      - keeps_rows
+    columns:
+      - {name: item_id, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, data_tests: [{"resolves": {"arguments": {"to": "ref('items')", "field": "item_id"}}}]}
+      - {name: model, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}}
+      - {name: model_version, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}}
+      - {name: game_id, data_type: varchar, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "The game the row belongs to."}
+      - {name: vector, data_type: "float[]", constraints: [{type: not_null}], config: {meta: {origin: riffle}}}
+      - {name: updated_at, data_type: timestamp, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "The stamp of the capture where the row last changed."}

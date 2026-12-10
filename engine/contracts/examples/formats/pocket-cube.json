@@ -1,0 +1,23 @@
+{
+  "schema": 1,
+  "game": "mtg",
+  "format": "pocket-cube",
+  "name": "A pocket cube",
+  "version": "1.0.0",
+  "author": "an example",
+  "kind": "cube",
+  "sections": [
+    {"name": "main", "min": 60}
+  ],
+  "limits": [
+    {"limit": "copies", "max": 2}
+  ],
+  "packs": {
+    "sheets": [
+      {"name": "cube", "where": "mv>=0"}
+    ],
+    "slots": [
+      {"count": 5, "sheets": [{"sheet": "cube", "weight": 1}]}
+    ]
+  }
+}

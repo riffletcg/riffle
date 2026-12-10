@@ -1,0 +1,39 @@
+# Mana Pool: its price lists for singles, variants, and sealed product.
+# Limits are in whole seconds and whole bytes.
+version = 1
+name = "manapool"
+store = "captures"
+hosts = ["manapool.com"]
+attribution = "Prices are from Mana Pool."
+# Its rows stay in builds and out of every release until permission to publish them is on file.
+internal_only = true
+
+# The feeds the second capture covers while this machine has missed them, by a pattern of
+# their names: each is replaced by its next publish, so a missed one cannot be asked again.
+second_capture = [{ feed = "singles" }, { feed = "variants" }, { feed = "sealed" }]
+
+[pace]
+requests = 6
+window_seconds = 60
+gap_seconds = 5
+
+[[feeds]]
+name = "singles"
+url = "https://manapool.com/api/v1/prices/singles"
+accept = "application/json"
+max_bytes = 268435456
+
+[[feeds]]
+name = "variants"
+url = "https://manapool.com/api/v1/prices/variants"
+accept = "application/json"
+max_bytes = 268435456
+
+[[feeds]]
+name = "sealed"
+url = "https://manapool.com/api/v1/prices/sealed"
+accept = "application/json"
+max_bytes = 67108864
+
+[options]
+unpacked_max_bytes = 1073741824

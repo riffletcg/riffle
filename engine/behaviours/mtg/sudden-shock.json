@@ -1,0 +1,48 @@
+{
+  "language_version": "0.5.0",
+  "item_id": "sudden-shock",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "split-second"
+  ],
+  "behaviour": {
+    "name": "Sudden Shock",
+    "cost": "{1}{R}",
+    "types": [
+      "instant"
+    ],
+    "abilities": [
+      {
+        "kind": "static",
+        "zone": "stack",
+        "effect": "no_spells_or_abilities"
+      },
+      {
+        "kind": "spell",
+        "targets": [
+          {
+            "players": true,
+            "objects": {
+              "types": [
+                "creature",
+                "planeswalker",
+                "battle"
+              ]
+            }
+          }
+        ],
+        "effects": [
+          {
+            "damage": {
+              "amount": 2,
+              "to": {
+                "target": 0
+              }
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

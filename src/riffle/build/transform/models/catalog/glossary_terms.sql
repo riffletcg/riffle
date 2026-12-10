@@ -1,0 +1,1 @@
+{{ shared('glossary_terms') }}

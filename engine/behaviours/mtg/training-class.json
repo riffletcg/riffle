@@ -1,0 +1,140 @@
+{
+  "language_version": "0.5.0",
+  "item_id": "training-class",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "class-levels"
+  ],
+  "behaviour": {
+    "name": "Training Class",
+    "cost": "{W}",
+    "types": [
+      "enchantment"
+    ],
+    "subtypes": [
+      "class"
+    ],
+    "abilities": [
+      {
+        "kind": "static",
+        "effect": {
+          "continuous": {
+            "affects": {
+              "each": {
+                "types": [
+                  "creature"
+                ],
+                "controller": "you"
+              }
+            },
+            "modify": [
+              {
+                "add_power_toughness": [
+                  1,
+                  0
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "kind": "keyword",
+        "keyword": "class level",
+        "amount": 2,
+        "cost": {
+          "mana": "{1}{W}"
+        }
+      },
+      {
+        "kind": "triggered",
+        "when": {
+          "levels": {
+            "what": "this",
+            "level": 2
+          }
+        },
+        "effects": [
+          {
+            "gain_life": {
+              "amount": 3
+            }
+          }
+        ]
+      },
+      {
+        "kind": "static",
+        "condition": {
+          "is": {
+            "amount": {
+              "level": "this"
+            },
+            "at_least": 2
+          }
+        },
+        "effect": {
+          "continuous": {
+            "affects": {
+              "each": {
+                "types": [
+                  "creature"
+                ],
+                "controller": "you"
+              }
+            },
+            "modify": [
+              {
+                "gain": [
+                  {
+                    "kind": "keyword",
+                    "keyword": "vigilance"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "kind": "keyword",
+        "keyword": "class level",
+        "amount": 3,
+        "cost": {
+          "mana": "{2}{W}"
+        }
+      },
+      {
+        "kind": "static",
+        "condition": {
+          "is": {
+            "amount": {
+              "level": "this"
+            },
+            "at_least": 3
+          }
+        },
+        "effect": {
+          "continuous": {
+            "affects": {
+              "each": {
+                "types": [
+                  "creature"
+                ],
+                "controller": "you"
+              }
+            },
+            "modify": [
+              {
+                "add_power_toughness": [
+                  1,
+                  1
+                ]
+              }
+            ]
+          }
+        }
+      }
+    ]
+  }
+}

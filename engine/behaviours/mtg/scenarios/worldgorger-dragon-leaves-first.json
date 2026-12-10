@@ -1,0 +1,94 @@
+{
+  "name": "worldgorger-dragon-leaves-first",
+  "rules": [
+    "603.3b",
+    "607.2a",
+    "113.7a"
+  ],
+  "about": "When Worldgorger Dragon is destroyed before its enters ability resolves, its leaves ability goes on the stack above it and resolves first, with nothing exiled to return. The enters ability then resolves without its source and exiles the other permanents for good.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Mountain",
+          "Mountain",
+          "Mountain",
+          "Mountain",
+          "Mountain",
+          "Mountain",
+          "Grizzly Bears"
+        ],
+        "hand": [
+          "Worldgorger Dragon"
+        ]
+      },
+      {
+        "battlefield": [
+          "Swamp",
+          "Swamp"
+        ],
+        "hand": [
+          "Plain Ruin"
+        ]
+      }
+    ]
+  },
+  "steps": [
+    {
+      "cast": {
+        "player": 0,
+        "card": "Worldgorger Dragon"
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "cast": {
+        "player": 1,
+        "card": "Plain Ruin",
+        "choose": [
+          {
+            "target": "Worldgorger Dragon"
+          }
+        ]
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "stack": [
+          "ability of Worldgorger Dragon",
+          "ability of Worldgorger Dragon"
+        ]
+      }
+    },
+    {
+      "resolve": {
+        "times": 2
+      }
+    },
+    {
+      "expect": {
+        "stack": [],
+        "absent": [
+          "Mountain",
+          "Grizzly Bears",
+          "Worldgorger Dragon"
+        ],
+        "zones": [
+          {
+            "card": "Grizzly Bears",
+            "zone": "exile"
+          },
+          {
+            "card": "Worldgorger Dragon",
+            "zone": "graveyard"
+          }
+        ]
+      }
+    }
+  ]
+}

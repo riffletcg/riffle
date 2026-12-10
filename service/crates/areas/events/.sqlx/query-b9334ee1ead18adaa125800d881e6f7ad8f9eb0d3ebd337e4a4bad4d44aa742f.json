@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE registrations SET list_moderation = $2 WHERE list_shown_id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "b9334ee1ead18adaa125800d881e6f7ad8f9eb0d3ebd337e4a4bad4d44aa742f"
+}

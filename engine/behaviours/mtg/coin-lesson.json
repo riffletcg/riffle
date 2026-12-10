@@ -1,0 +1,183 @@
+{
+  "language_version": "0.5.0",
+  "item_id": "coin-lesson",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "coin-flips"
+  ],
+  "behaviour": {
+    "name": "Coin Lesson",
+    "cost": "{R}",
+    "types": [
+      "sorcery"
+    ],
+    "abilities": [
+      {
+        "kind": "spell",
+        "effects": [
+          {
+            "flip": {
+              "won": [
+                {
+                  "lose_life": {
+                    "who": "opponents",
+                    "amount": 1
+                  }
+                }
+              ],
+              "lost": [
+                {
+                  "lose_life": {
+                    "who": "you",
+                    "amount": 1
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "flip": {
+              "won": [
+                {
+                  "lose_life": {
+                    "who": "opponents",
+                    "amount": 1
+                  }
+                }
+              ],
+              "lost": [
+                {
+                  "lose_life": {
+                    "who": "you",
+                    "amount": 1
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "flip": {
+              "won": [
+                {
+                  "lose_life": {
+                    "who": "opponents",
+                    "amount": 1
+                  }
+                }
+              ],
+              "lost": [
+                {
+                  "lose_life": {
+                    "who": "you",
+                    "amount": 1
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "flip": {
+              "won": [
+                {
+                  "lose_life": {
+                    "who": "opponents",
+                    "amount": 1
+                  }
+                }
+              ],
+              "lost": [
+                {
+                  "lose_life": {
+                    "who": "you",
+                    "amount": 1
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "flip": {
+              "won": [
+                {
+                  "lose_life": {
+                    "who": "opponents",
+                    "amount": 1
+                  }
+                }
+              ],
+              "lost": [
+                {
+                  "lose_life": {
+                    "who": "you",
+                    "amount": 1
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "flip": {
+              "won": [
+                {
+                  "lose_life": {
+                    "who": "opponents",
+                    "amount": 1
+                  }
+                }
+              ],
+              "lost": [
+                {
+                  "lose_life": {
+                    "who": "you",
+                    "amount": 1
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "flip": {
+              "won": [
+                {
+                  "lose_life": {
+                    "who": "opponents",
+                    "amount": 1
+                  }
+                }
+              ],
+              "lost": [
+                {
+                  "lose_life": {
+                    "who": "you",
+                    "amount": 1
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "flip": {
+              "won": [
+                {
+                  "lose_life": {
+                    "who": "opponents",
+                    "amount": 1
+                  }
+                }
+              ],
+              "lost": [
+                {
+                  "lose_life": {
+                    "who": "you",
+                    "amount": 1
+                  }
+                }
+              ]
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

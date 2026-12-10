@@ -1,0 +1,45 @@
+{
+  "language_version": "0.5.0",
+  "item_id": "lasting-measure",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "resolved-amounts-fixed-for-each-creature"
+  ],
+  "behaviour": {
+    "name": "Lasting Measure",
+    "cost": "{W}",
+    "types": [
+      "instant"
+    ],
+    "abilities": [
+      {
+        "kind": "spell",
+        "effects": [
+          {
+            "continuous": {
+              "affects": {
+                "each": {
+                  "types": [
+                    "creature"
+                  ],
+                  "controller": "you"
+                }
+              },
+              "modify": [
+                {
+                  "add_power_toughness": [
+                    {
+                      "toughness": "it"
+                    },
+                    0
+                  ]
+                }
+              ]
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

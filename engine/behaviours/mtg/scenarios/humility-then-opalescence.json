@@ -1,0 +1,75 @@
+{
+  "name": "humility-then-opalescence",
+  "rules": [
+    "613.1d",
+    "613.1f",
+    "613.4b",
+    "613.6",
+    "613.7"
+  ],
+  "about": "Opalescence makes Humility a creature in the type layer, so Humility's own effect takes Humility's ability away in the ability layer and still sets power and toughness, since an effect that has begun to apply goes on. Both set base power and toughness, so the later one wins: Opalescence came second, and Humility is a 4/4 with no abilities while every other creature is a 1/1 with none.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Humility",
+          "Grizzly Bears",
+          "Llanowar Elves",
+          "Plains",
+          "Plains",
+          "Plains",
+          "Plains"
+        ],
+        "hand": [
+          "Opalescence"
+        ]
+      },
+      {}
+    ]
+  },
+  "steps": [
+    {
+      "cast": {
+        "player": 0,
+        "card": "Opalescence"
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "battlefield": [
+          {
+            "name": "Humility",
+            "types": [
+              "enchantment",
+              "creature"
+            ],
+            "abilities": 0,
+            "power": 4,
+            "toughness": 4
+          },
+          {
+            "name": "Opalescence",
+            "types": [
+              "enchantment"
+            ],
+            "abilities": 1
+          },
+          {
+            "name": "Grizzly Bears",
+            "power": 1,
+            "toughness": 1
+          },
+          {
+            "name": "Llanowar Elves",
+            "power": 1,
+            "toughness": 1,
+            "abilities": 0
+          }
+        ]
+      }
+    }
+  ]
+}

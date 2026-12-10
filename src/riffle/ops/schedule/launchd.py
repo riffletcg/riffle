@@ -4,11 +4,13 @@ import os
 import plistlib
 import sys
 from pathlib import Path
+from typing import Any
 
 from riffle.ops.schedule import jobs as jobs_mod
 
 
 def plist_path(job: jobs_mod.Job = jobs_mod.SYNC) -> Path:
+    """Return the job's plist, in ~/Library/LaunchAgents."""
     return Path.home() / "Library" / "LaunchAgents" / f"{job.label}.plist"
 
 
@@ -16,9 +18,17 @@ def _domain() -> str:
     return f"gui/{os.getuid()}"
 
 
-def build(times: list[tuple[int, int]], exe: Path, log: Path, job: jobs_mod.Job = jobs_mod.SYNC) -> dict:
-    """launchd needs absolute paths: no ~, no PATH lookup."""
-    when: dict = (
+def build(
+    times: list[tuple[int, int]],
+    exe: Path,
+    log: Path,
+    job: jobs_mod.Job = jobs_mod.SYNC,
+) -> dict[str, Any]:
+    """Build the job's plist.
+
+    launchd needs absolute paths: no ~, no PATH lookup.
+    """
+    when: dict[str, Any] = (
         {"StartInterval": job.interval}
         if job.interval
         else {"StartCalendarInterval": [{"Hour": h, "Minute": m} for h, m in times]}
@@ -33,7 +43,7 @@ def build(times: list[tuple[int, int]], exe: Path, log: Path, job: jobs_mod.Job 
 
 
 def read_times(path: Path) -> list[tuple[int, int]]:
-    """Times in an existing plist. Handles the one-dict form older versions wrote."""
+    """Read the times in a plist, including the one-dict form older versions wrote."""
     if not path.exists():
         return []
     data = plistlib.loads(path.read_bytes())
@@ -44,7 +54,7 @@ def read_times(path: Path) -> list[tuple[int, int]]:
 
 
 def parse_print(text: str) -> dict[str, str]:
-    """The fields that matter from `launchctl print` — first occurrence of each."""
+    """Read the needed fields from `launchctl print`, the first occurrence of each."""
     out: dict[str, str] = {}
     for line in text.splitlines():
         key, sep, value = line.strip().partition(" = ")
@@ -54,8 +64,14 @@ def parse_print(text: str) -> dict[str, str]:
 
 
 def status(
-    run: jobs_mod.Runner = jobs_mod._run, path: Path | None = None, job: jobs_mod.Job = jobs_mod.SYNC
+    run: jobs_mod.Runner = jobs_mod._run,
+    path: Path | None = None,
+    job: jobs_mod.Job = jobs_mod.SYNC,
 ) -> jobs_mod.Status:
+    """Say whether the job's plist is written and loaded.
+
+    Also say its times, its runs, and its last exit.
+    """
     path = path or plist_path(job)
     result = run(["launchctl", "print", f"{_domain()}/{job.label}"])
     info = parse_print(result.stdout) if result.returncode == 0 else {}
@@ -76,26 +92,39 @@ def install(
     path: Path | None = None,
     job: jobs_mod.Job = jobs_mod.SYNC,
 ) -> Path:
-    """Write the plist and (re)load it. Replaces any existing job. An interval job takes no times."""
+    """Write the plist and (re)load it, replacing any existing job, and return its path.
+
+    An interval job takes no times.
+
+    Raises:
+        RuntimeError: launchctl couldn't load the plist it wrote.
+    """
     path = path or plist_path(job)
     exe = exe or Path(sys.argv[0]).resolve()
     log = jobs_mod.log_path(job)
     log.parent.mkdir(parents=True, exist_ok=True)
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_bytes(plistlib.dumps(build(times, exe, log, job)))
-    run(["launchctl", "bootout", f"{_domain()}/{job.label}"])  # fails harmlessly if not loaded
+    # Unloading fails harmlessly if the job isn't loaded.
+    run(["launchctl", "bootout", f"{_domain()}/{job.label}"])
     result = run(["launchctl", "bootstrap", _domain(), str(path)])
     if result.returncode != 0:
-        raise RuntimeError(f"wrote {path} but launchctl bootstrap failed: {result.stderr.strip()}")
+        raise RuntimeError(
+            f"wrote {path} but launchctl bootstrap failed: {result.stderr.strip()}"
+        )
     return path
 
 
 def remove(
-    run: jobs_mod.Runner = jobs_mod._run, path: Path | None = None, job: jobs_mod.Job = jobs_mod.SYNC
+    run: jobs_mod.Runner = jobs_mod._run,
+    path: Path | None = None,
+    job: jobs_mod.Job = jobs_mod.SYNC,
 ) -> bool:
-    """Unload and delete the plist. True if there was anything to remove."""
+    """Unload and delete the plist; return whether there was anything to remove."""
     path = path or plist_path(job)
-    was_loaded = run(["launchctl", "bootout", f"{_domain()}/{job.label}"]).returncode == 0
+    was_loaded = (
+        run(["launchctl", "bootout", f"{_domain()}/{job.label}"]).returncode == 0
+    )
     existed = path.exists()
     path.unlink(missing_ok=True)
     return was_loaded or existed

@@ -1,0 +1,50 @@
+{
+  "language_version": "0.5.0",
+  "item_id": "warden-of-growth",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "enters-with-a-counter-token"
+  ],
+  "behaviour": {
+    "name": "Warden of Growth",
+    "cost": "{1}{G}",
+    "types": [
+      "creature"
+    ],
+    "subtypes": [
+      "druid"
+    ],
+    "power": 2,
+    "toughness": 2,
+    "abilities": [
+      {
+        "kind": "static",
+        "effect": {
+          "replacement": {
+            "event": {
+              "move": {
+                "what": {
+                  "each": {
+                    "types": [
+                      "creature"
+                    ],
+                    "controller": "you",
+                    "other": true
+                  }
+                },
+                "to": "battlefield"
+              }
+            },
+            "with": {
+              "counters": {
+                "kind": "+1/+1",
+                "count": 1
+              }
+            }
+          }
+        }
+      }
+    ]
+  }
+}

@@ -1,0 +1,43 @@
+{
+  "language_version": "0.5.0",
+  "item_id": "red-strike",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "aura-left-with-nothing",
+    "blocker-leaves",
+    "protection-from-targets",
+    "ward"
+  ],
+  "behaviour": {
+    "name": "Red Strike",
+    "cost": "{R}",
+    "types": [
+      "instant"
+    ],
+    "abilities": [
+      {
+        "kind": "spell",
+        "targets": [
+          {
+            "objects": {
+              "types": [
+                "creature"
+              ]
+            }
+          }
+        ],
+        "effects": [
+          {
+            "damage": {
+              "amount": 3,
+              "to": {
+                "target": 0
+              }
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

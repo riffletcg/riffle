@@ -1,6 +1,7 @@
 import pytest
 
 from riffle import sync
+from tests.conftest import vault_with
 
 NOTE = """---
 game: mtg
@@ -22,15 +23,8 @@ Deck
 """
 
 
-def _vault(tmp_path):
-    mtg = tmp_path / "library" / "tcg" / "mtg"
-    (mtg / "commander").mkdir(parents=True)
-    (mtg / "commander" / "aesi-lands.md").write_text(NOTE)
-    return mtg
-
-
 def test_sync_writes_only_machine_zones(tmp_path, cat):
-    mtg = _vault(tmp_path)
+    mtg = vault_with(tmp_path, NOTE)
     before = (mtg / "commander" / "aesi-lands.md").read_text()
     inv = sync.Inventory([])
     res = sync.run(mtg, inv, cat, today="2026-09-21")
@@ -43,9 +37,11 @@ def test_sync_writes_only_machine_zones(tmp_path, cat):
     assert "3 cards" in data and "[[Cyclonic Rift]]" in data
 
 
-def test_notes_carry_no_date_so_a_day_later_with_the_same_prices_writes_nothing(tmp_path, cat):
-    """Each note said `generated: <today>`, so every sync of a new day rewrote all of them."""
-    mtg = _vault(tmp_path)
+def test_notes_carry_no_date_so_a_day_later_with_the_same_prices_writes_nothing(
+    tmp_path, cat
+):
+    """Each note said `generated: <today>`, so each new day's sync rewrote them all."""
+    mtg = vault_with(tmp_path, NOTE)
     inv = sync.Inventory([])
     assert sync.run(mtg, inv, cat, today="2026-09-21").changed_notes == 2
     gen = mtg / "_generated"
@@ -57,24 +53,29 @@ def test_notes_carry_no_date_so_a_day_later_with_the_same_prices_writes_nothing(
 
 
 def test_the_old_price_log_is_closed_once_and_never_appended_to(tmp_path, cat):
-    """The price log grew by a line a buy card a day; `riffle prices log` reads the store instead."""
-    mtg = _vault(tmp_path)
+    """The price log grew by a line a buy card a day.
+
+    `riffle prices log` reads the store instead.
+    """
+    mtg = vault_with(tmp_path, NOTE)
     log = mtg / "_log" / "prices.md"
     log.parent.mkdir(parents=True)
-    log.write_text("2026-09-20 | Cyclonic Rift | $29.00 | 1.90")  # no newline at the end
+    log.write_text(
+        "2026-09-20 | Cyclonic Rift | $29.00 | 1.90"
+    )  # no newline at the end
     sync.run(mtg, sync.Inventory([]), cat, today="2026-09-21")
     closed = log.read_text()
     assert closed == (
         "2026-09-20 | Cyclonic Rift | $29.00 | 1.90\n"
-        "\nNot appended to since 2026-09-21: `riffle prices log` prints every buy card's price for "
-        "each Scryfall day the store keeps.\n"
+        "\nNot appended to since 2026-09-21: `riffle prices log` prints every buy "
+        "card's price for each Scryfall day the store keeps.\n"
     )
     sync.run(mtg, sync.Inventory([]), cat, today="2026-09-22")
     assert log.read_text() == closed
 
 
 def test_a_vault_without_a_price_log_gets_none(tmp_path, cat):
-    mtg = _vault(tmp_path)
+    mtg = vault_with(tmp_path, NOTE)
     sync.run(mtg, sync.Inventory([]), cat, today="2026-09-21")
     assert not (mtg / "_log" / "prices.md").exists()
 
@@ -83,12 +84,16 @@ def test_the_state_is_saved_once_however_many_decks_changed(tmp_path, cat, monke
     """It was saved after each deck whose list changed, up to 3.6 MB each time."""
     from riffle.export import obsidian
 
-    mtg = _vault(tmp_path)
+    mtg = vault_with(tmp_path, NOTE)
     for n in range(50):
         (mtg / "commander" / f"aesi-{n}.md").write_text(NOTE)
     saved, save = [], obsidian.save_state
-    monkeypatch.setattr(obsidian, "save_state", lambda state: (saved.append(len(state)), save(state)))
-    assert len(sync.run(mtg, sync.Inventory([]), cat, today="2026-09-21").versions) == 51
+    monkeypatch.setattr(
+        obsidian, "save_state", lambda state: (saved.append(len(state)), save(state))
+    )
+    assert (
+        len(sync.run(mtg, sync.Inventory([]), cat, today="2026-09-21").versions) == 51
+    )
     assert saved == [51]
     saved.clear()
     sync.run(mtg, sync.Inventory([]), cat, today="2026-09-21")
@@ -96,7 +101,7 @@ def test_the_state_is_saved_once_however_many_decks_changed(tmp_path, cat, monke
 
 
 def test_a_run_cut_off_partway_saves_the_logs_it_appended(tmp_path, cat, monkeypatch):
-    mtg = _vault(tmp_path)
+    mtg = vault_with(tmp_path, NOTE)
     (mtg / "commander" / "zz-last.md").write_text(NOTE)
     real = sync.analyse
 
@@ -110,16 +115,22 @@ def test_a_run_cut_off_partway_saves_the_logs_it_appended(tmp_path, cat, monkeyp
         sync.run(mtg, sync.Inventory([]), cat, today="2026-09-21")
     from riffle.export import obsidian
 
-    assert set(obsidian.load_state()) == {"aesi-lands"}  # its log was appended, and its state kept
+    assert set(obsidian.load_state()) == {
+        "aesi-lands"
+    }  # its log was appended, and its state kept
     monkeypatch.setattr(sync, "analyse", real)
-    assert sync.run(mtg, sync.Inventory([]), cat, today="2026-09-21").versions == ["zz-last"]
+    assert sync.run(mtg, sync.Inventory([]), cat, today="2026-09-21").versions == [
+        "zz-last"
+    ]
 
 
 def test_conflict_copies_are_named_and_never_read(tmp_path, cat):
-    mtg = _vault(tmp_path)
+    mtg = vault_with(tmp_path, NOTE)
     (mtg / "commander" / "aesi-lands [conflicted].md").write_text(NOTE)
     (mtg / "_log").mkdir()
-    (mtg / "_log" / "aesi-lands-versions.sync-conflict-20261002-061151-ABCDEFG.md").write_text("x")
+    (
+        mtg / "_log" / "aesi-lands-versions.sync-conflict-20261002-061151-ABCDEFG.md"
+    ).write_text("x")
     (mtg / "_generated").mkdir()
     (mtg / "_generated" / "aesi-lands-data [conflicted 2].md").write_text("x")
     res = sync.run(mtg, sync.Inventory([]), cat, today="2026-09-21")
@@ -138,12 +149,14 @@ def test_notes_are_dated_today_in_utc(monkeypatch):
     from riffle import times
     from riffle.export import obsidian
 
-    monkeypatch.setattr(times, "now", lambda: datetime(2026, 9, 29, 0, 30, tzinfo=UTC))  # 18:30 in Denver
+    monkeypatch.setattr(
+        times, "now", lambda: datetime(2026, 9, 29, 0, 30, tzinfo=UTC)
+    )  # 18:30 in Denver
     assert obsidian.today() == "2026-09-29"
 
 
 def test_versions_log_records_changes_only(tmp_path, cat):
-    mtg = _vault(tmp_path)
+    mtg = vault_with(tmp_path, NOTE)
     inv = sync.Inventory([])
     assert sync.run(mtg, inv, cat, today="2026-09-21").versions == ["aesi-lands"]
     assert sync.run(mtg, inv, cat, today="2026-09-21").versions == []
@@ -155,7 +168,7 @@ def test_versions_log_records_changes_only(tmp_path, cat):
 
 
 def test_generated_note_not_rewritten_when_unchanged(tmp_path, cat):
-    mtg = _vault(tmp_path)
+    mtg = vault_with(tmp_path, NOTE)
     inv = sync.Inventory([])
     first = sync.run(mtg, inv, cat, today="2026-09-21").changed_notes
     assert first == 2
@@ -163,7 +176,7 @@ def test_generated_note_not_rewritten_when_unchanged(tmp_path, cat):
 
 
 def test_generated_note_carries_import_blocks_and_stale_notes_are_pruned(tmp_path, cat):
-    mtg = _vault(tmp_path)
+    mtg = vault_with(tmp_path, NOTE)
     gen = mtg / "_generated"
     gen.mkdir(parents=True)
     (gen / "aesi-lands.data.md").write_text("old name")
@@ -176,7 +189,7 @@ def test_generated_note_carries_import_blocks_and_stale_notes_are_pruned(tmp_pat
 
 
 def test_old_dotted_versions_log_is_renamed_not_lost(tmp_path, cat):
-    mtg = _vault(tmp_path)
+    mtg = vault_with(tmp_path, NOTE)
     (mtg / "_log").mkdir(parents=True)
     (mtg / "_log" / "aesi-lands.versions.md").write_text("history\n")
     sync.run(mtg, sync.Inventory([]), cat, today="2026-09-21")
@@ -185,7 +198,7 @@ def test_old_dotted_versions_log_is_renamed_not_lost(tmp_path, cat):
 
 
 def test_rename_happens_even_when_the_list_is_unchanged(tmp_path, cat):
-    mtg = _vault(tmp_path)
+    mtg = vault_with(tmp_path, NOTE)
     sync.run(mtg, sync.Inventory([]), cat, today="2026-09-21")
     new = mtg / "_log" / "aesi-lands-versions.md"
     new.rename(mtg / "_log" / "aesi-lands.versions.md")
@@ -193,14 +206,22 @@ def test_rename_happens_even_when_the_list_is_unchanged(tmp_path, cat):
     assert new.exists()
 
 
-def test_a_note_that_isnt_utf8_is_skipped_and_named_and_the_rest_carries_on(tmp_path, cat):
-    mtg = _vault(tmp_path)
+def test_a_note_that_isnt_utf8_is_skipped_and_named_and_the_rest_carries_on(
+    tmp_path, cat
+):
+    mtg = vault_with(tmp_path, NOTE)
     sync.run(mtg, sync.Inventory([]), cat, today="2026-09-21")
     (mtg / "commander" / "aesi-copy.md").write_bytes(NOTE.encode("utf-16"))
-    (mtg / "commander" / "aesi-lands.md").write_bytes(NOTE.encode() + b"caf\xe9\n")  # saved as Latin-1
-    (mtg.parent / "shopping.md").write_bytes(b"- [ ] **[[Sol Ring]]** #mtg/buy caf\xe9\n")  # not read
+    (mtg / "commander" / "aesi-lands.md").write_bytes(
+        NOTE.encode() + b"caf\xe9\n"
+    )  # saved as Latin-1
+    (mtg.parent / "shopping.md").write_bytes(
+        b"- [ ] **[[Sol Ring]]** #mtg/buy caf\xe9\n"
+    )  # not read
     res = sync.run(mtg, sync.Inventory([]), cat, today="2026-09-22")
-    assert res.decks == [] and res.removed == []  # aesi-lands' last generated note stays
+    assert (
+        res.decks == [] and res.removed == []
+    )  # aesi-lands' last generated note stays
     assert (mtg / "_generated" / "aesi-lands-data.md").exists()
     assert res.failed == [
         (
@@ -212,23 +233,33 @@ def test_a_note_that_isnt_utf8_is_skipped_and_named_and_the_rest_carries_on(tmp_
 
 
 @pytest.mark.parametrize("state", ['{"aesi-lands": {"hash"', "[]"])
-def test_an_unreadable_sync_state_is_set_aside_and_the_logs_start_again(tmp_path, cat, data_dir, state):
-    mtg = _vault(tmp_path)
+def test_an_unreadable_sync_state_is_set_aside_and_the_logs_start_again(
+    tmp_path, cat, data_dir, state
+):
+    mtg = vault_with(tmp_path, NOTE)
     sync.run(mtg, sync.Inventory([]), cat, today="2026-09-21")
     path = data_dir / "sync-state.json"
     path.write_text(state)
     res = sync.run(mtg, sync.Inventory([]), cat, today="2026-09-22")
     [(label, why)] = res.failed
-    assert label == "version logs" and f"{path} " in why and "set aside as sync-state." in why
+    assert (
+        label == "version logs"
+        and f"{path} " in why
+        and "set aside as sync-state." in why
+    )
     [bad] = path.parent.glob("sync-state.*.bad.json")
     assert bad.read_text() == state
     assert res.versions == ["aesi-lands"]
-    assert (mtg / "_log" / "aesi-lands-versions.md").read_text().count("Baseline: 3 cards.") == 2
-    assert sync.run(mtg, sync.Inventory([]), cat, today="2026-09-22").failed == []  # once only
+    assert (mtg / "_log" / "aesi-lands-versions.md").read_text().count(
+        "Baseline: 3 cards."
+    ) == 2
+    assert (
+        sync.run(mtg, sync.Inventory([]), cat, today="2026-09-22").failed == []
+    )  # once only
 
 
 def test_a_note_is_written_whole_or_not_at_all(tmp_path):
-    """A sync service reading the note mid-write must see the old one, never half of the new."""
+    """A sync service reading a note mid-write must see the old, never half the new."""
     from riffle.export import obsidian
 
     note = tmp_path / "x-data.md"
@@ -236,13 +267,20 @@ def test_a_note_is_written_whole_or_not_at_all(tmp_path):
     with pytest.raises(UnicodeEncodeError):
         obsidian.write_whole(note, "new \ud800\n")  # fails partway through writing
     assert note.read_text() == "old\n"
-    assert [p.name for p in tmp_path.iterdir()] == ["x-data.md"]  # no part file left behind
+    assert [p.name for p in tmp_path.iterdir()] == [
+        "x-data.md"
+    ]  # no part file left behind
 
 
-def test_a_note_that_went_missing_is_written_again_though_nothing_changed(tmp_path, cat):
-    """A sync service can turn a note into a conflict copy and drop the original. The next
-    sync removes the copy and writes the note again, whether or not its deck changed."""
-    mtg = _vault(tmp_path)
+def test_a_note_that_went_missing_is_written_again_though_nothing_changed(
+    tmp_path, cat
+):
+    """A sync service can turn a note into a conflict copy and drop the original.
+
+    The next sync removes the copy and writes the note again, whether or not its deck
+    changed.
+    """
+    mtg = vault_with(tmp_path, NOTE)
     sync.run(mtg, sync.Inventory([]), cat, today="2026-09-21")
     note = mtg / "_generated" / "aesi-lands-data.md"
     text = note.read_text()
@@ -258,11 +296,19 @@ def card_notes(mtg, **how):
 
 
 def test_the_sync_writes_a_note_for_each_card_a_note_links(tmp_path, cat):
-    mtg = _vault(tmp_path)
-    (mtg / "ideas.md").write_text("Try [[Fire // Ice]] and [[Lightning Bolt]], or [[Summon: Bahamut]].")
-    (mtg.parent.parent / "Lightning Bolt.md").write_text("a note of the user's, which the link opens")
-    (mtg.parent.parent / "Summon Bahamut.md").write_text("a note of the user's with the card's note name")
-    res = sync.run(mtg, sync.Inventory([]), cat, today="2026-09-21", card_notes=card_notes(mtg))
+    mtg = vault_with(tmp_path, NOTE)
+    (mtg / "ideas.md").write_text(
+        "Try [[Fire // Ice]] and [[Lightning Bolt]], or [[Summon: Bahamut]]."
+    )
+    (mtg.parent.parent / "Lightning Bolt.md").write_text(
+        "a note of the user's, which the link opens"
+    )
+    (mtg.parent.parent / "Summon Bahamut.md").write_text(
+        "a note of the user's with the card's note name"
+    )
+    res = sync.run(
+        mtg, sync.Inventory([]), cat, today="2026-09-21", card_notes=card_notes(mtg)
+    )
     folder = mtg / "_generated" / "cards"
     # the deck's buy table links its three cards; the idea note one more
     assert sorted(p.name for p in folder.iterdir()) == [
@@ -274,15 +320,19 @@ def test_the_sync_writes_a_note_for_each_card_a_note_links(tmp_path, cat):
     assert (res.card_notes.cards, res.card_notes.written) == (4, 4)
     assert "Legal in commander." in (folder / "Sol Ring.md").read_text()
     assert res.warnings == [
-        "1 card link can't open the card's note as written; riffle check vault lists them",
-        "1 linked card has no note, its name being another note's or card's; riffle check vault lists them",
+        "1 card link can't open the card's note as written; riffle check vault lists "
+        "them",
+        "1 linked card has no note, its name being another note's or card's; riffle "
+        "check vault lists them",
     ]
-    again = sync.run(mtg, sync.Inventory([]), cat, today="2026-09-22", card_notes=card_notes(mtg))
+    again = sync.run(
+        mtg, sync.Inventory([]), cat, today="2026-09-22", card_notes=card_notes(mtg)
+    )
     assert again.card_notes.written == 0
 
 
 def test_card_notes_off_removes_them(tmp_path, cat):
-    mtg = _vault(tmp_path)
+    mtg = vault_with(tmp_path, NOTE)
     sync.run(mtg, sync.Inventory([]), cat, card_notes=card_notes(mtg))
     res = sync.run(mtg, sync.Inventory([]), cat)
     assert (res.card_notes, res.cards_removed) == (None, 3)
@@ -290,14 +340,23 @@ def test_card_notes_off_removes_them(tmp_path, cat):
 
 
 def test_pictures_not_fetched_are_named(tmp_path, cat):
-    mtg = _vault(tmp_path)
+    mtg = vault_with(tmp_path, NOTE)
 
     def down(url, dest):
         raise OSError("no route to host")
 
-    offline = sync.run(mtg, sync.Inventory([]), cat, card_notes=card_notes(mtg, pictures="cache"))
-    assert offline.card_notes.unfetched == 3 and offline.warnings == []  # nothing tried, nothing to say
-    res = sync.run(mtg, sync.Inventory([]), cat, card_notes=card_notes(mtg, pictures="cache", fetch=down))
+    offline = sync.run(
+        mtg, sync.Inventory([]), cat, card_notes=card_notes(mtg, pictures="cache")
+    )
+    assert (
+        offline.card_notes.unfetched == 3 and offline.warnings == []
+    )  # nothing tried, nothing to say
+    res = sync.run(
+        mtg,
+        sync.Inventory([]),
+        cat,
+        card_notes=card_notes(mtg, pictures="cache", fetch=down),
+    )
     assert res.warnings == [
         "card pictures: 3 not fetched yet (no route to host); "
         "linked from Scryfall until the next sync fetches them"
@@ -307,14 +366,19 @@ def test_pictures_not_fetched_are_named(tmp_path, cat):
 @pytest.mark.parametrize(
     ("error", "why"),
     [
-        (PermissionError(13, "Permission denied"), "can't write {folder} (Permission denied)"),
+        (
+            PermissionError(13, "Permission denied"),
+            "can't write {folder} (Permission denied)",
+        ),
         (KeyError("faces"), "KeyError: 'faces' (unexpected; details in {log})"),
     ],
 )
-def test_card_notes_that_fail_fail_their_step_alone(tmp_path, cat, data_dir, monkeypatch, error, why):
+def test_card_notes_that_fail_fail_their_step_alone(
+    tmp_path, cat, data_dir, monkeypatch, error, why
+):
     from riffle.export import cards
 
-    mtg = _vault(tmp_path)
+    mtg = vault_with(tmp_path, NOTE)
 
     def fails(*args, **kwargs):
         raise error
@@ -323,7 +387,10 @@ def test_card_notes_that_fail_fail_their_step_alone(tmp_path, cat, data_dir, mon
     res = sync.run(mtg, sync.Inventory([]), cat, card_notes=card_notes(mtg))
     folder, log = mtg / "_generated" / "cards", data_dir / "errors.log"
     assert res.failed == [("card notes", why.format(folder=folder, log=log))]
-    assert res.decks == ["aesi-lands"] and (mtg / "_generated" / "aesi-lands-data.md").exists()
+    assert (
+        res.decks == ["aesi-lands"]
+        and (mtg / "_generated" / "aesi-lands-data.md").exists()
+    )
 
 
 def test_riffle_s_own_tables_link_each_card_by_its_safe_name(tmp_path, cat):
@@ -331,9 +398,20 @@ def test_riffle_s_own_tables_link_each_card_by_its_safe_name(tmp_path, cat):
 
     mtg = tmp_path / "library" / "tcg" / "mtg"
     mtg.mkdir(parents=True)
-    note = "---\ngame: mtg\nformat: modern\n---\n\n```\n1 Fire // Ice\n1 Summon: Bahamut\n```\n"
+    note = (
+        "---\ngame: mtg\nformat: modern\n---\n\n```\n1 Fire // Ice\n1 Summon: "
+        "Bahamut\n```\n"
+    )
     (mtg / "split.md").write_text(note)
-    owned = [Holding("Summon: Bahamut", 1, scryfall_id="s-x", source="manabox", card_id="o-summon")]
+    owned = [
+        Holding(
+            "Summon: Bahamut",
+            1,
+            scryfall_id="s-x",
+            source="manabox",
+            card_id="o-summon",
+        )
+    ]
     sync.run(mtg, sync.Inventory(owned), cat)
     data = (mtg / "_generated" / "split-data.md").read_text()
     assert "| ○ 1 | [[Fire\\|Fire // Ice]] |" in data  # the buy table

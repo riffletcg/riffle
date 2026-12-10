@@ -1,0 +1,542 @@
+{
+  "release": "fixture-2026-12-07",
+  "sets": [
+    {
+      "set_id": "base1",
+      "code": "BS",
+      "name": "Base",
+      "set_type": "expansion",
+      "released_at": "1999-01-09",
+      "card_count": 1
+    },
+    {
+      "set_id": "xy4",
+      "code": "PHF",
+      "name": "Phantom Forces",
+      "set_type": "expansion",
+      "released_at": "2014-11-05",
+      "card_count": 1
+    },
+    {
+      "set_id": "swsh1",
+      "code": "SSH",
+      "name": "Sword & Shield",
+      "set_type": "expansion",
+      "released_at": "2020-02-07",
+      "card_count": 1
+    }
+  ],
+  "items": [
+    {
+      "item_id": "charizard",
+      "name": "Charizard",
+      "type": "Pokémon — Stage 2",
+      "hp": 120,
+      "types": [
+        "Fire"
+      ],
+      "evolves_from": "Charmeleon",
+      "retreat_cost": [
+        "Colorless",
+        "Colorless",
+        "Colorless"
+      ],
+      "converted_retreat_cost": 3,
+      "national_pokedex_numbers": [
+        "6"
+      ],
+      "legalities": {
+        "unlimited": "legal"
+      }
+    },
+    {
+      "item_id": "professors-research",
+      "name": "Professor's Research",
+      "type": "Trainer — Supporter",
+      "text": "Discard your hand and draw 7 cards.\nYou may play only 1 Supporter card during your turn.",
+      "legalities": {
+        "standard": "legal",
+        "expanded": "legal",
+        "unlimited": "legal"
+      }
+    },
+    {
+      "item_id": "lysandres-trump-card",
+      "name": "Lysandre's Trump Card",
+      "type": "Trainer — Item",
+      "text": "Each player shuffles their discard pile into their deck.",
+      "legalities": {
+        "expanded": "banned",
+        "unlimited": "banned"
+      }
+    }
+  ],
+  "printings": [
+    {
+      "product_id": "bs-charizard",
+      "item_id": "charizard",
+      "set": "bs",
+      "number": "4",
+      "lang": "en",
+      "rarity": "Rare Holo",
+      "artist": "Mitsuhiro Arita",
+      "finishes": [
+        "foil"
+      ],
+      "date": "1999-01-09"
+    },
+    {
+      "product_id": "ssh-professors-research",
+      "item_id": "professors-research",
+      "set": "ssh",
+      "number": "178",
+      "lang": "en",
+      "rarity": "Uncommon",
+      "regulation_mark": "D",
+      "finishes": [
+        "nonfoil",
+        "reverse_holofoil"
+      ],
+      "date": "2020-02-07"
+    },
+    {
+      "product_id": "phf-lysandres-trump-card",
+      "item_id": "lysandres-trump-card",
+      "set": "phf",
+      "number": "99",
+      "lang": "en",
+      "rarity": "Uncommon",
+      "finishes": [
+        "nonfoil"
+      ],
+      "date": "2014-11-05"
+    }
+  ],
+  "pictures": {
+    "bs-charizard": "https://images.riffle.gg/pokemon/bs-charizard.png"
+  },
+  "prices": [
+    {
+      "vendor": "tcgplayer",
+      "currency": "USD",
+      "product_id": "bs-charizard",
+      "finish": "foil",
+      "price": "350.000000"
+    },
+    {
+      "vendor": "cardmarket",
+      "currency": "EUR",
+      "product_id": "bs-charizard",
+      "finish": "foil",
+      "price": "300.000000"
+    },
+    {
+      "vendor": "tcgplayer",
+      "currency": "USD",
+      "product_id": "ssh-professors-research",
+      "finish": "nonfoil",
+      "price": "0.250000"
+    },
+    {
+      "vendor": "tcgplayer",
+      "currency": "USD",
+      "product_id": "ssh-professors-research",
+      "finish": "reverse_holofoil",
+      "price": "0.750000"
+    },
+    {
+      "vendor": "cardmarket",
+      "currency": "EUR",
+      "product_id": "ssh-professors-research",
+      "finish": "nonfoil",
+      "price": "0.100000"
+    },
+    {
+      "vendor": "cardmarket",
+      "currency": "EUR",
+      "product_id": "ssh-professors-research",
+      "finish": "reverse_holofoil",
+      "price": "0.400000"
+    },
+    {
+      "vendor": "cardmarket",
+      "currency": "USD",
+      "product_id": "phf-lysandres-trump-card",
+      "finish": "nonfoil",
+      "price": "9.990000"
+    }
+  ],
+  "cases": [
+    {
+      "path": "/compat/pokemontcg/v2/cards/bs-charizard",
+      "status": 200,
+      "shape": "card",
+      "body": {
+        "data": {
+          "id": "bs-charizard",
+          "name": "Charizard",
+          "supertype": "Pokémon",
+          "subtypes": [
+            "Stage 2"
+          ],
+          "hp": "120",
+          "types": [
+            "Fire"
+          ],
+          "evolvesFrom": "Charmeleon",
+          "retreatCost": [
+            "Colorless",
+            "Colorless",
+            "Colorless"
+          ],
+          "convertedRetreatCost": 3,
+          "number": "4",
+          "artist": "Mitsuhiro Arita",
+          "rarity": "Rare Holo",
+          "nationalPokedexNumbers": [
+            6
+          ],
+          "set": {
+            "id": "base1",
+            "name": "Base",
+            "total": 1,
+            "ptcgoCode": "BS",
+            "releaseDate": "1999/01/09"
+          },
+          "legalities": {
+            "unlimited": "Legal"
+          },
+          "images": {
+            "small": "https://images.riffle.gg/pokemon/bs-charizard.png",
+            "large": "https://images.riffle.gg/pokemon/bs-charizard.png"
+          },
+          "tcgplayer": {
+            "prices": {
+              "holofoil": {
+                "low": 350.0
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "path": "/compat/pokemontcg/v2/cards/bs-charizard?select=id,hp",
+      "status": 200,
+      "shape": "card_selection",
+      "body": {
+        "data": {
+          "id": "bs-charizard",
+          "hp": "120"
+        }
+      }
+    },
+    {
+      "path": "/compat/pokemontcg/v2/cards?q=supertype%3Atrainer&orderBy=-number",
+      "status": 200,
+      "shape": "cards",
+      "body": {
+        "data": [
+          {
+            "id": "ssh-professors-research",
+            "name": "Professor's Research",
+            "supertype": "Trainer",
+            "subtypes": [
+              "Supporter"
+            ],
+            "rules": [
+              "Discard your hand and draw 7 cards.",
+              "You may play only 1 Supporter card during your turn."
+            ],
+            "number": "178",
+            "rarity": "Uncommon",
+            "regulationMark": "D",
+            "set": {
+              "id": "swsh1",
+              "name": "Sword & Shield",
+              "total": 1,
+              "ptcgoCode": "SSH",
+              "releaseDate": "2020/02/07"
+            },
+            "legalities": {
+              "standard": "Legal",
+              "expanded": "Legal",
+              "unlimited": "Legal"
+            },
+            "tcgplayer": {
+              "prices": {
+                "normal": {
+                  "low": 0.25
+                },
+                "reverseHolofoil": {
+                  "low": 0.75
+                }
+              }
+            },
+            "cardmarket": {
+              "prices": {
+                "lowPrice": 0.1,
+                "reverseHoloLow": 0.4
+              }
+            }
+          },
+          {
+            "id": "phf-lysandres-trump-card",
+            "name": "Lysandre's Trump Card",
+            "supertype": "Trainer",
+            "subtypes": [
+              "Item"
+            ],
+            "rules": [
+              "Each player shuffles their discard pile into their deck."
+            ],
+            "number": "99",
+            "rarity": "Uncommon",
+            "set": {
+              "id": "xy4",
+              "name": "Phantom Forces",
+              "total": 1,
+              "ptcgoCode": "PHF",
+              "releaseDate": "2014/11/05"
+            },
+            "legalities": {
+              "expanded": "Banned",
+              "unlimited": "Banned"
+            }
+          }
+        ],
+        "page": 1,
+        "pageSize": 250,
+        "count": 2,
+        "totalCount": 2
+      }
+    },
+    {
+      "path": "/compat/pokemontcg/v2/cards?q=name%3Achar*&select=id,name",
+      "status": 200,
+      "shape": "cards_selection",
+      "body": {
+        "data": [
+          {
+            "id": "bs-charizard",
+            "name": "Charizard"
+          }
+        ],
+        "page": 1,
+        "pageSize": 250,
+        "count": 1,
+        "totalCount": 1
+      }
+    },
+    {
+      "path": "/compat/pokemontcg/v2/cards?q=hp%3A%5B100%20TO%20*%5D%20set.id%3Abase1&select=id",
+      "status": 200,
+      "shape": "cards_selection",
+      "body": {
+        "data": [
+          {
+            "id": "bs-charizard"
+          }
+        ],
+        "page": 1,
+        "pageSize": 250,
+        "count": 1,
+        "totalCount": 1
+      }
+    },
+    {
+      "path": "/compat/pokemontcg/v2/cards?q=legalities.expanded%3Abanned%20OR%20subtypes%3A%22stage%202%22&orderBy=name&select=id",
+      "status": 200,
+      "shape": "cards_selection",
+      "body": {
+        "data": [
+          {
+            "id": "bs-charizard"
+          },
+          {
+            "id": "phf-lysandres-trump-card"
+          }
+        ],
+        "page": 1,
+        "pageSize": 250,
+        "count": 2,
+        "totalCount": 2
+      }
+    },
+    {
+      "path": "/compat/pokemontcg/v2/cards?pageSize=1&page=2&orderBy=name&select=id",
+      "status": 200,
+      "shape": "cards_selection",
+      "body": {
+        "data": [
+          {
+            "id": "phf-lysandres-trump-card"
+          }
+        ],
+        "page": 2,
+        "pageSize": 1,
+        "count": 1,
+        "totalCount": 3
+      }
+    },
+    {
+      "path": "/compat/pokemontcg/v2/cards?q=name%3Amewtwo",
+      "status": 200,
+      "shape": "cards",
+      "body": {
+        "data": [],
+        "page": 1,
+        "pageSize": 250,
+        "count": 0,
+        "totalCount": 0
+      }
+    },
+    {
+      "path": "/compat/pokemontcg/v2/cards/nothing",
+      "status": 404,
+      "shape": "error",
+      "body": {
+        "error": {
+          "message": "Not Found",
+          "code": 404
+        }
+      }
+    },
+    {
+      "path": "/compat/pokemontcg/v2/cards?q=name%3A",
+      "status": 400,
+      "shape": "error",
+      "body": {
+        "error": {
+          "message": "Bad Request. The q parameter cannot be read: the field name has no value.",
+          "code": 400
+        }
+      }
+    },
+    {
+      "path": "/compat/pokemontcg/v2/cards?pageSize=251",
+      "status": 400,
+      "shape": "error",
+      "body": {
+        "error": {
+          "message": "Bad Request. pageSize is a whole number from 1 to 250.",
+          "code": 400
+        }
+      }
+    },
+    {
+      "path": "/compat/pokemontcg/v2/sets?orderBy=-releaseDate&select=id,releaseDate",
+      "status": 200,
+      "shape": "sets_selection",
+      "body": {
+        "data": [
+          {
+            "id": "swsh1",
+            "releaseDate": "2020/02/07"
+          },
+          {
+            "id": "xy4",
+            "releaseDate": "2014/11/05"
+          },
+          {
+            "id": "base1",
+            "releaseDate": "1999/01/09"
+          }
+        ],
+        "page": 1,
+        "pageSize": 250,
+        "count": 3,
+        "totalCount": 3
+      }
+    },
+    {
+      "path": "/compat/pokemontcg/v2/sets?q=name%3Abase",
+      "status": 200,
+      "shape": "sets",
+      "body": {
+        "data": [
+          {
+            "id": "base1",
+            "name": "Base",
+            "total": 1,
+            "ptcgoCode": "BS",
+            "releaseDate": "1999/01/09"
+          }
+        ],
+        "page": 1,
+        "pageSize": 250,
+        "count": 1,
+        "totalCount": 1
+      }
+    },
+    {
+      "path": "/compat/pokemontcg/v2/sets/base1",
+      "status": 200,
+      "shape": "set",
+      "body": {
+        "data": {
+          "id": "base1",
+          "name": "Base",
+          "total": 1,
+          "ptcgoCode": "BS",
+          "releaseDate": "1999/01/09"
+        }
+      }
+    },
+    {
+      "path": "/compat/pokemontcg/v2/sets/base9",
+      "status": 404,
+      "shape": "error",
+      "body": {
+        "error": {
+          "message": "Not Found",
+          "code": 404
+        }
+      }
+    },
+    {
+      "path": "/compat/pokemontcg/v2/types",
+      "status": 200,
+      "shape": "strings",
+      "body": {
+        "data": [
+          "Fire"
+        ]
+      }
+    },
+    {
+      "path": "/compat/pokemontcg/v2/subtypes",
+      "status": 200,
+      "shape": "strings",
+      "body": {
+        "data": [
+          "Item",
+          "Stage 2",
+          "Supporter"
+        ]
+      }
+    },
+    {
+      "path": "/compat/pokemontcg/v2/supertypes",
+      "status": 200,
+      "shape": "strings",
+      "body": {
+        "data": [
+          "Pokémon",
+          "Trainer"
+        ]
+      }
+    },
+    {
+      "path": "/compat/pokemontcg/v2/rarities",
+      "status": 200,
+      "shape": "strings",
+      "body": {
+        "data": [
+          "Rare Holo",
+          "Uncommon"
+        ]
+      }
+    }
+  ]
+}

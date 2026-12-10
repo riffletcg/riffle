@@ -1,0 +1,32 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://riffle.gg/service/contracts/consented/match_result.schema.json",
+  "title": "A shared match result, version 1.0.0",
+  "description": "The fields of a match_result row: the result one player recorded at a table, without the table, the other players, or when it was played.",
+  "type": "object",
+  "properties": {
+    "game_id": {
+      "type": "string"
+    },
+    "kind": {
+      "enum": ["match", "draft"]
+    },
+    "seats": {
+      "type": "integer",
+      "minimum": 2
+    },
+    "result": {
+      "enum": ["win", "loss", "draw"]
+    },
+    "games_won": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "games_lost": {
+      "type": "integer",
+      "minimum": 0
+    }
+  },
+  "required": ["game_id", "kind", "seats", "result", "games_won", "games_lost"],
+  "additionalProperties": false
+}
