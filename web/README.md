@@ -117,11 +117,7 @@ The playtest page, `/lists/playtest`, runs Riffle's rules engine (the npm packag
 4. Run `pnpm build`.
 5. Run `pnpm exec wrangler login` once on the computer, then `pnpm exec wrangler deploy`.
 
-Before the first deploy, give the Worker the site's address in `wrangler.jsonc`:
-
-```jsonc
-"routes": [{"pattern": "riffle.gg", "custom_domain": true}]
-```
+`wrangler.jsonc` attaches the Worker to riffle.gg and to riffletcg.gg, whose zone has a redirect rule sending every request to riffle.gg with its path and query. Keep every domain the Worker serves named there, so a deploy does not detach one.
 
 `static/.well-known/security.txt` expires on the date it names. Renew it before then; a unit test fails once the date has passed or is more than a year away.
 
