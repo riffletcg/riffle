@@ -1,0 +1,28 @@
+{
+  "language_version": "0.5.0",
+  "item_id": "renown-adept",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "keyword-renown"
+  ],
+  "behaviour": {
+    "name": "Renown Adept",
+    "cost": "{1}{W}",
+    "types": [
+      "creature"
+    ],
+    "subtypes": [
+      "adept"
+    ],
+    "power": 2,
+    "toughness": 2,
+    "abilities": [
+      {
+        "kind": "keyword",
+        "keyword": "renown",
+        "amount": 2
+      }
+    ]
+  }
+}

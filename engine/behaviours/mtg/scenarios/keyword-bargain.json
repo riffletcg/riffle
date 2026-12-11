@@ -1,0 +1,92 @@
+{
+  "name": "keyword-bargain",
+  "rules": [
+    "702.166a",
+    "702.166b"
+  ],
+  "about": "Bargain is an additional cost: sacrifice an artifact, an enchantment, or a token. A spell that was bargained does what it says for a bargained spell. A creature that is neither cannot be sacrificed for it.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Swamp",
+          "Swamp",
+          "Swamp",
+          "Swamp",
+          "Grizzly Bears",
+          "Tester Relic"
+        ],
+        "hand": [
+          "Bargain Lesson",
+          "Bargain Lesson"
+        ]
+      },
+      {}
+    ]
+  },
+  "steps": [
+    {
+      "cast": {
+        "player": 0,
+        "card": "Bargain Lesson",
+        "choose": [
+          "yes",
+          {
+            "target": "player 1"
+          }
+        ]
+      }
+    },
+    {
+      "expect": {
+        "absent": [
+          "Tester Relic"
+        ],
+        "battlefield": [
+          {
+            "name": "Grizzly Bears"
+          }
+        ]
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "life": [
+          20,
+          16
+        ]
+      }
+    },
+    {
+      "cast": {
+        "player": 0,
+        "card": "Bargain Lesson",
+        "choose": [
+          "no",
+          {
+            "target": "player 1"
+          }
+        ]
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "life": [
+          20,
+          14
+        ],
+        "battlefield": [
+          {
+            "name": "Grizzly Bears"
+          }
+        ]
+      }
+    }
+  ]
+}

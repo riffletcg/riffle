@@ -1,0 +1,83 @@
+{
+  "name": "keyword-casualty",
+  "rules": [
+    "702.153a",
+    "707.10"
+  ],
+  "about": "As a spell with casualty N is cast, its controller may sacrifice a creature with power N or more; when they do, the spell is copied. A creature of less power cannot be sacrificed for it.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Mountain",
+          "Mountain",
+          "Black Adept",
+          "Grizzly Bears"
+        ],
+        "hand": [
+          "Casualty Lesson"
+        ]
+      },
+      {}
+    ]
+  },
+  "steps": [
+    {
+      "cast": {
+        "player": 0,
+        "card": "Casualty Lesson",
+        "choose": [
+          "yes",
+          {
+            "target": "player 1"
+          }
+        ]
+      }
+    },
+    {
+      "expect": {
+        "stack": [
+          "ability of Casualty Lesson",
+          "Casualty Lesson"
+        ],
+        "absent": [
+          "Grizzly Bears"
+        ],
+        "battlefield": [
+          {
+            "name": "Black Adept"
+          }
+        ]
+      }
+    },
+    {
+      "resolve": {
+        "choose": [
+          "no"
+        ]
+      }
+    },
+    {
+      "expect": {
+        "stack": [
+          "Casualty Lesson",
+          "Casualty Lesson"
+        ]
+      }
+    },
+    {
+      "resolve": {
+        "times": 2
+      }
+    },
+    {
+      "expect": {
+        "stack": [],
+        "life": [
+          20,
+          16
+        ]
+      }
+    }
+  ]
+}

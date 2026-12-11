@@ -1,0 +1,127 @@
+{
+  "name": "keyword-impending",
+  "rules": [
+    "702.176a",
+    "613.1d"
+  ],
+  "about": "A permanent cast for its impending cost enters with its time counters and is not a creature while it has one. At the beginning of its controller's end step a time counter is removed, and with the last gone it is a creature.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Island",
+          "Island"
+        ],
+        "hand": [
+          "Impending Overseer"
+        ],
+        "library": [
+          "Island",
+          "Island"
+        ]
+      },
+      {
+        "library": [
+          "Island",
+          "Island"
+        ]
+      }
+    ]
+  },
+  "steps": [
+    {
+      "cast": {
+        "player": 0,
+        "card": "Impending Overseer",
+        "alternative": "impending"
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "battlefield": [
+          {
+            "name": "Impending Overseer",
+            "types": [
+              "enchantment"
+            ],
+            "counters": {
+              "time": 2
+            }
+          }
+        ]
+      }
+    },
+    {
+      "begin": {
+        "step": "end"
+      }
+    },
+    {
+      "expect": {
+        "stack": [
+          "ability of Impending Overseer"
+        ]
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "battlefield": [
+          {
+            "name": "Impending Overseer",
+            "types": [
+              "enchantment"
+            ],
+            "counters": {
+              "time": 1
+            }
+          }
+        ]
+      }
+    },
+    {
+      "end_turn": {}
+    },
+    {
+      "turn": {
+        "player": 1
+      }
+    },
+    {
+      "turn": {
+        "player": 0,
+        "until": "end"
+      }
+    },
+    {
+      "expect": {
+        "stack": [
+          "ability of Impending Overseer"
+        ]
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "battlefield": [
+          {
+            "name": "Impending Overseer",
+            "types": [
+              "enchantment",
+              "creature"
+            ],
+            "power": 5,
+            "counters": {}
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -595,8 +595,12 @@ def scenario(name, rules, about, players, steps, step=None):
     }
 
 
-def deck(code, hero, cards, *problems):
-    """Check a deck of `(card, copies)` for a format; expect exactly these problems."""
+def deck(code, hero, cards, *problems, legends=None):
+    """Check a deck of `(card, copies)` for a format; expect exactly these problems.
+
+    With `legends`, the deck is checked against those heroes' Living Legend points in
+    place of the points the engine was built with.
+    """
     listed = [{"card": name, "copies": copies} for name, copies in cards if copies]
     check = {
         "format": code,
@@ -606,10 +610,25 @@ def deck(code, hero, cards, *problems):
     }
     if problems:
         check["problems"] = list(problems)
+    if legends is not None:
+        check["legends"] = legends
     return {"deck": check}
 
 
+def legend(hero, points, young=False, weapons=()):
+    """Give a hero, by its name as printed, its Living Legend points."""
+    found = {"hero": hero, "points": points}
+    if young:
+        found["young"] = True
+    if weapons:
+        found["weapons"] = list(weapons)
+    return found
+
+
 RED, YELLOW, BLUE = "ember-strike-red", "ember-strike-yellow", "ember-strike-blue"
+ARIA = "Aria, Edge of Dawn"
+ARIA_RETIRED = legend(ARIA, 1000)
+RECRUIT_RETIRED = legend("Brisk Recruit", 500, young=True)
 PITCH_BLUE = {"pitch": BLUE}
 # From an attack played until its Resolution Step: the Attack, Defend, Reaction, Damage,
 # and Resolution Steps each begin in turn.
@@ -1697,6 +1716,42 @@ SCENARIOS = [
                 pool(2, ("heave-red", 1), (RED, 1)),
                 "fab.not_hero_card",
             ),
+        ],
+    ),
+    scenario(
+        "fab-a-living-legend-is-retired",
+        ["9.4"],
+        "A hero with the points that make it a Living Legend on its leaderboard is "
+        "retired from that leaderboard's format, with its signature weapons: an adult "
+        "hero with 1,000 points from Classic Constructed, though not with 999, and a "
+        "young hero with 500 from Blitz. Commoner retires no one, and the Living "
+        "Legend format takes the retired adult hero.",
+        [seat(), seat()],
+        [
+            deck(
+                "cc",
+                "aria-edge-of-dawn",
+                pool(3),
+                "fab.hero_living_legend",
+                legends=[ARIA_RETIRED],
+            ),
+            deck("cc", "aria-edge-of-dawn", pool(3), legends=[legend(ARIA, 999)]),
+            deck(
+                "cc",
+                "aria-edge-of-dawn",
+                pool(3),
+                "fab.signature_weapon",
+                legends=[legend("Someone Else", 1000, weapons=["Training Blade"])],
+            ),
+            deck(
+                "blitz",
+                "brisk-recruit",
+                pool(2),
+                "fab.hero_living_legend",
+                legends=[RECRUIT_RETIRED],
+            ),
+            deck("commoner", "brisk-recruit", pool(2), legends=[RECRUIT_RETIRED]),
+            deck("ll", "aria-edge-of-dawn", pool(3), legends=[ARIA_RETIRED]),
         ],
     ),
 ]

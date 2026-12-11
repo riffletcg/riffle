@@ -1,0 +1,60 @@
+{
+  "name": "keyword-living-weapon",
+  "rules": [
+    "702.92a",
+    "301.5c"
+  ],
+  "about": "When an Equipment with living weapon enters, it makes a 0/0 black Phyrexian Germ creature token and is attached to it.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Plains",
+          "Plains"
+        ],
+        "hand": [
+          "Germ Blade"
+        ]
+      },
+      {}
+    ]
+  },
+  "steps": [
+    {
+      "cast": {
+        "player": 0,
+        "card": "Germ Blade"
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "stack": [
+          "ability of Germ Blade"
+        ]
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "stack": [],
+        "battlefield": [
+          {
+            "name": "Phyrexian Germ",
+            "token": true,
+            "power": 1,
+            "toughness": 1
+          },
+          {
+            "name": "Germ Blade",
+            "attached_to": "Phyrexian Germ"
+          }
+        ]
+      }
+    }
+  ]
+}

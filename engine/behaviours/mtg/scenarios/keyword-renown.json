@@ -1,0 +1,117 @@
+{
+  "name": "keyword-renown",
+  "rules": [
+    "702.112a",
+    "603.4"
+  ],
+  "about": "When a creature with renown deals combat damage to a player, if it is not renowned, it gets its +1/+1 counters and becomes renowned. A renowned creature's second hit, here its double strike's regular damage, does not trigger it again.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Renown Adept",
+          "Twice-Renowned Adept"
+        ]
+      },
+      {}
+    ]
+  },
+  "steps": [
+    {
+      "begin": {
+        "step": "declare_attackers",
+        "choose": [
+          {
+            "attack": {
+              "creature": "Renown Adept",
+              "attacks": "player 1"
+            }
+          },
+          {
+            "attack": {
+              "creature": "Twice-Renowned Adept",
+              "attacks": "player 1"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "begin": {
+        "step": "declare_blockers"
+      }
+    },
+    {
+      "begin": {
+        "step": "combat_damage"
+      }
+    },
+    {
+      "expect": {
+        "life": [
+          20,
+          19
+        ],
+        "stack": [
+          "ability of Twice-Renowned Adept"
+        ]
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "battlefield": [
+          {
+            "name": "Twice-Renowned Adept",
+            "power": 2,
+            "counters": {
+              "+1/+1": 1
+            }
+          }
+        ]
+      }
+    },
+    {
+      "begin": {
+        "step": "combat_damage"
+      }
+    },
+    {
+      "expect": {
+        "life": [
+          20,
+          15
+        ],
+        "stack": [
+          "ability of Renown Adept"
+        ]
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "stack": [],
+        "battlefield": [
+          {
+            "name": "Renown Adept",
+            "power": 4,
+            "counters": {
+              "+1/+1": 2
+            }
+          },
+          {
+            "name": "Twice-Renowned Adept",
+            "power": 2,
+            "counters": {
+              "+1/+1": 1
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

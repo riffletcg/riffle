@@ -1,0 +1,63 @@
+{
+  "name": "keyword-unearth-leaves-to-exile",
+  "rules": [
+    "702.84a",
+    "614.1a"
+  ],
+  "about": "An unearthed creature that would leave the battlefield is exiled instead, and so is not put into its owner's graveyard when it dies.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Swamp",
+          "Mountain"
+        ],
+        "hand": [
+          "Lightning Bolt"
+        ],
+        "graveyard": [
+          "Unearth Adept"
+        ]
+      },
+      {}
+    ]
+  },
+  "steps": [
+    {
+      "activate": {
+        "player": 0,
+        "card": "Unearth Adept"
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "cast": {
+        "player": 0,
+        "card": "Lightning Bolt",
+        "choose": [
+          {
+            "target": "Unearth Adept"
+          }
+        ]
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "absent": [
+          "Unearth Adept"
+        ],
+        "zones": [
+          {
+            "card": "Unearth Adept",
+            "zone": "exile"
+          }
+        ]
+      }
+    }
+  ]
+}

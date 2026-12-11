@@ -1,0 +1,33 @@
+{
+  "language_version": "0.5.0",
+  "item_id": "impending-overseer",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "keyword-impending",
+    "keyword-impending-cast-for-its-mana-cost"
+  ],
+  "behaviour": {
+    "name": "Impending Overseer",
+    "cost": "{3}{U}{U}",
+    "types": [
+      "enchantment",
+      "creature"
+    ],
+    "subtypes": [
+      "adept"
+    ],
+    "power": 5,
+    "toughness": 5,
+    "abilities": [
+      {
+        "kind": "keyword",
+        "keyword": "impending",
+        "amount": 2,
+        "cost": {
+          "mana": "{1}{U}"
+        }
+      }
+    ]
+  }
+}

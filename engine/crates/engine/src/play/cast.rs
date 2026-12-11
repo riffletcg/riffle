@@ -22,7 +22,8 @@ impl Game {
         alternative: Option<&str>,
     ) -> bool {
         let player = means.player;
-        let Some(costs) = self.costs(chars, alternative, &[]) else {
+        let leave = Vec::from_iter(self.leave(card, chars, alternative));
+        let Some(costs) = self.costs(chars, alternative, &leave) else {
             return false;
         };
         let base = self.base(card, chars, alternative, &costs);
@@ -146,6 +147,7 @@ impl Game {
         };
         let base_before = |game: &Game, costs: &[Cost]| game.base(card, &chars, alternative, costs);
         let mut paid: Vec<String> = alternative.iter().map(|name| (*name).to_owned()).collect();
+        paid.extend(self.leave(card, &chars, alternative));
         for ability in chars.abilities.iter() {
             if let Ability::AdditionalCost {
                 name,

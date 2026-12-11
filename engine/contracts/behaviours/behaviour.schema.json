@@ -188,6 +188,17 @@
               },
               "type": "array"
             },
+            "event_condition": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/Condition"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "A condition that is part of the trigger event, checked only when the event\nhappens (603.2), as training's other attacking creature of greater power is."
+            },
             "kind": {
               "const": "triggered",
               "type": "string"
@@ -281,7 +292,11 @@
             "from": {
               "$ref": "#/$defs/Zone",
               "default": "hand",
-              "description": "The zone the spell is cast from this way."
+              "description": "The zone the spell is cast from this way. A cost of the hand may be paid\nwherever else the card may be cast from, as from the command zone or by a\nkeyword's leave (118.9), unless `hand_only`; a cost of another zone gives leave\nto cast the card from there."
+            },
+            "hand_only": {
+              "description": "The cost may be paid only for a card cast from a hand, as its ability says\n\"from your hand\": warp's (702.185a).",
+              "type": "boolean"
             },
             "kind": {
               "const": "alternative_cost",
@@ -302,6 +317,32 @@
           "required": [
             "kind",
             "name",
+            "cost"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Leave to cast the card from a zone other than a hand, paying the cost in addition\nto its others, as retrace and jump-start give (702.81a, 702.133a). It is no cost in\nplace of the mana cost: an alternative cost not tied to a zone may be paid with it.\nA spell cast by the leave was cast with its name.",
+          "properties": {
+            "cost": {
+              "$ref": "#/$defs/Cost"
+            },
+            "from": {
+              "$ref": "#/$defs/Zone"
+            },
+            "kind": {
+              "const": "cast_from",
+              "type": "string"
+            },
+            "name": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "name",
+            "from",
             "cost"
           ],
           "type": "object"
@@ -1607,6 +1648,13 @@
                 "tapped": {
                   "default": false,
                   "type": "boolean"
+                },
+                "then": {
+                  "description": "What happens to each token made, which the effects name as `it`, as living\nweapon attaches its Equipment to the Germ (702.92a).",
+                  "items": {
+                    "$ref": "#/$defs/Effect"
+                  },
+                  "type": "array"
                 },
                 "token": {
                   "$ref": "#/$defs/Behaviour"

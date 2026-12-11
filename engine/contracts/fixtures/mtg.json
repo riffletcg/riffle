@@ -1217,6 +1217,122 @@
       "name": "Food"
     },
     {
+      "item_id": "outlast-adept",
+      "name": "Outlast Adept"
+    },
+    {
+      "item_id": "renown-adept",
+      "name": "Renown Adept"
+    },
+    {
+      "item_id": "twice-renowned-adept",
+      "name": "Twice-Renowned Adept"
+    },
+    {
+      "item_id": "ingest-adept",
+      "name": "Ingest Adept"
+    },
+    {
+      "item_id": "fabricate-adept",
+      "name": "Fabricate Adept"
+    },
+    {
+      "item_id": "mentor-adept",
+      "name": "Mentor Adept"
+    },
+    {
+      "item_id": "training-adept",
+      "name": "Training Adept"
+    },
+    {
+      "item_id": "decayed-adept",
+      "name": "Decayed Adept"
+    },
+    {
+      "item_id": "casualty-lesson",
+      "name": "Casualty Lesson"
+    },
+    {
+      "item_id": "squad-adept",
+      "name": "Squad Adept"
+    },
+    {
+      "item_id": "bargain-lesson",
+      "name": "Bargain Lesson"
+    },
+    {
+      "item_id": "offspring-adept",
+      "name": "Offspring Adept"
+    },
+    {
+      "item_id": "escape-adept",
+      "name": "Escape Adept"
+    },
+    {
+      "item_id": "scavenge-adept",
+      "name": "Scavenge Adept"
+    },
+    {
+      "item_id": "retrace-lesson",
+      "name": "Retrace Lesson"
+    },
+    {
+      "item_id": "jump-start-lesson",
+      "name": "Jump-start Lesson"
+    },
+    {
+      "item_id": "retrace-dasher",
+      "name": "Retrace Dasher"
+    },
+    {
+      "item_id": "retrace-warper",
+      "name": "Retrace Warper"
+    },
+    {
+      "item_id": "evoke-commander",
+      "name": "Evoke Commander"
+    },
+    {
+      "item_id": "ossify-lesson",
+      "name": "Ossify Lesson"
+    },
+    {
+      "item_id": "warp-adept",
+      "name": "Warp Adept"
+    },
+    {
+      "item_id": "time-travel-lesson",
+      "name": "Time Travel Lesson"
+    },
+    {
+      "item_id": "living-metal-hauler",
+      "name": "Living Metal Hauler"
+    },
+    {
+      "item_id": "ravenous-adept",
+      "name": "Ravenous Adept"
+    },
+    {
+      "item_id": "unearth-adept",
+      "name": "Unearth Adept"
+    },
+    {
+      "item_id": "germ-blade",
+      "name": "Germ Blade"
+    },
+    {
+      "item_id": "rebel-blade",
+      "name": "Rebel Blade"
+    },
+    {
+      "item_id": "hero-blade",
+      "name": "Hero Blade"
+    },
+    {
+      "item_id": "impending-overseer",
+      "name": "Impending Overseer"
+    },
+    {
       "item_id": "upkeep-tithe",
       "name": "Upkeep Tithe"
     },
@@ -6343,6 +6459,446 @@
         "mana_value": 1,
         "colors": [],
         "color_identity": [],
+        "component": "card",
+        "lang": "en"
+      }
+    },
+    {
+      "id": "outlast-adept",
+      "fields": {
+        "name": "Outlast Adept",
+        "type": "Creature — Adept",
+        "mana_value": 1,
+        "colors": [
+          "W"
+        ],
+        "color_identity": [
+          "W"
+        ],
+        "component": "card",
+        "lang": "en"
+      }
+    },
+    {
+      "id": "renown-adept",
+      "fields": {
+        "name": "Renown Adept",
+        "type": "Creature — Adept",
+        "mana_value": 2,
+        "colors": [
+          "W"
+        ],
+        "color_identity": [
+          "W"
+        ],
+        "component": "card",
+        "lang": "en"
+      }
+    },
+    {
+      "id": "twice-renowned-adept",
+      "fields": {
+        "name": "Twice-Renowned Adept",
+        "type": "Creature — Adept",
+        "mana_value": 3,
+        "colors": [
+          "W"
+        ],
+        "color_identity": [
+          "W"
+        ],
+        "component": "card",
+        "lang": "en"
+      }
+    },
+    {
+      "id": "ingest-adept",
+      "fields": {
+        "name": "Ingest Adept",
+        "type": "Creature — Adept",
+        "mana_value": 2,
+        "colors": [],
+        "color_identity": [],
+        "component": "card",
+        "lang": "en"
+      }
+    },
+    {
+      "id": "fabricate-adept",
+      "fields": {
+        "name": "Fabricate Adept",
+        "type": "Artifact Creature — Adept",
+        "mana_value": 2,
+        "colors": [],
+        "color_identity": [],
+        "component": "card",
+        "lang": "en"
+      }
+    },
+    {
+      "id": "mentor-adept",
+      "fields": {
+        "name": "Mentor Adept",
+        "type": "Creature — Adept",
+        "mana_value": 3,
+        "colors": [
+          "W"
+        ],
+        "color_identity": [
+          "W"
+        ],
+        "component": "card",
+        "lang": "en"
+      }
+    },
+    {
+      "id": "training-adept",
+      "fields": {
+        "name": "Training Adept",
+        "type": "Creature — Adept",
+        "mana_value": 1,
+        "colors": [
+          "W"
+        ],
+        "color_identity": [
+          "W"
+        ],
+        "component": "card",
+        "lang": "en"
+      }
+    },
+    {
+      "id": "decayed-adept",
+      "fields": {
+        "name": "Decayed Adept",
+        "type": "Creature — Adept",
+        "mana_value": 1,
+        "colors": [
+          "B"
+        ],
+        "color_identity": [
+          "B"
+        ],
+        "component": "card",
+        "lang": "en"
+      }
+    },
+    {
+      "id": "casualty-lesson",
+      "fields": {
+        "name": "Casualty Lesson",
+        "type": "Instant",
+        "mana_value": 2,
+        "colors": [
+          "R"
+        ],
+        "color_identity": [
+          "R"
+        ],
+        "component": "card",
+        "lang": "en"
+      }
+    },
+    {
+      "id": "squad-adept",
+      "fields": {
+        "name": "Squad Adept",
+        "type": "Creature — Adept",
+        "mana_value": 2,
+        "colors": [
+          "W"
+        ],
+        "color_identity": [
+          "W"
+        ],
+        "component": "card",
+        "lang": "en"
+      }
+    },
+    {
+      "id": "bargain-lesson",
+      "fields": {
+        "name": "Bargain Lesson",
+        "type": "Sorcery",
+        "mana_value": 2,
+        "colors": [
+          "B"
+        ],
+        "color_identity": [
+          "B"
+        ],
+        "component": "card",
+        "lang": "en"
+      }
+    },
+    {
+      "id": "offspring-adept",
+      "fields": {
+        "name": "Offspring Adept",
+        "type": "Creature — Adept",
+        "mana_value": 2,
+        "colors": [
+          "G"
+        ],
+        "color_identity": [
+          "G"
+        ],
+        "component": "card",
+        "lang": "en"
+      }
+    },
+    {
+      "id": "escape-adept",
+      "fields": {
+        "name": "Escape Adept",
+        "type": "Creature — Adept",
+        "mana_value": 2,
+        "colors": [
+          "R"
+        ],
+        "color_identity": [
+          "R"
+        ],
+        "component": "card",
+        "lang": "en"
+      }
+    },
+    {
+      "id": "scavenge-adept",
+      "fields": {
+        "name": "Scavenge Adept",
+        "type": "Creature — Adept",
+        "mana_value": 2,
+        "colors": [
+          "G"
+        ],
+        "color_identity": [
+          "G"
+        ],
+        "component": "card",
+        "lang": "en"
+      }
+    },
+    {
+      "id": "retrace-lesson",
+      "fields": {
+        "name": "Retrace Lesson",
+        "type": "Sorcery",
+        "mana_value": 2,
+        "colors": [
+          "R"
+        ],
+        "color_identity": [
+          "R"
+        ],
+        "component": "card",
+        "lang": "en"
+      }
+    },
+    {
+      "id": "jump-start-lesson",
+      "fields": {
+        "name": "Jump-start Lesson",
+        "type": "Instant",
+        "mana_value": 1,
+        "colors": [
+          "R"
+        ],
+        "color_identity": [
+          "R"
+        ],
+        "component": "card",
+        "lang": "en"
+      }
+    },
+    {
+      "id": "retrace-dasher",
+      "fields": {
+        "name": "Retrace Dasher",
+        "type": "Creature — Adept",
+        "mana_value": 3,
+        "colors": [
+          "R"
+        ],
+        "color_identity": [
+          "R"
+        ],
+        "component": "card",
+        "lang": "en"
+      }
+    },
+    {
+      "id": "retrace-warper",
+      "fields": {
+        "name": "Retrace Warper",
+        "type": "Creature — Adept",
+        "mana_value": 3,
+        "colors": [
+          "R"
+        ],
+        "color_identity": [
+          "R"
+        ],
+        "component": "card",
+        "lang": "en"
+      }
+    },
+    {
+      "id": "evoke-commander",
+      "fields": {
+        "name": "Evoke Commander",
+        "type": "Legendary Creature — Tester",
+        "mana_value": 4,
+        "colors": [
+          "W"
+        ],
+        "color_identity": [
+          "W"
+        ],
+        "component": "card",
+        "lang": "en"
+      }
+    },
+    {
+      "id": "ossify-lesson",
+      "fields": {
+        "name": "Ossify Lesson",
+        "type": "Instant",
+        "mana_value": 1,
+        "colors": [
+          "U"
+        ],
+        "color_identity": [
+          "U"
+        ],
+        "component": "card",
+        "lang": "en"
+      }
+    },
+    {
+      "id": "warp-adept",
+      "fields": {
+        "name": "Warp Adept",
+        "type": "Creature — Adept",
+        "mana_value": 4,
+        "colors": [
+          "R"
+        ],
+        "color_identity": [
+          "R"
+        ],
+        "component": "card",
+        "lang": "en"
+      }
+    },
+    {
+      "id": "time-travel-lesson",
+      "fields": {
+        "name": "Time Travel Lesson",
+        "type": "Sorcery",
+        "mana_value": 1,
+        "colors": [
+          "U"
+        ],
+        "color_identity": [
+          "U"
+        ],
+        "component": "card",
+        "lang": "en"
+      }
+    },
+    {
+      "id": "living-metal-hauler",
+      "fields": {
+        "name": "Living Metal Hauler",
+        "type": "Artifact — Vehicle",
+        "mana_value": 3,
+        "colors": [],
+        "color_identity": [],
+        "component": "card",
+        "lang": "en"
+      }
+    },
+    {
+      "id": "ravenous-adept",
+      "fields": {
+        "name": "Ravenous Adept",
+        "type": "Creature — Adept",
+        "mana_value": 2,
+        "colors": [
+          "G"
+        ],
+        "color_identity": [
+          "G"
+        ],
+        "component": "card",
+        "lang": "en"
+      }
+    },
+    {
+      "id": "unearth-adept",
+      "fields": {
+        "name": "Unearth Adept",
+        "type": "Creature — Adept",
+        "mana_value": 3,
+        "colors": [
+          "B"
+        ],
+        "color_identity": [
+          "B"
+        ],
+        "component": "card",
+        "lang": "en"
+      }
+    },
+    {
+      "id": "germ-blade",
+      "fields": {
+        "name": "Germ Blade",
+        "type": "Artifact — Equipment",
+        "mana_value": 2,
+        "colors": [],
+        "color_identity": [],
+        "component": "card",
+        "lang": "en"
+      }
+    },
+    {
+      "id": "rebel-blade",
+      "fields": {
+        "name": "Rebel Blade",
+        "type": "Artifact — Equipment",
+        "mana_value": 2,
+        "colors": [],
+        "color_identity": [],
+        "component": "card",
+        "lang": "en"
+      }
+    },
+    {
+      "id": "hero-blade",
+      "fields": {
+        "name": "Hero Blade",
+        "type": "Artifact — Equipment",
+        "mana_value": 2,
+        "colors": [],
+        "color_identity": [],
+        "component": "card",
+        "lang": "en"
+      }
+    },
+    {
+      "id": "impending-overseer",
+      "fields": {
+        "name": "Impending Overseer",
+        "type": "Enchantment Creature — Adept",
+        "mana_value": 5,
+        "colors": [
+          "U"
+        ],
+        "color_identity": [
+          "U"
+        ],
         "component": "card",
         "lang": "en"
       }

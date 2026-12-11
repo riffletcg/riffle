@@ -1,0 +1,62 @@
+{
+  "name": "keyword-living-metal-and-a-later-effect",
+  "rules": [
+    "702.161a",
+    "613.7",
+    "613.1d"
+  ],
+  "about": "Living metal's type change applies in the type layer in timestamp order, so a later effect there wins: a Vehicle with living metal whose types an instant then sets to artifact alone is no creature during its controller's turn.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Living Metal Hauler",
+          "Island"
+        ],
+        "hand": [
+          "Ossify Lesson"
+        ]
+      },
+      {}
+    ]
+  },
+  "steps": [
+    {
+      "expect": {
+        "battlefield": [
+          {
+            "name": "Living Metal Hauler",
+            "types": [
+              "artifact",
+              "creature"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "cast": {
+        "player": 0,
+        "card": "Ossify Lesson"
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "battlefield": [
+          {
+            "name": "Living Metal Hauler",
+            "types": [
+              "artifact"
+            ]
+          }
+        ],
+        "cannot_attack": [
+          "Living Metal Hauler"
+        ]
+      }
+    }
+  ]
+}

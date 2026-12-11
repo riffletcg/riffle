@@ -1,0 +1,59 @@
+{
+  "language_version": "0.5.0",
+  "item_id": "escape-adept",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "keyword-escape",
+    "keyword-escape-needs-other-cards"
+  ],
+  "behaviour": {
+    "name": "Escape Adept",
+    "cost": "{1}{R}",
+    "types": [
+      "creature"
+    ],
+    "subtypes": [
+      "adept"
+    ],
+    "power": 2,
+    "toughness": 2,
+    "abilities": [
+      {
+        "kind": "keyword",
+        "keyword": "escape",
+        "cost": {
+          "mana": "{R}{R}",
+          "exile": {
+            "count": 2,
+            "filter": {
+              "zone": "graveyard"
+            }
+          }
+        }
+      },
+      {
+        "kind": "static",
+        "condition": {
+          "cast_with": "escape"
+        },
+        "effect": {
+          "replacement": {
+            "event": {
+              "move": {
+                "what": "this",
+                "to": "battlefield"
+              }
+            },
+            "with": {
+              "counters": {
+                "kind": "+1/+1",
+                "count": 1
+              }
+            }
+          }
+        }
+      }
+    ]
+  }
+}

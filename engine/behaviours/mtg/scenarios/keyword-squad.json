@@ -1,0 +1,78 @@
+{
+  "name": "keyword-squad",
+  "rules": [
+    "702.157a"
+  ],
+  "about": "Squad is an additional cost that may be paid any number of times. When the creature enters, it makes a token copy of itself for each time it was paid.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Plains",
+          "Plains",
+          "Plains",
+          "Plains",
+          "Plains",
+          "Plains"
+        ],
+        "hand": [
+          "Squad Adept"
+        ]
+      },
+      {}
+    ]
+  },
+  "steps": [
+    {
+      "cast": {
+        "player": 0,
+        "card": "Squad Adept",
+        "choose": [
+          "yes",
+          "yes"
+        ]
+      }
+    },
+    {
+      "expect": {
+        "battlefield": [
+          {
+            "name": "Plains",
+            "count": 6,
+            "tapped": true
+          }
+        ]
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "stack": [
+          "ability of Squad Adept"
+        ]
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "battlefield": [
+          {
+            "name": "Squad Adept",
+            "count": 2,
+            "token": true,
+            "power": 2
+          },
+          {
+            "name": "Squad Adept",
+            "count": 1,
+            "token": false
+          }
+        ]
+      }
+    }
+  ]
+}

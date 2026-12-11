@@ -1,0 +1,27 @@
+{
+  "language_version": "0.5.0",
+  "item_id": "ravenous-adept",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "keyword-ravenous"
+  ],
+  "behaviour": {
+    "name": "Ravenous Adept",
+    "cost": "{X}{G}",
+    "types": [
+      "creature"
+    ],
+    "subtypes": [
+      "adept"
+    ],
+    "power": 0,
+    "toughness": 0,
+    "abilities": [
+      {
+        "kind": "keyword",
+        "keyword": "ravenous"
+      }
+    ]
+  }
+}

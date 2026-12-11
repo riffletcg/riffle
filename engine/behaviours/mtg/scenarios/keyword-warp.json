@@ -1,0 +1,164 @@
+{
+  "name": "keyword-warp",
+  "rules": [
+    "702.185a"
+  ],
+  "about": "A creature cast from the hand for its warp cost is exiled at the beginning of the next end step, and its owner may cast it from exile, for its mana cost, from the next turn on. Cast from exile so, it stays.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Mountain",
+          "Mountain",
+          "Mountain",
+          "Mountain"
+        ],
+        "hand": [
+          "Warp Adept"
+        ],
+        "library": [
+          "Mountain"
+        ]
+      },
+      {
+        "library": [
+          "Island"
+        ]
+      }
+    ]
+  },
+  "steps": [
+    {
+      "cast": {
+        "player": 0,
+        "card": "Warp Adept",
+        "alternative": "warp"
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "stack": [
+          "ability of Warp Adept"
+        ]
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "battlefield": [
+          {
+            "name": "Warp Adept",
+            "power": 4
+          }
+        ]
+      }
+    },
+    {
+      "begin": {
+        "step": "end"
+      }
+    },
+    {
+      "expect": {
+        "stack": [
+          "ability of Warp Adept"
+        ]
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "absent": [
+          "Warp Adept"
+        ],
+        "zones": [
+          {
+            "card": "Warp Adept",
+            "zone": "exile"
+          }
+        ],
+        "cannot": [
+          {
+            "player": 0,
+            "cast": "Warp Adept"
+          }
+        ]
+      }
+    },
+    {
+      "turn": {
+        "player": 1
+      }
+    },
+    {
+      "turn": {
+        "player": 0,
+        "until": "precombat_main"
+      }
+    },
+    {
+      "expect": {
+        "can": [
+          {
+            "player": 0,
+            "cast": "Warp Adept"
+          }
+        ]
+      }
+    },
+    {
+      "cast": {
+        "player": 0,
+        "card": "Warp Adept",
+        "alternative": "warped"
+      }
+    },
+    {
+      "expect": {
+        "battlefield": [
+          {
+            "name": "Mountain",
+            "count": 4,
+            "tapped": true
+          }
+        ]
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "stack": [],
+        "battlefield": [
+          {
+            "name": "Warp Adept"
+          }
+        ]
+      }
+    },
+    {
+      "turn": {
+        "player": 0,
+        "until": "end"
+      }
+    },
+    {
+      "expect": {
+        "stack": [],
+        "battlefield": [
+          {
+            "name": "Warp Adept"
+          }
+        ]
+      }
+    }
+  ]
+}

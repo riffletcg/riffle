@@ -1,0 +1,48 @@
+{
+  "language_version": "0.5.0",
+  "item_id": "rebel-blade",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "keyword-for-mirrodin"
+  ],
+  "behaviour": {
+    "name": "Rebel Blade",
+    "cost": "{2}",
+    "types": [
+      "artifact"
+    ],
+    "subtypes": [
+      "equipment"
+    ],
+    "abilities": [
+      {
+        "kind": "keyword",
+        "keyword": "for mirrodin!"
+      },
+      {
+        "kind": "static",
+        "effect": {
+          "continuous": {
+            "affects": "attached",
+            "modify": [
+              {
+                "add_power_toughness": [
+                  1,
+                  1
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "kind": "keyword",
+        "keyword": "equip",
+        "cost": {
+          "mana": "{2}"
+        }
+      }
+    ]
+  }
+}

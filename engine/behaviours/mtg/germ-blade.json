@@ -1,0 +1,48 @@
+{
+  "language_version": "0.5.0",
+  "item_id": "germ-blade",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "keyword-living-weapon"
+  ],
+  "behaviour": {
+    "name": "Germ Blade",
+    "cost": "{2}",
+    "types": [
+      "artifact"
+    ],
+    "subtypes": [
+      "equipment"
+    ],
+    "abilities": [
+      {
+        "kind": "keyword",
+        "keyword": "living weapon"
+      },
+      {
+        "kind": "static",
+        "effect": {
+          "continuous": {
+            "affects": "attached",
+            "modify": [
+              {
+                "add_power_toughness": [
+                  1,
+                  1
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "kind": "keyword",
+        "keyword": "equip",
+        "cost": {
+          "mana": "{2}"
+        }
+      }
+    ]
+  }
+}

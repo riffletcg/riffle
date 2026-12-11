@@ -1,5 +1,6 @@
 //! Effects that make objects: tokens, copies of permanents as tokens, and emblems.
 
+use std::collections::BTreeSet;
 use std::sync::Arc;
 
 use crate::choice::Chooser;
@@ -7,7 +8,7 @@ use crate::derive::{excepted, face};
 use crate::eval::Ctx;
 use crate::event::Event;
 use crate::language::{Behaviour, Effect};
-use crate::state::Game;
+use crate::state::{Game, ObjectId, Target};
 
 impl Game {
     pub(super) fn create_tokens(&mut self, effect: &Effect, ctx: &Ctx, chooser: &mut dyn Chooser) {
@@ -16,9 +17,15 @@ impl Game {
             token,
             tapped,
             counters,
+            then,
         } = effect
         else {
             return;
+        };
+        let before: BTreeSet<ObjectId> = if then.is_empty() {
+            BTreeSet::new()
+        } else {
+            self.battlefield().iter().copied().collect()
         };
         let event = Event::Tokens {
             controller: ctx.controller,
@@ -28,6 +35,14 @@ impl Game {
             counters: counters.clone(),
         };
         self.perform(event, chooser);
+        if !then.is_empty() {
+            let made: Vec<ObjectId> = (self.battlefield().iter().copied())
+                .filter(|id| !before.contains(id))
+                .collect();
+            for id in made {
+                self.run(then, &ctx.with(Target::Object(id)), chooser);
+            }
+        }
     }
 
     /// Create tokens that are copies of each object chosen, with the exceptions named.

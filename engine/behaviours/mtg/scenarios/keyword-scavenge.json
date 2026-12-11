@@ -1,0 +1,67 @@
+{
+  "name": "keyword-scavenge",
+  "rules": [
+    "702.97a",
+    "602.5d"
+  ],
+  "about": "Scavenge exiles the card from its owner's graveyard as a cost and puts +1/+1 counters equal to its power on target creature, only when its controller could cast a sorcery.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Forest",
+          "Forest",
+          "Forest",
+          "Grizzly Bears",
+          "Black Adept"
+        ],
+        "graveyard": [
+          "Scavenge Adept"
+        ]
+      },
+      {}
+    ]
+  },
+  "steps": [
+    {
+      "activate": {
+        "player": 0,
+        "card": "Scavenge Adept",
+        "choose": [
+          {
+            "target": "Grizzly Bears"
+          }
+        ]
+      }
+    },
+    {
+      "expect": {
+        "stack": [
+          "ability of Scavenge Adept"
+        ],
+        "zones": [
+          {
+            "card": "Scavenge Adept",
+            "zone": "exile"
+          }
+        ]
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "battlefield": [
+          {
+            "name": "Grizzly Bears",
+            "power": 5,
+            "counters": {
+              "+1/+1": 3
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

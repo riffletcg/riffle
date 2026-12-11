@@ -1,0 +1,105 @@
+{
+  "name": "keyword-outlast",
+  "rules": [
+    "702.107a",
+    "602.5d"
+  ],
+  "about": "Outlast is an activated ability: pay its cost and tap the creature to put a +1/+1 counter on it, only when its controller could cast a sorcery. While a spell is on the stack it cannot be activated.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Outlast Adept",
+          "Plains",
+          "Mountain"
+        ],
+        "hand": [
+          "Lightning Bolt"
+        ]
+      },
+      {}
+    ]
+  },
+  "steps": [
+    {
+      "expect": {
+        "can": [
+          {
+            "player": 0,
+            "activate": "Outlast Adept"
+          }
+        ]
+      }
+    },
+    {
+      "cast": {
+        "player": 0,
+        "card": "Lightning Bolt",
+        "choose": [
+          {
+            "target": "player 1"
+          }
+        ]
+      }
+    },
+    {
+      "expect": {
+        "cannot": [
+          {
+            "player": 0,
+            "activate": "Outlast Adept"
+          }
+        ]
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "activate": {
+        "player": 0,
+        "card": "Outlast Adept"
+      }
+    },
+    {
+      "expect": {
+        "stack": [
+          "ability of Outlast Adept"
+        ],
+        "battlefield": [
+          {
+            "name": "Outlast Adept",
+            "tapped": true
+          },
+          {
+            "name": "Plains",
+            "tapped": true
+          }
+        ]
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "battlefield": [
+          {
+            "name": "Outlast Adept",
+            "power": 2,
+            "toughness": 2,
+            "counters": {
+              "+1/+1": 1
+            }
+          }
+        ],
+        "cannot": [
+          {
+            "player": 0,
+            "activate": "Outlast Adept"
+          }
+        ]
+      }
+    }
+  ]
+}

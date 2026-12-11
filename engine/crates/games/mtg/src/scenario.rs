@@ -511,6 +511,9 @@ struct Act {
     /// What the spell cast or the ability activated would target, `player N` or a
     /// permanent's name: the action is open only if the rules let it target that.
     target: Option<String>,
+    /// The alternative cost the spell is cast for, by its name: the cast is open only if
+    /// it may be cast that way.
+    alternative: Option<String>,
 }
 
 impl Act {
@@ -520,7 +523,14 @@ impl Act {
             name.as_ref().is_some_and(|name| named(game, *id, name))
         };
         let fits = |action: &Choice| match action {
-            Choice::Cast { card, .. } => named(card, &self.cast) && self.aims(game, *card),
+            Choice::Cast {
+                card, alternative, ..
+            } => {
+                let way = self.alternative.as_deref();
+                named(card, &self.cast)
+                    && way.is_none_or(|way| alternative.as_deref() == Some(way))
+                    && self.aims(game, *card)
+            }
             Choice::Activate { source, .. } => {
                 named(source, &self.activate) && self.aims(game, *source)
             }

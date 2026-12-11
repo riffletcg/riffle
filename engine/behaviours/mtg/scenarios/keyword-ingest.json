@@ -1,0 +1,79 @@
+{
+  "name": "keyword-ingest",
+  "rules": [
+    "702.115a"
+  ],
+  "about": "When a creature with ingest deals combat damage to a player, that player exiles the top card of their library.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Ingest Adept"
+        ]
+      },
+      {
+        "library": [
+          "Forest",
+          "Island"
+        ]
+      }
+    ]
+  },
+  "steps": [
+    {
+      "begin": {
+        "step": "declare_attackers",
+        "choose": [
+          {
+            "attack": {
+              "creature": "Ingest Adept",
+              "attacks": "player 1"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "begin": {
+        "step": "declare_blockers"
+      }
+    },
+    {
+      "begin": {
+        "step": "combat_damage"
+      }
+    },
+    {
+      "expect": {
+        "life": [
+          20,
+          18
+        ],
+        "stack": [
+          "ability of Ingest Adept"
+        ]
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "library": [
+          0,
+          1
+        ],
+        "zones": [
+          {
+            "card": "Forest",
+            "zone": "exile"
+          },
+          {
+            "card": "Island",
+            "zone": "library"
+          }
+        ]
+      }
+    }
+  ]
+}

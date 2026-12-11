@@ -1,0 +1,88 @@
+{
+  "name": "keyword-living-metal",
+  "rules": [
+    "702.161a",
+    "613.1d"
+  ],
+  "about": "A Vehicle with living metal is an artifact creature during its controller's turn, and only an artifact during another player's.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Living Metal Hauler"
+        ],
+        "library": [
+          "Plains"
+        ]
+      },
+      {
+        "library": [
+          "Plains"
+        ]
+      }
+    ]
+  },
+  "steps": [
+    {
+      "expect": {
+        "battlefield": [
+          {
+            "name": "Living Metal Hauler",
+            "types": [
+              "artifact",
+              "creature"
+            ]
+          }
+        ],
+        "can_attack": [
+          "Living Metal Hauler"
+        ]
+      }
+    },
+    {
+      "end_turn": {}
+    },
+    {
+      "turn": {
+        "player": 1,
+        "until": "precombat_main"
+      }
+    },
+    {
+      "expect": {
+        "battlefield": [
+          {
+            "name": "Living Metal Hauler",
+            "types": [
+              "artifact"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "turn": {
+        "player": 1
+      }
+    },
+    {
+      "turn": {
+        "player": 0,
+        "until": "precombat_main"
+      }
+    },
+    {
+      "expect": {
+        "battlefield": [
+          {
+            "name": "Living Metal Hauler",
+            "types": [
+              "artifact",
+              "creature"
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}
