@@ -10,7 +10,7 @@ from riffle import lists
 from tests.build.support import owned
 
 BURN = (
-    "4 Lightning Bolt\n2 Sol Ring\n20 Mountain\n1 Nothing Like It\n\n2 Lightning Bolt\n"
+    "4 Lightning Bolt\n2 Sol Ring\n20 Plains\n1 Nothing Like It\n\n2 Lightning Bolt\n"
 )
 
 
@@ -37,7 +37,7 @@ def test_a_line_is_matched_by_name_and_a_name_nothing_goes_by_is_reported_not_dr
         True,
     ]
     assert lists.describe(found.problems) == [
-        "Nothing is named “Mountain”.",
+        "Nothing is named “Plains”.",
         "Nothing is named “Nothing Like It”.",
     ]
 

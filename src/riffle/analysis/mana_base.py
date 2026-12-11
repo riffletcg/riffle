@@ -4,8 +4,10 @@ A list's lands fall into classes by the mana each makes. A spell is cast on curv
 by the turn its mana value names, the cards seen hold as many lands as its mana value
 and those lands can pay its coloured pips. The chance of that given enough lands is the
 core's exact multivariate hypergeometric (``riffle_core.castable``), over the cards seen
-by that turn (``riffle_core.cards_seen``), with no mulligan. A list is scored by the
-copies-weighted mean of that chance over its spells, and by the least of it.
+by that turn (``riffle_core.cards_seen``), with no mulligan; a Commander list draws on
+its first turn, as the starting player of a game of more than two does. A list is
+scored by the copies-weighted mean of that chance over its spells, and by the least of
+it.
 
 The best split keeps the list's land count and its land classes and moves lands between
 the classes that make a colour, up to how many copies of each land a list may hold. A
@@ -20,9 +22,11 @@ short by.
 """
 
 import itertools
+import math
 from collections import Counter, defaultdict
 from collections.abc import Iterator, Sequence
 from dataclasses import dataclass
+from fractions import Fraction
 from functools import cache
 from typing import Any
 
@@ -31,7 +35,7 @@ import riffle_core
 from riffle.analysis import charts, mana
 from riffle.analysis.mana import Requirement
 from riffle.analysis.report import SHOWN, Decision, Report, Source, Table
-from riffle.analysis.running import Analysis, Context, Parameter
+from riffle.analysis.running import LISTS, Analysis, Context, Parameter
 from riffle.common.colours import WUBRG
 from riffle.lists import Kept
 
@@ -39,9 +43,10 @@ ENUMERATE_UP_TO = 4000
 """The most splits tried one by one; a list with more is searched."""
 SINGLETON_CAP, PLAYSET_CAP = 1, 4
 """The most copies of a land that is not basic, in a singleton list and in another."""
-# Karsten's 2022 tables: the coloured sources a spell of this mana value needs for this
-# many pips of one colour, in a 60-card deck with 20, 25, and 30 lands, an 80-card deck,
-# a 99-card deck, and a 40-card deck.
+# Karsten's 2022 tables (mana.KARSTEN_SOURCE): the coloured sources a spell of this mana
+# value needs for this many pips of one colour, in a 60-card deck with 20, 25, and 30
+# lands, an 80-card deck of 35 lands, a 99-card Commander deck of 41, and a 40-card deck
+# of 17. Every cell is the article's.
 KARSTEN = {
     (1, 1): {"60/20": 12, "60/25": 14, "60/30": 15, "80": 19, "99": 19, "40": 9},
     (2, 1): {"60/20": 11, "60/25": 13, "60/30": 14, "80": 18, "99": 19, "40": 9},
@@ -63,13 +68,11 @@ KARSTEN = {
     (4, 4): {"60/20": 20, "60/25": 24, "60/30": 29, "80": 34, "99": 39, "40": 17},
     (5, 4): {"60/20": 18, "60/25": 22, "60/30": 26, "80": 31, "99": 36, "40": 15},
 }
-CALIBRATED = (("60/25", 60, 25), ("99", 99, 41), ("40", 40, 17))
-"""The columns the calibration reproduces, each with its deck size and land count."""
-KARSTEN_SOURCE = Source(
-    "Frank Karsten, How Many Sources Do You Need to Consistently Cast Your Spells? A "
-    "2022 Update",
-    "TCGplayer Infinite, 2022, updated 13 February 2025",
-)
+SIXTY = "60"
+SIXTY_LANDS = (20, 25, 30)
+"""The land counts of Karsten's 60-card columns, between which a list interpolates."""
+CALIBRATED = (("60/25", 60, 25, False), ("99", 99, 41, True), ("40", 40, 17, False))
+"""The columns the calibration reproduces: deck size, lands, and whether Commander."""
 
 
 @dataclass(frozen=True)
@@ -106,6 +109,8 @@ class Deck:
     spells: tuple[Spell, ...]
     left_out: tuple[tuple[str, int, str], ...]
     """Each card left out: its name, its copies, and why."""
+    commander: bool = False
+    """Whether it is played as Commander, whose first turn draws."""
 
     @property
     def lands(self) -> int:
@@ -159,13 +164,19 @@ def read(kept: Kept) -> Deck:
         for each in entries
         if each.card is None or not mana.is_basic(each.card)
     )
+    lands = [
+        each.card
+        for each in entries
+        if each.card is not None and mana.is_land(each.card)
+    ]
+    identity = mana.identity(kept)
     classes: dict[frozenset[str], list[mana.Entry]] = defaultdict(list)
     spells, left_out = [], []
     for each in entries:
         if each.card is None:
             left_out.append((each.name, each.copies, "it matched no card"))
         elif mana.is_land(each.card):
-            classes[mana.makes(each.card)].append(each)
+            classes[mana.made(each.card, lands, identity)].append(each)
         else:
             cost = mana.front(each.card.fields.get("mana_cost"))
             need = mana.requirement(cost)
@@ -189,6 +200,7 @@ def read(kept: Kept) -> Deck:
         tuple(_land_class(made, held, singleton) for made, held in classes.items()),
         tuple(spells),
         tuple(left_out),
+        mana.commander(kept),
     )
 
 
@@ -248,7 +260,8 @@ def chance(
                 )
             ] += count
     turn = spell.need.value + settings.turn_offset
-    seen = riffle_core.cards_seen(mana.HAND, turn, settings.on_the_play).cards
+    on_the_play = settings.on_the_play and not deck.commander
+    seen = riffle_core.cards_seen(mana.HAND, turn, on_the_play).cards
     return _castable(deck.cards, tuple(sorted(sources.items())), spell.need, seen)
 
 
@@ -348,15 +361,30 @@ def best_split(deck: Deck, settings: Settings) -> Searched:
     return best
 
 
-def karsten_column(cards: int, lands: int) -> str | None:
+def karsten_column(cards: int) -> str | None:
     """Return the column of Karsten's tables for a list size; None for one they lack."""
-    if cards == 60:
-        return "60/20" if lands <= 22 else "60/30" if lands >= 28 else "60/25"
-    return {40: "40", 80: "80", 99: "99", 100: "99"}.get(cards)
+    return {40: "40", 60: SIXTY, 80: "80", 99: "99", 100: "99"}.get(cards)
 
 
-def threshold(value: int, pips: int, column: str) -> int:
-    """Return the sources Karsten's table asks for.
+def threshold(value: int, pips: int, column: str, lands: int) -> int:
+    """Return the sources Karsten's tables ask for in a list of so many lands.
+
+    A 60-card list reads his 20-, 25-, and 30-land columns linearly interpolated by its
+    lands, as his article suggests, and clamped to them; the sources are rounded up to
+    a whole land. Another column is read as it stands.
+    """
+    if column != SIXTY:
+        return _row(value, pips, column)
+    held = min(max(lands, SIXTY_LANDS[0]), SIXTY_LANDS[-1])
+    low, high = next(
+        pair for pair in itertools.pairwise(SIXTY_LANDS) if held <= pair[1]
+    )
+    fewer, more = (_row(value, pips, f"{SIXTY}/{each}") for each in (low, high))
+    return math.ceil(fewer + Fraction(more - fewer, high - low) * (held - low))
+
+
+def _row(value: int, pips: int, column: str) -> int:
+    """Return the sources one column of Karsten's tables asks for.
 
     A cost the table lacks reads the nearest cheaper row with as many pips.
     """
@@ -392,11 +420,15 @@ def shortfall(deck: Deck, counts: Sequence[int], column: str) -> int:
         value = spell.need.value
         for kind, pips in kinds:
             missing += spell.copies * max(
-                0, threshold(value, pips, column) + extra - sources(mana.colours(kind))
+                0,
+                threshold(value, pips, column, deck.lands)
+                + extra
+                - sources(mana.colours(kind)),
             )
         if len(kinds) > 1:
             every = frozenset().union(*(mana.colours(kind) for kind, _n in kinds))
-            needed = threshold(value, sum(pips for _k, pips in kinds), column) + extra
+            together = sum(pips for _k, pips in kinds)
+            needed = threshold(value, together, column, deck.lands) + extra
             missing += spell.copies * max(0, needed - sources(every))
     return missing
 
@@ -409,7 +441,8 @@ def calibration(
     His target is (89 + mana value) %, and the chance is computed exactly.
 
     Each row is a cost of one colour in a deck of so many lands, the rest making
-    nothing; the chance is the core's, given enough lands, with no mulligan.
+    nothing; the chance is the core's, given enough lands, with no mulligan, and the
+    Commander column draws on its first turn.
 
     Returns:
         A row a cost and column: the column, the mana value, the pips, Karsten's number,
@@ -422,13 +455,13 @@ def calibration(
     ):
         need = Requirement(value - pips, (("W", pips),))
         spell = Spell(mana.written(need), 1, mana.written(need), need)
-        for column, cards, lands in CALIBRATED:
+        for column, cards, lands, commander in CALIBRATED:
             reaching = (
                 (count, found.exact)
                 for count in range(lands + 1)
                 if (
                     found := chance(
-                        _two(cards, count, lands, spell),
+                        _two(cards, count, lands, spell, commander),
                         (count, lands - count),
                         spell,
                         settings,
@@ -451,13 +484,13 @@ def calibration(
     return rows
 
 
-def _two(cards: int, count: int, lands: int, spell: Spell) -> Deck:
+def _two(cards: int, count: int, lands: int, spell: Spell, commander: bool) -> Deck:
     """Return a one-spell deck whose lands make white or nothing, as Karsten assumes."""
     white = LandClass(frozenset("W"), count, 0, None, ("W",))
     rest = LandClass(
         frozenset(), lands - count, lands - count, lands - count, ("none",)
     )
-    return Deck("calibration", "", None, cards, (white, rest), (spell,), ())
+    return Deck("calibration", "", None, cards, (white, rest), (spell,), (), commander)
 
 
 def _split(deck: Deck, counts: Sequence[int]) -> str:
@@ -476,7 +509,7 @@ def analyse(decks: Sequence[Deck], settings: Settings) -> Report:
     for deck in decks:
         best = best_split(deck, settings)
         mean, least = score(deck, deck.own, settings)
-        column = karsten_column(deck.cards, deck.lands)
+        column = karsten_column(deck.cards)
         if deck.spells:
             gains.append((deck.name, round(best.mean - mean, 6)))
         lists.append(
@@ -589,8 +622,9 @@ def analyse(decks: Sequence[Deck], settings: Settings) -> Report:
             "calibration",
             "A row a cost of one colour in Karsten's tables and a column of them: his "
             "sources, the fewest sources whose exact chance given enough lands, on the "
-            "play with no mulligan, reaches (89 + mana value) %, that chance as a "
-            "fraction, and the difference.",
+            "play with no mulligan (drawing on turn one in the 99-card Commander "
+            "column), reaches (89 + mana value) %, that chance as a fraction, and the "
+            "difference.",
             (
                 "column",
                 "mana_value",
@@ -669,7 +703,8 @@ def analyse(decks: Sequence[Deck], settings: Settings) -> Report:
     summary = [
         f"Lists read: {len(decks)}, of which {len(gains)} have a spell to cast; spells "
         f"scored: {len(spells)}. Each spell is cast on the turn of its mana value plus "
-        f"{settings.turn_offset}, {play}, with no mulligan.",
+        f"{settings.turn_offset}, {play}, with no mulligan; a Commander list draws on "
+        "turn one.",
         "Every chance is exact: the core's multivariate hypergeometric, as a fraction "
         "in lowest terms, shown to six places. Nothing is sampled.",
     ]
@@ -686,7 +721,7 @@ def analyse(decks: Sequence[Deck], settings: Settings) -> Report:
         drawn,
         _decisions(settings),
         [
-            KARSTEN_SOURCE,
+            mana.KARSTEN_SOURCE,
             Source(
                 "Riffle's exact cast-on-curve chance",
                 "riffle_core.castable and riffle_core.cards_seen",
@@ -700,8 +735,11 @@ def _decisions(settings: Settings) -> list[Decision]:
         Decision(
             "The chance scored",
             "cast on curve given enough lands, on the play unless the parameter says "
-            "the draw, no mulligan",
-            "Karsten's tables are stated the same way, so the two compare",
+            "the draw, no mulligan; a Commander list draws on turn one",
+            "the core's chance is exact without a mulligan; Karsten's tables also "
+            "condition on enough lands, but after his London mulligan rule, and the "
+            "calibration table shows the two agree on every cost of 60 and 40 cards "
+            "but a one-drop",
             "A question about missing land drops, which the spells table's "
             "enough_lands column answers",
         ),
@@ -736,10 +774,31 @@ def _decisions(settings: Settings) -> list[Decision]:
         ),
         Decision(
             "Land classes",
-            "lands grouped by the mana the catalog says each makes (produced_mana)",
+            "lands grouped by the mana the catalog says each makes (produced_mana), "
+            "but for the two kinds of land below",
             "the mana a land makes is what pays a pip",
-            "A land that fetches another, which the catalog says makes nothing, and "
-            "keeps its count",
+            "A land whose mana depends on the game, such as Exotic Orchard, which "
+            "counts what the catalog says",
+        ),
+        Decision(
+            "Lands that search for lands",
+            "a land that makes nothing itself and searches its library for lands "
+            "makes every colour the list's lands it can find make: those of the land "
+            "types its rules text names, duals included, or any basic for one such as "
+            "Evolving Wilds that finds only basics",
+            "Karsten's 2022 article, under How to account for fetchlands or "
+            "Pathways, counts a fetch as a full source of any colour it might fetch",
+            "His two-thirds of a source for a land that finds only basics in a deck "
+            "of three colours or more, the turn a land enters tapped, and a fetch's "
+            "life",
+        ),
+        Decision(
+            "Lands that make the commander's colours",
+            "a land that adds a colour in its commander's colour identity, such as "
+            "Command Tower, makes the commanders' identity in a Commander list, or "
+            "the main deck's when it names no commander, and nothing in another list",
+            "that is what such a land can make in each game",
+            "A Commander list whose commander is not among its lines",
         ),
         Decision(
             "Lands that make no colour",
@@ -767,9 +826,14 @@ def _decisions(settings: Settings) -> list[Decision]:
         ),
         Decision(
             "Karsten's comparison",
-            "his column by deck size (40, 60 by land count, 80, 99 or 100), one more "
-            "source for a spell of several colours",
-            "Karsten's 2022 tables",
+            "his column by deck size (40, 60, 80, 99 or 100), one more source for a "
+            "spell of several colours; a 60-card list's sources interpolated linearly "
+            "between his 20-, 25-, and 30-land columns by its lands, clamped to them, "
+            "and rounded up to a whole land",
+            "Karsten's 2022 tables; under How to deal with decks that have very few "
+            "or very many lands, the article gives the 20- and 30-land columns and "
+            "suggests interpolating between them, and gives no rule for rounding or "
+            "for counts outside them",
             "A deck size his tables have no column for, which gets no comparison",
         ),
     ]
@@ -792,7 +856,7 @@ ANALYSIS = Analysis(
     "mana-base",
     "How often each list's lands cast its spells on curve, exactly, and the best split "
     "of the same lands.",
-    ("search", "catalog", "private"),
+    LISTS,
     run,
     (
         Parameter(

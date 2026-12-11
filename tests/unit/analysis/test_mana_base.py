@@ -1,7 +1,13 @@
+import math
+from fractions import Fraction
+
+import pytest
+
 from riffle.analysis import mana, run_record, running
 from riffle.analysis.mana import Requirement
 from riffle.analysis.mana_base import (
     Settings,
+    analyse,
     best_split,
     calibration,
     chance,
@@ -13,6 +19,7 @@ from riffle.analysis.mana_base import (
 )
 from riffle.lists import Card
 from tests.build import support
+from tests.unit.analysis import making
 from tests.unit.analysis.making import kept, table
 
 
@@ -23,6 +30,36 @@ def land(name, makes, basic=True):
 
 def spell(name, cost):
     return Card(name, name, {"type": "Instant", "mana_cost": cost})
+
+
+def searching(name, text, makes=""):
+    """Make a land by its rules text and the mana the catalog says it makes."""
+    return Card(
+        name, name, {"type": "Land", "text": text}, {"produced_mana": list(makes)}
+    )
+
+
+DELTA = searching(
+    "Polluted Delta",
+    "{T}, Pay 1 life, Sacrifice Polluted Delta: Search your library for an Island or "
+    "Swamp card, put it onto the battlefield, then shuffle.",
+)
+WILDS = searching(
+    "Evolving Wilds",
+    "{T}, Sacrifice Evolving Wilds: Search your library for a basic land card, put it "
+    "onto the battlefield tapped, then shuffle.",
+)
+TOWER = searching(
+    "Command Tower",
+    "{T}: Add one mana of any color in your commander's color identity.",
+    "WUBRG",
+)
+VOLCANIC = Card(
+    "Volcanic Island",
+    "Volcanic Island",
+    {"type": "Land — Island Mountain"},
+    {"produced_mana": ["R", "U"]},
+)
 
 
 def deck(main, cards):
@@ -94,38 +131,99 @@ def test_a_free_spell_or_one_the_core_cannot_cost_is_left_out_and_none_scores_no
     assert score(held, held.own, Settings()) == (0.0, 0.0)
 
 
-def test_a_list_reads_the_column_of_karsten_s_tables_for_its_size_and_lands():
-    assert [karsten_column(60, lands) for lands in (20, 25, 30)] == [
-        "60/20",
-        "60/25",
-        "60/30",
-    ]
-    assert [karsten_column(cards, 40) for cards in (40, 80, 100, 75)] == [
+def test_a_list_reads_the_column_of_karsten_s_tables_for_its_size():
+    assert [karsten_column(cards) for cards in (40, 60, 80, 100, 75)] == [
         "40",
+        "60",
         "80",
         "99",
         None,
     ]
 
 
+def test_a_60_card_list_interpolates_between_the_land_columns_and_clamps_outside_them():
+    # A one-drop asks 12, 14, and 15 sources at 20, 25, and 30 lands: 22 lands ask
+    # 12 + 2 * 2/5 = 12.8, so 13; 27 ask 14 + 1 * 2/5 = 14.4, so 15.
+    assert [threshold(1, 1, "60", lands) for lands in (17, 20, 22, 25, 27, 30, 33)] == [
+        12,
+        12,
+        13,
+        14,
+        15,
+        15,
+        15,
+    ]
+    assert threshold(1, 1, "40", 22) == 9
+
+
 def test_a_missing_cost_reads_the_nearest_cheaper_row_or_grows_past_the_largest():
-    assert threshold(7, 1, "60/25") == threshold(6, 1, "60/25") == 9
-    assert threshold(1, 2, "60/25") == 21
-    assert threshold(5, 5, "60/25") == 24 + 2
+    assert threshold(7, 1, "60", 25) == threshold(6, 1, "60", 25) == 9
+    assert threshold(1, 2, "60", 25) == 21
+    assert threshold(5, 5, "60", 25) == 24 + 2
+
+
+def test_a_fetch_makes_the_colours_of_the_lands_in_the_list_it_can_find():
+    # The Delta finds an Island card: Volcanic Island is one, so it makes blue and red.
+    # Evolving Wilds finds only basics: the Mountains, so red.
+    cards = [VOLCANIC, DELTA, WILDS, land("Mountain", "R"), spell("Bolt", "{R}")]
+    held = deck(
+        {"Volcanic Island": 4, "Polluted Delta": 4, "Evolving Wilds": 2, "Mountain": 10}
+        | {"Bolt": 40},
+        cards,
+    )
+    stranded = deck({"Polluted Delta": 4, "Mountain": 16, "Bolt": 40}, cards)
+    fair = searching(
+        "Inventors' Fair",
+        "{4}, {T}, Sacrifice Inventors' Fair: Search your library for an artifact "
+        "card, reveal it, put it into your hand, then shuffle.",
+        "C",
+    )
+
+    assert [(mana.label(each.makes), each.count) for each in held.classes] == [
+        ("UR", 8),
+        ("R", 12),
+    ]
+    assert [
+        (mana.label(each.makes), each.count, each.floor) for each in stranded.classes
+    ] == [("none", 4, 4), ("R", 16, 0)]
+    assert (mana.search(fair), mana.made(fair, [VOLCANIC], frozenset())) == (
+        None,
+        frozenset("C"),
+    )
+
+
+def test_a_commander_identity_land_makes_the_commander_s_colours_and_elsewhere_none():
+    commander = Card(
+        "Captain",
+        "Captain",
+        {"type": "Legendary Creature — Human", "color_identity": ["u", "r"]},
+    )
+    cards = {
+        each.name: each for each in (TOWER, land("Island", "U"), spell("X", "{U}"))
+    }
+    main = {"Command Tower": 1, "Island": 36, "X": 62}
+
+    played = read(kept("tower", main, commander=[commander], cards=cards))
+    elsewhere = read(kept("tower", main, format="vintage", cards=cards))
+
+    assert [mana.label(each.makes) for each in played.classes] == ["UR", "U"]
+    assert [
+        (mana.label(each.makes), each.count, each.floor) for each in elsewhere.classes
+    ] == [("none", 1, 1), ("U", 36, 0)]
 
 
 def test_the_shortfall_counts_each_colour_one_more_for_a_spell_of_two_and_together():
     # Bolt: 14 white sources asked, 10 held, 4 short a copy. Charm: 13 + 1 white asked,
-    # 4 short a copy; 13 + 1 blue asked, 14 held; 21 + 1 of either asked, 24 held.
+    # 4 short a copy; 13 + 1 blue asked, 15 held; 21 + 1 of either asked, 25 held.
     cards = [
         land("Plains", "W"),
         land("Island", "U"),
         spell("Bolt", "{W}"),
         spell("Charm", "{W}{U}"),
     ]
-    held = deck({"Plains": 10, "Island": 14, "Bolt": 4, "Charm": 4}, cards)
+    held = deck({"Plains": 10, "Island": 15, "Bolt": 4, "Charm": 4}, cards)
 
-    assert shortfall(held, held.own, "60/25") == 4 * 4 + 4 * 4
+    assert shortfall(held, held.own, "60") == 4 * 4 + 4 * 4
 
 
 def test_exact_thresholds_match_karsten_s_60_and_40_card_tables_but_for_the_one_drop():
@@ -139,6 +237,48 @@ def test_exact_thresholds_match_karsten_s_60_and_40_card_tables_but_for_the_one_
     }
 
     assert differ == {("60/25", 1, 1): (14, 16), ("40", 1, 1): (9, 10)}
+
+
+def seen_one(cards, sources, seen):
+    """Return the chance of a source among so many cards seen from a deck."""
+    return 1 - Fraction(math.comb(cards - sources, seen), math.comb(cards, seen))
+
+
+@pytest.mark.parametrize(
+    ("made", "split", "column", "seen"),
+    [
+        (making.izzet, [("UR", 4, 4), ("U", 9, None), ("R", 7, None)], "60", 7),
+        (
+            making.commander_izzet,
+            [("UR", 1, 1), ("U", 18, None), ("R", 18, None)],
+            "99",
+            8,
+        ),
+    ],
+)
+def test_a_real_shaped_list_casts_its_one_drop_as_its_sources_among_the_cards_seen_say(
+    made, split, column, seen
+):
+    # A one-drop given a land among the cards seen on turn one: a red source among them,
+    # over a land among them. A Commander list draws on turn one, so it sees eight.
+    held = read(made())
+    bolt = next(spell for spell in held.spells if spell.name == "Lightning Bolt")
+    red = sum(each.count for each in held.classes if "R" in each.makes)
+
+    found = chance(held, held.own, bolt, Settings())
+    report = analyse([held], Settings())
+
+    assert [
+        (mana.label(each.makes), each.count, each.cap) for each in held.classes
+    ] == (split)
+    assert (held.left_out, karsten_column(held.cards)) == ((), column)
+    assert Fraction(found.exact) == seen_one(held.cards, red, seen) / seen_one(
+        held.cards, held.lands, seen
+    )
+    lists = report.tables[0]
+    row = dict(zip(lists.columns, lists.rows[0], strict=True))
+    assert row["mean_best"] >= row["mean_now"] > 0
+    assert row["karsten_shortfall_now"] is not None
 
 
 def test_the_best_split_is_never_worse_than_the_list_s_and_search_matches_enumeration():
@@ -186,3 +326,25 @@ def test_a_run_on_the_owner_s_lists_writes_its_report_and_its_record_verifies(
     )
     assert [row["list"] for row in table(done, "lists")] == ["decks/burn"]
     assert run_record.verify(done.folder, done.run_id) == []
+
+
+def test_a_run_on_a_real_shaped_list_scores_every_spell_and_compares_it_with_karsten(
+    tmp_path,
+):
+    making.izzet_note(tmp_path / "lists")
+
+    done = making.perform("mana-base", tmp_path / "lists", tmp_path / "out")
+
+    (row,) = table(done, "lists")
+    held = read(making.izzet())
+    mean, least = score(held, held.own, Settings())
+    assert [row[column] for column in ("cards", "lands", "spells", "left_out")] == [
+        "60",
+        "20",
+        "40",
+        "0",
+    ]
+    assert (row["mean_now"], row["least_now"]) == (f"{mean:.6g}", f"{least:.6g}")
+    assert row["karsten_column"] == "60"
+    assert int(row["karsten_shortfall_now"]) == shortfall(held, held.own, "60")
+    assert len(table(done, "spells")) == len(held.spells) == 10
