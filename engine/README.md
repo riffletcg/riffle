@@ -17,8 +17,8 @@ This folder holds the roadmap rows `stage1`, `proof-behaviour`, `stage2`, `draft
 | `crates/testing` | `riffle-engine-testing`, not published: what the tests share, each game's behaviours release read once, the check of a game's scenarios, and the random games and properties of the property tests. |
 | `crates/parser` | `riffle-engine-parser`: writes behaviours from a card's Oracle text, and the program `riffle-parse`, which measures how much of a set it reads. |
 | `bindings` | `riffle-engine-bindings`: the engine for every host language, six functions over JSON text. `bindings/generate` builds it to WebAssembly as the npm package `riffle-engine`, and for Swift as `RiffleEngine` and for Kotlin as `uniffi.riffle_engine`; the Python package `riffle-engine` (maturin, `engine/bindings/python`) has the six functions, the learner's environment `riffle_engine.Environment`, and, with the `pettingzoo` extra, `riffle_engine.pettingzoo.RiffleEnv`, a PettingZoo AEC environment. |
-| `behaviours/mtg` | A behaviours release's source: 411 hand-written cards, a manifest, and the 370 scenarios that test them. |
-| `behaviours/fab` | The same for Flesh and Blood: 51 hand-written cards, the first nine those of the catalog fixture and the rest made up to show a rule, and the 49 scenarios that test them. |
+| `behaviours/mtg` | A behaviours release's source: 440 hand-written cards, a manifest, and the 405 scenarios that test them. |
+| `behaviours/fab` | The same for Flesh and Blood: 51 hand-written cards, the first nine those of the catalog fixture and the rest made up to show a rule, and the 50 scenarios that test them. |
 | `scripts` | The tables the cards and scenarios are written from; `write.py`, which writes every file of the release, the catalog fixture, and this README's coverage table from them; and `release.py`, which makes a behaviours release of either game for a published catalog release. No job runs them; run `python3 engine/scripts/write.py` from the repository's root after changing a table. |
 | `contracts` | The schemas of a behaviour document, an experiment definition, and an observation contract, each written from the types it describes; each game's observation contract, `observation/mtg.json` and `observation/fab.json`; `problems.json`, every problem code the engine answers with and the values each takes; example experiments with their lists and format documents; the Forge matchups; and the stand-in catalogs the examples and tests read, `fixtures/mtg.json` and `fixtures/fab.json`. |
 
@@ -205,7 +205,7 @@ Magic's rules are played as the comprehensive rules give them, as far as the cov
 - **Combat.** Attacking players, planeswalkers, and battles, goaded creatures attacking as they must, blockers, several blockers with the damage divided as the attacker's controller chooses, a first-strike damage step, and the combat keywords.
 - **State-based actions.** Every one of 704.5 and 704.6 that concerns a built rule, all performed at once and checked again until none applies, and never while a spell is resolving.
 - **Card types.** Planeswalkers and loyalty, battles and their protectors, a Siege staying while its ability for its last defense counter waits and then cast transformed, Classes and their levels, meld pairs, daybound and nightbound cards, Sagas, Auras (cast and put onto the battlefield), Equipment, Fortifications, transforming and modal double-faced cards, flip, split, adventurer, and leveler cards, tokens, and copies of spells.
-- **Keywords.** The 156 keyword actions and abilities the coverage table marks built, each either read by the Magic crate where it matters or written out as abilities in the language.
+- **Keywords.** The 180 keyword actions and abilities the coverage table marks built, each either read by the Magic crate where it matters or written out as abilities in the language.
 
 Flesh and Blood's rules are played as its comprehensive rules give them, as far as its coverage table says, for two to four players:
 
@@ -232,7 +232,7 @@ Card names and types are in the documents because the tests need them. No rules 
 
 ### The scenarios
 
-`behaviours/fab/scenarios` holds 49 Flesh and Blood scenarios, written from `scripts/fab.py` and run by `cargo test -p riffle-engine-fab --test scenarios`; each cites the numbers of the comprehensive rules it shows, and a scenario may check a deck against a format's deck rules as well as play a game. `behaviours/mtg/scenarios` holds 370 scenarios, written from ten tables in `scripts/`: `proof` (17, the first proof of the language), `language` (63, costs and the parts of the language the proof could not express), `combat` (56, combat, state-based actions, and turn-based actions), `permanents` (43, card types and zones), `keywords` (86), `multiplayer` (14, games of three and four, the range of influence, goad, the monarch, and the initiative), `casting` (20, casting from exile and at other times, from the sideboard, and fused, face-down cards, and paying with other things), `basics` (17), `primitives` (35, revealing, exchanging, ending the turn, voting, phasing, provoke, epic, splice, haunt, banding, and the keyword actions and abilities built on them), and `hardest` (19, real cards whose rules are among the hardest to play right). Each sets up a game, takes steps, and states the game it expects, with the numbers of the rules it shows; where a rule is easy to get subtly wrong, the scenario is written so that the wrong reading fails. Magic's steps include passing and restarting the game, and its expectations the active player, the player deciding, each hand, and a permanent's chosen colours.
+`behaviours/fab/scenarios` holds 50 Flesh and Blood scenarios, written from `scripts/fab.py` and run by `cargo test -p riffle-engine-fab --test scenarios`; each cites the numbers of the comprehensive rules it shows, and a scenario may check a deck against a format's deck rules as well as play a game. `behaviours/mtg/scenarios` holds 405 scenarios, written from eleven tables in `scripts/`: `proof` (17, the first proof of the language), `language` (63, costs and the parts of the language the proof could not express), `combat` (56, combat, state-based actions, and turn-based actions), `permanents` (43, card types and zones), `keywords` (86), `later` (35, the keyword actions and abilities of the later sets, among them unearth, escape, and the Equipment that make a creature to carry them), `multiplayer` (14, games of three and four, the range of influence, goad, the monarch, and the initiative), `casting` (20, casting from exile and at other times, from the sideboard, and fused, face-down cards, and paying with other things), `basics` (17), `primitives` (35, revealing, exchanging, ending the turn, voting, phasing, provoke, epic, splice, haunt, banding, and the keyword actions and abilities built on them), and `hardest` (19, real cards whose rules are among the hardest to play right). Each sets up a game, takes steps, and states the game it expects, with the numbers of the rules it shows; where a rule is easy to get subtly wrong, the scenario is written so that the wrong reading fails. Magic's steps include passing and restarting the game, and its expectations the active player, the player deciding, each hand, and a permanent's chosen colours.
 
 The engine runs every game's scenarios (`riffle_engine::scenario`): a game gives `Script` its `Setup` and `Step` types, and the engine reads the header, runs the steps, checks the state after each, and words every difference the same way. `cargo test -p riffle-engine-<game> --test scenarios -- --nocapture` prints a line for each scenario.
 
@@ -255,7 +255,7 @@ The properties live in `crates/testing`, and each game's `tests/properties.rs` g
 This table is written by `scripts/write.py` from the rule numbers the scenarios cite, so it changes only when the scenarios do. It lists the sections of the comprehensive rules (effective 6 November 2026) that the engine is concerned with and every keyword action and keyword ability of 701 and 702 up to 702.80, with the later ones most often printed. A rule is **built and tested** when a passing scenario cites it or one of its subrules; the last column gives the numbers cited, and the mark does not claim every subrule. A rule is **built, untested** when the engine has it and no scenario cites it, and **not built** otherwise. Rules about play outside a game (deck construction, tournaments) and the casual variants other than free-for-all and Commander are left out. After Magic's tables, a table written from `scripts/hardest.py` lists real cards whose rules are among the hardest to play right, each hard interaction with the scenarios that check it or the engine primitive it waits on.
 
 <!-- coverage: start -->
-Of 394 rules: 259 built and tested; 0 built, untested; 135 not built.
+Of 394 rules: 283 built and tested; 0 built, untested; 111 not built.
 
 #### 1. Game concepts
 
@@ -268,18 +268,18 @@ Of 394 rules: 259 built and tested; 0 built, untested; 135 not built.
 | 104 | Ending the game | built and tested | 6 | 104.2a, 104.3, 104.3d, 104.4a, 104.4b |
 | 105 | Colours | built and tested | 3 | 105.2, 105.2c, 105.3 |
 | 106 | Mana | built and tested | 1 | 106.3 |
-| 107 | Numbers and symbols | built and tested | 9 | 107.3, 107.4c, 107.4e, 107.4f, 107.4h, 107.6 |
+| 107 | Numbers and symbols | built and tested | 10 | 107.3, 107.3m, 107.4c, 107.4e, 107.4f, 107.4h, 107.6 |
 | 108 | Cards | built and tested | 1 | 108.3 |
 | 109 | Objects | built and tested | 1 | 109.4 |
 | 110 | Permanents | built and tested | 1 | 110.5 |
-| 111 | Tokens | built and tested | 9 | 111, 111.1 |
+| 111 | Tokens | built and tested | 10 | 111, 111.1, 111.10 |
 | 112 | Spells | built and tested | 1 | 112.2 |
 | 113 | Abilities | built and tested | 4 | 113.7a |
 | 114 | Emblems | built and tested | 1 | 114.1, 114.2, 114.4 |
-| 115 | Targets | built and tested | 3 | 115.1 |
+| 115 | Targets | built and tested | 4 | 115.1 |
 | 116 | Special actions | built and tested | 6 | 116.2a, 116.2b, 116.2f, 116.2g, 116.2h, 116.2k |
 | 117 | Timing and priority | built and tested | 2 | 117.1a |
-| 118 | Costs | built and tested | 19 | 118.3, 118.7, 118.8, 118.9, 118.9c, 118.9d |
+| 118 | Costs | built and tested | 22 | 118.3, 118.7, 118.8, 118.9, 118.9c, 118.9d |
 | 119 | Life | built and tested | 3 | 119.4, 119.7, 119.8 |
 | 120 | Damage | built and tested | 8 | 120.3, 120.3c |
 | 121 | Drawing a card | built and tested | 2 | 121, 121.1 |
@@ -308,7 +308,7 @@ Of 394 rules: 259 built and tested; 0 built, untested; 135 not built.
 | Rule | Name | Status | Scenarios | Numbers cited, or why it is not built |
 | --- | --- | --- | --- | --- |
 | 300 | General | not built |  | A section's opening rule, which only says what the section holds; its subrules are cited where built. |
-| 301 | Artifacts | built and tested | 6 | 301, 301.5, 301.5c, 301.6 |
+| 301 | Artifacts | built and tested | 9 | 301, 301.5, 301.5c, 301.6 |
 | 302 | Creatures | built and tested | 4 | 302.6 |
 | 303 | Enchantments | built and tested | 11 | 303.4a, 303.4b, 303.4c, 303.4e, 303.4f, 303.4g |
 | 304 | Instants | built and tested | 1 | 304.4 |
@@ -343,10 +343,10 @@ Of 394 rules: 259 built and tested; 0 built, untested; 135 not built.
 | 503 | Upkeep step | built and tested | 3 | 503, 503.1 |
 | 504 | Draw step | built and tested | 4 | 504.1 |
 | 505 | Main phase | built and tested | 1 | 505.6b |
-| 506 | Combat phase | built and tested | 5 | 506.1, 506.4 |
+| 506 | Combat phase | built and tested | 6 | 506.1, 506.4 |
 | 507 | Beginning of combat step | built and tested | 1 | 507.2 |
 | 508 | Declare attackers step | built and tested | 12 | 508.1, 508.1a, 508.1f, 508.3, 508.5 |
-| 509 | Declare blockers step | built and tested | 9 | 509.1, 509.1c, 509.1h, 509.3 |
+| 509 | Declare blockers step | built and tested | 10 | 509.1, 509.1b, 509.1c, 509.1h, 509.3 |
 | 510 | Combat damage step | built and tested | 12 | 510.1, 510.1c, 510.2, 510.4 |
 | 511 | End of combat step | built and tested | 1 | 511 |
 | 512 | Ending phase | built and tested | 1 | 512.1 |
@@ -357,9 +357,9 @@ Of 394 rules: 259 built and tested; 0 built, untested; 135 not built.
 
 | Rule | Name | Status | Scenarios | Numbers cited, or why it is not built |
 | --- | --- | --- | --- | --- |
-| 601 | Casting spells | built and tested | 28 | 601.2, 601.2a, 601.2b, 601.2c, 601.2f, 601.2g, 601.2h |
-| 602 | Activating activated abilities | built and tested | 7 | 602.2, 602.2b, 602.5a |
-| 603 | Handling triggered abilities | built and tested | 26 | 603.10a, 603.2, 603.3, 603.3a, 603.3b, 603.4, 603.6a, 603.6c, 603.7, 603.7a, 603.7b |
+| 601 | Casting spells | built and tested | 30 | 601.2, 601.2a, 601.2b, 601.2c, 601.2f, 601.2g, 601.2h |
+| 602 | Activating activated abilities | built and tested | 10 | 602.2, 602.2b, 602.5a, 602.5d |
+| 603 | Handling triggered abilities | built and tested | 30 | 603.10a, 603.2, 603.3, 603.3a, 603.3b, 603.3d, 603.4, 603.6a, 603.6c, 603.7, 603.7a, 603.7b |
 | 604 | Handling static abilities | built and tested | 2 | 604.2, 604.3 |
 | 605 | Mana abilities | built and tested | 6 | 605, 605.1b, 605.3a, 605.3b, 605.4a |
 | 606 | Loyalty abilities | built and tested | 5 | 606, 606.3, 606.4 |
@@ -369,8 +369,8 @@ Of 394 rules: 259 built and tested; 0 built, untested; 135 not built.
 | 610 | One-shot effects | built and tested | 1 | 610.3 |
 | 611 | Continuous effects | built and tested | 2 | 611.2c, 611.3a |
 | 612 | Text-changing effects | built and tested | 2 | 612.1 |
-| 613 | Interaction of continuous effects | built and tested | 13 | 613.1b, 613.1c, 613.1d, 613.1e, 613.1f, 613.4a, 613.4b, 613.4c, 613.6, 613.7, 613.8a, 613.8b |
-| 614 | Replacement effects | built and tested | 23 | 614.10, 614.11, 614.12, 614.12a, 614.15, 614.1a, 614.1b, 614.1c, 614.5, 614.6, 614.8 |
+| 613 | Interaction of continuous effects | built and tested | 16 | 613.1b, 613.1c, 613.1d, 613.1e, 613.1f, 613.4a, 613.4b, 613.4c, 613.6, 613.7, 613.8a, 613.8b |
+| 614 | Replacement effects | built and tested | 24 | 614.10, 614.11, 614.12, 614.12a, 614.15, 614.1a, 614.1b, 614.1c, 614.5, 614.6, 614.8 |
 | 615 | Prevention effects | built and tested | 3 | 615.1 |
 | 616 | Interaction of replacement and prevention effects | built and tested | 5 | 616.1, 616.1e, 616.1f |
 
@@ -383,7 +383,7 @@ Of 394 rules: 259 built and tested; 0 built, untested; 135 not built.
 | 704 | State-based actions | built and tested | 54 | 704.3, 704.4, 704.5a, 704.5b, 704.5c, 704.5d, 704.5e, 704.5f, 704.5g, 704.5h, 704.5i, 704.5j, 704.5k, 704.5m, 704.5n, 704.5p, 704.5q, 704.5s, 704.5v, 704.6c, 704.6d |
 | 705 | Flipping a coin | built and tested | 2 | 705.1, 705.2, 705.3 |
 | 706 | Rolling a die | not built |  | Needs an engine primitive the language lacks: an effect that rolls a die and reads the result. |
-| 707 | Copying objects | built and tested | 17 | 707, 707.10, 707.2, 707.9, 707.9a, 707.9b |
+| 707 | Copying objects | built and tested | 19 | 707, 707.10, 707.2, 707.9, 707.9a, 707.9b |
 | 708 | Face-down spells and permanents | built and tested | 3 | 708.2, 708.4, 708.8 |
 | 709 | Split cards | built and tested | 2 | 709, 709.4, 709.4a |
 | 710 | Flip cards | built and tested | 1 | 710 |
@@ -432,7 +432,7 @@ Of 394 rules: 259 built and tested; 0 built, untested; 135 not built.
 
 | Rule | Name | Status | Scenarios | Numbers cited, or why it is not built |
 | --- | --- | --- | --- | --- |
-| 903 | Commander | built and tested | 4 | 903, 903.10a, 903.7, 903.8 |
+| 903 | Commander | built and tested | 5 | 903, 903.10a, 903.7, 903.8 |
 
 #### 701. Keyword actions
 
@@ -489,7 +489,7 @@ Of 394 rules: 259 built and tested; 0 built, untested; 135 not built.
 | 701.53 | Incubate | built and tested | 1 | 701.53a, 701.53b |
 | 701.54 | The Ring tempts you | not built |  | Needs an engine primitive the language lacks: the Ring emblem and its ring-bearer designation. |
 | 701.55 | Face a villainous choice | not built |  | Needs an engine primitive the language lacks: a choice between two effects made by an opponent. |
-| 701.56 | Time travel | not built |  | The language can write it as it is: it needs a keyword entry, a card, and a scenario, not yet written. |
+| 701.56 | Time travel | built and tested | 1 | 701.56a |
 | 701.57 | Discover | built and tested | 1 | 701.57a |
 | 701.58 | Cloak | built and tested | 1 | 701.58a |
 | 701.59 | Collect evidence | built and tested | 1 | 701.59a |
@@ -571,7 +571,7 @@ Of 394 rules: 259 built and tested; 0 built, untested; 135 not built.
 | 702.59 | Recover | built and tested | 1 | 702.59a |
 | 702.60 | Ripple | built and tested | 1 | 702.60a |
 | 702.61 | Split second | built and tested | 2 | 702.61a, 702.61b |
-| 702.62 | Suspend | built and tested | 2 | 702.62a, 702.62b |
+| 702.62 | Suspend | built and tested | 3 | 702.62a, 702.62b |
 | 702.63 | Vanishing | built and tested | 1 | 702.63a |
 | 702.64 | Absorb | built and tested | 1 | 702.64a, 702.64b |
 | 702.65 | Aura swap | built and tested | 1 | 702.65a |
@@ -583,117 +583,117 @@ Of 394 rules: 259 built and tested; 0 built, untested; 135 not built.
 | 702.71 | Transfigure | built and tested | 1 | 702.71a |
 | 702.72 | Champion | built and tested | 1 | 702.72a, 702.72b |
 | 702.73 | Changeling | built and tested | 1 | 702.73a |
-| 702.74 | Evoke | built and tested | 1 | 702.74a |
+| 702.74 | Evoke | built and tested | 2 | 702.74a |
 | 702.75 | Hideaway | built and tested | 1 | 702.75a |
 | 702.76 | Prowl | not built |  | Needs an engine primitive the language lacks: the creature types of the creatures that dealt combat damage this turn, in the game's history. |
 | 702.77 | Reinforce | built and tested | 1 | 702.77a |
 | 702.78 | Conspire | built and tested | 1 | 702.78a |
 | 702.79 | Persist | built and tested | 3 | 702.79a |
 | 702.80 | Wither | built and tested | 1 | 702.80a |
-| 702.81 | Retrace | not built |  | The language can write it as it is: it needs a keyword entry, a card, and a scenario, not yet written. |
+| 702.81 | Retrace | built and tested | 2 | 702.81a |
 | 702.82 | Devour | not built |  | Needs an engine primitive the language lacks: sacrificing any number of creatures as a permanent enters, and counting them. |
 | 702.83 | Exalted | built and tested | 2 | 702.83a, 702.83b |
-| 702.84 | Unearth | not built |  | The language can write it as it is: it needs a keyword entry, a card, and a scenario, not yet written. |
+| 702.84 | Unearth | built and tested | 2 | 702.84a |
 | 702.85 | Cascade | built and tested | 1 | 702.85a |
 | 702.86 | Annihilator | built and tested | 1 | 702.86a |
 | 702.87 | Level up | built and tested | 1 | 702.87a |
-| 702.88 | Rebound | not built |  | The language can write it as it is: it needs a keyword entry, a card, and a scenario, not yet written. |
-| 702.89 | Umbra armor | not built |  | The language can write it as it is: it needs a keyword entry, a card, and a scenario, not yet written. |
+| 702.88 | Rebound | not built |  | Needs an engine primitive the language lacks: a condition that the spell was cast from its owner's hand. |
+| 702.89 | Umbra armor | not built |  | Needs an engine primitive the language lacks: an effect that removes all damage from a permanent. |
 | 702.90 | Infect | built and tested | 2 | 702.90b, 702.90c |
 | 702.91 | Battle cry | built and tested | 1 | 702.91a |
-| 702.92 | Living weapon | not built |  | The language can write it as it is: it needs a keyword entry, a card, and a scenario, not yet written. |
+| 702.92 | Living weapon | built and tested | 1 | 702.92a |
 | 702.93 | Undying | built and tested | 3 | 702.93a |
 | 702.94 | Miracle | not built |  | Needs an engine primitive the language lacks: revealing the first card drawn in a turn as it is drawn. |
 | 702.95 | Soulbond | not built |  | Needs an engine primitive the language lacks: pairing two creatures. |
 | 702.96 | Overload | not built |  | Needs an engine primitive the language lacks: a spell whose targets become every object it could target. |
-| 702.97 | Scavenge | not built |  | The language can write it as it is: it needs a keyword entry, a card, and a scenario, not yet written. |
-| 702.98 | Unleash | not built |  | The language can write it as it is: it needs a keyword entry, a card, and a scenario, not yet written. |
+| 702.97 | Scavenge | built and tested | 1 | 702.97a |
+| 702.98 | Unleash | not built |  | Needs an engine primitive the language lacks: counters a permanent's controller may choose not to have it enter with. |
 | 702.99 | Cipher | not built |  | Needs an engine primitive the language lacks: a card encoded on a creature and cast again as a copy. |
 | 702.100 | Evolve | built and tested | 1 | 702.100a |
-| 702.101 | Extort | not built |  | The language can write it as it is: it needs a keyword entry, a card, and a scenario, not yet written. |
+| 702.101 | Extort | not built |  | Needs an engine primitive the language lacks: a cost paid as an ability resolves, with effects done only if it is paid. |
 | 702.102 | Fuse | built and tested | 1 | 702.102a, 702.102c, 702.102d |
 | 702.103 | Bestow | not built |  | Needs an engine primitive the language lacks: a creature card cast as an Aura. |
 | 702.104 | Tribute | not built |  | Needs an engine primitive the language lacks: a choice between two effects made by an opponent. |
-| 702.105 | Dethrone | not built |  | The language can write it as it is: it needs a keyword entry, a card, and a scenario, not yet written. |
-| 702.107 | Outlast | not built |  | The language can write it as it is: it needs a keyword entry, a card, and a scenario, not yet written. |
+| 702.105 | Dethrone | not built |  | Needs an engine primitive the language lacks: the most life any player has, to compare the defending player's with. |
+| 702.107 | Outlast | built and tested | 1 | 702.107a |
 | 702.108 | Prowess | built and tested | 1 | 702.108a |
-| 702.109 | Dash | built and tested | 1 | 702.109a |
-| 702.110 | Exploit | not built |  | The language can write it as it is: it needs a keyword entry, a card, and a scenario, not yet written. |
+| 702.109 | Dash | built and tested | 2 | 702.109a |
+| 702.110 | Exploit | not built |  | Needs an engine primitive the language lacks: the event of a creature exploiting another, even itself. |
 | 702.111 | Menace | built and tested | 2 | 702.111 |
-| 702.112 | Renown | not built |  | The language can write it as it is: it needs a keyword entry, a card, and a scenario, not yet written. |
-| 702.113 | Awaken | not built |  | The language can write it as it is: it needs a keyword entry, a card, and a scenario, not yet written. |
+| 702.112 | Renown | built and tested | 1 | 702.112a |
+| 702.113 | Awaken | not built |  | Needs an engine primitive the language lacks: a target and effects a spell has only when cast for an alternative cost. |
 | 702.114 | Devoid | built and tested | 1 | 702.114a |
-| 702.115 | Ingest | not built |  | The language can write it as it is: it needs a keyword entry, a card, and a scenario, not yet written. |
+| 702.115 | Ingest | built and tested | 1 | 702.115a |
 | 702.116 | Myriad | not built |  | Needs an engine primitive the language lacks: token copies put onto the battlefield attacking other players. |
-| 702.117 | Surge | not built |  | The language can write it as it is: it needs a keyword entry, a card, and a scenario, not yet written. |
+| 702.117 | Surge | not built |  | Needs an engine primitive the language lacks: an alternative cost open only once its caster has cast another spell this turn. |
 | 702.118 | Skulk | built and tested | 1 | 702.118b |
 | 702.119 | Emerge | not built |  | Needs an engine primitive the language lacks: an alternative cost lowered by the mana value of the creature sacrificed for it. |
 | 702.120 | Escalate | not built |  | Needs an engine primitive the language lacks: modes chosen with an extra cost for each beyond the first. |
-| 702.121 | Melee | not built |  | The language can write it as it is: it needs a keyword entry, a card, and a scenario, not yet written. |
+| 702.121 | Melee | not built |  | Needs an engine primitive the language lacks: the number of opponents attacked this combat. |
 | 702.122 | Crew | built and tested | 1 | 702.122a |
-| 702.123 | Fabricate | not built |  | The language can write it as it is: it needs a keyword entry, a card, and a scenario, not yet written. |
+| 702.123 | Fabricate | built and tested | 1 | 702.123a |
 | 702.124 | Partner | built and tested | 1 | 702.124h |
-| 702.125 | Undaunted | not built |  | The language can write it as it is: it needs a keyword entry, a card, and a scenario, not yet written. |
+| 702.125 | Undaunted | not built |  | Needs an engine primitive the language lacks: a cost reduction counted for each opponent. |
 | 702.126 | Improvise | built and tested | 1 | 702.126a |
 | 702.127 | Aftermath | not built |  | Needs an engine primitive the language lacks: a split card whose halves are each cast only from their own zone. |
-| 702.128 | Embalm | not built |  | The language can write it as it is: it needs a keyword entry, a card, and a scenario, not yet written. |
-| 702.129 | Eternalize | not built |  | The language can write it as it is: it needs a keyword entry, a card, and a scenario, not yet written. |
+| 702.128 | Embalm | not built |  | Needs an engine primitive the language lacks: a token copy of the card exiled to pay the cost, with no mana cost. |
+| 702.129 | Eternalize | not built |  | Needs an engine primitive the language lacks: a token copy of the card exiled to pay the cost, with no mana cost. |
 | 702.130 | Afflict | built and tested | 2 | 702.130a |
-| 702.131 | Ascend | not built |  | The language can write it as it is: it needs a keyword entry, a card, and a scenario, not yet written. |
+| 702.131 | Ascend | not built |  | Needs an engine primitive the language lacks: the city's blessing, a designation every player may have at once. |
 | 702.132 | Assist | not built |  | Needs an engine primitive the language lacks: another player paying part of a spell's cost. |
-| 702.133 | Jump-start | not built |  | The language can write it as it is: it needs a keyword entry, a card, and a scenario, not yet written. |
-| 702.134 | Mentor | not built |  | The language can write it as it is: it needs a keyword entry, a card, and a scenario, not yet written. |
+| 702.133 | Jump-start | built and tested | 1 | 702.133a |
+| 702.134 | Mentor | built and tested | 2 | 702.134a |
 | 702.135 | Afterlife | built and tested | 2 | 702.135a |
-| 702.136 | Riot | not built |  | The language can write it as it is: it needs a keyword entry, a card, and a scenario, not yet written. |
-| 702.137 | Spectacle | not built |  | The language can write it as it is: it needs a keyword entry, a card, and a scenario, not yet written. |
-| 702.138 | Escape | not built |  | The language can write it as it is: it needs a keyword entry, a card, and a scenario, not yet written. |
+| 702.136 | Riot | not built |  | Needs an engine primitive the language lacks: a choice, as a permanent enters, between a +1/+1 counter and haste. |
+| 702.137 | Spectacle | not built |  | Needs an engine primitive the language lacks: an alternative cost open only once an opponent has lost life this turn. |
+| 702.138 | Escape | built and tested | 2 | 702.138a, 702.138c |
 | 702.139 | Companion | built and tested | 1 | 702.139a |
 | 702.140 | Mutate | not built |  | Needs an engine primitive the language lacks: a merged permanent made of several cards. |
 | 702.141 | Encore | not built |  | Needs an engine primitive the language lacks: token copies put onto the battlefield attacking each opponent. |
-| 702.142 | Boast | not built |  | The language can write it as it is: it needs a keyword entry, a card, and a scenario, not yet written. |
+| 702.142 | Boast | not built |  | Needs an engine primitive the language lacks: whether a creature attacked this turn. |
 | 702.143 | Foretell | built and tested | 1 | 702.143a |
 | 702.144 | Demonstrate | not built |  | Needs an engine primitive the language lacks: a copy of a spell given to an opponent. |
 | 702.145 | Daybound and nightbound | built and tested | 1 | 702.145a, 702.145c, 702.145d, 702.145f |
-| 702.146 | Disturb | not built |  | The language can write it as it is: it needs a keyword entry, a card, and a scenario, not yet written. |
-| 702.147 | Decayed | not built |  | The language can write it as it is: it needs a keyword entry, a card, and a scenario, not yet written. |
+| 702.146 | Disturb | not built |  | Needs an engine primitive the language lacks: an alternative cost that casts the card transformed. |
+| 702.147 | Decayed | built and tested | 2 | 702.147a |
 | 702.148 | Cleave | not built |  | Needs an engine primitive the language lacks: a spell whose text changes when an alternative cost is paid. |
-| 702.149 | Training | not built |  | The language can write it as it is: it needs a keyword entry, a card, and a scenario, not yet written. |
+| 702.149 | Training | built and tested | 2 | 702.149a |
 | 702.150 | Compleated | not built |  | Needs an engine primitive the language lacks: Phyrexian mana paid with loyalty. |
 | 702.151 | Reconfigure | not built |  | Needs an engine primitive the language lacks: an Equipment creature that stops being a creature while attached. |
 | 702.152 | Blitz | built and tested | 1 | 702.152a |
-| 702.153 | Casualty | not built |  | The language can write it as it is: it needs a keyword entry, a card, and a scenario, not yet written. |
-| 702.154 | Enlist | not built |  | The language can write it as it is: it needs a keyword entry, a card, and a scenario, not yet written. |
+| 702.153 | Casualty | built and tested | 1 | 702.153a |
+| 702.154 | Enlist | not built |  | Needs an engine primitive the language lacks: an optional cost paid as a creature attacks, by tapping one that does not. |
 | 702.155 | Read ahead | not built |  | Needs an engine primitive the language lacks: a Saga entering with the chapter its controller chooses. |
-| 702.156 | Ravenous | not built |  | The language can write it as it is: it needs a keyword entry, a card, and a scenario, not yet written. |
-| 702.157 | Squad | not built |  | The language can write it as it is: it needs a keyword entry, a card, and a scenario, not yet written. |
+| 702.156 | Ravenous | built and tested | 1 | 702.156a |
+| 702.157 | Squad | built and tested | 2 | 702.157a |
 | 702.158 | Space sculptor | not built |  | Needs an attraction deck or sticker sheets, which the runner does not deal. |
 | 702.159 | Visit | not built |  | Needs an attraction deck or sticker sheets, which the runner does not deal. |
 | 702.160 | Prototype | not built |  | Needs an engine primitive the language lacks: a card cast with a second set of mana cost, power, and toughness. |
-| 702.161 | Living metal | not built |  | The language can write it as it is: it needs a keyword entry, a card, and a scenario, not yet written. |
-| 702.162 | More Than Meets the Eye | not built |  | The language can write it as it is: it needs a keyword entry, a card, and a scenario, not yet written. |
-| 702.163 | For Mirrodin! | not built |  | The language can write it as it is: it needs a keyword entry, a card, and a scenario, not yet written. |
+| 702.161 | Living metal | built and tested | 2 | 702.161a |
+| 702.162 | More Than Meets the Eye | not built |  | Needs an engine primitive the language lacks: an alternative cost that casts the card transformed. |
+| 702.163 | For Mirrodin! | built and tested | 1 | 702.163a |
 | 702.164 | Toxic | built and tested | 1 | 702.164 |
-| 702.165 | Backup | not built |  | The language can write it as it is: it needs a keyword entry, a card, and a scenario, not yet written. |
-| 702.166 | Bargain | not built |  | The language can write it as it is: it needs a keyword entry, a card, and a scenario, not yet written. |
-| 702.167 | Craft | not built |  | The language can write it as it is: it needs a keyword entry, a card, and a scenario, not yet written. |
+| 702.165 | Backup | not built |  | Needs an engine primitive the language lacks: the abilities printed after a keyword, given to another creature. |
+| 702.166 | Bargain | built and tested | 1 | 702.166a, 702.166b |
+| 702.167 | Craft | not built |  | Needs an engine primitive the language lacks: a cost exiling materials from permanents and graveyard cards together. |
 | 702.168 | Disguise | built and tested | 1 | 702.168a |
 | 702.169 | Solved | not built |  | Needs an engine primitive the language lacks: a Case's solved designation, checked at its controller's end step. |
 | 702.170 | Plot | built and tested | 1 | 702.170a |
-| 702.171 | Saddle | not built |  | The language can write it as it is: it needs a keyword entry, a card, and a scenario, not yet written. |
+| 702.171 | Saddle | not built |  | Needs an engine primitive the language lacks: a designation that lasts until the end of the turn. |
 | 702.172 | Spree | not built |  | Needs an engine primitive the language lacks: modes each with an extra cost. |
-| 702.173 | Freerunning | not built |  | The language can write it as it is: it needs a keyword entry, a card, and a scenario, not yet written. |
+| 702.173 | Freerunning | not built |  | Needs an engine primitive the language lacks: which creatures dealt combat damage this turn. |
 | 702.174 | Gift | not built |  | Needs an engine primitive the language lacks: a gift given to an opponent of the caster's choice. |
-| 702.175 | Offspring | not built |  | The language can write it as it is: it needs a keyword entry, a card, and a scenario, not yet written. |
-| 702.176 | Impending | not built |  | The language can write it as it is: it needs a keyword entry, a card, and a scenario, not yet written. |
-| 702.177 | Exhaust | not built |  | The language can write it as it is: it needs a keyword entry, a card, and a scenario, not yet written. |
+| 702.175 | Offspring | built and tested | 1 | 702.175a |
+| 702.176 | Impending | built and tested | 2 | 702.176a |
+| 702.177 | Exhaust | not built |  | Needs an engine primitive the language lacks: an activated ability that may be activated once, counted as it is. |
 | 702.178 | Max speed | not built |  | Needs an engine primitive the language lacks: each player's speed, which rises once a turn. |
 | 702.179 | Start your engines! | not built |  | Needs an engine primitive the language lacks: each player's speed, which rises once a turn. |
-| 702.180 | Harmonize | not built |  | The language can write it as it is: it needs a keyword entry, a card, and a scenario, not yet written. |
-| 702.181 | Mobilize | not built |  | The language can write it as it is: it needs a keyword entry, a card, and a scenario, not yet written. |
-| 702.182 | Job select | not built |  | The language can write it as it is: it needs a keyword entry, a card, and a scenario, not yet written. |
+| 702.180 | Harmonize | not built |  | Needs an engine primitive the language lacks: a cost reduced by the power of a creature tapped to pay it. |
+| 702.181 | Mobilize | not built |  | Needs an engine primitive the language lacks: tokens created tapped and attacking. |
+| 702.182 | Job select | built and tested | 1 | 702.182a |
 | 702.183 | Tiered | not built |  | Needs an engine primitive the language lacks: modes each with an extra cost. |
 | 702.184 | Station | not built |  | Needs an engine primitive the language lacks: a Spacecraft's charge counters and the station threshold. |
-| 702.185 | Warp | not built |  | The language can write it as it is: it needs a keyword entry, a card, and a scenario, not yet written. |
+| 702.185 | Warp | built and tested | 2 | 702.185a |
 | 702.186 | ∞ (Infinity) | not built |  | One of the newest keywords: its rules still need reading, then a behaviour and a scenario. |
 | 702.187 | Mayhem | not built |  | One of the newest keywords: its rules still need reading, then a behaviour and a scenario. |
 | 702.188 | Web-slinging | not built |  | One of the newest keywords: its rules still need reading, then a behaviour and a scenario. |
@@ -757,7 +757,7 @@ Real cards whose rules are among the hardest to play right, each hard interactio
 This table is written the same way from the Flesh and Blood scenarios. It lists the sections of Flesh and Blood's comprehensive rules (as published at rules.fabtcg.com, read on 2 December 2026) and the keywords most often printed, with the same marks.
 
 <!-- fab coverage: start -->
-Of 114 rules: 106 built and tested; 1 built, untested; 7 not built.
+Of 114 rules: 107 built and tested; 0 built, untested; 7 not built.
 
 #### 1. Game concepts
 
@@ -916,7 +916,7 @@ Of 114 rules: 106 built and tested; 1 built, untested; 7 not built.
 | 9.1 | Double-faced cards | built and tested | 1 | 9.1.1, 9.1.2, 9.1.3, 9.1.3b |
 | 9.2 | Split-cards | built and tested | 1 | 9.2.1, 9.2.2, 9.2.2a, 9.2.3 |
 | 9.3 | Marked | built and tested | 1 | 9.3.1, 9.3.2, 9.3.2b, 9.3.3 |
-| 9.4 | Living Legend | built, untested |  |  |
+| 9.4 | Living Legend | built and tested | 1 | 9.4 |
 <!-- fab coverage: end -->
 
 ## What is not built

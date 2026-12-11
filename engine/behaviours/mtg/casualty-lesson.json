@@ -1,0 +1,48 @@
+{
+  "language_version": "0.5.0",
+  "item_id": "casualty-lesson",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "keyword-casualty"
+  ],
+  "behaviour": {
+    "name": "Casualty Lesson",
+    "cost": "{1}{R}",
+    "types": [
+      "instant"
+    ],
+    "abilities": [
+      {
+        "kind": "spell",
+        "targets": [
+          {
+            "players": true,
+            "objects": {
+              "types": [
+                "creature",
+                "planeswalker",
+                "battle"
+              ]
+            }
+          }
+        ],
+        "effects": [
+          {
+            "damage": {
+              "amount": 2,
+              "to": {
+                "target": 0
+              }
+            }
+          }
+        ]
+      },
+      {
+        "kind": "keyword",
+        "keyword": "casualty",
+        "amount": 2
+      }
+    ]
+  }
+}

@@ -1,0 +1,149 @@
+{
+  "name": "keyword-action-time-travel",
+  "rules": [
+    "701.56a",
+    "702.62b"
+  ],
+  "about": "To time travel, a player may add or remove a time counter for each suspended card they own and each permanent they control with a time counter. Removing a suspended card's last time counter lets it be cast.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Forest",
+          "Island",
+          "Island",
+          {
+            "card": "Vanishing Adept",
+            "counters": {
+              "time": 2
+            }
+          }
+        ],
+        "hand": [
+          "Suspended Wurm",
+          "Time Travel Lesson",
+          "Time Travel Lesson"
+        ]
+      },
+      {}
+    ]
+  },
+  "steps": [
+    {
+      "activate": {
+        "player": 0,
+        "card": "Suspended Wurm"
+      }
+    },
+    {
+      "expect": {
+        "zones": [
+          {
+            "card": "Suspended Wurm",
+            "zone": "exile",
+            "counters": {
+              "time": 2
+            }
+          }
+        ]
+      }
+    },
+    {
+      "cast": {
+        "player": 0,
+        "card": "Time Travel Lesson"
+      }
+    },
+    {
+      "resolve": {
+        "choose": [
+          {
+            "number": 2
+          },
+          {
+            "number": 1
+          }
+        ]
+      }
+    },
+    {
+      "expect": {
+        "zones": [
+          {
+            "card": "Suspended Wurm",
+            "zone": "exile",
+            "counters": {
+              "time": 1
+            }
+          }
+        ],
+        "battlefield": [
+          {
+            "name": "Vanishing Adept",
+            "counters": {
+              "time": 3
+            }
+          }
+        ]
+      }
+    },
+    {
+      "cast": {
+        "player": 0,
+        "card": "Time Travel Lesson"
+      }
+    },
+    {
+      "resolve": {
+        "choose": [
+          {
+            "number": 2
+          },
+          {
+            "number": 0
+          }
+        ]
+      }
+    },
+    {
+      "expect": {
+        "stack": [
+          "ability of Suspended Wurm"
+        ]
+      }
+    },
+    {
+      "resolve": {
+        "choose": [
+          "yes"
+        ]
+      }
+    },
+    {
+      "expect": {
+        "stack": [
+          "Suspended Wurm"
+        ]
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "battlefield": [
+          {
+            "name": "Suspended Wurm",
+            "power": 5
+          },
+          {
+            "name": "Vanishing Adept",
+            "counters": {
+              "time": 3
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

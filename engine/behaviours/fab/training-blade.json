@@ -6,6 +6,7 @@
   "tests": [
     "fab-a-counter-changes-power",
     "fab-a-deck-of-the-hero-s-cards",
+    "fab-a-living-legend-is-retired",
     "fab-a-split-card",
     "fab-a-subtype-read-by-an-effect",
     "fab-a-weapon-attacks-once-a-turn",

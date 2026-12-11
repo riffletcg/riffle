@@ -177,6 +177,10 @@ pub enum Effect {
         /// The counters each token enters with, as an Incubator token does (701.53).
         #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
         counters: BTreeMap<Word, u32>,
+        /// What happens to each token made, which the effects name as `it`, as living
+        /// weapon attaches its Equipment to the Germ (702.92a).
+        #[serde(default, skip_serializing_if = "Vec::is_empty")]
+        then: Vec<Effect>,
     },
     /// Create tokens that are copies of an object.
     CopyTokens {
@@ -636,6 +640,7 @@ impl Effect {
             token: Arc::new(token),
             tapped: false,
             counters: BTreeMap::new(),
+            then: Vec::new(),
         }
     }
 

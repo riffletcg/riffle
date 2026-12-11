@@ -146,7 +146,16 @@ impl Game {
         let Effect::Mark { what, mark, remove } = effect else {
             return;
         };
-        for id in self.chosen(ctx, what, chooser) {
+        // A card the same ability has just put onto the battlefield is marked as the
+        // permanent it became, as unearth marks the creature it returns (702.84a).
+        let permanent = |id| {
+            let now = self.follow(id)?;
+            let stayed = now == id || self.object(now)?.zone == Zone::BATTLEFIELD;
+            stayed.then_some(now)
+        };
+        let found = self.chosen(ctx, what, chooser).into_iter();
+        let found: Vec<ObjectId> = found.filter_map(permanent).collect();
+        for id in found {
             let has = self
                 .object(id)
                 .is_some_and(|object| object.rare().marks.contains(mark));

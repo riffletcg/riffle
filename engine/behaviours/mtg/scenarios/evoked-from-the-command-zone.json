@@ -1,0 +1,101 @@
+{
+  "name": "evoked-from-the-command-zone",
+  "rules": [
+    "118.9",
+    "702.74a",
+    "903.8"
+  ],
+  "about": "An alternative cost not tied to the hand may be paid for a commander cast from the command zone, and the commander tax is added to it: a commander evoked for {W} is evoked again for {W} and {2}.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Plains",
+          "Plains",
+          "Plains",
+          "Plains"
+        ],
+        "commander": "Evoke Commander"
+      },
+      {
+        "commander": "Second Commander"
+      }
+    ]
+  },
+  "steps": [
+    {
+      "cast": {
+        "player": 0,
+        "card": "Evoke Commander",
+        "alternative": "evoke"
+      }
+    },
+    {
+      "expect": {
+        "battlefield": [
+          {
+            "name": "Plains",
+            "tapped": true,
+            "count": 1
+          }
+        ]
+      }
+    },
+    {
+      "resolve": {
+        "times": 3
+      }
+    },
+    {
+      "expect": {
+        "life": [
+          43,
+          40
+        ],
+        "zones": [
+          {
+            "card": "Evoke Commander",
+            "zone": "command"
+          }
+        ]
+      }
+    },
+    {
+      "cast": {
+        "player": 0,
+        "card": "Evoke Commander",
+        "alternative": "evoke"
+      }
+    },
+    {
+      "expect": {
+        "battlefield": [
+          {
+            "name": "Plains",
+            "tapped": true,
+            "count": 4
+          }
+        ]
+      }
+    },
+    {
+      "resolve": {
+        "times": 3
+      }
+    },
+    {
+      "expect": {
+        "life": [
+          46,
+          40
+        ],
+        "zones": [
+          {
+            "card": "Evoke Commander",
+            "zone": "command"
+          }
+        ]
+      }
+    }
+  ]
+}

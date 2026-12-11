@@ -374,15 +374,27 @@ fn defines(ability: &Ability) -> bool {
     )
 }
 
-/// Give an object the abilities its keywords stand for: with `defining`, those that define
-/// its characteristics, which apply in their layers before any other effect there as its
-/// own do (604.3, 613.3), so they are given before the layers begin; without, the rest,
-/// which it has from the layer that adds and removes abilities on, where keywords an effect
-/// gave it stand for theirs too. Returns whether a static ability was given.
-fn stand_for(game: &Game, chars: &mut Chars, defining: bool) -> bool {
+/// Whether a static ability a keyword stands for applies before the layer that adds and
+/// removes abilities: one that defines its object's characteristics, or one whose every
+/// change comes in an earlier layer, as living metal's type does.
+fn early(ability: &Ability) -> bool {
+    defines(ability)
+        || continuous(ability)
+            .is_some_and(|(_, modify)| modify.iter().all(|change| layer(change) < Layer::Ability))
+}
+
+/// Give an object the abilities its keywords stand for: with `early`, those whose effects
+/// apply before the layer that adds and removes abilities, so they are given before the
+/// layers begin, and one that defines characteristics applies in its layer before any other
+/// effect there as its object's own do (604.3, 613.3); without, the rest, which it has from
+/// the layer that adds and removes abilities on, where keywords an effect gave it stand for
+/// theirs too. An early effect keeps applying when a later layer takes the keyword away
+/// (613.6), and a keyword an effect gives stands for none, its layers having passed.
+/// Returns whether a static ability was given.
+fn stand_for(game: &Game, chars: &mut Chars, early: bool) -> bool {
     let mut more = Vec::new();
     (game.rules.keywords)(chars, &mut more);
-    more.retain(|ability| defines(ability) == defining);
+    more.retain(|ability| self::early(ability) == early);
     let statics = more
         .iter()
         .any(|ability| matches!(**ability, Ability::Static { .. }));

@@ -1,0 +1,94 @@
+{
+  "name": "keyword-jump-start",
+  "rules": [
+    "702.133a"
+  ],
+  "about": "A card with jump-start may be cast from its owner's graveyard by discarding a card as well as paying its mana cost, and is exiled as it leaves the stack.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Mountain",
+          "Mountain"
+        ],
+        "hand": [
+          "Jump-start Lesson",
+          "Grizzly Bears"
+        ]
+      },
+      {}
+    ]
+  },
+  "steps": [
+    {
+      "cast": {
+        "player": 0,
+        "card": "Jump-start Lesson",
+        "choose": [
+          {
+            "target": "player 1"
+          }
+        ]
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "life": [
+          20,
+          19
+        ],
+        "zones": [
+          {
+            "card": "Jump-start Lesson",
+            "zone": "graveyard"
+          }
+        ]
+      }
+    },
+    {
+      "cast": {
+        "player": 0,
+        "card": "Jump-start Lesson",
+        "choose": [
+          {
+            "target": "player 1"
+          }
+        ]
+      }
+    },
+    {
+      "expect": {
+        "hand": [
+          0,
+          0
+        ],
+        "zones": [
+          {
+            "card": "Grizzly Bears",
+            "zone": "graveyard"
+          }
+        ]
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "life": [
+          20,
+          18
+        ],
+        "zones": [
+          {
+            "card": "Jump-start Lesson",
+            "zone": "exile"
+          }
+        ]
+      }
+    }
+  ]
+}

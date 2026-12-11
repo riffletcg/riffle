@@ -1,0 +1,45 @@
+{
+  "name": "keyword-mentor-no-target",
+  "rules": [
+    "702.134a",
+    "603.3d"
+  ],
+  "about": "With no attacking creature of lesser power, mentor's ability has no target and is removed from the stack.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Mentor Adept",
+          "Stout Adept"
+        ]
+      },
+      {}
+    ]
+  },
+  "steps": [
+    {
+      "begin": {
+        "step": "declare_attackers",
+        "choose": [
+          {
+            "attack": {
+              "creature": "Mentor Adept",
+              "attacks": "player 1"
+            }
+          },
+          {
+            "attack": {
+              "creature": "Stout Adept",
+              "attacks": "player 1"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "expect": {
+        "stack": []
+      }
+    }
+  ]
+}

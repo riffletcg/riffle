@@ -1,0 +1,103 @@
+{
+  "name": "keyword-ravenous",
+  "rules": [
+    "702.156a",
+    "107.3m"
+  ],
+  "about": "A permanent with ravenous enters with X +1/+1 counters, and when it enters its controller draws a card if X is 5 or more.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Forest",
+          "Forest",
+          "Forest",
+          "Forest",
+          "Forest",
+          "Forest",
+          "Forest",
+          "Forest",
+          "Forest"
+        ],
+        "hand": [
+          "Ravenous Adept",
+          "Ravenous Adept"
+        ],
+        "library": [
+          "Forest"
+        ]
+      },
+      {}
+    ]
+  },
+  "steps": [
+    {
+      "cast": {
+        "player": 0,
+        "card": "Ravenous Adept",
+        "choose": [
+          {
+            "number": 2
+          }
+        ]
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "stack": [],
+        "battlefield": [
+          {
+            "name": "Ravenous Adept",
+            "counters": {
+              "+1/+1": 2
+            }
+          }
+        ]
+      }
+    },
+    {
+      "cast": {
+        "player": 0,
+        "card": "Ravenous Adept",
+        "choose": [
+          {
+            "number": 5
+          }
+        ]
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "stack": [
+          "ability of Ravenous Adept"
+        ]
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "hand": [
+          1,
+          0
+        ],
+        "battlefield": [
+          {
+            "name": "Ravenous Adept",
+            "power": 5,
+            "counters": {
+              "+1/+1": 5
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

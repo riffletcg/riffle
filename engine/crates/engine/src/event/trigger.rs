@@ -33,14 +33,16 @@ impl Game {
                 if let Ability::Triggered {
                     when,
                     condition,
+                    event_condition,
                     zone: works,
                     ..
                 } = &**ability
                     && works.is_none_or(|works| Some(works) == zone)
                     && fits(look, &ctx, when)
-                    && condition
-                        .as_ref()
-                        .is_none_or(|condition| look.holds(&ctx, condition))
+                    && [condition, event_condition]
+                        .into_iter()
+                        .flatten()
+                        .all(|condition| look.holds(&ctx, condition))
                 {
                     triggered.push(Waiting {
                         source: *id,

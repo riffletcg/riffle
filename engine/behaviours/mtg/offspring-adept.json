@@ -1,0 +1,46 @@
+{
+  "language_version": "0.5.0",
+  "item_id": "offspring-adept",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "keyword-offspring"
+  ],
+  "behaviour": {
+    "name": "Offspring Adept",
+    "cost": "{1}{G}",
+    "types": [
+      "creature"
+    ],
+    "subtypes": [
+      "adept"
+    ],
+    "power": 3,
+    "toughness": 3,
+    "abilities": [
+      {
+        "kind": "keyword",
+        "keyword": "offspring",
+        "cost": {
+          "mana": "{2}"
+        }
+      },
+      {
+        "kind": "triggered",
+        "when": {
+          "moves": {
+            "what": "this",
+            "to": "battlefield"
+          }
+        },
+        "effects": [
+          {
+            "gain_life": {
+              "amount": 1
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

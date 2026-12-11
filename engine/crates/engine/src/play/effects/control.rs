@@ -151,6 +151,7 @@ impl Game {
             when: when.clone(),
             zone: None,
             condition: None,
+            event_condition: None,
             targets: Vec::new(),
             effects: effects.clone(),
         };

@@ -4,6 +4,7 @@
   "source": "hand-written",
   "status": "tested",
   "tests": [
+    "keyword-bargain",
     "keyword-improvise"
   ],
   "behaviour": {

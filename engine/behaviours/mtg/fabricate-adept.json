@@ -1,0 +1,29 @@
+{
+  "language_version": "0.5.0",
+  "item_id": "fabricate-adept",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "keyword-fabricate"
+  ],
+  "behaviour": {
+    "name": "Fabricate Adept",
+    "cost": "{2}",
+    "types": [
+      "artifact",
+      "creature"
+    ],
+    "subtypes": [
+      "adept"
+    ],
+    "power": 1,
+    "toughness": 1,
+    "abilities": [
+      {
+        "kind": "keyword",
+        "keyword": "fabricate",
+        "amount": 2
+      }
+    ]
+  }
+}

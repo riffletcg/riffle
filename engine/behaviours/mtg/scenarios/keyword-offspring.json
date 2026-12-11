@@ -1,0 +1,88 @@
+{
+  "name": "keyword-offspring",
+  "rules": [
+    "702.175a",
+    "707.9b"
+  ],
+  "about": "A creature cast with its offspring cost paid makes a token copy of itself as it enters, except that the copy is 1/1. The copy has the creature's other abilities, and its own enters ability triggers.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Forest",
+          "Forest",
+          "Forest",
+          "Forest"
+        ],
+        "hand": [
+          "Offspring Adept"
+        ]
+      },
+      {}
+    ]
+  },
+  "steps": [
+    {
+      "cast": {
+        "player": 0,
+        "card": "Offspring Adept",
+        "choose": [
+          "yes"
+        ]
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "stack": [
+          "ability of Offspring Adept",
+          "ability of Offspring Adept"
+        ]
+      }
+    },
+    {
+      "resolve": {
+        "times": 2
+      }
+    },
+    {
+      "expect": {
+        "life": [
+          21,
+          20
+        ],
+        "stack": [
+          "ability of Offspring Adept"
+        ],
+        "battlefield": [
+          {
+            "name": "Offspring Adept",
+            "count": 1,
+            "power": 1,
+            "token": true
+          },
+          {
+            "name": "Offspring Adept",
+            "count": 1,
+            "power": 3,
+            "token": false
+          }
+        ]
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "life": [
+          22,
+          20
+        ],
+        "stack": []
+      }
+    }
+  ]
+}

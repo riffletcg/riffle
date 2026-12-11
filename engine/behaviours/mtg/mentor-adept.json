@@ -1,0 +1,28 @@
+{
+  "language_version": "0.5.0",
+  "item_id": "mentor-adept",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "keyword-mentor",
+    "keyword-mentor-no-target"
+  ],
+  "behaviour": {
+    "name": "Mentor Adept",
+    "cost": "{2}{W}",
+    "types": [
+      "creature"
+    ],
+    "subtypes": [
+      "adept"
+    ],
+    "power": 3,
+    "toughness": 3,
+    "abilities": [
+      {
+        "kind": "keyword",
+        "keyword": "mentor"
+      }
+    ]
+  }
+}

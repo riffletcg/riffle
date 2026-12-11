@@ -23,7 +23,7 @@
         "/problems": [],
         "/experiment/exact_checks/passed": true
       },
-      "sha256": "cf94dbfe3ca8b59b727173efdd7719723239277204a628d136895114471ec15a"
+      "sha256": "c854f444a2a32554ce92cec8c4ddd241c0e69408f1cf76f7929b3ed96dd0682a"
     },
     {
       "name": "The draws example",
@@ -47,7 +47,7 @@
         "/problems": [],
         "/experiment/exact_checks/passed": true
       },
-      "sha256": "c4cf766c1a7b860363a17896b3f43d120e026a2d2a9d68c4335ebe9b3e9d34c2"
+      "sha256": "7f1978059ab6fa7940751aaf915e81b77e4e8d2fde6d96368f8794e2ca55c196"
     },
     {
       "name": "The Flesh and Blood goldfish example",
@@ -71,7 +71,7 @@
         "/problems": [],
         "/experiment/seats/0/game": "fab"
       },
-      "sha256": "64c3029cfb28aedd4fdd48e0ec8feb736ed2659ef083bc69c0170e8abef417f6"
+      "sha256": "000bd5770f89d4a6114742424c4d01d301375bca03b5cfec2d2cae8abe182543"
     },
     {
       "name": "A short matchup played by a search",
@@ -96,7 +96,7 @@
       "expect": {
         "/problems": []
       },
-      "sha256": "c6482e4a8468775d0e5ac1ae424cae2431e2d03b076ea48328779bb34254a647"
+      "sha256": "44b58bcfc60b04734d11d2eb209b81e696eb230fa33d049460450db831e15ca2"
     },
     {
       "name": "The record of a goldfish game",
@@ -163,7 +163,7 @@
       "expect": {
         "/problems": []
       },
-      "sha256": "1b67e13fc94665df67a584110459929cafb5c7c8b8a1660d7faeb0155719e77e",
+      "sha256": "2de37d87c54bc178a8a08940de982f6caf64c58c5c04cb5f8ed4c77f7ef56566",
       "sha256_of": "/files/game.json"
     }
   ]

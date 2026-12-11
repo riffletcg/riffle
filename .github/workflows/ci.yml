@@ -207,7 +207,8 @@ jobs:
   # The core's binding contract tests in every language, on a Mac, where all five run. Each
   # language's test writes the core's JSON for every vector to target/contracts/<language>,
   # which must be Rust's bytes, and seals rows that every other language opens. The first
-  # round writes every language's sealed rows; the second opens them all.
+  # round writes every language's sealed rows; the second opens them all. Main's cache of
+  # target holds an earlier run's folders, so the job starts without them.
   bindings:
     needs: wasm
     runs-on: macos-latest
@@ -236,6 +237,7 @@ jobs:
       - run: uv sync --locked
       - name: Run every language's contract tests twice
         run: |
+          rm -rf target/contracts target/compared
           for round in 1 2; do
             echo "::group::Round $round"
             cargo test -p riffle-core

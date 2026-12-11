@@ -1,0 +1,46 @@
+{
+  "language_version": "0.5.0",
+  "item_id": "ossify-lesson",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "keyword-living-metal-and-a-later-effect"
+  ],
+  "behaviour": {
+    "name": "Ossify Lesson",
+    "cost": "{U}",
+    "types": [
+      "instant"
+    ],
+    "abilities": [
+      {
+        "kind": "spell",
+        "targets": [
+          {
+            "objects": {
+              "types": [
+                "artifact"
+              ]
+            }
+          }
+        ],
+        "effects": [
+          {
+            "continuous": {
+              "affects": {
+                "target": 0
+              },
+              "modify": [
+                {
+                  "set_types": [
+                    "artifact"
+                  ]
+                }
+              ]
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

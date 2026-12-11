@@ -1,0 +1,31 @@
+{
+  "language_version": "0.5.0",
+  "item_id": "squad-adept",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "keyword-squad",
+    "keyword-squad-unpaid"
+  ],
+  "behaviour": {
+    "name": "Squad Adept",
+    "cost": "{1}{W}",
+    "types": [
+      "creature"
+    ],
+    "subtypes": [
+      "adept"
+    ],
+    "power": 2,
+    "toughness": 2,
+    "abilities": [
+      {
+        "kind": "keyword",
+        "keyword": "squad",
+        "cost": {
+          "mana": "{2}"
+        }
+      }
+    ]
+  }
+}

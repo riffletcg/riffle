@@ -1,0 +1,49 @@
+{
+  "language_version": "0.5.0",
+  "item_id": "evoke-commander",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "evoked-from-the-command-zone"
+  ],
+  "behaviour": {
+    "name": "Evoke Commander",
+    "cost": "{3}{W}",
+    "supertypes": [
+      "legendary"
+    ],
+    "types": [
+      "creature"
+    ],
+    "subtypes": [
+      "tester"
+    ],
+    "power": 3,
+    "toughness": 3,
+    "abilities": [
+      {
+        "kind": "triggered",
+        "when": {
+          "moves": {
+            "what": "this",
+            "to": "battlefield"
+          }
+        },
+        "effects": [
+          {
+            "gain_life": {
+              "amount": 3
+            }
+          }
+        ]
+      },
+      {
+        "kind": "keyword",
+        "keyword": "evoke",
+        "cost": {
+          "mana": "{W}"
+        }
+      }
+    ]
+  }
+}
