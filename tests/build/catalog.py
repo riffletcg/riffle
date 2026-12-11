@@ -15,6 +15,9 @@ is banned, two records of one printing are folded together, a printing's id at i
 source changes, one card's record is split in two, a printing is withdrawn, and a
 printing is added.
 
+Two basic lands, a dual land, and four blue spells give a real blue and red list a mana
+base and a curve to score.
+
 Three ids are real, the ones the pinned id vectors are derived from: Sol Ring, its Alpha
 printing, and Alpha itself. Every other id is derived from a name, so it reads the same
 in every test.
@@ -214,9 +217,88 @@ MELD = [
 ]
 
 
+def _lands_and_spells() -> list[dict]:
+    """Return the lands and blue spells a blue and red list is built from."""
+    basic = {"colors": [], "legalities": EVERYWHERE}
+    blue = {"cmc": 1.0, "colors": ["U"], "color_identity": ["U"], "legalities": ETERNAL}
+    return [
+        card(
+            "Island",
+            "lea",
+            "289",
+            type_line="Basic Land — Island",
+            oracle_text="({T}: Add {U}.)",
+            produced_mana=["U"],
+            color_identity=["U"],
+            **basic,
+        ),
+        card(
+            "Mountain",
+            "lea",
+            "292",
+            type_line="Basic Land — Mountain",
+            oracle_text="({T}: Add {R}.)",
+            produced_mana=["R"],
+            color_identity=["R"],
+            **basic,
+        ),
+        card(
+            "Volcanic Island",
+            "lea",
+            "286",
+            type_line="Land — Island Mountain",
+            oracle_text="({T}: Add {U} or {R}.)",
+            colors=[],
+            color_identity=["R", "U"],
+            produced_mana=["R", "U"],
+            legalities=ETERNAL,
+            rarity="rare",
+        ),
+        card(
+            "Counterspell",
+            "lea",
+            "54",
+            mana_cost="{U}{U}",
+            type_line="Instant",
+            oracle_text="Counter target spell.",
+            **blue | {"cmc": 2.0},
+        ),
+        card(
+            "Brainstorm",
+            "tst",
+            "11",
+            mana_cost="{U}",
+            type_line="Instant",
+            oracle_text="Draw three cards, then put two cards from your hand on top "
+            "of your library in any order.",
+            **blue,
+        ),
+        card(
+            "Ponder",
+            "tst",
+            "12",
+            mana_cost="{U}",
+            type_line="Sorcery",
+            oracle_text="Look at the top three cards of your library, then you may "
+            "shuffle. Draw a card.",
+            **blue,
+        ),
+        card(
+            "Preordain",
+            "tst",
+            "13",
+            mana_cost="{U}",
+            type_line="Sorcery",
+            oracle_text="Scry 2, then draw a card.",
+            **blue,
+        ),
+    ]
+
+
 def _both_days() -> list[dict]:
     """Return the printings both days hold unchanged."""
     return [
+        *_lands_and_spells(),
         card(
             "Sol Ring",
             "lea",
