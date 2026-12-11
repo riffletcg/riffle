@@ -6,6 +6,8 @@ A release is tagged `web/v<version>`. Work in progress goes under **Unreleased**
 
 ## [Unreleased]
 
+## [0.1.0] — 2026-12-10
+
 ### Added
 
 - The website's shell, as a SvelteKit app that a Cloudflare Worker renders: the layout with a skip link, the navigation, the home page, a page for an address that has none, and an error page, which shows the service's refusal for a status other than 404. Every page is rendered on the server and works with JavaScript off, in one light theme.
