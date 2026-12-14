@@ -1,4 +1,8 @@
-from riffle.analysis import run_record, running
+import math
+
+import pytest
+
+from riffle.analysis import mana, run_record, running
 from riffle.analysis.mulligan import (
     REFERENCE,
     Rules,
@@ -11,6 +15,7 @@ from riffle.analysis.mulligan import (
 )
 from riffle.lists import Card
 from tests.build import support
+from tests.unit.analysis import making
 from tests.unit.analysis.making import kept, table
 
 PLAY = Rules.of(commander=False, on_the_play=True)
@@ -28,6 +33,34 @@ def test_a_hand_that_curves_out_spends_its_mana_and_keeps_a_share_of_what_it_hol
         keep_value((1, 1, 1, 0, 0), (1, 0, 0, 0, 0), False, Value(turns=1, hold=0.25))
         == 1.5
     )
+
+
+def dealt(counts, lands):
+    """Return the chance a seven from a deck of these counts holds so many lands."""
+    held, cards = counts[0], sum(counts)
+    return sum(
+        math.comb(held, n) * math.comb(cards - held, mana.HAND - n) for n in lands
+    ) / math.comb(cards, mana.HAND)
+
+
+@pytest.mark.parametrize(
+    ("made", "counts", "sent_back"),
+    [
+        (making.izzet, (20, 20, 12, 4, 4), (0, 1, 6, 7)),
+        (making.commander_izzet, (37, 32, 18, 6, 6), (0, 1, 2, 6, 7)),
+    ],
+)
+def test_karsten_s_rule_sends_back_the_first_seven_his_lands_say_and_a_free_two_lander(
+    made, counts, sent_back
+):
+    deck = read(made())
+    rules = Rules.of(deck.commander, on_the_play=True)
+
+    solved = solve(deck.counts, rules, Value())
+
+    assert (deck.counts, deck.left_out) == (counts, 0)
+    assert solved.rate_karsten == pytest.approx(dealt(counts, sent_back))
+    assert solved.exact[0] >= max(solved.karsten, solved.never)
 
 
 def test_karsten_s_rule_bottoms_the_costliest_spell_and_a_land_when_spells_are_few():
@@ -107,3 +140,29 @@ def test_an_owner_run_writes_tables_charts_decisions_sources_and_a_record_that_v
     assert [row["list"] for row in table(done, "lists")] == [REFERENCE[0], "decks/burn"]
     assert all(row["within_three_errors"] == "True" for row in table(done, "check"))
     assert run_record.verify(done.folder, done.run_id) == []
+
+
+def test_a_run_on_a_real_shaped_list_solves_it_and_checks_it_within_three_errors(
+    tmp_path,
+):
+    making.izzet_note(tmp_path / "lists")
+
+    done = making.perform(
+        "mulligan", tmp_path / "lists", tmp_path / "out", {"games": "2000"}
+    )
+
+    (row,) = (row for row in table(done, "lists") if row["format"] == "legacy")
+    solved = solve(read(making.izzet()).counts, PLAY, Value())
+    assert [
+        row[kind] for kind in ("lands", "spells_1", "spells_4_plus", "left_out")
+    ] == [
+        "20",
+        "20",
+        "4",
+        "0",
+    ]
+    assert (row["exact"], row["mulligan_rate_karsten"]) == (
+        f"{solved.exact[0]:.6g}",
+        f"{solved.rate_karsten:.6g}",
+    )
+    assert all(each["within_three_errors"] == "True" for each in table(done, "check"))
