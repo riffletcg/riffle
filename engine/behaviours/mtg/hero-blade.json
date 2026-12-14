@@ -1,0 +1,48 @@
+{
+  "language_version": "0.5.0",
+  "item_id": "hero-blade",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "keyword-job-select"
+  ],
+  "behaviour": {
+    "name": "Hero Blade",
+    "cost": "{2}",
+    "types": [
+      "artifact"
+    ],
+    "subtypes": [
+      "equipment"
+    ],
+    "abilities": [
+      {
+        "kind": "keyword",
+        "keyword": "job select"
+      },
+      {
+        "kind": "static",
+        "effect": {
+          "continuous": {
+            "affects": "attached",
+            "modify": [
+              {
+                "add_power_toughness": [
+                  1,
+                  1
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "kind": "keyword",
+        "keyword": "equip",
+        "cost": {
+          "mana": "{2}"
+        }
+      }
+    ]
+  }
+}

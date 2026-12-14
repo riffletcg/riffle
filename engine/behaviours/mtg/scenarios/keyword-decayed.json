@@ -1,0 +1,98 @@
+{
+  "name": "keyword-decayed",
+  "rules": [
+    "702.147a",
+    "506.4"
+  ],
+  "about": "A creature with decayed cannot block, and when it attacks it is sacrificed at the end of combat.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Decayed Adept"
+        ]
+      },
+      {
+        "battlefield": [
+          "Grizzly Bears"
+        ]
+      }
+    ]
+  },
+  "steps": [
+    {
+      "begin": {
+        "step": "declare_attackers",
+        "choose": [
+          {
+            "attack": {
+              "creature": "Decayed Adept",
+              "attacks": "player 1"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "expect": {
+        "stack": [
+          "ability of Decayed Adept"
+        ]
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "begin": {
+        "step": "declare_blockers"
+      }
+    },
+    {
+      "begin": {
+        "step": "combat_damage"
+      }
+    },
+    {
+      "expect": {
+        "life": [
+          20,
+          18
+        ],
+        "battlefield": [
+          {
+            "name": "Decayed Adept"
+          }
+        ]
+      }
+    },
+    {
+      "begin": {
+        "step": "end_of_combat"
+      }
+    },
+    {
+      "expect": {
+        "stack": [
+          "ability of Decayed Adept"
+        ]
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "absent": [
+          "Decayed Adept"
+        ],
+        "zones": [
+          {
+            "card": "Decayed Adept",
+            "zone": "graveyard"
+          }
+        ]
+      }
+    }
+  ]
+}

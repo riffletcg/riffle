@@ -1,0 +1,47 @@
+{
+  "language_version": "0.5.0",
+  "item_id": "jump-start-lesson",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "keyword-jump-start"
+  ],
+  "behaviour": {
+    "name": "Jump-start Lesson",
+    "cost": "{R}",
+    "types": [
+      "instant"
+    ],
+    "abilities": [
+      {
+        "kind": "spell",
+        "targets": [
+          {
+            "players": true,
+            "objects": {
+              "types": [
+                "creature",
+                "planeswalker",
+                "battle"
+              ]
+            }
+          }
+        ],
+        "effects": [
+          {
+            "damage": {
+              "amount": 1,
+              "to": {
+                "target": 0
+              }
+            }
+          }
+        ]
+      },
+      {
+        "kind": "keyword",
+        "keyword": "jump-start"
+      }
+    ]
+  }
+}

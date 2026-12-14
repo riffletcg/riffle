@@ -138,6 +138,7 @@ impl Game {
             },
             zone: Some(Zone::COMMAND),
             condition: None,
+            event_condition: None,
             targets: Vec::new(),
             effects: vec![Effect::CopySpell {
                 what: Selector::Linked(EPIC.to_owned()),

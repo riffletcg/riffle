@@ -26,6 +26,7 @@ impl Game {
                 whose: None,
             },
             condition: None,
+            event_condition: None,
             targets: Vec::new(),
             effects: vec![Effect::return_to(Selector::Target(0), Zone::HAND)],
         };

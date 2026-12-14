@@ -1,0 +1,621 @@
+{
+  "name": "fab-a-living-legend-is-retired",
+  "rules": [
+    "9.4"
+  ],
+  "about": "A hero with the points that make it a Living Legend on its leaderboard is retired from that leaderboard's format, with its signature weapons: an adult hero with 1,000 points from Classic Constructed, though not with 999, and a young hero with 500 from Blitz. Commoner retires no one, and the Living Legend format takes the retired adult hero.",
+  "setup": {
+    "players": [
+      {
+        "hero": "aria-edge-of-dawn"
+      },
+      {
+        "hero": "aria-edge-of-dawn"
+      }
+    ]
+  },
+  "steps": [
+    {
+      "deck": {
+        "format": "cc",
+        "hero": "aria-edge-of-dawn",
+        "arena": [
+          "training-blade",
+          "plated-gauntlet"
+        ],
+        "cards": [
+          {
+            "card": "ember-strike-red",
+            "copies": 3
+          },
+          {
+            "card": "ember-strike-yellow",
+            "copies": 3
+          },
+          {
+            "card": "ember-strike-blue",
+            "copies": 3
+          },
+          {
+            "card": "gilded-wing-yellow",
+            "copies": 3
+          },
+          {
+            "card": "overreach-blue",
+            "copies": 3
+          },
+          {
+            "card": "quick-jab-red",
+            "copies": 3
+          },
+          {
+            "card": "heavy-blow-red",
+            "copies": 3
+          },
+          {
+            "card": "steady-guard-blue",
+            "copies": 3
+          },
+          {
+            "card": "sharpen-yellow",
+            "copies": 3
+          },
+          {
+            "card": "second-wind-blue",
+            "copies": 3
+          },
+          {
+            "card": "flick-blue",
+            "copies": 3
+          },
+          {
+            "card": "twin-flare-blue",
+            "copies": 3
+          },
+          {
+            "card": "kindle-yellow",
+            "copies": 3
+          },
+          {
+            "card": "hone-blue",
+            "copies": 3
+          },
+          {
+            "card": "glower-red",
+            "copies": 3
+          },
+          {
+            "card": "bull-rush-red",
+            "copies": 3
+          },
+          {
+            "card": "lance-thrust-red",
+            "copies": 3
+          },
+          {
+            "card": "follow-through-red",
+            "copies": 3
+          },
+          {
+            "card": "sudden-strike-red",
+            "copies": 3
+          },
+          {
+            "card": "dawn-ward-blue",
+            "copies": 3
+          }
+        ],
+        "problems": [
+          "fab.hero_living_legend"
+        ],
+        "legends": [
+          {
+            "hero": "Aria, Edge of Dawn",
+            "points": 1000
+          }
+        ]
+      }
+    },
+    {
+      "deck": {
+        "format": "cc",
+        "hero": "aria-edge-of-dawn",
+        "arena": [
+          "training-blade",
+          "plated-gauntlet"
+        ],
+        "cards": [
+          {
+            "card": "ember-strike-red",
+            "copies": 3
+          },
+          {
+            "card": "ember-strike-yellow",
+            "copies": 3
+          },
+          {
+            "card": "ember-strike-blue",
+            "copies": 3
+          },
+          {
+            "card": "gilded-wing-yellow",
+            "copies": 3
+          },
+          {
+            "card": "overreach-blue",
+            "copies": 3
+          },
+          {
+            "card": "quick-jab-red",
+            "copies": 3
+          },
+          {
+            "card": "heavy-blow-red",
+            "copies": 3
+          },
+          {
+            "card": "steady-guard-blue",
+            "copies": 3
+          },
+          {
+            "card": "sharpen-yellow",
+            "copies": 3
+          },
+          {
+            "card": "second-wind-blue",
+            "copies": 3
+          },
+          {
+            "card": "flick-blue",
+            "copies": 3
+          },
+          {
+            "card": "twin-flare-blue",
+            "copies": 3
+          },
+          {
+            "card": "kindle-yellow",
+            "copies": 3
+          },
+          {
+            "card": "hone-blue",
+            "copies": 3
+          },
+          {
+            "card": "glower-red",
+            "copies": 3
+          },
+          {
+            "card": "bull-rush-red",
+            "copies": 3
+          },
+          {
+            "card": "lance-thrust-red",
+            "copies": 3
+          },
+          {
+            "card": "follow-through-red",
+            "copies": 3
+          },
+          {
+            "card": "sudden-strike-red",
+            "copies": 3
+          },
+          {
+            "card": "dawn-ward-blue",
+            "copies": 3
+          }
+        ],
+        "legends": [
+          {
+            "hero": "Aria, Edge of Dawn",
+            "points": 999
+          }
+        ]
+      }
+    },
+    {
+      "deck": {
+        "format": "cc",
+        "hero": "aria-edge-of-dawn",
+        "arena": [
+          "training-blade",
+          "plated-gauntlet"
+        ],
+        "cards": [
+          {
+            "card": "ember-strike-red",
+            "copies": 3
+          },
+          {
+            "card": "ember-strike-yellow",
+            "copies": 3
+          },
+          {
+            "card": "ember-strike-blue",
+            "copies": 3
+          },
+          {
+            "card": "gilded-wing-yellow",
+            "copies": 3
+          },
+          {
+            "card": "overreach-blue",
+            "copies": 3
+          },
+          {
+            "card": "quick-jab-red",
+            "copies": 3
+          },
+          {
+            "card": "heavy-blow-red",
+            "copies": 3
+          },
+          {
+            "card": "steady-guard-blue",
+            "copies": 3
+          },
+          {
+            "card": "sharpen-yellow",
+            "copies": 3
+          },
+          {
+            "card": "second-wind-blue",
+            "copies": 3
+          },
+          {
+            "card": "flick-blue",
+            "copies": 3
+          },
+          {
+            "card": "twin-flare-blue",
+            "copies": 3
+          },
+          {
+            "card": "kindle-yellow",
+            "copies": 3
+          },
+          {
+            "card": "hone-blue",
+            "copies": 3
+          },
+          {
+            "card": "glower-red",
+            "copies": 3
+          },
+          {
+            "card": "bull-rush-red",
+            "copies": 3
+          },
+          {
+            "card": "lance-thrust-red",
+            "copies": 3
+          },
+          {
+            "card": "follow-through-red",
+            "copies": 3
+          },
+          {
+            "card": "sudden-strike-red",
+            "copies": 3
+          },
+          {
+            "card": "dawn-ward-blue",
+            "copies": 3
+          }
+        ],
+        "problems": [
+          "fab.signature_weapon"
+        ],
+        "legends": [
+          {
+            "hero": "Someone Else",
+            "points": 1000,
+            "weapons": [
+              "Training Blade"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "deck": {
+        "format": "blitz",
+        "hero": "brisk-recruit",
+        "arena": [
+          "training-blade",
+          "plated-gauntlet"
+        ],
+        "cards": [
+          {
+            "card": "ember-strike-red",
+            "copies": 2
+          },
+          {
+            "card": "ember-strike-yellow",
+            "copies": 2
+          },
+          {
+            "card": "ember-strike-blue",
+            "copies": 2
+          },
+          {
+            "card": "gilded-wing-yellow",
+            "copies": 2
+          },
+          {
+            "card": "overreach-blue",
+            "copies": 2
+          },
+          {
+            "card": "quick-jab-red",
+            "copies": 2
+          },
+          {
+            "card": "heavy-blow-red",
+            "copies": 2
+          },
+          {
+            "card": "steady-guard-blue",
+            "copies": 2
+          },
+          {
+            "card": "sharpen-yellow",
+            "copies": 2
+          },
+          {
+            "card": "second-wind-blue",
+            "copies": 2
+          },
+          {
+            "card": "flick-blue",
+            "copies": 2
+          },
+          {
+            "card": "twin-flare-blue",
+            "copies": 2
+          },
+          {
+            "card": "kindle-yellow",
+            "copies": 2
+          },
+          {
+            "card": "hone-blue",
+            "copies": 2
+          },
+          {
+            "card": "glower-red",
+            "copies": 2
+          },
+          {
+            "card": "bull-rush-red",
+            "copies": 2
+          },
+          {
+            "card": "lance-thrust-red",
+            "copies": 2
+          },
+          {
+            "card": "follow-through-red",
+            "copies": 2
+          },
+          {
+            "card": "sudden-strike-red",
+            "copies": 2
+          },
+          {
+            "card": "dawn-ward-blue",
+            "copies": 2
+          }
+        ],
+        "problems": [
+          "fab.hero_living_legend"
+        ],
+        "legends": [
+          {
+            "hero": "Brisk Recruit",
+            "points": 500,
+            "young": true
+          }
+        ]
+      }
+    },
+    {
+      "deck": {
+        "format": "commoner",
+        "hero": "brisk-recruit",
+        "arena": [
+          "training-blade",
+          "plated-gauntlet"
+        ],
+        "cards": [
+          {
+            "card": "ember-strike-red",
+            "copies": 2
+          },
+          {
+            "card": "ember-strike-yellow",
+            "copies": 2
+          },
+          {
+            "card": "ember-strike-blue",
+            "copies": 2
+          },
+          {
+            "card": "gilded-wing-yellow",
+            "copies": 2
+          },
+          {
+            "card": "overreach-blue",
+            "copies": 2
+          },
+          {
+            "card": "quick-jab-red",
+            "copies": 2
+          },
+          {
+            "card": "heavy-blow-red",
+            "copies": 2
+          },
+          {
+            "card": "steady-guard-blue",
+            "copies": 2
+          },
+          {
+            "card": "sharpen-yellow",
+            "copies": 2
+          },
+          {
+            "card": "second-wind-blue",
+            "copies": 2
+          },
+          {
+            "card": "flick-blue",
+            "copies": 2
+          },
+          {
+            "card": "twin-flare-blue",
+            "copies": 2
+          },
+          {
+            "card": "kindle-yellow",
+            "copies": 2
+          },
+          {
+            "card": "hone-blue",
+            "copies": 2
+          },
+          {
+            "card": "glower-red",
+            "copies": 2
+          },
+          {
+            "card": "bull-rush-red",
+            "copies": 2
+          },
+          {
+            "card": "lance-thrust-red",
+            "copies": 2
+          },
+          {
+            "card": "follow-through-red",
+            "copies": 2
+          },
+          {
+            "card": "sudden-strike-red",
+            "copies": 2
+          },
+          {
+            "card": "dawn-ward-blue",
+            "copies": 2
+          }
+        ],
+        "legends": [
+          {
+            "hero": "Brisk Recruit",
+            "points": 500,
+            "young": true
+          }
+        ]
+      }
+    },
+    {
+      "deck": {
+        "format": "ll",
+        "hero": "aria-edge-of-dawn",
+        "arena": [
+          "training-blade",
+          "plated-gauntlet"
+        ],
+        "cards": [
+          {
+            "card": "ember-strike-red",
+            "copies": 3
+          },
+          {
+            "card": "ember-strike-yellow",
+            "copies": 3
+          },
+          {
+            "card": "ember-strike-blue",
+            "copies": 3
+          },
+          {
+            "card": "gilded-wing-yellow",
+            "copies": 3
+          },
+          {
+            "card": "overreach-blue",
+            "copies": 3
+          },
+          {
+            "card": "quick-jab-red",
+            "copies": 3
+          },
+          {
+            "card": "heavy-blow-red",
+            "copies": 3
+          },
+          {
+            "card": "steady-guard-blue",
+            "copies": 3
+          },
+          {
+            "card": "sharpen-yellow",
+            "copies": 3
+          },
+          {
+            "card": "second-wind-blue",
+            "copies": 3
+          },
+          {
+            "card": "flick-blue",
+            "copies": 3
+          },
+          {
+            "card": "twin-flare-blue",
+            "copies": 3
+          },
+          {
+            "card": "kindle-yellow",
+            "copies": 3
+          },
+          {
+            "card": "hone-blue",
+            "copies": 3
+          },
+          {
+            "card": "glower-red",
+            "copies": 3
+          },
+          {
+            "card": "bull-rush-red",
+            "copies": 3
+          },
+          {
+            "card": "lance-thrust-red",
+            "copies": 3
+          },
+          {
+            "card": "follow-through-red",
+            "copies": 3
+          },
+          {
+            "card": "sudden-strike-red",
+            "copies": 3
+          },
+          {
+            "card": "dawn-ward-blue",
+            "copies": 3
+          }
+        ],
+        "legends": [
+          {
+            "hero": "Aria, Edge of Dawn",
+            "points": 1000
+          }
+        ]
+      }
+    }
+  ]
+}

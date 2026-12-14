@@ -477,10 +477,6 @@ VARIANT = (
     "not play."
 )
 UNFINITY = "Needs an attraction deck or sticker sheets, which the runner does not deal."
-WRITABLE = (
-    "The language can write it as it is: it needs a keyword entry, a card, and a "
-    "scenario, not yet written."
-)
 NEWEST = (
     "One of the newest keywords: its rules still need reading, then a behaviour and "
     "a scenario."
@@ -550,7 +546,6 @@ REASONS = {
     "701.52": UNFINITY,
     "701.54": needs("the Ring emblem and its ring-bearer designation"),
     "701.55": needs("a choice between two effects made by an opponent"),
-    "701.56": WRITABLE,
     "702.48": needs(
         "an alternative cost lowered by the mana cost of the permanent sacrificed for "
         "it, at instant speed"
@@ -602,6 +597,60 @@ REASONS = {
     "702.179": needs("each player's speed, which rises once a turn"),
     "702.183": needs("modes each with an extra cost"),
     "702.184": needs("a Spacecraft's charge counters and the station threshold"),
+    "702.88": needs("a condition that the spell was cast from its owner's hand"),
+    "702.89": needs("an effect that removes all damage from a permanent"),
+    "702.98": needs(
+        "counters a permanent's controller may choose not to have it enter with"
+    ),
+    "702.101": needs(
+        "a cost paid as an ability resolves, with effects done only if it is paid"
+    ),
+    "702.105": needs(
+        "the most life any player has, to compare the defending player's with"
+    ),
+    "702.110": needs("the event of a creature exploiting another, even itself"),
+    "702.113": needs(
+        "a target and effects a spell has only when cast for an alternative cost"
+    ),
+    "702.117": needs(
+        "an alternative cost open only once its caster has cast another spell this turn"
+    ),
+    "702.121": needs("the number of opponents attacked this combat"),
+    "702.125": needs("a cost reduction counted for each opponent"),
+    "702.128": needs(
+        "a token copy of the card exiled to pay the cost, with no mana cost"
+    ),
+    "702.129": needs(
+        "a token copy of the card exiled to pay the cost, with no mana cost"
+    ),
+    "702.131": needs(
+        "the city's blessing, a designation every player may have at once"
+    ),
+    "702.136": needs(
+        "a choice, as a permanent enters, between a +1/+1 counter and haste"
+    ),
+    "702.137": needs(
+        "an alternative cost open only once an opponent has lost life this turn"
+    ),
+    "702.142": needs("whether a creature attacked this turn"),
+    "702.146": needs("an alternative cost that casts the card transformed"),
+    "702.154": needs(
+        "an optional cost paid as a creature attacks, by tapping one that does not"
+    ),
+    "702.162": needs("an alternative cost that casts the card transformed"),
+    "702.165": needs(
+        "the abilities printed after a keyword, given to another creature"
+    ),
+    "702.167": needs(
+        "a cost exiling materials from permanents and graveyard cards together"
+    ),
+    "702.171": needs("a designation that lasts until the end of the turn"),
+    "702.173": needs("which creatures dealt combat damage this turn"),
+    "702.177": needs(
+        "an activated ability that may be activated once, counted as it is"
+    ),
+    "702.180": needs("a cost reduced by the power of a creature tapped to pay it"),
+    "702.181": needs("tokens created tapped and attacking"),
 }
 for _rule in [
     "701.64",
@@ -626,58 +675,6 @@ for _rule in [
     "702.196",
 ]:
     REASONS[_rule] = NEWEST
-for _rule in [
-    "702.81",
-    "702.84",
-    "702.88",
-    "702.89",
-    "702.92",
-    "702.97",
-    "702.98",
-    "702.101",
-    "702.105",
-    "702.107",
-    "702.110",
-    "702.112",
-    "702.113",
-    "702.115",
-    "702.117",
-    "702.121",
-    "702.123",
-    "702.125",
-    "702.128",
-    "702.129",
-    "702.131",
-    "702.133",
-    "702.134",
-    "702.136",
-    "702.137",
-    "702.138",
-    "702.142",
-    "702.146",
-    "702.147",
-    "702.149",
-    "702.153",
-    "702.154",
-    "702.156",
-    "702.157",
-    "702.161",
-    "702.162",
-    "702.163",
-    "702.165",
-    "702.166",
-    "702.167",
-    "702.171",
-    "702.173",
-    "702.175",
-    "702.176",
-    "702.177",
-    "702.180",
-    "702.181",
-    "702.182",
-    "702.185",
-]:
-    REASONS[_rule] = WRITABLE
 
 
 def covers(rule, cited):

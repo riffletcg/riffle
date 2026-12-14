@@ -76,6 +76,10 @@ pub enum Ability {
         /// An "if" checked both when the event happens and as the ability resolves.
         #[serde(default)]
         condition: Option<Condition>,
+        /// A condition that is part of the trigger event, checked only when the event
+        /// happens (603.2), as training's other attacking creature of greater power is.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        event_condition: Option<Condition>,
         #[serde(default)]
         targets: Vec<TargetSpec>,
         effects: Vec<Effect>,
@@ -97,9 +101,16 @@ pub enum Ability {
     AlternativeCost {
         name: String,
         cost: Cost,
-        /// The zone the spell is cast from this way.
+        /// The zone the spell is cast from this way. A cost of the hand may be paid
+        /// wherever else the card may be cast from, as from the command zone or by a
+        /// keyword's leave (118.9), unless `hand_only`; a cost of another zone gives leave
+        /// to cast the card from there.
         #[serde(default = "hand")]
         from: Zone,
+        /// The cost may be paid only for a card cast from a hand, as its ability says
+        /// "from your hand": warp's (702.185a).
+        #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+        hand_only: bool,
         /// Only for a card that an effect has given leave to be cast this way, from the turn
         /// the leave begins (`permit` on exiling), or that an effect casts this way as it
         /// resolves; never otherwise.
@@ -111,6 +122,15 @@ pub enum Ability {
         /// The spell is cast face down (708), as a nameless 2/2 creature.
         #[serde(default, skip_serializing_if = "Option::is_none")]
         face_down: Option<FaceDown>,
+    },
+    /// Leave to cast the card from a zone other than a hand, paying the cost in addition
+    /// to its others, as retrace and jump-start give (702.81a, 702.133a). It is no cost in
+    /// place of the mana cost: an alternative cost not tied to a zone may be paid with it.
+    /// A spell cast by the leave was cast with its name.
+    CastFrom {
+        name: String,
+        from: Zone,
+        cost: Cost,
     },
     /// A cost paid on top of whichever cost is paid: required, or chosen as the spell is
     /// cast.
@@ -332,6 +352,7 @@ impl Ability {
             when,
             zone: None,
             condition: None,
+            event_condition: None,
             targets: Vec::new(),
             effects,
         }
@@ -368,6 +389,7 @@ impl Ability {
             name: name.to_owned(),
             cost,
             from: Zone::HAND,
+            hand_only: false,
             permitted: false,
             sorcery: false,
             face_down: None,
@@ -405,6 +427,27 @@ impl Ability {
             | Ability::Triggered { condition: at, .. }
             | Ability::Static { condition: at, .. } => *at = Some(condition),
             _ => panic!("{self:?} has no condition"),
+        }
+        self
+    }
+
+    /// The alternative cost, which may be paid only for a card cast from a hand.
+    pub fn from_hand_only(mut self) -> Self {
+        match &mut self {
+            Ability::AlternativeCost { hand_only, .. } => *hand_only = true,
+            _ => panic!("{self:?} is no alternative cost"),
+        }
+        self
+    }
+
+    /// The triggered ability, triggering only when the condition holds as the event
+    /// happens, and not checked again as it resolves.
+    pub fn on_event(mut self, condition: Condition) -> Self {
+        match &mut self {
+            Ability::Triggered {
+                event_condition, ..
+            } => *event_condition = Some(condition),
+            _ => panic!("{self:?} is not triggered"),
         }
         self
     }

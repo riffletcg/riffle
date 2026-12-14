@@ -20,6 +20,7 @@ import fab
 import hardest
 import keywords
 import language
+import later
 import multiplayer
 import permanents
 import primitives
@@ -31,6 +32,7 @@ TABLES = [
     combat,
     permanents,
     keywords,
+    later,
     multiplayer,
     casting,
     basics,

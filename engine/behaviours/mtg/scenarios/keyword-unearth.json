@@ -1,0 +1,75 @@
+{
+  "name": "keyword-unearth",
+  "rules": [
+    "702.84a",
+    "602.5d"
+  ],
+  "about": "Unearth returns the card from its owner's graveyard to the battlefield with haste, only when they could cast a sorcery, and it is exiled at the beginning of the next end step.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Swamp"
+        ],
+        "graveyard": [
+          "Unearth Adept"
+        ]
+      },
+      {}
+    ]
+  },
+  "steps": [
+    {
+      "activate": {
+        "player": 0,
+        "card": "Unearth Adept"
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "battlefield": [
+          {
+            "name": "Unearth Adept",
+            "keywords": [
+              "haste"
+            ]
+          }
+        ],
+        "can_attack": [
+          "Unearth Adept"
+        ]
+      }
+    },
+    {
+      "begin": {
+        "step": "end"
+      }
+    },
+    {
+      "expect": {
+        "stack": [
+          "ability of Unearth Adept"
+        ]
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "absent": [
+          "Unearth Adept"
+        ],
+        "zones": [
+          {
+            "card": "Unearth Adept",
+            "zone": "exile"
+          }
+        ]
+      }
+    }
+  ]
+}
