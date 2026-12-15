@@ -198,6 +198,10 @@ pub async fn keep_in_browser() -> Result<()> {
     installed.map(drop).map_err(unavailable)
 }
 
+/// What follows a database's path in the name of each of its files: the database, and the
+/// journals SQLite keeps beside it.
+pub const FILES: [&str; 4] = ["", "-journal", "-wal", "-shm"];
+
 /// An open local database.
 pub struct Store {
     connection: Connection,
@@ -217,13 +221,17 @@ impl Store {
         Self::connect(Connection::open_with_flags(path, flags))
     }
 
-    /// Set up a connection: deletion that overwrites, and the tables brought up to this
-    /// core's version.
+    /// Set up a connection: deletion that overwrites, temporary work kept in memory, and
+    /// the tables brought up to this core's version.
     fn connect(connection: rusqlite::Result<Connection>) -> Result<Self> {
         let connection = connection.map_err(unavailable)?;
-        connection
-            .pragma_update(None, "secure_delete", true)
-            .map_err(unavailable)?;
+        // A large sort or a transient index would otherwise go to a temporary file, which
+        // would hold the person's rows on the disk outside the database.
+        for (setting, value) in [("secure_delete", "on"), ("temp_store", "memory")] {
+            connection
+                .pragma_update(None, setting, value)
+                .map_err(unavailable)?;
+        }
         let version: u32 = connection
             .query_row("PRAGMA user_version", [], |row| row.get(0))
             .map_err(unavailable)?;
@@ -248,7 +256,7 @@ impl Store {
         // Emptying comes first, and overwrites what it deletes, so that a host whose
         // storage cannot remove a file is left with nothing of the person's in it.
         Self::open(path)?.transaction(|tables| tables.wipe())?;
-        for suffix in ["", "-journal", "-wal", "-shm"] {
+        for suffix in FILES {
             remove(&format!("{path}{suffix}"))?;
         }
         Ok(())
@@ -612,5 +620,24 @@ impl Tables<'_> {
             self.run(&format!("DELETE FROM {table}"), [])?;
         }
         Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn deletion_overwrites_and_temporary_work_stays_in_memory() {
+        let store = Store::open(":memory:").expect("the database opens");
+        let setting = |name: &str| -> u8 {
+            let sql = format!("PRAGMA {name}");
+            let read = store.connection.query_row(&sql, [], |row| row.get(0));
+            read.expect("the setting is read")
+        };
+        assert_eq!(setting("secure_delete"), 1);
+        // 2 is memory: SQLite writes no temporary file, so nothing of the person's reaches
+        // the disk unless the database itself is a file.
+        assert_eq!(setting("temp_store"), 2);
     }
 }

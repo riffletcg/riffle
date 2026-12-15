@@ -5,9 +5,10 @@ const COMMANDS: &[&str] = &[
     "view",
     "overlay",
     "guess",
-    "held_log",
     "set_tournament_mode",
     "set_log",
+    "download",
+    "download_held_log",
 ];
 
 fn main() {

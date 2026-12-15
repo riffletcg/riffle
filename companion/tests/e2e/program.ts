@@ -24,20 +24,23 @@ export interface Answers {
   view?: View;
   overlay?: Overlay;
   guess?: Guess | null;
-  held_log?: string;
 }
 
 /** What the pages asked the program to do, in order. */
 export type Asked = {command: string; values: Record<string, unknown>}[];
 
-/** What a page did that it never may: an address it asked for, or an error. */
+/**
+ * What a page did that it never may: an address it asked for, an error, or a
+ * file it saved itself instead of handing it to the program.
+ */
 export interface Strays {
   requests: string[];
   errors: string[];
+  downloads: string[];
 }
 
 export class Program {
-  readonly strays: Strays = {requests: [], errors: []};
+  readonly strays: Strays = {requests: [], errors: [], downloads: []};
 
   constructor(readonly page: Page) {
     const own = new URL(test.info().project.use.baseURL!).origin;
@@ -47,6 +50,9 @@ export class Program {
       }
     });
     page.on('pageerror', error => this.strays.errors.push(error.message));
+    page.on('download', file =>
+      this.strays.downloads.push(file.suggestedFilename()),
+    );
     page.on('console', message => {
       if (message.type() === 'error') this.strays.errors.push(message.text());
     });
@@ -93,7 +99,7 @@ export const test = base.extend<{program: Program}>({
     const program = new Program(page);
     await use(program);
     // Whatever a test looked at, the page asked for nothing outside its own
-    // files and broke no rule of its policy.
-    expect(program.strays).toEqual({requests: [], errors: []});
+    // files, broke no rule of its policy, and saved no file itself.
+    expect(program.strays).toEqual({requests: [], errors: [], downloads: []});
   },
 });

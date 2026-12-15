@@ -5601,6 +5601,7 @@ name = "riffle-companion-app"
 version = "0.1.0"
 dependencies = [
  "riffle-companion",
+ "rustix",
  "serde_json",
  "tauri",
  "tauri-build",
