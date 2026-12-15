@@ -112,8 +112,8 @@ The playtest page, `/lists/playtest`, runs Riffle's rules engine (the npm packag
 ## Deploy it by hand
 
 1. Set the new version in `package.json`, move the changelog's unreleased notes under it, and commit.
-2. Tag that commit `web/v<version>` and push the tag. The licence page tells readers that the running site's source is under that tag, so the tag must exist before the site is live.
-3. Run `pnpm install --frozen-lockfile`, then `pnpm lint`, `pnpm check`, and `pnpm test`.
+2. Once that commit is merged, tag the merge on `main` `web/v<version>` and push the tag; build and deploy from a checkout of the tag. The licence page tells readers that the running site's source is under that tag, so the tag must exist before the site is live.
+3. Run `../core/bindings/generate wasm` and `../engine/bindings/generate`, then `pnpm install --frozen-lockfile`, then `pnpm lint`, `pnpm check`, and `pnpm test`.
 4. Run `pnpm build`.
 5. Run `pnpm exec wrangler login` once on the computer, then `pnpm exec wrangler deploy`.
 
