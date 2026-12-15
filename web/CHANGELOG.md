@@ -6,7 +6,7 @@ A release is tagged `web/v<version>`. Work in progress goes under **Unreleased**
 
 ## [Unreleased]
 
-## [0.1.0] — 2026-12-10
+## [0.1.0] - 2026-12-10
 
 ### Added
 
