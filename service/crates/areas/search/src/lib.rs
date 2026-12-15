@@ -187,14 +187,14 @@ impl Search {
         }
     }
 
-    /// Keep a list in step with whether it is public, with the names of the cards in its
-    /// latest version. A list the service may no longer read, or one deleted, says so by
-    /// having no fields, and leaves the index.
+    /// Keep a list in step with whether it is public and moderation lets it be shown, with
+    /// the names of the cards in its latest version. A list the service may no longer read,
+    /// or one deleted, says so by having no fields, and leaves the index.
     async fn list_changed(&self, space: Uuid, payload: &Value) -> Result<()> {
         let row_id = text_of(payload, "row_id");
         let id = list_entry(space, row_id);
         let fields = &payload["fields"];
-        if fields["visibility"] == "public" {
+        if fields["visibility"] == "public" && payload["about"]["shown"] != false {
             let body = ["game", "format", "kind"]
                 .map(|field| text_of(fields, field))
                 .join(" ");

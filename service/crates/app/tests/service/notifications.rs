@@ -856,3 +856,65 @@ async fn a_channel_that_fails_is_tried_again_alone_and_a_forgotten_device_ends_i
         .collect();
     assert_eq!(channels, ["email", "webhook"]);
 }
+
+#[tokio::test]
+async fn a_notice_read_more_than_a_year_ago_is_swept_and_an_unread_one_stays() {
+    let Some(harness) = Harness::start().await else {
+        return;
+    };
+    let reader = harness.person().await;
+    for number in [1, 2, 3] {
+        tell(&harness, &reader, &notice("social.followed", number)).await;
+    }
+    let listed = harness
+        .send(reader.signed(get("/v1/notifications")))
+        .await
+        .body;
+    let id_of = |number: i64| {
+        listed["items"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|item| item["payload"]["number"] == number)
+            .unwrap()["delivery_id"]
+            .as_i64()
+            .unwrap()
+    };
+    for number in [1, 2] {
+        harness
+            .send(reader.signed(post(
+                &format!("/v1/notifications/{}/read", id_of(number)),
+                json!({}),
+            )))
+            .await
+            .expect(StatusCode::NO_CONTENT);
+    }
+    let mut admin = harness.database.admin().await;
+    sqlx::query(
+        "UPDATE notifications.deliveries SET read_at = now() - interval '366 days' WHERE delivery_id = $1",
+    )
+    .bind(id_of(1))
+    .execute(&mut admin)
+    .await
+    .unwrap();
+    sqlx::query(
+        "UPDATE notifications.deliveries SET created_at = now() - interval '2 years' WHERE delivery_id = $1",
+    )
+    .bind(id_of(3))
+    .execute(&mut admin)
+    .await
+    .unwrap();
+
+    harness.service.notifications.sweep().await.unwrap();
+    let left = harness
+        .send(reader.signed(get("/v1/notifications")))
+        .await
+        .body;
+    let mut numbers = listed_numbers(&left);
+    numbers.sort_unstable();
+    assert_eq!(
+        numbers,
+        [2, 3],
+        "a notice read within the year, and one never read, stay"
+    );
+}

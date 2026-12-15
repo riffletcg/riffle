@@ -513,6 +513,8 @@ impl Service {
                 Arc::new(self.notifications.clone()),
                 Arc::new(self.moderation.clone()),
                 Arc::new(self.changes.clone()),
+                Arc::new(self.lists.clone()),
+                Arc::new(self.play.clone()),
             ],
         )
     }
@@ -522,6 +524,7 @@ impl Service {
     pub async fn sweep(&self) -> Result<()> {
         self.accounts.sweep().await?;
         self.moderation.sweep().await?;
+        self.notifications.sweep().await?;
         self.changes.sweep().await?;
         for (area, _) in areas() {
             limits::sweep(&self.relay, area).await?;

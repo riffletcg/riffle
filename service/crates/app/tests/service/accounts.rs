@@ -2948,3 +2948,80 @@ async fn anyone_reads_the_sources_a_claim_can_be_verified_against_until_the_rele
         .await
         .expect(StatusCode::NOT_MODIFIED);
 }
+
+#[tokio::test]
+async fn a_token_or_an_app_that_ended_more_than_a_year_ago_is_swept() {
+    let Some(harness) = Harness::start().await else {
+        return;
+    };
+    let person = harness.person().await;
+    let mut tokens = Vec::new();
+    for name in ["Revoked long ago", "Expired long ago", "Revoked today"] {
+        let made = harness
+            .send(person.signed(post(
+                "/v1/accounts/tokens",
+                json!({ "name": name, "scopes": ["social:read"] }),
+            )))
+            .await
+            .expect(StatusCode::CREATED);
+        tokens.push(made.body["token_id"].as_str().unwrap().to_owned());
+    }
+    for token in [&tokens[0], &tokens[2]] {
+        harness
+            .send(person.signed(delete(&format!("/v1/accounts/tokens/{token}"))))
+            .await
+            .expect(StatusCode::NO_CONTENT);
+    }
+    granted(&harness, &person, "lists:read").await;
+    let grants = harness
+        .send(person.signed(get("/v1/accounts/grants")))
+        .await
+        .expect(StatusCode::OK);
+    let grant = grants.body[0]["grant_id"].as_str().unwrap().to_owned();
+    harness
+        .send(person.signed(delete(&format!("/v1/accounts/grants/{grant}"))))
+        .await
+        .expect(StatusCode::NO_CONTENT);
+
+    let mut admin = harness.database.admin().await;
+    for (statement, id) in [
+        (
+            "UPDATE accounts.tokens SET revoked_at = now() - interval '366 days' WHERE token_id = $1::uuid",
+            &tokens[0],
+        ),
+        (
+            "UPDATE accounts.tokens SET expires_at = now() - interval '366 days' WHERE token_id = $1::uuid",
+            &tokens[1],
+        ),
+        (
+            "UPDATE accounts.grants SET revoked_at = now() - interval '366 days' WHERE grant_id = $1::uuid",
+            &grant,
+        ),
+    ] {
+        sqlx::query(statement)
+            .bind(id)
+            .execute(&mut admin)
+            .await
+            .expect("an end can be set back by the database's owner");
+    }
+    harness.service.accounts.sweep().await.unwrap();
+
+    let kept: Vec<String> = sqlx::query_scalar(
+        "SELECT token_id::text FROM accounts.tokens WHERE user_id = $1 ORDER BY created_at",
+    )
+    .bind(person.user.0)
+    .fetch_all(&mut admin)
+    .await
+    .unwrap();
+    assert_eq!(
+        kept,
+        [tokens[2].clone()],
+        "only a token that ended within the year stays"
+    );
+    let grants: i64 = sqlx::query_scalar("SELECT count(*) FROM accounts.grants WHERE user_id = $1")
+        .bind(person.user.0)
+        .fetch_one(&mut admin)
+        .await
+        .unwrap();
+    assert_eq!(grants, 0, "a grant revoked more than a year ago is gone");
+}

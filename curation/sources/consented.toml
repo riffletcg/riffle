@@ -1,8 +1,9 @@
 # The service's consented feed: the rows people chose to share with Riffle's database,
 # de-identified, served to this machine alone. A shared row cannot be asked for again once
 # its contributor stops sharing, and it may be published only as part of a cell that enough
-# contributors make up, so its captures are kept privately. Limits are in whole seconds and
-# whole bytes.
+# contributors make up, so its captures are kept privately. Each capture reads the feed
+# whole, and a build reads the newest alone, so a row the service deleted drops out of the
+# next build. Limits are in whole seconds and whole bytes.
 version = 1
 name = "consented"
 store = "captures-private"

@@ -15,3 +15,5 @@ models:
     description: Each event in each span of days the metagame's aggregates are counted over, with the span's first and last day; a span is one source's.
   - name: int_metagame__players
     description: Each player a source names, with the handle and the keyed pseudonym. Never released.
+  - name: int_metagame__shared_games
+    description: One game a row that people share now, from the newest capture of the consented feed alone, so a withdrawn game drops out.

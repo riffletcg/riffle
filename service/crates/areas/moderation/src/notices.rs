@@ -365,7 +365,8 @@ impl Moderation {
     }
 
     /// Show again each text whose counter-notice's day has come, and tell its author. A notice
-    /// whose claimant went to court is not in this state, and stays hidden.
+    /// whose claimant went to court is not in this state, and stays hidden. Then delete each
+    /// decision, resolved report, and settled notice older than three years.
     pub async fn sweep(&self) -> Result<()> {
         let mut tx = self.inner.db.begin().await?;
         let due = sqlx::query!(
@@ -396,6 +397,25 @@ impl Moderation {
                 .await?;
             }
         }
+        // Three years is the time 17 U.S.C. 507(b) gives a civil copyright claim to be
+        // brought, so a record of what was decided is kept as long as someone could still
+        // sue over it. What is still open (a pending entry, an unresolved report, a notice
+        // received, countered, or before a court) stays whatever its age.
+        sqlx::query!(
+            "DELETE FROM review_queue WHERE state <> 'pending' AND decided_at < now() - interval '3 years'"
+        )
+        .execute(&mut *tx)
+        .await?;
+        sqlx::query!("DELETE FROM reports WHERE resolved_at < now() - interval '3 years'")
+            .execute(&mut *tx)
+            .await?;
+        sqlx::query!(
+            "DELETE FROM takedowns WHERE state IN ('upheld', 'rejected', 'restored') \
+             AND greatest(received_at, decided_at, upheld_at, countered_at, forwarded_at, court_action_at, \
+                          restored_at) < now() - interval '3 years'"
+        )
+        .execute(&mut *tx)
+        .await?;
         tx.commit().await?;
         Ok(())
     }

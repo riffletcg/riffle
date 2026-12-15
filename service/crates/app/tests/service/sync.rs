@@ -526,3 +526,92 @@ async fn the_stream_tells_a_signed_in_device_each_number_its_space_reaches() {
     .expect("the number is told");
     assert!(heard.contains(&format!("data: {number}")), "{heard}");
 }
+
+#[tokio::test]
+async fn a_superseded_change_is_let_go_with_the_deletions_and_a_device_behind_it_downloads_again() {
+    let Some(harness) = Harness::start().await else {
+        return;
+    };
+    let owner = harness.person().await;
+    let space = SpaceId::from(owner.user);
+    let mut renamed = change(&owner, "folders", "f-1", "update", None);
+    renamed["base_version"] = json!(1);
+    let mut gone = change(&owner, "folders", "f-3", "delete", None);
+    gone["base_version"] = json!(1);
+    gone["key_id"] = Value::Null;
+    gone["payload"] = Value::Null;
+    let changes = [
+        change(&owner, "folders", "f-1", "create", None),
+        renamed,
+        change(&owner, "folders", "f-2", "create", None),
+        change(&owner, "folders", "f-3", "create", None),
+        gone,
+    ];
+    let answers = push(&harness, &owner, &changes).await;
+    assert!(
+        answers.iter().all(|answer| answer["kind"] == "accepted"),
+        "{answers:?}"
+    );
+    let latest = answers[4]["number"].as_u64().unwrap();
+    assert_eq!(
+        logged(&harness, space).await.len(),
+        5,
+        "every change is kept at first"
+    );
+
+    let later = OffsetDateTime::now_utc() + Duration::seconds(1);
+    harness
+        .service
+        .changes
+        .forget(Some(space), later)
+        .await
+        .expect("what is superseded can be let go");
+    assert_eq!(
+        logged(&harness, space).await,
+        [
+            ("f-1".to_owned(), "update".to_owned()),
+            ("f-2".to_owned(), "create".to_owned())
+        ],
+        "only each row's latest change stays, and nothing of a deleted row"
+    );
+
+    let behind = harness
+        .send(owner.signed(get(&format!("/v1/sync/{space}/changes?after=0"))))
+        .await
+        .expect(StatusCode::OK);
+    assert_eq!(
+        behind.body["kind"], "resync",
+        "a device that missed what was let go downloads again"
+    );
+    let current = harness
+        .send(owner.signed(get(&format!("/v1/sync/{space}/changes?after={latest}"))))
+        .await
+        .expect(StatusCode::OK);
+    assert_eq!(
+        current.body["kind"], "changes",
+        "a device that has it all goes on"
+    );
+    let snapshot = harness
+        .send(owner.signed(get(&format!("/v1/sync/{space}/changes?snapshot=1"))))
+        .await
+        .expect(StatusCode::OK);
+    let rows: Vec<&str> = snapshot.body["changes"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|change| change["row_id"].as_str().unwrap())
+        .collect();
+    assert_eq!(rows, ["f-1", "f-2"]);
+}
+
+/// The row and operation of each change a space's lists area keeps, oldest first.
+async fn logged(harness: &Harness, space: SpaceId) -> Vec<(String, String)> {
+    let mut admin = harness.database.admin().await;
+    sqlx::query_as(
+        "SELECT row_id, operation FROM lists.change_log WHERE space_id = $1 ORDER BY number",
+    )
+    .bind(space.0)
+    .fetch_all(&mut admin)
+    .await
+    .unwrap()
+}

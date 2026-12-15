@@ -1,0 +1,12 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "DELETE FROM review_queue WHERE state <> 'pending' AND decided_at < now() - interval '3 years'",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": []
+  },
+  "hash": "55fa2e307ae12f32d2e6ad8db929f4d322da2edc6084589d3715825d4c07e8a2"
+}
