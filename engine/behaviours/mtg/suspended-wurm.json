@@ -4,6 +4,7 @@
   "source": "hand-written",
   "status": "tested",
   "tests": [
+    "keyword-action-time-travel",
     "keyword-suspend",
     "suspend-haste-ends-with-control"
   ],

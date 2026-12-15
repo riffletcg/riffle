@@ -1,0 +1,34 @@
+{
+  "name": "keyword-escape-needs-other-cards",
+  "rules": [
+    "702.138a"
+  ],
+  "about": "An escape cost that exiles two other cards cannot be paid with one other card in the graveyard.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Mountain",
+          "Mountain"
+        ],
+        "graveyard": [
+          "Escape Adept",
+          "Forest"
+        ]
+      },
+      {}
+    ]
+  },
+  "steps": [
+    {
+      "expect": {
+        "cannot": [
+          {
+            "player": 0,
+            "cast": "Escape Adept"
+          }
+        ]
+      }
+    }
+  ]
+}

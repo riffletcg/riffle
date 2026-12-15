@@ -1,0 +1,41 @@
+{
+  "name": "keyword-decayed-cannot-block",
+  "rules": [
+    "702.147a",
+    "509.1b"
+  ],
+  "about": "A creature with decayed cannot be declared as a blocker.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Grizzly Bears"
+        ]
+      },
+      {
+        "battlefield": [
+          "Decayed Adept",
+          "Black Adept"
+        ]
+      }
+    ]
+  },
+  "steps": [
+    {
+      "expect": {
+        "cannot_block": [
+          {
+            "creature": "Decayed Adept",
+            "blocks": "Grizzly Bears"
+          }
+        ],
+        "can_block": [
+          {
+            "creature": "Black Adept",
+            "blocks": "Grizzly Bears"
+          }
+        ]
+      }
+    }
+  ]
+}

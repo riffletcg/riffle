@@ -5,6 +5,7 @@
   "status": "tested",
   "tests": [
     "fab-a-deck-of-the-hero-s-cards",
+    "fab-a-living-legend-is-retired",
     "fab-a-split-card",
     "fab-an-attack-reaction",
     "fab-legendary-and-specialization"

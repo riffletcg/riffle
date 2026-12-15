@@ -1,0 +1,92 @@
+{
+  "name": "keyword-training-checked-as-it-triggers",
+  "rules": [
+    "702.149a",
+    "603.2",
+    "603.4"
+  ],
+  "about": "Training's other creature of greater power is part of its trigger event, not an intervening if: it is checked only as the creature attacks, so the counter is put on though the greater creature has left by the time the ability resolves.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Training Adept",
+          "Grizzly Bears",
+          "Mountain"
+        ],
+        "hand": [
+          "Lightning Bolt"
+        ]
+      },
+      {}
+    ]
+  },
+  "steps": [
+    {
+      "begin": {
+        "step": "declare_attackers",
+        "choose": [
+          {
+            "attack": {
+              "creature": "Training Adept",
+              "attacks": "player 1"
+            }
+          },
+          {
+            "attack": {
+              "creature": "Grizzly Bears",
+              "attacks": "player 1"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "expect": {
+        "stack": [
+          "ability of Training Adept"
+        ]
+      }
+    },
+    {
+      "cast": {
+        "player": 0,
+        "card": "Lightning Bolt",
+        "choose": [
+          {
+            "target": "Grizzly Bears"
+          }
+        ]
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "absent": [
+          "Grizzly Bears"
+        ],
+        "stack": [
+          "ability of Training Adept"
+        ]
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "battlefield": [
+          {
+            "name": "Training Adept",
+            "power": 2,
+            "counters": {
+              "+1/+1": 1
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

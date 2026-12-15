@@ -1,0 +1,89 @@
+{
+  "name": "keyword-retrace",
+  "rules": [
+    "702.81a",
+    "601.2f"
+  ],
+  "about": "A card with retrace may be cast from its owner's graveyard by discarding a land card as well as paying its mana cost. It goes back to the graveyard as it resolves and may be cast again. Without a land card in hand it cannot.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Mountain",
+          "Mountain",
+          "Mountain",
+          "Mountain"
+        ],
+        "hand": [
+          "Forest",
+          "Grizzly Bears"
+        ],
+        "graveyard": [
+          "Retrace Lesson"
+        ]
+      },
+      {}
+    ]
+  },
+  "steps": [
+    {
+      "cast": {
+        "player": 0,
+        "card": "Retrace Lesson",
+        "choose": [
+          {
+            "target": "player 1"
+          }
+        ]
+      }
+    },
+    {
+      "expect": {
+        "hand": [
+          1,
+          0
+        ],
+        "zones": [
+          {
+            "card": "Forest",
+            "zone": "graveyard"
+          },
+          {
+            "card": "Grizzly Bears",
+            "zone": "hand"
+          }
+        ],
+        "battlefield": [
+          {
+            "name": "Mountain",
+            "count": 2,
+            "tapped": true
+          }
+        ]
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "life": [
+          20,
+          18
+        ],
+        "zones": [
+          {
+            "card": "Retrace Lesson",
+            "zone": "graveyard"
+          }
+        ],
+        "cannot": [
+          {
+            "player": 0,
+            "cast": "Retrace Lesson"
+          }
+        ]
+      }
+    }
+  ]
+}

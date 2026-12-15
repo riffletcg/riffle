@@ -1,0 +1,30 @@
+{
+  "language_version": "0.5.0",
+  "item_id": "warp-adept",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "keyword-warp"
+  ],
+  "behaviour": {
+    "name": "Warp Adept",
+    "cost": "{3}{R}",
+    "types": [
+      "creature"
+    ],
+    "subtypes": [
+      "adept"
+    ],
+    "power": 4,
+    "toughness": 3,
+    "abilities": [
+      {
+        "kind": "keyword",
+        "keyword": "warp",
+        "cost": {
+          "mana": "{R}"
+        }
+      }
+    ]
+  }
+}

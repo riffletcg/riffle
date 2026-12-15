@@ -68,16 +68,9 @@ static STANDING: &[(&str, Stands)] = &[
         vec![Ability::activated(cost, vec![Effect::draw_a_card()]).works_from(Zone::HAND)]
     }),
     ("flashback", |word| {
-        let leaving = Replaced::Move {
-            what: Selector::This,
-            from: Some(Zone::STACK),
-            to: None,
-        };
         vec![
             Ability::alternative_cost("flashback", word.cost.clone()).works_from(Zone::GRAVEYARD),
-            Ability::static_ability(replaces(leaving, Instead::Zone(Zone::EXILE)))
-                .works_from(Zone::STACK)
-                .only_if(cast_with("flashback")),
+            exiled_leaving_stack("flashback"),
         ]
     }),
     ("kicker", |word| {
@@ -127,19 +120,9 @@ static STANDING: &[(&str, Stands)] = &[
         vec![Ability::triggered(attacks(), vec![sacrifice])]
     }),
     ("afterlife", |word| {
-        let mut spirit = Behaviour::default();
-        spirit.name = "Spirit".to_owned();
-        spirit.colours = Some(vec![word!("white"), word!("black")]);
-        spirit.types = vec![word!("creature")];
-        spirit.subtypes = vec![word!("spirit")];
-        (spirit.power, spirit.toughness) = (Some(1), Some(1));
+        let mut spirit = token("Spirit", &["white", "black"], &["creature"], "spirit");
         spirit.abilities = vec![Arc::new(Ability::keyword_of(word!("flying")))];
-        let create = Effect::CreateTokens {
-            count: word.number(),
-            token: Arc::new(spirit),
-            tapped: false,
-            counters: BTreeMap::new(),
-        };
+        let create = Effect::create_tokens(word.number(), spirit);
         vec![Ability::triggered(dies(), vec![create])]
     }),
     ("bushido", |word| {
@@ -172,13 +155,8 @@ static STANDING: &[(&str, Stands)] = &[
         vec![Ability::triggered(blocked(), vec![lose])]
     }),
     ("poisonous", |word| {
-        let damage = Trigger::Damage {
-            source: Some(Selector::This),
-            to: Some(Selector::Players),
-            combat: Some(true),
-        };
         let poison = Effect::put_counters(Selector::EventPlayer, "poison", word.number());
-        vec![Ability::triggered(damage, vec![poison])]
+        vec![Ability::triggered(hits_a_player(), vec![poison])]
     }),
     ("evolve", |_| {
         let bigger = |part: fn(Selector) -> Counted| Condition::Is {
@@ -194,9 +172,8 @@ static STANDING: &[(&str, Stands)] = &[
             other: true,
             ..creature()
         };
-        let counter = Effect::put_counters(Selector::This, "+1/+1", 1.into());
         let bigger = Condition::Any(vec![bigger(Counted::Power), bigger(Counted::Toughness)]);
-        vec![Ability::triggered(arrives(Selector::Each(others)), vec![counter]).only_if(bigger)]
+        vec![Ability::triggered(arrives(Selector::Each(others)), vec![grown(1)]).only_if(bigger)]
     }),
     ("split second", |_| {
         vec![Ability::static_ability(StaticEffect::NoSpellsOrAbilities).works_from(Zone::STACK)]
@@ -464,14 +441,7 @@ static STANDING: &[(&str, Stands)] = &[
         ]
     }),
     ("replicate", |word| {
-        let cost = Ability::AdditionalCost {
-            name: "replicate".to_owned(),
-            cost: word.cost.clone(),
-            optional: true,
-            repeat: true,
-        };
-        let paid = Amount::counted(Counted::Paid("replicate".to_owned()));
-        vec![cost, copied(paid)]
+        vec![repeated(word), copied(paid("replicate"))]
     }),
     ("improvise", |_| {
         paid_by(Give::Tap, Filter::of_type("artifact"), false)
@@ -705,10 +675,7 @@ static STANDING: &[(&str, Stands)] = &[
     ("monstrosity", |word| {
         let monstrous = Effect::If {
             condition: Condition::Not(Box::new(marked("monstrous"))),
-            then: vec![
-                Effect::put_counters(Selector::This, "+1/+1", word.number()),
-                mark("monstrous"),
-            ],
+            then: vec![grown(word.number()), mark("monstrous")],
             otherwise: Vec::new(),
         };
         vec![Ability::activated(word.cost.clone(), vec![monstrous])]
@@ -838,7 +805,257 @@ static STANDING: &[(&str, Stands)] = &[
         let draws = Ability::triggered(dies(), vec![Effect::draw_a_card()]);
         hasty("blitz", word, vec![draws], sacrificed())
     }),
+    ("outlast", |word| {
+        let cost = Cost {
+            tap: true,
+            ..word.cost.clone()
+        };
+        vec![Ability::activated(cost, vec![grown(1)]).as_sorcery()]
+    }),
+    ("renown", |word| {
+        let renowned = vec![grown(word.number()), mark("renowned")];
+        vec![
+            Ability::triggered(hits_a_player(), renowned)
+                .only_if(Condition::Not(Box::new(marked("renowned")))),
+        ]
+    }),
+    ("ingest", |_| {
+        let top = Selector::Top(Box::new(Selector::EventPlayer));
+        vec![Ability::triggered(
+            hits_a_player(),
+            vec![Effect::exile(top)],
+        )]
+    }),
+    ("fabricate", |word| {
+        let servo = token("Servo", &[], &["artifact", "creature"], "servo");
+        let servos = Effect::create_tokens(word.number(), servo);
+        // A permanent no longer on the battlefield can't have counters put on it, so its
+        // controller creates the Servos.
+        let choice = Effect::If {
+            condition: on_battlefield(),
+            then: vec![Effect::OneOf {
+                options: vec![vec![grown(word.number())], vec![servos.clone()]],
+            }],
+            otherwise: vec![servos],
+        };
+        vec![Ability::triggered(this_enters(), vec![choice])]
+    }),
+    ("mentor", |_| {
+        let lesser = Filter {
+            attacking: Some(true),
+            power: Some(Range {
+                at_least: None,
+                at_most: Some(own_power(-1)),
+            }),
+            ..creature()
+        };
+        let counter = Effect::put_counters(Selector::Target(0), "+1/+1", 1.into());
+        vec![Ability::triggered(attacks(), vec![counter]).targeting(TargetSpec::objects(lesser))]
+    }),
+    ("training", |_| {
+        let greater = Filter {
+            attacking: Some(true),
+            other: true,
+            power: Some(Range {
+                at_least: Some(own_power(1)),
+                at_most: None,
+            }),
+            ..creature()
+        };
+        let beside = Condition::Controls {
+            filter: greater,
+            at_least: 1,
+        };
+        vec![Ability::triggered(attacks(), vec![grown(1)]).on_event(beside)]
+    }),
+    ("decayed", |_| {
+        let end_of_combat = Effect::Delayed {
+            when: Trigger::Begins {
+                step: "end_of_combat".to_owned(),
+                whose: None,
+            },
+            effects: vec![sacrificed()],
+            this_turn: true,
+        };
+        vec![
+            Ability::keyword_of(word!("can't block")),
+            Ability::triggered(attacks(), vec![end_of_combat]),
+        ]
+    }),
+    ("casualty", |word| {
+        let strong = Filter {
+            power: Some(Range {
+                at_least: Some(word.number()),
+                at_most: None,
+            }),
+            ..creature()
+        };
+        vec![
+            Ability::optional_cost("casualty", sacrificing(strong)),
+            copied(1.into()).only_if(cast_with("casualty")),
+        ]
+    }),
+    ("squad", |word| {
+        let copies = Effect::CopyTokens {
+            of: Selector::This,
+            count: paid("squad"),
+            except: Vec::new(),
+        };
+        vec![
+            repeated(word),
+            Ability::triggered(this_enters(), vec![copies]).only_if(cast_with("squad")),
+        ]
+    }),
+    ("bargain", |_| {
+        // An artifact, an enchantment, or a token: not a nontoken that is neither.
+        let neither = Filter {
+            not_types: vec![word!("artifact"), word!("enchantment")],
+            token: Some(false),
+            ..Filter::default()
+        };
+        let offered = Filter {
+            not: Some(Box::new(neither)),
+            ..Filter::default()
+        };
+        vec![Ability::optional_cost("bargain", sacrificing(offered))]
+    }),
+    ("offspring", |word| {
+        let small = Modification::SetPowerToughness(1.into(), 1.into());
+        let copy = Effect::CopyTokens {
+            of: Selector::This,
+            count: 1.into(),
+            except: vec![small],
+        };
+        vec![
+            Ability::optional_cost("offspring", word.cost.clone()),
+            Ability::triggered(this_enters(), vec![copy]).only_if(cast_with("offspring")),
+        ]
+    }),
+    ("escape", |word| {
+        vec![Ability::alternative_cost("escape", word.cost.clone()).works_from(Zone::GRAVEYARD)]
+    }),
+    ("scavenge", |word| {
+        let cost = Cost {
+            exile_this: true,
+            ..word.cost.clone()
+        };
+        // The power of the card exiled, as it was in the graveyard.
+        let power = Amount::from(word.chars.power.unwrap_or(0));
+        let counters = Effect::put_counters(Selector::Target(0), "+1/+1", power);
+        vec![
+            Ability::activated(cost, vec![counters])
+                .works_from(Zone::GRAVEYARD)
+                .as_sorcery()
+                .targeting(TargetSpec::objects(creature())),
+        ]
+    }),
+    ("retrace", |word| {
+        vec![cast_discarding(word, Filter::of_type("land"))]
+    }),
+    ("jump-start", |word| {
+        vec![
+            cast_discarding(word, Filter::default()),
+            exiled_leaving_stack("jump-start"),
+        ]
+    }),
+    ("warp", |word| {
+        let exiled = Effect::Exile {
+            what: Selector::This,
+            link: None,
+            until_leaves: false,
+            permit: Some(WARPED.to_owned()),
+            face_down: false,
+        };
+        let [cost, end] = until_end("warp", word, exiled);
+        vec![
+            cost.from_hand_only(),
+            end,
+            cast_from_exile(WARPED, mana_cost(word)),
+        ]
+    }),
+    ("ravenous", |_| {
+        let x = Amount::counted(Counted::X);
+        let five = Condition::Is {
+            amount: x.clone(),
+            at_least: Some(5.into()),
+            at_most: None,
+        };
+        vec![
+            enters_with("+1/+1", x),
+            Ability::triggered(this_enters(), vec![Effect::draw_a_card()]).only_if(five),
+        ]
+    }),
+    ("unearth", |word| {
+        let exiled = Effect::Delayed {
+            when: Trigger::Begins {
+                step: "end".to_owned(),
+                whose: None,
+            },
+            effects: vec![Effect::exile(Selector::This)],
+            this_turn: false,
+        };
+        let returned = vec![
+            Effect::return_to(Selector::This, Zone::BATTLEFIELD),
+            mark(UNEARTHED),
+            exiled,
+        ];
+        let leaving = Replaced::Move {
+            what: Selector::This,
+            from: Some(Zone::BATTLEFIELD),
+            to: None,
+        };
+        vec![
+            Ability::activated(word.cost.clone(), returned)
+                .works_from(Zone::GRAVEYARD)
+                .as_sorcery(),
+            Ability::static_ability(haste_and(Vec::new())).only_if(marked(UNEARTHED)),
+            Ability::static_ability(replaces(leaving, Instead::Zone(Zone::EXILE)))
+                .only_if(marked(UNEARTHED)),
+        ]
+    }),
+    ("living weapon", |_| {
+        let mut germ = token("Phyrexian Germ", &["black"], &["creature"], "phyrexian");
+        germ.subtypes.push(word!("germ"));
+        (germ.power, germ.toughness) = (Some(0), Some(0));
+        armed(germ)
+    }),
+    ("for mirrodin!", |_| {
+        let mut rebel = token("Rebel", &["red"], &["creature"], "rebel");
+        (rebel.power, rebel.toughness) = (Some(2), Some(2));
+        armed(rebel)
+    }),
+    ("job select", |_| {
+        armed(token("Hero", &[], &["creature"], "hero"))
+    }),
+    ("living metal", |_| {
+        let creature = Modification::AddTypes(vec![word!("creature")]);
+        vec![changes_this(creature).only_if(Condition::YourTurn)]
+    }),
+    ("impending", |word| {
+        let other_types = word.chars.types.iter().copied();
+        let not_creature = other_types.filter(|kind| *kind != word!("creature"));
+        let waiting = Condition::All(vec![cast_with("impending"), has_counter("time")]);
+        let your_end = Trigger::Begins {
+            step: "end".to_owned(),
+            whose: Some(Who::You),
+        };
+        let tick = Effect::remove_counter(Selector::This, "time");
+        vec![
+            Ability::alternative_cost("impending", word.cost.clone()),
+            enters_with("time", word.number()).only_if(cast_with("impending")),
+            changes_this(Modification::SetTypes(not_creature.collect())).only_if(waiting.clone()),
+            Ability::triggered(your_end, vec![tick]).only_if(waiting),
+        ]
+    }),
 ];
+
+/// The mark of a permanent unearth returned, which has haste and is exiled when it would
+/// leave the battlefield.
+const UNEARTHED: &str = "unearthed";
+
+/// The name of the leave a card exiled by warp has to be cast from exile for its mana cost
+/// from the next turn on.
+const WARPED: &str = "warped";
 
 /// A number as an amount, the most an amount can be where it is more.
 fn whole(number: u32) -> Amount {
@@ -1010,6 +1227,133 @@ fn dies() -> Trigger {
     }
 }
 
+/// "When this Equipment enters, create the token, then attach this Equipment to it":
+/// living weapon, For Mirrodin!, and job select.
+fn armed(token: Behaviour) -> Vec<Ability> {
+    let attach = Effect::Attach {
+        what: Selector::This,
+        to: Selector::It,
+    };
+    let create = Effect::CreateTokens {
+        count: 1.into(),
+        token: Arc::new(token),
+        tapped: false,
+        counters: BTreeMap::new(),
+        then: vec![attach],
+    };
+    vec![Ability::triggered(this_enters(), vec![create])]
+}
+
+/// A static ability by which the permanent changes itself.
+fn changes_this(change: Modification) -> Ability {
+    Ability::static_ability(StaticEffect::Continuous {
+        affects: Selector::This,
+        modify: vec![change],
+    })
+}
+
+/// Put this many +1/+1 counters on the permanent.
+fn grown(count: impl Into<Amount>) -> Effect {
+    Effect::put_counters(Selector::This, "+1/+1", count.into())
+}
+
+/// The permanent's power, changed by this much.
+fn own_power(by: i32) -> Amount {
+    Amount::counted(Counted::Sum(vec![
+        Amount::counted(Counted::Power(Selector::This)),
+        by.into(),
+    ]))
+}
+
+/// The condition that the permanent is still on the battlefield.
+fn on_battlefield() -> Condition {
+    Condition::Matches {
+        what: Selector::This,
+        filter: Filter {
+            zone: Some(Zone::BATTLEFIELD),
+            ..Filter::default()
+        },
+    }
+}
+
+/// A cost of sacrificing a permanent of the payer's that passes the filter.
+fn sacrificing(filter: Filter) -> Cost {
+    Cost {
+        sacrifice: Some(Selector::Choose(filter)),
+        ..Cost::default()
+    }
+}
+
+/// The card's mana cost, as a cost to pay.
+fn mana_cost(word: &Written) -> Cost {
+    Cost {
+        mana: word.chars.cost.clone().map(Into::into),
+        ..Cost::default()
+    }
+}
+
+/// The number of times the spell was cast with the additional cost of the name paid.
+fn paid(name: &str) -> Amount {
+    Amount::counted(Counted::Paid(name.to_owned()))
+}
+
+/// The keyword's cost as an additional cost that may be paid any number of times:
+/// replicate and squad.
+fn repeated(word: &Written) -> Ability {
+    Ability::AdditionalCost {
+        name: word.keyword.to_owned(),
+        cost: word.cost.clone(),
+        optional: true,
+        repeat: true,
+    }
+}
+
+/// A token's values: its name, colours, types, one subtype, and 1/1.
+fn token(name: &str, colours: &[&str], types: &[&str], subtype: &str) -> Behaviour {
+    let mut values = Behaviour::default();
+    values.name = name.to_owned();
+    values.colours = Some(colours.iter().map(|colour| Word::new(colour)).collect());
+    values.types = types.iter().map(|kind| Word::new(kind)).collect();
+    values.subtypes = vec![Word::new(subtype)];
+    (values.power, values.toughness) = (Some(1), Some(1));
+    values
+}
+
+/// Leave to cast the card from its owner's graveyard, discarding a card that passes the
+/// filter in addition to its other costs: retrace and jump-start.
+fn cast_discarding(word: &Written, filter: Filter) -> Ability {
+    Ability::CastFrom {
+        name: word.keyword.to_owned(),
+        from: Zone::GRAVEYARD,
+        cost: Cost {
+            discard: Some(pick(1, filter)),
+            ..Cost::default()
+        },
+    }
+}
+
+/// "If this spell was cast for the cost of the name, exile it as it leaves the stack":
+/// flashback and jump-start.
+fn exiled_leaving_stack(name: &str) -> Ability {
+    let leaving = Replaced::Move {
+        what: Selector::This,
+        from: Some(Zone::STACK),
+        to: None,
+    };
+    Ability::static_ability(replaces(leaving, Instead::Zone(Zone::EXILE)))
+        .works_from(Zone::STACK)
+        .only_if(cast_with(name))
+}
+
+/// The event of this creature dealing combat damage to a player.
+fn hits_a_player() -> Trigger {
+    Trigger::Damage {
+        source: Some(Selector::This),
+        to: Some(Selector::Players),
+        combat: Some(true),
+    }
+}
+
 /// The event of this creature attacking.
 fn attacks() -> Trigger {
     Trigger::Attacks {
@@ -1032,9 +1376,20 @@ fn your_upkeep() -> Trigger {
     }
 }
 
-/// An alternative cost from the hand that gives the permanent haste, and abilities more,
+/// An alternative cost that gives the permanent haste, and abilities more,
 /// and does something to it at the beginning of the next end step: dash and blitz.
 fn hasty(name: &str, word: &Written, more: Vec<Ability>, at_end: Effect) -> Vec<Ability> {
+    let [cost, end] = until_end(name, word, at_end);
+    vec![
+        cost,
+        Ability::static_ability(haste_and(more)).only_if(cast_with(name)),
+        end,
+    ]
+}
+
+/// An alternative cost, and something done to the permanent at the beginning of the next
+/// end step when the spell was cast for it: dash, blitz, and warp.
+fn until_end(name: &str, word: &Written, at_end: Effect) -> [Ability; 2] {
     let end = Effect::Delayed {
         when: Trigger::Begins {
             step: "end".to_owned(),
@@ -1043,9 +1398,8 @@ fn hasty(name: &str, word: &Written, more: Vec<Ability>, at_end: Effect) -> Vec<
         effects: vec![at_end],
         this_turn: false,
     };
-    vec![
+    [
         Ability::alternative_cost(name, word.cost.clone()),
-        Ability::static_ability(haste_and(more)).only_if(cast_with(name)),
         Ability::triggered(this_enters(), vec![end]).only_if(cast_with(name)),
     ]
 }
@@ -1103,6 +1457,7 @@ fn cast_from_exile(name: &str, cost: Cost) -> Ability {
         name: name.to_owned(),
         cost,
         from: Zone::EXILE,
+        hand_only: false,
         permitted: true,
         sorcery: false,
         face_down: None,
@@ -1146,12 +1501,12 @@ fn face_down_cost(word: &Written) -> Vec<Ability> {
     } else {
         FaceDown::Plain
     };
-    let counter = Effect::put_counters(Selector::This, "+1/+1", 1.into());
     vec![
         Ability::AlternativeCost {
             name: word.keyword.to_owned(),
             cost: mana(3),
             from: Zone::HAND,
+            hand_only: false,
             permitted: false,
             sorcery: false,
             face_down: Some(face_down),
@@ -1159,7 +1514,7 @@ fn face_down_cost(word: &Written) -> Vec<Ability> {
         Ability::TurnFaceUp {
             cost: word.cost.clone(),
             effects: if word.keyword == "megamorph" {
-                vec![counter]
+                vec![grown(1)]
             } else {
                 Vec::new()
             },

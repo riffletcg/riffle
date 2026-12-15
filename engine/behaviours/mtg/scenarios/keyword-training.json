@@ -1,0 +1,108 @@
+{
+  "name": "keyword-training",
+  "rules": [
+    "702.149a"
+  ],
+  "about": "A creature with training gets a +1/+1 counter whenever it attacks with another creature of greater power. Beside a creature of equal power, or alone, it gets none.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Training Adept",
+          "Grizzly Bears",
+          "Black Adept"
+        ],
+        "library": [
+          "Plains"
+        ]
+      },
+      {
+        "library": [
+          "Plains"
+        ]
+      }
+    ]
+  },
+  "steps": [
+    {
+      "begin": {
+        "step": "declare_attackers",
+        "choose": [
+          {
+            "attack": {
+              "creature": "Training Adept",
+              "attacks": "player 1"
+            }
+          },
+          {
+            "attack": {
+              "creature": "Black Adept",
+              "attacks": "player 1"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "expect": {
+        "stack": []
+      }
+    },
+    {
+      "end_turn": {}
+    },
+    {
+      "turn": {
+        "player": 1
+      }
+    },
+    {
+      "turn": {
+        "player": 0,
+        "until": "precombat_main"
+      }
+    },
+    {
+      "begin": {
+        "step": "declare_attackers",
+        "choose": [
+          {
+            "attack": {
+              "creature": "Training Adept",
+              "attacks": "player 1"
+            }
+          },
+          {
+            "attack": {
+              "creature": "Grizzly Bears",
+              "attacks": "player 1"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "expect": {
+        "stack": [
+          "ability of Training Adept"
+        ]
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "battlefield": [
+          {
+            "name": "Training Adept",
+            "power": 2,
+            "counters": {
+              "+1/+1": 1
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

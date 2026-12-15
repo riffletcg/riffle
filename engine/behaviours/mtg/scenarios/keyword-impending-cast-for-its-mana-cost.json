@@ -1,0 +1,59 @@
+{
+  "name": "keyword-impending-cast-for-its-mana-cost",
+  "rules": [
+    "702.176a"
+  ],
+  "about": "A permanent with impending cast for its mana cost enters with no time counters, is a creature, and loses nothing at its controller's end step.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Island",
+          "Island",
+          "Island",
+          "Island",
+          "Island"
+        ],
+        "hand": [
+          "Impending Overseer"
+        ]
+      },
+      {}
+    ]
+  },
+  "steps": [
+    {
+      "cast": {
+        "player": 0,
+        "card": "Impending Overseer"
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "battlefield": [
+          {
+            "name": "Impending Overseer",
+            "types": [
+              "enchantment",
+              "creature"
+            ],
+            "counters": {}
+          }
+        ]
+      }
+    },
+    {
+      "begin": {
+        "step": "end"
+      }
+    },
+    {
+      "expect": {
+        "stack": []
+      }
+    }
+  ]
+}

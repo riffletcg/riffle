@@ -1,0 +1,60 @@
+{
+  "name": "keyword-job-select",
+  "rules": [
+    "702.182a",
+    "301.5c"
+  ],
+  "about": "When an Equipment with job select enters, it makes a 1/1 colourless Hero creature token and is attached to it.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Plains",
+          "Plains"
+        ],
+        "hand": [
+          "Hero Blade"
+        ]
+      },
+      {}
+    ]
+  },
+  "steps": [
+    {
+      "cast": {
+        "player": 0,
+        "card": "Hero Blade"
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "stack": [
+          "ability of Hero Blade"
+        ]
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "stack": [],
+        "battlefield": [
+          {
+            "name": "Hero",
+            "token": true,
+            "power": 2,
+            "toughness": 2
+          },
+          {
+            "name": "Hero Blade",
+            "attached_to": "Hero"
+          }
+        ]
+      }
+    }
+  ]
+}

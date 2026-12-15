@@ -1,0 +1,66 @@
+{
+  "name": "keyword-retrace-with-an-alternative-cost",
+  "rules": [
+    "702.81a",
+    "118.9",
+    "702.109a"
+  ],
+  "about": "Retrace gives leave to cast the card from the graveyard, not a cost in place of its mana cost, so a card cast with retrace may be cast for an alternative cost as well: dashed from the graveyard for {R} with a land card discarded, a creature has haste.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Mountain"
+        ],
+        "hand": [
+          "Forest"
+        ],
+        "graveyard": [
+          "Retrace Dasher"
+        ]
+      },
+      {}
+    ]
+  },
+  "steps": [
+    {
+      "cast": {
+        "player": 0,
+        "card": "Retrace Dasher",
+        "alternative": "dash"
+      }
+    },
+    {
+      "expect": {
+        "hand": [
+          0,
+          0
+        ],
+        "zones": [
+          {
+            "card": "Forest",
+            "zone": "graveyard"
+          }
+        ]
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "battlefield": [
+          {
+            "name": "Retrace Dasher",
+            "keywords": [
+              "haste"
+            ]
+          }
+        ],
+        "can_attack": [
+          "Retrace Dasher"
+        ]
+      }
+    }
+  ]
+}
