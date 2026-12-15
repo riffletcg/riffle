@@ -97,7 +97,8 @@
   "matches.seat_unknown": "order not known",
   "matches.time_unknown": "Not known",
   "matches.download": "Download these matches",
-  "matches.download.explain": "The companion keeps your matches in memory only. Download them to keep them, as JSON in the form Riffle’s reader gives them, with your win rates.",
+  "matches.unsaved": "You are signed out, so the companion saves none of your matches: it keeps them in memory while it runs, and they are gone when it closes.",
+  "matches.download.explain": "Download them to keep them, as JSON in the form Riffle’s reader gives them, with your win rates. The companion asks where to save the file and writes it nowhere else.",
 
   "drafts.heading": "Drafts",
   "drafts.none": "No draft has been read yet.",

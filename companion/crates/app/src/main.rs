@@ -79,6 +79,23 @@ fn held<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
     mutex.lock().unwrap_or_else(PoisonError::into_inner)
 }
 
+/// Make no core dump of the program, nor of the web view processes it starts on Linux,
+/// which inherit the limit: a dump would put the person's games, held in memory only, on
+/// the disk. The system's own dumps and its crash catcher, `systemd-coredump` where there
+/// is one, honour the limit.
+#[cfg(unix)]
+fn no_core_dumps() {
+    use rustix::process::{Resource, Rlimit, getrlimit, setrlimit};
+    let limit = getrlimit(Resource::Core);
+    let none = Rlimit {
+        current: Some(0),
+        ..limit
+    };
+    if let Err(error) = setrlimit(Resource::Core, none) {
+        eprintln!("riffle-companion: core dumps could not be turned off: {error}");
+    }
+}
+
 /// Tell the person something in a native message box.
 fn tell(app: &AppHandle, message: impl Into<String>, kind: MessageDialogKind) {
     let mut dialog = app.dialog().message(message).kind(kind);
@@ -173,9 +190,18 @@ fn guess(shown: State<Shown>) -> Option<Guess> {
     held(&shown.companion).guess()
 }
 
+/// Offer a file the page made, such as the matches it shows, to save.
 #[tauri::command]
-fn held_log(shown: State<Shown>, client: Client) -> String {
-    held(&shown.companion).held_log(client)
+fn download(app: AppHandle, name: String, text: String) {
+    downloads::save_as(&app, &name, text);
+}
+
+/// Offer the logs held of a client version not yet checked, to save. The program writes
+/// them itself, so the client's own lines never pass through the page.
+#[tauri::command]
+fn download_held_log(app: AppHandle, shown: State<Shown>, client: Client, name: String) {
+    let text = held(&shown.companion).held_log(client);
+    downloads::save_as(&app, &name, text);
 }
 
 #[tauri::command]
@@ -260,7 +286,7 @@ fn open_overlay(app: &AppHandle) -> tauri::Result<()> {
 }
 
 /// The companion's own window, from the settings, with its menu where the system puts a
-/// menu on the window rather than on the screen, and its downloads handed to the person.
+/// menu on the window rather than on the screen. Its web view saves no download itself.
 fn open_main(app: &AppHandle) -> tauri::Result<()> {
     let settings = app
         .config()
@@ -276,7 +302,7 @@ fn open_main(app: &AppHandle) -> tauri::Result<()> {
     } else {
         window = window.menu(menu);
     }
-    window.on_download(downloads::handler()).build()?;
+    window.on_download(downloads::refused).build()?;
     Ok(())
 }
 
@@ -318,6 +344,7 @@ fn open(app: &AppHandle, proof: bool) -> Result<(), Box<dyn std::error::Error>> 
         home: app.path().home_dir()?,
         data,
     };
+    downloads::remove_staged(&app.path().app_cache_dir()?);
     // Signing in is not built, so there is no service to send to and nothing is sent.
     let companion = Companion::open(folders, System::current(), Permissions::built_in(), None)?;
     let overlays = proof || companion.may_overlay();
@@ -351,6 +378,8 @@ fn open(app: &AppHandle, proof: bool) -> Result<(), Box<dyn std::error::Error>> 
 }
 
 fn main() {
+    #[cfg(unix)]
+    no_core_dumps();
     let proof = std::env::args().any(|argument| argument == "--window-proof");
     // The size and place of the main window are kept; the overlay places itself.
     let window_state = tauri_plugin_window_state::Builder::new()
@@ -376,9 +405,10 @@ fn main() {
             view,
             overlay,
             guess,
-            held_log,
             set_tournament_mode,
-            set_log
+            set_log,
+            download,
+            download_held_log
         ])
         .on_menu_event(menu::chosen)
         .setup(move |app| open(app.handle(), proof))
@@ -412,6 +442,14 @@ mod tests {
         assert!(poisoned.is_err() && mutex.is_poisoned());
         *held(&mutex) += 1;
         assert_eq!(*held(&mutex), 2);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn the_program_makes_no_core_dump() {
+        use rustix::process::{Resource, getrlimit};
+        no_core_dumps();
+        assert_eq!(getrlimit(Resource::Core).current, Some(0));
     }
 
     #[test]

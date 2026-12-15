@@ -9,8 +9,8 @@
 //! What it holds to:
 //!
 //! - It opens only the files [`Companion::paths`] lists, and it only reads a client's log.
-//! - Signed out, it saves none of the person's games. The one file it writes is their
-//!   settings.
+//! - Signed out, it saves none of the person's games, and it removes those an earlier
+//!   version saved. The one file it writes is their settings.
 //! - A client is read only where the built-in permissions allow it, and the same file
 //!   decides whether anything may be shown during play.
 //! - Nothing is sent anywhere unless the person turned sharing on, the client's publisher
@@ -383,6 +383,7 @@ impl Companion {
     ) -> Result<Self> {
         fs::create_dir_all(&folders.data).map_err(|error| Error::file(&folders.data, error))?;
         only_the_person(&folders.data)?;
+        History::remove_earlier(&folders.data)?;
         let settings = Settings::load(&folders.settings())?;
         let history = History::in_memory()?;
         let mut catalogs = BTreeMap::new();

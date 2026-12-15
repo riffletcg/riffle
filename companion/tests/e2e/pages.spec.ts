@@ -1,12 +1,5 @@
-import {readFile} from 'node:fs/promises';
 import AxeBuilder from '@axe-core/playwright';
-import type {Download} from '@playwright/test';
 import {expect, guess, overlay, test, view} from './program.ts';
-
-/** What a file the page offered holds. */
-async function kept(download: Download): Promise<string> {
-  return readFile(await download.path(), 'utf8');
-}
 
 // The rules for the Web Content Accessibility Guidelines 2.2 at level AA.
 const rules = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
@@ -32,20 +25,22 @@ test('the logs of a version not yet checked can be kept', async ({
 }) => {
   const shown = view();
   shown.clients[0].held = 2;
-  const held = 'the held logs\n';
-  await program.open('/', {view: shown, held_log: held});
+  await program.open('/', {view: shown});
   const status = page.getByRole('region', {name: 'Game logs'});
   await expect(status).toContainText('2 earlier logs are held');
-  const downloading = page.waitForEvent('download');
   await status
     .getByRole('button', {name: 'Download the logs of this version'})
     .click();
-  const file = await downloading;
-  expect(file.suggestedFilename()).toBe('arena-2026.1.0.1.log');
-  expect(await kept(file)).toBe(held);
-  expect(await program.asked()).toEqual([
-    {command: 'held_log', values: {client: 'arena'}},
-  ]);
+  // The program writes the logs it holds where the person chooses, so they
+  // never pass through the page.
+  await expect
+    .poll(() => program.asked())
+    .toEqual([
+      {
+        command: 'download_held_log',
+        values: {client: 'arena', name: 'arena-2026.1.0.1.log'},
+      },
+    ]);
 });
 
 test('a version that has been checked is said to be, with nothing held', async ({
@@ -69,11 +64,15 @@ test('nothing is saved, so the matches are offered to download', async ({
   await expect(
     page.getByRole('region', {name: 'Privacy and settings'}),
   ).toContainText('it saves none of your games');
-  const downloading = page.waitForEvent('download');
+  await expect(page.getByRole('region', {name: 'Matches'})).toContainText(
+    'You are signed out, so the companion saves none of your matches',
+  );
   await page.getByRole('button', {name: 'Download these matches'}).click();
-  const file = await downloading;
-  expect(file.suggestedFilename()).toBe('riffle-matches.json');
-  const matches = JSON.parse(await kept(file)) as typeof shown;
+  await expect.poll(() => program.asked()).toHaveLength(1);
+  const [asked] = await program.asked();
+  expect(asked.command).toBe('download');
+  expect(asked.values.name).toBe('riffle-matches.json');
+  const matches = JSON.parse(asked.values.text as string) as typeof shown;
   expect(matches.matches).toEqual(shown.matches);
   expect(matches.records).toEqual(shown.records);
 });
@@ -301,6 +300,7 @@ test('the window shows what changed when the program says so', async ({
   before.matches = [];
   await program.open('/', {view: before});
   await expect(page.getByText('No match has been read yet.')).toBeVisible();
+  await expect(page.getByText(/saves none of your matches/)).toBeVisible();
   await page.evaluate(() => {
     const stand = window as unknown as {
       program: {changed(): void};

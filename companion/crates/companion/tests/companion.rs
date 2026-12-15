@@ -8,12 +8,13 @@ use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 
 use riffle_companion::clients::{Client, System};
-use riffle_companion::history::Kept;
+use riffle_companion::history::{Kept, MATCHES};
 use riffle_companion::overlay::Overlay;
 use riffle_companion::permissions::Permissions;
 use riffle_companion::versions::{Standing, Versions};
 use riffle_companion::{Companion, Folders, LogState, Service, View};
 use riffle_core_api::LoggedMatch;
+use riffle_core_store::{Row, Store};
 use support::{Game, Match, PRIVATE, one_game};
 
 const CORE_SAMPLE: &str = include_str!("../../../../core/contracts/imports/arena/sample.log");
@@ -515,6 +516,44 @@ fn signed_out_nothing_is_saved_and_a_restart_remembers_no_match() {
     assert_eq!((view.matches.len(), view.sharing.waiting), (0, 0));
     assert!(view.tournament_mode, "the settings were kept");
     assert!(service.sent.lock().unwrap().is_empty());
+}
+
+#[test]
+fn the_games_an_earlier_version_saved_are_removed_when_the_companion_opens() {
+    let mut computer = Computer::new();
+    // Earlier versions kept every match, unencrypted, in this file in the companion's folder.
+    let data = computer.folders().data;
+    let old = data.join("history.sqlite");
+    fs::create_dir_all(&data).expect("the folder is made");
+    let mut saved = Store::open(old.to_str().unwrap()).expect("the old database is made");
+    let row = Row {
+        entity: MATCHES.to_owned(),
+        id: "old-match".to_owned(),
+        version: 0,
+        number: 0,
+        record: r#"{"match_id": "old-match"}"#.to_owned(),
+        base: None,
+        deleted: false,
+    };
+    saved
+        .transaction(|tables| tables.put_row(&row))
+        .expect("a match is saved");
+    drop(saved);
+
+    let mut companion = computer.open_as_shipped();
+    assert_eq!(fs::read_dir(&data).unwrap().count(), 0);
+    assert!(computer.view(&mut companion).matches.is_empty());
+}
+
+#[test]
+fn a_database_an_earlier_version_left_that_cannot_be_opened_is_removed_all_the_same() {
+    let mut computer = Computer::new();
+    for file in ["history.sqlite", "history.sqlite-wal"] {
+        computer.put(file, "not a database, but a match all the same");
+    }
+    let mut companion = computer.open_as_shipped();
+    assert_eq!(fs::read_dir(computer.folders().data).unwrap().count(), 0);
+    assert!(computer.view(&mut companion).matches.is_empty());
 }
 
 #[test]
