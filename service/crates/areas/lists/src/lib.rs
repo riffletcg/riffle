@@ -31,7 +31,7 @@ use axum::http::{HeaderMap, StatusCode};
 use axum::middleware::from_fn;
 use riffle_service_catalog::Catalog;
 use riffle_service_changes::kinds::LIST_VERSIONS;
-use riffle_service_changes::{Changes, Placed, Refusal, Synced, columns};
+use riffle_service_changes::{Changes, Placed, Refusal, Synced, columns, row_changed};
 use riffle_service_consented::{self as consented, Feed, Shared};
 use riffle_service_flags::{Flags, PUBLIC_CONTENT_OFF};
 use riffle_service_kernel::db::Settings as DatabaseSettings;
@@ -42,6 +42,7 @@ use riffle_service_kernel::{
 };
 use riffle_service_limits::Limiter;
 use riffle_service_moderation::Moderation;
+use riffle_service_outbox::{Consumer, Event};
 use riffle_service_social::Social;
 use serde_json::{Value, json};
 use sqlx::PgConnection;
@@ -286,7 +287,8 @@ impl Lists {
                     "item_id": lines.item_id[line],
                 })).collect::<Vec<_>>(),
             });
-            feed.share(tx, &consented::LIST, placed.user, &shared)
+            // A list is its owner's to share, whoever saved this version of it.
+            feed.share(tx, &consented::LIST, UserId(placed.space.0), &shared)
                 .await?;
         }
         sqlx::query!(
@@ -448,7 +450,8 @@ impl Synced for Lists {
     }
 
     /// A list's event, and each of its versions', names the cards in its latest readable
-    /// version, so that search finds a public list by what is in it.
+    /// version, so that search finds a public list by what is in it, and says whether
+    /// moderation lets the list be shown.
     async fn about(
         &self,
         tx: &mut PgConnection,
@@ -463,8 +466,16 @@ impl Synced for Lists {
         let Some(list_id) = list_id else {
             return Ok(None);
         };
-        let names = shared::names(tx, placed.space.0, list_id).await?;
-        Ok(Some(json!({ "names": names })))
+        let state = sqlx::query_scalar!(
+            "SELECT state FROM moderated WHERE space_id = $1 AND entity = 'lists' AND row_id = $2",
+            placed.space.0,
+            list_id
+        )
+        .fetch_optional(&mut *tx)
+        .await?;
+        about_list(tx, placed.space, list_id, state.as_deref())
+            .await
+            .map(Some)
     }
 }
 
@@ -525,7 +536,22 @@ impl UserData for Lists {
             "folders",
             CUSTOM_ITEMS,
         ];
+        if let Some(feed) = &self.inner.feed {
+            feed.erase(erasure, user).await?;
+        }
         riffle_service_changes::erase(erasure, SpaceId::from(user), &tables).await
+    }
+}
+
+/// Deletes the lists a person shared when they stop sharing them.
+#[async_trait]
+impl Consumer for Lists {
+    fn name(&self) -> &'static str {
+        "lists.withdraw"
+    }
+
+    async fn consume(&self, event: &Event) -> Result<()> {
+        consented::withdraw(self.inner.feed.as_ref(), &self.inner.db, event).await
     }
 }
 
@@ -583,6 +609,9 @@ impl Moderated for Lists {
 }
 
 impl Lists {
+    /// Set what moderation lets others see of a thing. A list's change is told as its
+    /// owner's devices' changes are, so that search drops a hidden list and finds a list
+    /// shown again.
     async fn moderate(&self, kind: &str, id: Uuid, state: &str) -> Result<()> {
         let mut tx = self.inner.db.moderating().await?;
         if kind == SUGGESTION {
@@ -594,14 +623,44 @@ impl Lists {
             .execute(&mut *tx)
             .await?;
         } else {
-            sqlx::query!(
-                "UPDATE moderated SET state = $2 WHERE shown_id = $1",
+            let moderated = sqlx::query!(
+                "UPDATE moderated SET state = $2 WHERE shown_id = $1 RETURNING space_id, entity, row_id",
                 id,
                 state
             )
-            .execute(&mut *tx)
+            .fetch_optional(&mut *tx)
             .await?;
+            if let Some(list) = moderated.filter(|row| row.entity == "lists") {
+                let space = SpaceId(list.space_id);
+                db::act(&mut tx, UserId(space.0), space).await?;
+                let fields = sqlx::query_scalar!(
+                    r#"SELECT to_jsonb(l) - 'space_id' - 'row_id' - 'version' - 'number' - 'updated_at'
+                           - 'key_id' - 'ciphertext' AS "fields!"
+                       FROM lists l WHERE space_id = $1 AND row_id = $2 AND ciphertext IS NULL"#,
+                    space.0,
+                    list.row_id
+                )
+                .fetch_optional(&mut *tx)
+                .await?;
+                if let Some(fields) = fields {
+                    let about = about_list(&mut tx, space, &list.row_id, Some(state)).await?;
+                    let readable = (fields, Some(about));
+                    row_changed(&mut tx, space, "lists", &list.row_id, Some(&readable)).await?;
+                }
+            }
         }
         Ok(tx.commit().await?)
     }
+}
+
+/// What a list's event says about it beside its fields: the names of the cards in its latest
+/// readable version, and whether moderation lets it be shown.
+async fn about_list(
+    tx: &mut PgConnection,
+    space: SpaceId,
+    list_id: &str,
+    state: Option<&str>,
+) -> Result<Value> {
+    let names = shared::names(tx, space.0, list_id).await?;
+    Ok(json!({ "names": names, "shown": state.is_none_or(|state| state == "shown") }))
 }

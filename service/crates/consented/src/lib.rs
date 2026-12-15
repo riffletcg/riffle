@@ -9,6 +9,11 @@
 //! rows is published only when it meets the minimum-count rule, and the rule lives in one
 //! place: the `[cells]` table of `curation/quality.toml`, which the platform reads too.
 //!
+//! A person who turns a switch off, or erases their account, takes back what they shared:
+//! their rows of that kind, or all of them, are deleted from the feed. What the platform
+//! already published stays, since a published cell counts enough people that no one of them
+//! can be told from it.
+//!
 //! A row is served only once every transaction that could still write before it has ended,
 //! so the reader never passes over a row committed late. The cost is that one long
 //! transaction anywhere on the database, once it has written, holds back every row written
@@ -25,7 +30,8 @@ use axum::http::{HeaderMap, header};
 use hmac::{Hmac, KeyInit, Mac};
 use riffle_service_kernel::page::{Page, PageRequest};
 use riffle_service_kernel::secret::{self, hex};
-use riffle_service_kernel::{Database, Problem, Result, UserId};
+use riffle_service_kernel::{CONSENT_REVOKED, Database, Problem, Result, UserId};
+use riffle_service_outbox::Event;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use sha2::Sha256;
@@ -79,10 +85,15 @@ pub const KINDS: &[&Kind] = &[&LIST, &MATCH_RESULT];
 
 /// Whether a consent names a kind of data to share.
 pub fn is_purpose(purpose: &str) -> bool {
+    switch_of(purpose).is_some()
+}
+
+/// The switch a consent turns on, when it names a kind of data to share.
+fn switch_of(purpose: &str) -> Option<&str> {
     purpose
         .strip_prefix(SHARE_WITH_RIFFLE)
         .and_then(|rest| rest.strip_prefix(':'))
-        .is_some_and(|switch| SWITCHES.contains(&switch))
+        .filter(|switch| SWITCHES.contains(switch))
 }
 
 /// The version of the words a person agreed to for a purpose, while they have not taken it
@@ -164,6 +175,15 @@ impl Feed {
         Ok(())
     }
 
+    /// Delete every row a contributor shared in the area whose schema the erasure is in.
+    pub async fn erase(&self, erasure: &mut PgConnection, user: UserId) -> Result<()> {
+        sqlx::query("DELETE FROM consented_rows WHERE contributor = $1")
+            .bind(pseudonym(&self.secret, user))
+            .execute(erasure)
+            .await?;
+        Ok(())
+    }
+
     /// A page of the area's feed, for the platform's token alone.
     async fn read(
         &self,
@@ -208,6 +228,30 @@ impl Feed {
             next_page_token: page.next_page_token,
         })
     }
+}
+
+/// Delete a contributor's rows of the kinds a switch shares, from an area's feed, when an
+/// event says they turned that switch off. An area that keeps a feed hands it every event.
+pub async fn withdraw(feed: Option<&Feed>, db: &Database, event: &Event) -> Result<()> {
+    let switch = event.payload["purpose"].as_str().and_then(switch_of);
+    if let (Some(feed), true, Some(switch), Some(user)) = (
+        feed,
+        event.is("accounts", CONSENT_REVOKED),
+        switch,
+        event.user_id,
+    ) {
+        let kinds: Vec<&str> = KINDS
+            .iter()
+            .filter(|kind| kind.switch == switch)
+            .map(|kind| kind.name)
+            .collect();
+        sqlx::query("DELETE FROM consented_rows WHERE kind = ANY($1) AND contributor = $2")
+            .bind(&kinds)
+            .bind(pseudonym(&feed.secret, UserId(user)))
+            .execute(db.pool())
+            .await?;
+    }
+    Ok(())
 }
 
 /// A page of an area's feed, or the answer that this copy keeps none.

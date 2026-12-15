@@ -159,6 +159,20 @@ impl Notifications {
             .with_state(self.clone())
     }
 
+    /// Delete each notice read more than a year ago, with what carried it to other channels.
+    /// A notice never read stays until its reader's account is erased.
+    pub async fn sweep(&self) -> Result<()> {
+        let mut tx = self.inner.db.begin().await?;
+        sqlx::query!(
+            "DELETE FROM deliveries WHERE event_id IN ( \
+                 SELECT event_id FROM deliveries \
+                 WHERE channel = 'in_app' AND read_at < now() - interval '1 year')"
+        )
+        .execute(&mut *tx)
+        .await?;
+        Ok(tx.commit().await?)
+    }
+
     /// Tell a user something now, for work that has no transaction of its own to write a
     /// [`notice`] in. A channel that fails is written down as failed and stops nothing else.
     pub async fn notify(&self, user: UserId, notice: &Notice) -> Result<()> {

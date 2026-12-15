@@ -39,7 +39,9 @@ use riffle_core_api::saturate;
 use riffle_core_api::{AcceptedChange, Answer, AnswerKind, Change, PullKind, Pulled};
 use riffle_core_sync::digest;
 use riffle_service_channel::Channel;
-use riffle_service_kernel::{Actor, Database, Problem, Result, SpaceId, UserId, Wired, db};
+use riffle_service_kernel::{
+    Actor, CONSENT_REVOKED, Database, Problem, Result, SpaceId, UserId, Wired, db,
+};
 use riffle_service_outbox::{Consumer, Event};
 use serde_json::{Value, json};
 use sqlx::{AssertSqlSafe, PgConnection};
@@ -75,7 +77,6 @@ pub const ROW_CHANGED: &str = "sync.row_changed";
 /// The area that keeps what a person agreed to, and the kind of event it writes when they
 /// take an agreement back.
 const ACCOUNTS: &str = "accounts";
-const CONSENT_REVOKED: &str = "accounts.consent_revoked";
 
 /// The consent that lets the service read an entity's rows, before the entity's name.
 const SERVER_READABLE: &str = "server_readable:";
@@ -262,8 +263,10 @@ struct Held {
     unsealed: bool,
 }
 
-/// Write the event of a row's change into the outbox of the area whose transaction this is.
-async fn row_changed(
+/// Write the event of a row's change into the outbox of the area whose transaction this is:
+/// its fields and what the area says about it when the service may read it, and neither
+/// when it may not.
+pub async fn row_changed(
     tx: &mut PgConnection,
     space: SpaceId,
     entity: &str,
@@ -770,15 +773,31 @@ impl Changes {
         }))
     }
 
-    /// Stop keeping deletions made before a time, in one space or in all, and say how many
-    /// were let go. A device that had not seen one of them must download its space again.
+    /// Stop keeping, in one space or in all, the changes a later change to the same row
+    /// superseded before a time, and the deletions made before it; and say how many deletions
+    /// were let go. A device that had not seen one of those changes must download its space
+    /// again, as it must when it missed a deletion.
     pub async fn forget(&self, space: Option<SpaceId>, before: OffsetDateTime) -> Result<u64> {
         let mut forgotten = BTreeMap::<uuid::Uuid, i64>::new();
         let mut count = 0;
         for area in self.areas() {
             let mut tx = self.inner.relay.begin().await?;
             db::enter(&mut tx, area).await?;
-            let gone: Vec<(uuid::Uuid, i64)> = sqlx::query_as(
+            // Superseded changes go first, while each deletion still stands behind the changes
+            // to its row.
+            let superseded: Vec<(uuid::Uuid, i64)> = sqlx::query_as(
+                "DELETE FROM change_log c WHERE ($1::uuid IS NULL OR space_id = $1) AND EXISTS ( \
+                     SELECT FROM change_log later \
+                     WHERE later.space_id = c.space_id AND later.entity = c.entity \
+                         AND later.row_id = c.row_id AND later.number > c.number \
+                         AND later.accepted_at < $2) \
+                 RETURNING space_id, number",
+            )
+            .bind(space.map(|space| space.0))
+            .bind(before)
+            .fetch_all(&mut *tx)
+            .await?;
+            let deleted: Vec<(uuid::Uuid, i64)> = sqlx::query_as(
                 "DELETE FROM tombstones WHERE ($1::uuid IS NULL OR space_id = $1) AND deleted_at < $2 \
                  RETURNING space_id, number",
             )
@@ -786,15 +805,17 @@ impl Changes {
             .bind(before)
             .fetch_all(&mut *tx)
             .await?;
-            for (space_id, number) in gone {
+            for (space_id, number) in &deleted {
                 sqlx::query("DELETE FROM change_log WHERE space_id = $1 AND number = $2")
                     .bind(space_id)
                     .bind(number)
                     .execute(&mut *tx)
                     .await?;
+            }
+            count += deleted.len() as u64;
+            for (space_id, number) in superseded.into_iter().chain(deleted) {
                 let upto = forgotten.entry(space_id).or_default();
                 *upto = (*upto).max(number);
-                count += 1;
             }
             tx.commit().await?;
         }
@@ -808,7 +829,8 @@ impl Changes {
         Ok(count)
     }
 
-    /// Let go of the deletions older than the time they are kept.
+    /// Let go of the deletions, and the superseded changes, older than the time deletions
+    /// are kept.
     pub async fn sweep(&self) -> Result<u64> {
         self.forget(None, OffsetDateTime::now_utc() - TOMBSTONES_KEPT)
             .await

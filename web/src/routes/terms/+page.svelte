@@ -15,7 +15,7 @@
 <Document
   title="terms.title"
   description="terms.description"
-  updated="2026-12-08"
+  updated="2026-12-10"
   values={{state: state ?? ''}}
   sections={[
     {heading: 'terms.use.heading', paragraphs: ['terms.use.body']},

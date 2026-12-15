@@ -61,6 +61,7 @@ Work in progress goes under **Unreleased** and moves into a version heading at r
 - A description of each released dataset in `curation/datasets/`, which every release carries.
 
 ### Changed
+- A build reads the consented feed's newest capture alone, so a contributor's rows drop out of the next build once they stop sharing them or erase their account. A capture of the feed with no rows is kept, since it says no one shares anything now.
 - The list analyses take the swaps between lists, a list's shape, and the distance between shapes from the shared core; their outputs are unchanged.
 - A list's lines are matched only to the items the core's search dataset names collectible, so the platform no longer reads the search items a second time.
 - `tests/repo/test_hooks.py` holds the pre-push hook to the Python platform's CI jobs only, and the publishing how-to describes the release workflow: the staging bucket, the environments, and the ref each release is signed from. Making buckets and tokens is in the private runbook.

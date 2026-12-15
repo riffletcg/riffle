@@ -6,12 +6,14 @@ use std::time::Duration;
 
 use axum::http::StatusCode;
 use riffle_service_consented::pseudonym;
+use riffle_service_kernel::SpaceId;
 use riffle_service_testing::service_root;
 use serde_json::{Value, json};
 
-use crate::harness::{FEED_READER, Harness, Person, get, post, put};
-use crate::lists::save_list;
+use crate::harness::{FEED_READER, Harness, Person, delete, get, post, put};
+use crate::lists::{collaborating, path, save_list};
 use crate::play::open;
+use crate::sync::change;
 
 /// Let a person share one kind of data.
 async fn share(harness: &Harness, person: &Person, switch: &str) {
@@ -217,4 +219,123 @@ async fn a_row_waits_for_every_transaction_older_than_it_and_is_served_once_they
     );
     sqlx::query("COMMIT").execute(&mut long).await.unwrap();
     feed_with(&harness, "lists", &sharer).await;
+}
+
+/// How many rows of a person's an area's feed holds.
+async fn rows_of(harness: &Harness, area: &str, person: &Person) -> i64 {
+    let mut admin = harness.database.admin().await;
+    sqlx::query_scalar(sqlx::AssertSqlSafe(format!(
+        "SELECT count(*) FROM {area}.consented_rows WHERE contributor = $1"
+    )))
+    .bind(pseudonym(b"feed-secret", person.user))
+    .fetch_one(&mut admin)
+    .await
+    .expect("the feed's table can be read")
+}
+
+#[tokio::test]
+async fn stopping_sharing_deletes_what_was_shared_and_only_that_persons() {
+    let Some(harness) = Harness::start().await else {
+        return;
+    };
+    let (leaver, stayer) = (harness.person().await, harness.person().await);
+    for person in [&leaver, &stayer] {
+        share(&harness, person, "lists").await;
+        save_list(&harness, person, json!({ "visibility": "private" })).await;
+    }
+    assert_eq!(rows_of(&harness, "lists", &leaver).await, 1);
+    harness
+        .send(leaver.signed(delete("/v1/accounts/consents/share_with_riffle:lists")))
+        .await
+        .expect(StatusCode::NO_CONTENT);
+    harness.deliver().await;
+    assert_eq!(
+        rows_of(&harness, "lists", &leaver).await,
+        0,
+        "what was shared goes when sharing stops"
+    );
+    assert_eq!(
+        rows_of(&harness, "lists", &stayer).await,
+        1,
+        "no one else's goes"
+    );
+}
+
+#[tokio::test]
+async fn erasing_an_account_deletes_what_it_shared() {
+    let Some(harness) = Harness::start().await else {
+        return;
+    };
+    let player = harness.person().await;
+    share(&harness, &player, "lists").await;
+    share(&harness, &player, "match_results").await;
+    save_list(&harness, &player, json!({ "visibility": "private" })).await;
+    let table = open(
+        &harness,
+        &player,
+        json!({ "game_id": "mtg", "kind": "match", "seats": 2 }),
+    )
+    .await;
+    harness
+        .send(player.signed(put(
+            &format!("/v1/play/tables/{table}/result"),
+            json!({ "result": "win", "games_won": 2, "games_lost": 0 }),
+        )))
+        .await
+        .expect(StatusCode::NO_CONTENT);
+    for area in ["lists", "play"] {
+        assert_eq!(rows_of(&harness, area, &player).await, 1, "{area}");
+    }
+    harness
+        .service
+        .accounts
+        .erase_account(player.user)
+        .await
+        .expect("the account is erased");
+    for area in ["lists", "play"] {
+        assert_eq!(rows_of(&harness, area, &player).await, 0, "{area}");
+    }
+}
+
+#[tokio::test]
+async fn a_version_an_editor_saves_is_shared_by_the_owners_switch_and_never_the_editors() {
+    let Some(harness) = Harness::start().await else {
+        return;
+    };
+    let (owner, editor) = collaborating(&harness).await;
+    share(&harness, &editor, "lists").await;
+    let save = |number: u32| {
+        let mut version = change(
+            &owner,
+            "list_versions",
+            &format!("burn-{number}"),
+            "new_version",
+            Some(
+                json!({ "list_id": "burn", "name": "Burn", "game": "mtg", "text": "4 Lightning Bolt\n" }),
+            ),
+        );
+        version["space_id"] = json!(SpaceId::from(owner.user).to_string());
+        editor.signed(post(
+            &format!("{}/versions", path(&owner)),
+            json!({ "change": version }),
+        ))
+    };
+    let saved = harness.send(save(2)).await.expect(StatusCode::OK);
+    assert_eq!(saved.body["answer"]["kind"], "accepted", "{}", saved.body);
+    assert_eq!(
+        rows_of(&harness, "lists", &editor).await,
+        0,
+        "the editor's switch shares nothing of another's list"
+    );
+    assert_eq!(rows_of(&harness, "lists", &owner).await, 0);
+
+    share(&harness, &owner, "lists").await;
+    let saved = harness.send(save(3)).await.expect(StatusCode::OK);
+    assert_eq!(saved.body["answer"]["kind"], "accepted", "{}", saved.body);
+    assert_eq!(
+        rows_of(&harness, "lists", &owner).await,
+        1,
+        "the owner's switch shares the owner's list, under the owner's name"
+    );
+    assert_eq!(rows_of(&harness, "lists", &editor).await, 0);
 }

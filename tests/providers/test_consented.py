@@ -21,9 +21,10 @@ def test_a_page_of_shared_rows_comes_to_each_outcome_every_source_shares(case):
     support.shared(case, "consented", lambda source: feed(source, "games"), WHOLE)
 
 
-def test_a_page_of_shared_rows_is_a_list_and_one_with_none_is_empty():
+def test_a_page_of_shared_rows_is_a_list_and_so_is_an_empty_one():
+    """A reading with no rows says no one shares anything now, as the build must see."""
     assert fetch(WHOLE).outcome is Outcome.LIST
-    assert fetch(b'{"rows": []}').outcome is Outcome.EMPTY
+    assert fetch(b'{"rows": []}').outcome is Outcome.LIST
 
 
 def test_the_feed_is_held_and_kept_privately_until_the_service_serves_it():

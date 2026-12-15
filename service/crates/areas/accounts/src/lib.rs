@@ -427,8 +427,9 @@ impl Accounts {
     }
 
     /// Delete what has outlived its purpose: ended ceremonies, links, and authorization
-    /// codes, lapsed sessions, refresh tokens retired long enough ago, and log lines more
-    /// than a year old; and erase each closed account whose time to export has passed.
+    /// codes, lapsed sessions, refresh tokens retired long enough ago, and log lines, tokens,
+    /// and apps' grants that ended more than a year ago; and erase each closed account whose
+    /// time to export has passed.
     pub async fn sweep(&self) -> Result<()> {
         let mut tx = self.inner.db.begin().await?;
         sqlx::query!("DELETE FROM ceremonies WHERE expires_at < now()")
@@ -452,6 +453,14 @@ impl Accounts {
             .execute(&mut *tx)
             .await?;
         sqlx::query!("DELETE FROM access_log WHERE at < now() - interval '1 year'")
+            .execute(&mut *tx)
+            .await?;
+        sqlx::query!(
+            "DELETE FROM tokens WHERE least(revoked_at, expires_at) < now() - interval '1 year'"
+        )
+        .execute(&mut *tx)
+        .await?;
+        sqlx::query!("DELETE FROM grants WHERE revoked_at < now() - interval '1 year'")
             .execute(&mut *tx)
             .await?;
         let closed = sqlx::query_scalar!(

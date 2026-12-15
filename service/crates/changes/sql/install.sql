@@ -153,6 +153,22 @@ BEGIN
 END
 $$;
 
+-- Lets the sweep compact the change log of the area whose migration calls this: a change
+-- that a later change to the same row superseded goes once the later one is as old as a
+-- deletion is kept, as the deletion's own change does. The sweep reads only where each change
+-- stands, never what it carried.
+CREATE OR REPLACE FUNCTION kernel.compact_changes() RETURNS void
+LANGUAGE plpgsql
+AS $$
+BEGIN
+    CREATE INDEX change_log_rows ON change_log (space_id, entity, row_id, number);
+    REVOKE SELECT ON change_log FROM riffle_relay;
+    GRANT SELECT (space_id, number, entity, row_id, operation, accepted_at) ON change_log TO riffle_relay;
+    DROP POLICY swept ON change_log;
+    CREATE POLICY swept ON change_log TO riffle_relay USING (true);
+END
+$$;
+
 -- Makes a table of rows that sync: rows of one space, each either sealed (a key id and
 -- ciphertext, every other column empty) or readable (its columns, the required ones
 -- present), never both. The table has the columns `space_id`, `row_id`, `version`,

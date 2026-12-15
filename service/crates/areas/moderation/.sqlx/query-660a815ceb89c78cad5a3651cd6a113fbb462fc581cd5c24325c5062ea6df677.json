@@ -1,0 +1,12 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "DELETE FROM reports WHERE resolved_at < now() - interval '3 years'",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": []
+  },
+  "hash": "660a815ceb89c78cad5a3651cd6a113fbb462fc581cd5c24325c5062ea6df677"
+}

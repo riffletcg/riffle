@@ -20,12 +20,13 @@ use axum::Json;
 use axum::extract::State;
 use axum::http::HeaderMap;
 use riffle_service_changes::Synced;
-use riffle_service_consented::{Feed, Shared};
+use riffle_service_consented::{self as consented, Feed, Shared};
 use riffle_service_kernel::db::Settings as DatabaseSettings;
 use riffle_service_kernel::page::{Page, PageRequest};
 use riffle_service_kernel::request::InQuery;
 use riffle_service_kernel::{Database, Result, SpaceId, UserData, UserId, db};
 use riffle_service_limits::Limiter;
+use riffle_service_outbox::{Consumer, Event};
 use serde_json::Value;
 use sqlx::PgConnection;
 use sqlx::migrate::Migrator;
@@ -135,7 +136,8 @@ impl UserData for Play {
 
     /// The user's results and invitations go, a bot takes each seat they sat in, the tables
     /// they host go with everything at them, and so does every row their devices saved, with
-    /// what the area still had to tell them and the results it kept for their retries.
+    /// what the area still had to tell them, the results it kept for their retries, and the
+    /// results they shared.
     async fn erase(&self, erasure: &mut PgConnection, user: UserId) -> Result<()> {
         for statement in [
             "DELETE FROM outbox WHERE user_id = $1",
@@ -150,7 +152,22 @@ impl UserData for Play {
                 .execute(&mut *erasure)
                 .await?;
         }
+        if let Some(feed) = &self.inner.feed {
+            feed.erase(erasure, user).await?;
+        }
         riffle_service_changes::erase(erasure, SpaceId::from(user), ENTITIES).await
+    }
+}
+
+/// Deletes the results a person shared when they stop sharing them.
+#[async_trait]
+impl Consumer for Play {
+    fn name(&self) -> &'static str {
+        "play.withdraw"
+    }
+
+    async fn consume(&self, event: &Event) -> Result<()> {
+        consented::withdraw(self.inner.feed.as_ref(), &self.inner.db, event).await
     }
 }
 

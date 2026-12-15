@@ -162,8 +162,8 @@ export async function wordsVersion(
   return (await sha256(words.join('\n'))).slice(0, 16);
 }
 
-// The page to go back to once a sign-in that began elsewhere is finished.
-const returnCookie = 'riffle_return';
+/** The cookie that keeps the page to go back to once a sign-in that began elsewhere is finished. */
+export const returnCookie = 'riffle_return';
 
 /** A path of the site's own, or nothing when the value is not one. */
 export function ownPath(value: unknown): string | undefined {
