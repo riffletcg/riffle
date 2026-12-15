@@ -60,22 +60,30 @@ def shared() -> list[dict]:
     return games
 
 
+def captured(*feeds: list[dict]) -> tuple[Path, str]:
+    """Keep each reading of the feed as a private capture, an hour apart; build once."""
+    root = scratch("riffle-consented-")
+    with Writer(files.layout(root), "consented", places.PRIVATE, COLLECTOR) as writer:
+        for hours, rows in enumerate(feeds):
+            at = AT + timedelta(hours=hours)
+            body = json.dumps({"rows": rows}).encode()
+            writer.exchange("games", fetched(FEED, body, at), at, at)
+    done = AT + timedelta(hours=len(feeds))
+    return root, tagged(root, ["metagame"], clock=lambda: done)
+
+
 @cache
 def built() -> tuple[Path, str]:
     """Keep the shared games as a private capture; build the metagame dataset once."""
-    root = scratch("riffle-consented-")
-    body = json.dumps({"rows": shared()}).encode()
-    with Writer(files.layout(root), "consented", places.PRIVATE, COLLECTOR) as writer:
-        writer.exchange("games", fetched(FEED, body, AT), AT, AT)
-    return root, tagged(root, ["metagame"], clock=lambda: AT + timedelta(hours=1))
+    return captured(shared())
 
 
-def cells() -> dict[str, dict]:
-    root, made = built()
+def cells(made: tuple[Path, str] | None = None) -> dict[str, dict]:
+    root, made_id = made or built()
     return {
         row["item_id"]: row
         for row in build.read(
-            made, "metagame", "card_performance", root=root
+            made_id, "metagame", "card_performance", root=root
         ).to_pylist()
     }
 
@@ -88,6 +96,19 @@ def test_each_card_s_cell_counts_its_games_contributors_and_the_top_one_s_share(
     assert bolt["top_share"] == pytest.approx(1 / 12)
     assert (dominated["games"], dominated["contributors"]) == (32, 12)
     assert dominated["top_share"] == pytest.approx(21 / 32)
+
+
+def test_a_contributor_who_stops_sharing_is_gone_from_the_next_build():
+    """The feed is read whole each time, so a build reads only the newest reading."""
+    stayed = [game for game in shared() if game["contributor"] != "c5"]
+
+    bolt = cells(captured(shared(), stayed))["bolt"]
+
+    assert (bolt["games"], bolt["contributors"]) == (11, 11)
+
+
+def test_once_everyone_stops_sharing_the_next_build_has_nothing_of_theirs():
+    assert cells(captured(shared(), [])) == {}
 
 
 def test_each_rate_carries_its_interval_and_method_and_unknown_stays_empty():

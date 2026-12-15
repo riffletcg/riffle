@@ -1,0 +1,12 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "DELETE FROM takedowns WHERE state IN ('upheld', 'rejected', 'restored') AND greatest(received_at, decided_at, upheld_at, countered_at, forwarded_at, court_action_at, restored_at) < now() - interval '3 years'",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": []
+  },
+  "hash": "4d9d4c78cca8d2f197a81cd0a9c137a4820c4fedc2261cf04d3c77767f727e7d"
+}

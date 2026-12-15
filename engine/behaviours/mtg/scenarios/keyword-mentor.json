@@ -1,0 +1,75 @@
+{
+  "name": "keyword-mentor",
+  "rules": [
+    "702.134a",
+    "115.1"
+  ],
+  "about": "Whenever a creature with mentor attacks, its controller puts a +1/+1 counter on target attacking creature with lesser power. A creature with equal power cannot be the target.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Mentor Adept",
+          "Grizzly Bears",
+          "Stout Adept"
+        ]
+      },
+      {}
+    ]
+  },
+  "steps": [
+    {
+      "begin": {
+        "step": "declare_attackers",
+        "choose": [
+          {
+            "attack": {
+              "creature": "Mentor Adept",
+              "attacks": "player 1"
+            }
+          },
+          {
+            "attack": {
+              "creature": "Grizzly Bears",
+              "attacks": "player 1"
+            }
+          },
+          {
+            "attack": {
+              "creature": "Stout Adept",
+              "attacks": "player 1"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "expect": {
+        "stack": [
+          "ability of Mentor Adept"
+        ]
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "battlefield": [
+          {
+            "name": "Grizzly Bears",
+            "power": 3,
+            "counters": {
+              "+1/+1": 1
+            }
+          },
+          {
+            "name": "Stout Adept",
+            "power": 3,
+            "counters": {}
+          }
+        ]
+      }
+    }
+  ]
+}

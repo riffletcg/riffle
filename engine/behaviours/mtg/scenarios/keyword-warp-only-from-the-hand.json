@@ -1,0 +1,45 @@
+{
+  "name": "keyword-warp-only-from-the-hand",
+  "rules": [
+    "702.185a",
+    "118.9"
+  ],
+  "about": "Warp's cost may be paid only for a card cast from its owner's hand: a card with warp that retrace lets its owner cast from the graveyard may be cast there for its mana cost, and not warped.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Mountain",
+          "Mountain",
+          "Mountain"
+        ],
+        "hand": [
+          "Forest"
+        ],
+        "graveyard": [
+          "Retrace Warper"
+        ]
+      },
+      {}
+    ]
+  },
+  "steps": [
+    {
+      "expect": {
+        "can": [
+          {
+            "player": 0,
+            "cast": "Retrace Warper"
+          }
+        ],
+        "cannot": [
+          {
+            "player": 0,
+            "cast": "Retrace Warper",
+            "alternative": "warp"
+          }
+        ]
+      }
+    }
+  ]
+}

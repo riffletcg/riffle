@@ -7,7 +7,7 @@ use axum::http::StatusCode;
 use axum::response::Response;
 use riffle_service_idempotency::{Key, once};
 use riffle_service_kernel::request::{Body, InPath};
-use riffle_service_kernel::{Actor, Problem, Result, Tx, UserId};
+use riffle_service_kernel::{Actor, CONSENT_REVOKED, Problem, Result, Tx, UserId};
 use riffle_service_outbox::publish;
 use serde::{Deserialize, Serialize};
 use time::OffsetDateTime;
@@ -225,7 +225,7 @@ pub(crate) async fn take_back(
     .await?;
     for purpose in &taken {
         let payload = serde_json::json!({ "purpose": purpose });
-        publish(tx, "accounts.consent_revoked", Some(user), &payload).await?;
+        publish(tx, CONSENT_REVOKED, Some(user), &payload).await?;
     }
     Ok(taken)
 }

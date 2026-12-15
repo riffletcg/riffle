@@ -1,0 +1,24 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT to_jsonb(l) - 'space_id' - 'row_id' - 'version' - 'number' - 'updated_at'\n                           - 'key_id' - 'ciphertext' AS \"fields!\"\n                       FROM lists l WHERE space_id = $1 AND row_id = $2 AND ciphertext IS NULL",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "fields!",
+        "type_info": "Jsonb",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "f2cbe6cab69106d1ed4e79527783451fafde8dcd80af82a8fe5afd41d6dfb3bd"
+}

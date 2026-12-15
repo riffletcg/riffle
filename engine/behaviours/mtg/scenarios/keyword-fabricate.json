@@ -1,0 +1,106 @@
+{
+  "name": "keyword-fabricate",
+  "rules": [
+    "702.123a",
+    "111.10"
+  ],
+  "about": "When a permanent with fabricate N enters, its controller puts N +1/+1 counters on it or creates N 1/1 colourless Servo artifact creature tokens.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Island",
+          "Island",
+          "Island",
+          "Island"
+        ],
+        "hand": [
+          "Fabricate Adept",
+          "Fabricate Adept"
+        ]
+      },
+      {}
+    ]
+  },
+  "steps": [
+    {
+      "cast": {
+        "player": 0,
+        "card": "Fabricate Adept"
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "stack": [
+          "ability of Fabricate Adept"
+        ]
+      }
+    },
+    {
+      "resolve": {
+        "choose": [
+          {
+            "number": 0
+          }
+        ]
+      }
+    },
+    {
+      "expect": {
+        "battlefield": [
+          {
+            "name": "Fabricate Adept",
+            "power": 3,
+            "counters": {
+              "+1/+1": 2
+            }
+          }
+        ]
+      }
+    },
+    {
+      "cast": {
+        "player": 0,
+        "card": "Fabricate Adept"
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "resolve": {
+        "choose": [
+          {
+            "number": 1
+          }
+        ]
+      }
+    },
+    {
+      "expect": {
+        "battlefield": [
+          {
+            "name": "Servo",
+            "count": 2,
+            "power": 1,
+            "toughness": 1,
+            "types": [
+              "artifact",
+              "creature"
+            ],
+            "colours": [],
+            "token": true
+          },
+          {
+            "name": "Fabricate Adept",
+            "count": 1,
+            "power": 1
+          }
+        ]
+      }
+    }
+  ]
+}

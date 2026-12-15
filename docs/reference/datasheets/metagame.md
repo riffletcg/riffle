@@ -15,7 +15,7 @@
 - **Does it contain data about people?** Players appear only as a stable keyed pseudonym, never a name or a handle. The key is a secret kept outside any repository, so a pseudonym cannot be traced back without it.
 - **Were the people concerned told?** The organiser publishes the lists under its own terms; the rows of a source whose terms do not allow publishing are left out of the release, row by row. A count is made from one source's rows and names that source, so it is published only where that source's rows are. A shared game comes only from a person who turned on sharing with Riffle's database, under a consent text that says its rows are published only as part of a cell.
 - **Can a person be singled out in a cell of shared games?** A cell is published only when at least ten people's games make it up and no one person's make up more than half, and a cell whose change since the version before comes from too few people is left out. The release's manifest records both numbers and how many cells were left out.
-- **How does a person ask to be removed?** Through the contact in the release; the pseudonym is dropped from the next version.
+- **How does a person ask to be removed?** Through the contact in the release; the pseudonym is dropped from the next version. A person who turns off sharing, or erases their account, needs to ask no one: the service deletes their shared games, and the next build has none of them. Versions already released stay as published.
 
 ## Uses
 

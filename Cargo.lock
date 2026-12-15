@@ -5601,6 +5601,7 @@ name = "riffle-companion-app"
 version = "0.1.0"
 dependencies = [
  "riffle-companion",
+ "rustix",
  "serde_json",
  "tauri",
  "tauri-build",
@@ -6075,6 +6076,7 @@ dependencies = [
  "axum",
  "hmac",
  "riffle-service-kernel",
+ "riffle-service-outbox",
  "serde",
  "serde_json",
  "sha2 0.11.3",
@@ -6200,6 +6202,7 @@ dependencies = [
  "riffle-service-limits",
  "riffle-service-moderation",
  "riffle-service-notifications",
+ "riffle-service-outbox",
  "riffle-service-social",
  "serde",
  "serde_json",
@@ -6417,6 +6420,7 @@ dependencies = [
  "riffle-service-kernel",
  "riffle-service-limits",
  "riffle-service-notifications",
+ "riffle-service-outbox",
  "serde",
  "serde_json",
  "sqlx",

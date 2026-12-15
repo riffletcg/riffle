@@ -1374,3 +1374,82 @@ async fn staff_hide_a_handle_at_once_for_someone_who_is_not_a_user() {
             .unwrap();
     assert_eq!(hidden, 1);
 }
+
+#[tokio::test]
+async fn decisions_reports_and_settled_notices_are_kept_three_years_and_open_ones_stay() {
+    let Some(harness) = Harness::alone("moderation_kept").await else {
+        return;
+    };
+    let author = harness.person().await;
+    let mut admin = harness.database.admin().await;
+    let ages = [
+        ("old", "now() - interval '3 years 1 day'"),
+        ("recent", "now() - interval '2 years'"),
+    ];
+    for (age, at) in ages {
+        let statements = [
+            format!(
+                "INSERT INTO moderation.review_queue (entry_id, kind, target_id, author_id, text, reason, state, decided_at) \
+                 VALUES (gen_random_uuid(), 'social.comment', gen_random_uuid(), $1, '{age} decided', 'check', 'removed', {at})"
+            ),
+            format!(
+                "INSERT INTO moderation.review_queue (entry_id, kind, target_id, author_id, text, reason, created_at) \
+                 VALUES (gen_random_uuid(), 'social.comment', gen_random_uuid(), $1, '{age} pending', 'check', {at})"
+            ),
+            format!(
+                "INSERT INTO moderation.reports (report_id, kind, target_id, author_id, reason, text_reported, weight, created_at, resolved_at, upheld) \
+                 VALUES (gen_random_uuid(), 'social.comment', gen_random_uuid(), $1, 'spam', '{age} resolved', 1, {at}, {at}, true)"
+            ),
+            format!(
+                "INSERT INTO moderation.reports (report_id, kind, target_id, author_id, reason, text_reported, weight, created_at) \
+                 VALUES (gen_random_uuid(), 'social.comment', gen_random_uuid(), $1, 'spam', '{age} open', 1, {at})"
+            ),
+            format!(
+                "INSERT INTO moderation.takedowns (takedown_id, kind, target_id, author_id, claimant_name, claimant_email, work, \
+                     claimant_address, claimant_phone, signature, received_at, state, upheld_at, decided_at) \
+                 VALUES (gen_random_uuid(), 'social.comment', gen_random_uuid(), $1, 'A Claimant', 'claimant@example.com', \
+                     '{age} upheld', '1 Main St', '555-0100', 'A Claimant', {at}, 'upheld', {at}, {at})"
+            ),
+            format!(
+                "INSERT INTO moderation.takedowns (takedown_id, kind, target_id, author_id, claimant_name, claimant_email, work, \
+                     claimant_address, claimant_phone, signature, received_at, state, court_action_at) \
+                 VALUES (gen_random_uuid(), 'social.comment', gen_random_uuid(), $1, 'A Claimant', 'claimant@example.com', \
+                     '{age} in court', '1 Main St', '555-0100', 'A Claimant', {at}, 'in_court', {at})"
+            ),
+        ];
+        for statement in statements {
+            sqlx::query(sqlx::AssertSqlSafe(statement))
+                .bind(author.user.0)
+                .execute(&mut admin)
+                .await
+                .expect("a record can be written by the database's owner");
+        }
+    }
+    harness.service.moderation.sweep().await.unwrap();
+
+    let left: Vec<String> = sqlx::query_scalar(
+        "SELECT text FROM moderation.review_queue WHERE author_id = $1 \
+         UNION ALL SELECT text_reported FROM moderation.reports WHERE author_id = $1 \
+         UNION ALL SELECT work FROM moderation.takedowns WHERE author_id = $1 \
+         ORDER BY 1",
+    )
+    .bind(author.user.0)
+    .fetch_all(&mut admin)
+    .await
+    .unwrap();
+    assert_eq!(
+        left,
+        [
+            "old in court",
+            "old open",
+            "old pending",
+            "recent decided",
+            "recent in court",
+            "recent open",
+            "recent pending",
+            "recent resolved",
+            "recent upheld",
+        ],
+        "a decision, a resolved report, and a settled notice go three years on; what is open stays"
+    );
+}

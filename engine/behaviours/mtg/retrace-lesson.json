@@ -1,0 +1,47 @@
+{
+  "language_version": "0.5.0",
+  "item_id": "retrace-lesson",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "keyword-retrace"
+  ],
+  "behaviour": {
+    "name": "Retrace Lesson",
+    "cost": "{1}{R}",
+    "types": [
+      "sorcery"
+    ],
+    "abilities": [
+      {
+        "kind": "spell",
+        "targets": [
+          {
+            "players": true,
+            "objects": {
+              "types": [
+                "creature",
+                "planeswalker",
+                "battle"
+              ]
+            }
+          }
+        ],
+        "effects": [
+          {
+            "damage": {
+              "amount": 2,
+              "to": {
+                "target": 0
+              }
+            }
+          }
+        ]
+      },
+      {
+        "kind": "keyword",
+        "keyword": "retrace"
+      }
+    ]
+  }
+}

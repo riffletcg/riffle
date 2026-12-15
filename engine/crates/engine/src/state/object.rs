@@ -433,10 +433,16 @@ impl Game {
         values: Option<Arc<Behaviour>>,
     ) -> ObjectId {
         let about = values.unwrap_or_else(|| {
+            // A card that has moved on since, as an unearthed one has, gives its name as it
+            // now is.
+            let named = |source: ObjectId| {
+                let now = || self.follow(source).and_then(|now| self.name(now));
+                self.name(source).or_else(now)
+            };
             let name = spell
                 .ability
                 .as_ref()
-                .and_then(|(source, _)| self.name(*source));
+                .and_then(|(source, _)| named(*source));
             Arc::new(Behaviour {
                 name: format!("ability of {}", name.unwrap_or_default()),
                 ..Behaviour::default()

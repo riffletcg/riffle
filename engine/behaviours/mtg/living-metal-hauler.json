@@ -1,0 +1,28 @@
+{
+  "language_version": "0.5.0",
+  "item_id": "living-metal-hauler",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "keyword-living-metal",
+    "keyword-living-metal-and-a-later-effect"
+  ],
+  "behaviour": {
+    "name": "Living Metal Hauler",
+    "cost": "{3}",
+    "types": [
+      "artifact"
+    ],
+    "subtypes": [
+      "vehicle"
+    ],
+    "power": 3,
+    "toughness": 3,
+    "abilities": [
+      {
+        "kind": "keyword",
+        "keyword": "living metal"
+      }
+    ]
+  }
+}

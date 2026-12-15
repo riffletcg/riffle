@@ -3,13 +3,15 @@
 
 use axum::http::{StatusCode, header};
 use riffle_service_catalog::RELEASE_HEADER;
-use riffle_service_kernel::SpaceId;
+use riffle_service_kernel::{Moderated, SpaceId};
+use riffle_service_lists::LIST;
 use riffle_service_testing::release;
 use serde_json::{Value, json};
 
 use crate::catalog::loaded;
-use crate::harness::{Harness, Person, Reply, delete, get, put};
+use crate::harness::{HELD_WORD, Harness, Person, Reply, delete, get, put};
 use crate::lists::save_list;
+use crate::moderation::{decide, queued_where};
 use crate::sync::{change, push};
 
 async fn search(harness: &Harness, path: &str) -> Reply {
@@ -451,4 +453,45 @@ async fn a_public_list_is_found_until_it_is_made_private_or_its_owner_stops_shar
         json!([]),
         "a list the service may no longer read leaves the index"
     );
+}
+
+#[tokio::test]
+async fn a_public_list_moderation_holds_or_hides_is_out_of_the_index_until_it_is_shown() {
+    let Some(harness) = Harness::alone("search_held").await else {
+        return;
+    };
+    let owner = harness.person().await;
+    let name = format!("Burn {HELD_WORD}");
+    let answers = save_list(
+        &harness,
+        &owner,
+        json!({ "visibility": "public", "name": name }),
+    )
+    .await;
+    assert!(
+        answers.iter().all(|answer| answer["kind"] == "accepted"),
+        "{answers:?}"
+    );
+    let found = async || {
+        harness.deliver().await;
+        let page = search(&harness, "/v1/search/public?q=burn")
+            .await
+            .expect(StatusCode::OK)
+            .body;
+        ids(&page, "row_id")
+    };
+    assert!(found().await.is_empty(), "a held list is not found");
+
+    let staff = harness.staff().await;
+    let entry = queued_where(&harness, &staff, |entry| entry["text"] == name.as_str())
+        .await
+        .expect("the held list waits for a person");
+    decide(&harness, &staff, &entry, "approve").await;
+    assert_eq!(found().await, ["burn"], "an approved list is found");
+
+    let shown_id = entry["target_id"].as_str().unwrap().parse().unwrap();
+    harness.service.lists.hide(LIST, shown_id).await.unwrap();
+    assert!(found().await.is_empty(), "a hidden list leaves the index");
+    harness.service.lists.restore(LIST, shown_id).await.unwrap();
+    assert_eq!(found().await, ["burn"], "a list shown again is found again");
 }

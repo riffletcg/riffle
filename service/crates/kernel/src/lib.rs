@@ -22,6 +22,10 @@ pub mod request;
 pub mod secret;
 pub mod traits;
 
+/// The kind of event the accounts area writes when a person takes back a consent, with the
+/// consent's purpose in its payload.
+pub const CONSENT_REVOKED: &str = "accounts.consent_revoked";
+
 pub use actor::{Actor, TrustLevel, Via};
 pub use db::{Database, Tx};
 pub use ids::{SpaceId, UserId};

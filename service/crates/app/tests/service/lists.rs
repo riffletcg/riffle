@@ -413,7 +413,7 @@ async fn a_custom_item_is_shared_like_a_list_and_needs_its_name_and_faces() {
 }
 
 /// An owner with a private list `burn`, and someone in a group with them who edits it.
-async fn collaborating(harness: &Harness) -> (Person, Person) {
+pub async fn collaborating(harness: &Harness) -> (Person, Person) {
     let owner = saved(harness, "private").await;
     let editor = harness.person().await;
     group_of(harness, &owner, &[&editor]).await;

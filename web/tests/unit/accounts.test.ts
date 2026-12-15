@@ -8,6 +8,8 @@ import * as link from '../../src/routes/sign-in/link/+page.server.ts';
 import * as signIn from '../../src/routes/sign-in/+page.server.ts';
 import * as passkeys from '../../src/routes/v1/accounts/passkeys/[ceremony]/[step]/+server.ts';
 import english from '../../messages/en/account.json';
+import legal from '../../messages/en/legal.json';
+import {returnCookie} from '#lib/server/account.ts';
 import {
   refusal,
   requestFrom,
@@ -34,7 +36,7 @@ const signedIn = {cookie: '__Host-riffle_session=rfs_a'};
 function keeping<T>(made: T & {event: never}, kept?: string) {
   const removed: string[] = [];
   Object.assign((made.event as {cookies: object}).cookies, {
-    get: (name: string) => (name === 'riffle_return' ? kept : undefined),
+    get: (name: string) => (name === returnCookie ? kept : undefined),
     delete: (name: string) => removed.push(name),
   });
   return {...made, removed};
@@ -84,7 +86,7 @@ describe('asking for a sign-in link', () => {
       });
       await signIn.actions.default(event);
       expect(cookiesSet.map(([name, value]) => [name, value])).toEqual(
-        kept ? [['riffle_return', kept]] : [],
+        kept ? [[returnCookie, kept]] : [],
       );
       expect(
         signIn.load(
@@ -158,7 +160,7 @@ describe('the page a sign-in link opens', () => {
       step: 'done',
       back: '/oauth/authorize?client_id=c',
     });
-    expect(removed).toEqual(['riffle_return']);
+    expect(removed).toEqual([returnCookie]);
   });
 
   it('says so when the link confirms a new address, which signs nobody in', async () => {
@@ -1115,5 +1117,13 @@ describe('the passkey script’s way to the service', () => {
     expect((await response.json()).code).toBe(
       'request.reauthentication_required',
     );
+  });
+});
+
+describe('the privacy notice', () => {
+  it('names each cookie signing in can set', () => {
+    for (const cookie of [linkCookie, sessionCookie, returnCookie]) {
+      expect(legal['privacy.account.cookies']).toContain(cookie.split('=')[0]);
+    }
   });
 });

@@ -427,6 +427,7 @@ test.describe('with JavaScript off', () => {
         path: '/',
       }),
     );
+    const given = new Set(await cookieNames(page));
 
     const token = `rfl_known_reader-${Date.now()}`;
     const response = await page.goto(`/sign-in/link?token=${token}`);
@@ -464,6 +465,16 @@ test.describe('with JavaScript off', () => {
     expect(signedIn.length).toBeGreaterThan(0);
     for (const request of signedIn) {
       expect(request.headers.cookie).toMatch(/^__Host-riffle_session=rfs_\w+$/);
+    }
+
+    // The privacy notice names every cookie signing in gave this browser.
+    for (const name of await cookieNames(page)) {
+      given.add(name);
+    }
+    given.delete('another');
+    await page.goto('/privacy');
+    for (const name of given) {
+      await expect(page.getByRole('main')).toContainText(name);
     }
   });
 

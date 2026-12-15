@@ -1,6 +1,5 @@
 <script lang="ts">
-  import {heldLog} from '../lib/backend.ts';
-  import {download} from '../lib/download.ts';
+  import {downloadHeldLog} from '../lib/backend.ts';
   import type {Client, View} from '../lib/types.ts';
   import {t, type MessageKey} from '../lib/words.ts';
 
@@ -18,15 +17,11 @@
   /** Offers the logs of a version not yet checked, to keep. */
   function keep(client: Client): void {
     failed = null;
-    heldLog(client.client).then(
-      text => {
-        const version = client.client_version ?? 'unknown';
-        download(`${client.client}-${version}.log`, text, 'text/plain');
-      },
-      reason => {
-        failed = t('privacy.failed', {reason: String(reason)});
-      },
-    );
+    const version = client.client_version ?? 'unknown';
+    const name = `${client.client}-${version}.log`;
+    downloadHeldLog(client.client, name).catch(reason => {
+      failed = t('privacy.failed', {reason: String(reason)});
+    });
   }
 </script>
 

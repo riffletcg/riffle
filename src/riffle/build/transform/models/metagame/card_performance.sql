@@ -14,7 +14,7 @@ with decked as (
         list_contains(games.seen, card.item_id) as seen,
         list_contains(games.opening, card.item_id) as opening,
         games.capture_stamp
-    from {{ ref('stg_consented__games__v1') }} as games,
+    from {{ ref('int_metagame__shared_games') }} as games,
         unnest(games.deck) as card (item_id)
 ),
 
