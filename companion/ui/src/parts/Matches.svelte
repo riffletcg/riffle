@@ -1,5 +1,5 @@
 <script lang="ts">
-  import {download} from '../lib/download.ts';
+  import {download} from '../lib/backend.ts';
   import {when} from '../lib/format.ts';
   import type {Game, View} from '../lib/types.ts';
   import {t} from '../lib/words.ts';
@@ -19,7 +19,7 @@
   function keep(): void {
     const kept = {matches: view.matches, records: view.records};
     const text = JSON.stringify(kept, null, 2) + '\n';
-    download('riffle-matches.json', text, 'application/json');
+    void download('riffle-matches.json', text);
   }
 
   function seat(game: Game): string {
@@ -32,6 +32,7 @@
 
 <section id="matches" aria-labelledby="matches-heading">
   <h2 id="matches-heading">{t('matches.heading')}</h2>
+  <p class="explain">{t('matches.unsaved')}</p>
   {#if view.matches.length === 0}
     <p>{t('matches.none')}</p>
   {:else}

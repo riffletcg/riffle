@@ -142,8 +142,4 @@ FAB_SECTIONS = {
 }
 
 # The rules the engine has for Flesh and Blood that no scenario cites yet.
-FAB_BUILT = """
-1.0 1.2 1.3 1.6 1.7 1.8 1.9 1.12 2.2 2.7 2.10 2.11 2.14 2.15 3.4 3.7 3.8 3.9 3.13 5.4
-6.1 6.4 6.6 8.1.5 8.1.7 8.2.5 8.3.6 8.3.7 8.5.1 8.5.4 8.5.5 8.5.6 8.5.7 8.5.8 8.5.15
-8.5.19 8.5.20 9.4
-"""
+FAB_BUILT = ""

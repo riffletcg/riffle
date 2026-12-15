@@ -32,5 +32,9 @@ tauri-plugin-single-instance = "2.5"
 tauri-plugin-updater = "2.14"
 tauri-plugin-window-state = "2.5"
 
+# The core dump limit. The updater already builds on rustix, so this adds no crate.
+[target.'cfg(unix)'.dependencies]
+rustix = { version = "1", features = ["process"] }
+
 [lints]
 workspace = true

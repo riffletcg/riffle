@@ -14,7 +14,7 @@ use riffle_engine::scenario::{self, Answers, Expectations, Script, counted, is_t
 use riffle_engine::{Asked, Choice, Chooser, Decision, Game, Object, ObjectId, Zone};
 use serde::Deserialize;
 
-use crate::deck::{LEGENDS, format, problems};
+use crate::deck::{LEGENDS, Legend, format, problems};
 use crate::rules::{controlled, life};
 use crate::{Deck, PHASES, RULES, combat, end_phase, equipped, start, turn};
 use riffle_engine::Word;
@@ -137,6 +137,22 @@ pub struct DeckCheck {
     cards: Vec<Copies>,
     #[serde(default)]
     problems: Vec<String>,
+    /// The heroes' Living Legend points the deck is checked against, in place of those the
+    /// crate was built with.
+    #[serde(default)]
+    legends: Option<Vec<Points>>,
+}
+
+/// A hero's Living Legend points, as `curation/living_legend/fab.toml` gives them.
+#[derive(Clone, Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Points {
+    hero: String,
+    #[serde(default)]
+    young: bool,
+    points: u32,
+    #[serde(default)]
+    weapons: Vec<String>,
 }
 
 #[derive(Clone, Debug, Deserialize)]
@@ -491,7 +507,21 @@ impl DeckCheck {
                 deck.cards
                     .extend(std::iter::repeat_n(cards.get(&listed.card)?, listed.copies));
             }
-            let mut found: Vec<&str> = problems(format, &deck, LEGENDS)
+            let weapons: Vec<Vec<&str>> = (self.legends.iter().flatten())
+                .map(|given| given.weapons.iter().map(String::as_str).collect())
+                .collect();
+            let given: Option<Vec<Legend>> = self.legends.as_ref().map(|legends| {
+                (legends.iter().zip(&weapons))
+                    .map(|(given, weapons)| Legend {
+                        hero: &given.hero,
+                        young: given.young,
+                        points: given.points,
+                        weapons,
+                    })
+                    .collect()
+            });
+            let legends = given.as_deref().unwrap_or(LEGENDS);
+            let mut found: Vec<&str> = problems(format, &deck, legends)
                 .iter()
                 .map(|problem| problem.code)
                 .collect();

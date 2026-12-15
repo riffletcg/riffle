@@ -108,8 +108,15 @@ impl Game {
                         permit.way.as_deref() == way && self.turn >= permit.turn
                     })
                 };
-                let castable =
-                    self.rules.zones.hands().contains(&zone) || commander || permitted(None);
+                // A keyword may give leave to cast the card from where it is, as retrace does
+                // from the graveyard. Wherever the card may be cast from, an alternative cost
+                // of the hand may be paid there too, unless only from a hand (118.9).
+                let in_hand = self.rules.zones.hands().contains(&zone);
+                let leave = !in_hand
+                    && chars.abilities.iter().any(|ability| {
+                        matches!(&**ability, Ability::CastFrom { from, .. } if *from == zone)
+                    });
+                let castable = in_hand || commander || permitted(None) || leave;
                 // A split card with fuse may be cast from a hand as both its halves.
                 let fused =
                     !barred && split && zone == Zone::HAND && chars.has_keyword(word!("fuse")) && {
@@ -144,10 +151,12 @@ impl Game {
                                 Ability::AlternativeCost {
                                     name,
                                     from,
+                                    hand_only,
                                     permitted: needs,
                                     sorcery,
                                     ..
-                                } if *from == zone
+                                } if (*from == zone
+                                    || *from == Zone::HAND && castable && !hand_only)
                                     && (!needs || permitted(Some(name)))
                                     && (!sorcery || own_time) =>
                                 {

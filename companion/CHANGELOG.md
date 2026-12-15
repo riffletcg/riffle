@@ -34,4 +34,9 @@ Work in progress goes under **Unreleased** and moves into a version heading at r
 ### Changed
 - The Wilson interval comes from the core's mathematics, and the companion no longer depends on the engine's runner.
 - Signed out, the companion saves none of the person's games: it holds them in memory while it runs and writes no `history.sqlite`. The files it writes are its own: `settings.json`, and the window's size and place in `window-state.json`.
+- When it starts, the companion removes the `history.sqlite` in which earlier versions kept the person's games unencrypted, overwriting its contents first, or removing it and its journals as they are when it cannot be opened, so that a stale file never stops the companion from starting; and it removes any download an earlier version left staged in the program's cache folder.
+- A download is written only where the person chooses: the program holds it in memory until the person answers where to save it. The program writes the held logs of an unchecked client version itself, so the client's own lines no longer pass through the page. The web view no longer stages a download in the program's cache folder, and saves none itself.
+- The core's local database keeps its temporary work, such as a large sort, in memory, so the games held in memory never reach a temporary file.
+- On Linux and macOS the program, and on Linux the web view processes it starts, make no core dump, which would hold the games kept in memory.
+- Signed out, the Matches section says the matches are not saved, whether or not any has been read.
 - `settings.json` is written whole or not at all, through a file beside it that then takes its place, so a crash while saving can no longer leave a file that stops the companion from starting.

@@ -17,19 +17,23 @@
 //! here sends them anywhere.
 
 use std::collections::BTreeMap;
+use std::ffi::OsString;
+use std::fs;
+use std::io::ErrorKind;
+use std::path::Path;
 
 use riffle_core_api::{Code, Problem};
 use riffle_core_api::{
     GameLog, LoggedDeck, LoggedDraft, LoggedGame, LoggedInventory, LoggedMatch, LoggedPick,
     RankReading,
 };
-use riffle_core_store::{Result as Stored, Row, Store, Tables};
+use riffle_core_store::{FILES, Result as Stored, Row, Store, Tables};
 use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 
-use crate::Result;
 use crate::clients::Client;
+use crate::{Error, Result};
 
 pub const MATCHES: &str = "matches";
 pub const DECKS: &str = "decks";
@@ -39,6 +43,9 @@ pub const COUNTERS: &str = "client_counters";
 pub const COLLECTIONS: &str = "collection_snapshots";
 /// Finished matches the person chose to share that have not been sent yet.
 pub const UNSENT: &str = "unsent_matches";
+/// The file in the companion's folder where earlier versions kept the person's games,
+/// unencrypted.
+const EARLIER: &str = "history.sqlite";
 
 /// Something read from a client's log, with what it takes to know where it came from.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -285,6 +292,35 @@ impl History {
         Ok(Self {
             store: Store::open(":memory:")?,
         })
+    }
+
+    /// Remove the games an earlier version saved in the companion's folder, overwriting
+    /// them before the database's files are removed. A signed-out person's games were
+    /// never synced, so they are kept nowhere else, and signed out nothing is saved.
+    ///
+    /// A database that cannot be opened to be overwritten still has its files removed,
+    /// so that a stale file never keeps the companion from starting.
+    pub fn remove_earlier(folder: &Path) -> Result<()> {
+        let path = folder.join(EARLIER);
+        if path.exists() {
+            let name = path.to_str();
+            let name = name.ok_or_else(|| Error::file(&path, "the path is not text"));
+            let destroyed = name.and_then(|name| Ok(Store::destroy(name)?));
+            if let Err(error) = destroyed {
+                let shown = path.display();
+                eprintln!("riffle-companion: {shown} is removed without overwriting: {error}");
+                for suffix in FILES {
+                    let mut file = OsString::from(&path);
+                    file.push(suffix);
+                    if let Err(error) = fs::remove_file(&file)
+                        && error.kind() != ErrorKind::NotFound
+                    {
+                        return Err(Error::file(Path::new(&file), error));
+                    }
+                }
+            }
+        }
+        Ok(())
     }
 
     /// Keep what a reading of a client's log holds, all of it or none of it. Gives the

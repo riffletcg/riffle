@@ -5,7 +5,8 @@
   "status": "tested",
   "tests": [
     "commander-damage",
-    "commander-tax"
+    "commander-tax",
+    "evoked-from-the-command-zone"
   ],
   "behaviour": {
     "name": "Second Commander",

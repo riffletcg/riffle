@@ -38,6 +38,10 @@ RAN = {
 }
 CREATED = datetime(2026, 12, 2, 13, 0, tzinfo=UTC)
 BOLT = "312d8960-d4db-51bb-ad0f-3e32d7744b4f"
+ISLAND = "e4eaa8d1-325c-5b78-a106-684a9e487fa8"
+MOUNTAIN = "6249d41d-59e0-5489-8047-7ea075838c63"
+HAND_WRITTEN = {BOLT, ISLAND, MOUNTAIN}
+"""The golden items with a hand-written behaviour in engine/behaviours/mtg."""
 SOL_RING = "268a79bb-a878-5926-8b86-3af97d552149"
 LANGUAGE = json.loads(
     (release.ROOT / "engine/contracts/behaviours/behaviour.schema.json").read_text()
@@ -128,12 +132,17 @@ def test_each_golden_magic_item_is_parsed_or_named_as_needing_the_engine(at, tmp
     )
 
     assert set(held) == set(items)
-    assert set(parsed) == set(items) - {BOLT}
-    assert held[BOLT]["source"] == "hand-written" and held[BOLT]["status"] == "tested"
+    assert set(parsed) == set(items) - HAND_WRITTEN
+    assert {
+        key for key, document in held.items() if document["source"] == "hand-written"
+    } == HAND_WRITTEN
+    assert held[BOLT]["status"] == "tested"
     assert (
         held[SOL_RING]["source"] == "parsed" and held[SOL_RING]["status"] == "written"
     )
-    assert {document["source"] for key, document in held.items() if key != BOLT} == {
+    assert {
+        document["source"] for key, document in held.items() if key not in HAND_WRITTEN
+    } == {
         "parsed",
         "needs_engine_change",
     }

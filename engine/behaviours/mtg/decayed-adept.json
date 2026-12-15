@@ -1,0 +1,28 @@
+{
+  "language_version": "0.5.0",
+  "item_id": "decayed-adept",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "keyword-decayed",
+    "keyword-decayed-cannot-block"
+  ],
+  "behaviour": {
+    "name": "Decayed Adept",
+    "cost": "{B}",
+    "types": [
+      "creature"
+    ],
+    "subtypes": [
+      "adept"
+    ],
+    "power": 2,
+    "toughness": 2,
+    "abilities": [
+      {
+        "kind": "keyword",
+        "keyword": "decayed"
+      }
+    ]
+  }
+}

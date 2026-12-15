@@ -95,7 +95,8 @@ fn the_programs_crates_depend_only_on_what_is_listed_here() {
     // page. Of the other plugins, the dialogs ask where to save a download and show
     // messages; the single instance finds a running copy through the system (a named
     // mutex on Windows, the session bus on Linux, a socket file on a Mac); and the window
-    // state keeps the main window's size and place in a file the window lists.
+    // state keeps the main window's size and place in a file the window lists. Rustix,
+    // which the updater already builds on, turns core dumps off on Linux and macOS.
     assert_eq!(
         dependencies("crates/companion/Cargo.toml"),
         names(&[
@@ -113,6 +114,7 @@ fn the_programs_crates_depend_only_on_what_is_listed_here() {
         dependencies("crates/app/Cargo.toml"),
         names(&[
             "riffle-companion",
+            "rustix",
             "serde_json",
             "tauri",
             "tauri-build",
@@ -177,7 +179,8 @@ fn each_window_may_ask_the_program_only_for_what_it_shows() {
             "allow-view",
             "allow-set-tournament-mode",
             "allow-set-log",
-            "allow-held-log",
+            "allow-download",
+            "allow-download-held-log",
             listens[0],
             listens[1]
         ])

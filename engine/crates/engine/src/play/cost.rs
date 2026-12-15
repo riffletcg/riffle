@@ -29,8 +29,34 @@ pub(super) enum Given {
 }
 
 impl Game {
-    /// The costs of casting a card one way: the alternative when one is named, and every
-    /// additional cost that must be paid or, with `chosen`, that the player chose to pay.
+    /// The leave a card is cast by from where it is, by its name: a keyword's leave to cast
+    /// it from that zone, as retrace's and jump-start's are, unless the way it is cast
+    /// gives leave itself, as flashback's cost and an effect that casts it do.
+    pub(super) fn leave(
+        &self,
+        card: ObjectId,
+        chars: &Chars,
+        alternative: Option<&str>,
+    ) -> Option<String> {
+        let zone = self.object(card)?.zone;
+        let own_leave = chars.abilities.iter().any(|ability| match &**ability {
+            Ability::AlternativeCost { name, from, .. } => {
+                Some(name.as_str()) == alternative && *from == zone
+            }
+            _ => false,
+        });
+        if own_leave || alternative == Some(WITHOUT_PAYING) {
+            return None;
+        }
+        chars.abilities.iter().find_map(|ability| match &**ability {
+            Ability::CastFrom { name, from, .. } if *from == zone => Some(name.clone()),
+            _ => None,
+        })
+    }
+
+    /// The costs of casting a card one way: the alternative when one is named, the cost of
+    /// the leave it is cast by, and every additional cost that must be paid or, with
+    /// `chosen`, that the player chose to pay. The leave's name is among those chosen.
     pub(super) fn costs(
         &self,
         chars: &Chars,
@@ -50,16 +76,21 @@ impl Game {
             None => Cost::default(),
         }];
         for ability in chars.abilities.iter() {
-            if let Ability::AdditionalCost {
-                name,
-                cost,
-                optional,
-                repeat,
-            } = &**ability
-            {
-                let chose = chosen.iter().filter(|paid| *paid == name).count();
-                let times = if *repeat || *optional { chose } else { 1 };
-                costs.extend(std::iter::repeat_n(cost.clone(), times));
+            let chose = |name: &String| chosen.iter().filter(|paid| *paid == name).count();
+            match &**ability {
+                Ability::AdditionalCost {
+                    name,
+                    cost,
+                    optional,
+                    repeat,
+                } => {
+                    let times = if *repeat || *optional { chose(name) } else { 1 };
+                    costs.extend(std::iter::repeat_n(cost.clone(), times));
+                }
+                Ability::CastFrom { name, cost, .. } if chose(name) > 0 => {
+                    costs.push(cost.clone());
+                }
+                _ => {}
             }
         }
         Some(costs)

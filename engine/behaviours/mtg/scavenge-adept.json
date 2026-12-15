@@ -1,0 +1,30 @@
+{
+  "language_version": "0.5.0",
+  "item_id": "scavenge-adept",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "keyword-scavenge"
+  ],
+  "behaviour": {
+    "name": "Scavenge Adept",
+    "cost": "{1}{G}",
+    "types": [
+      "creature"
+    ],
+    "subtypes": [
+      "adept"
+    ],
+    "power": 3,
+    "toughness": 2,
+    "abilities": [
+      {
+        "kind": "keyword",
+        "keyword": "scavenge",
+        "cost": {
+          "mana": "{2}{G}"
+        }
+      }
+    ]
+  }
+}

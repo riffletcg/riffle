@@ -25,7 +25,7 @@ from typing import Any
 
 from riffle.analysis import charts, mana, statistics
 from riffle.analysis.report import SHOWN, Decision, Report, Source, Table
-from riffle.analysis.running import Analysis, Context, Parameter
+from riffle.analysis.running import LISTS, Analysis, Context, Parameter
 from riffle.lists import Kept
 
 COSTS = (1, 2, 3, 4)
@@ -34,15 +34,10 @@ COSTS = (1, 2, 3, 4)
 A spell of more counts as the last, one of none as the first."""
 MOST_MULLIGANS = 3
 """The most mulligans taken; the hand after the last is kept."""
-COMMANDER = "commander"
 REFERENCE = ("a reference deck: 60 cards, 24 lands, midrange", (24, 4, 12, 12, 8))
 """A 60-card deck of 24 lands and 4, 12, 12, and 8 spells of mana value 1 to 4.
 
 It is solved in every run."""
-KARSTEN_SOURCE = Source(
-    "Frank Karsten, keep and bottoming rules for the London mulligan (2022)",
-    "the rule as this report's decisions state it; the article is still to be pinned",
-)
 RULES_SOURCE = Source(
     "Magic: The Gathering Comprehensive Rules, 103.5 (mulligans) and 103.8 (the first "
     "draw)",
@@ -63,6 +58,11 @@ class Rules:
         if commander:
             return cls((0, *range(MOST_MULLIGANS + 1)), True)
         return cls(tuple(range(MOST_MULLIGANS + 1)), not on_the_play)
+
+    @property
+    def free(self) -> bool:
+        """Say whether the first mulligan is free: the first two looks bottom none."""
+        return self.bottoms[:2] == (0, 0)
 
 
 @dataclass(frozen=True)
@@ -206,7 +206,8 @@ def karsten_bottom(hand: Sequence[int], k: int) -> tuple[int, ...]:
 
     With one to bottom, a spell if the hand holds three or more, else a land; with two,
     two spells if four or more, a spell and a land if three, else two lands; with three,
-    toward three lands and one spell.
+    toward three lands and one spell. His spells have no cost, so which spell goes is
+    this analysis's choice.
     """
     lands, spells = hand[0], sum(hand[1:])
     if k == 0:
@@ -225,8 +226,17 @@ def karsten_bottom(hand: Sequence[int], k: int) -> tuple[int, ...]:
     return tuple(bottom)
 
 
-def karsten_keeps(kept: Sequence[int], k: int) -> bool:
-    """Say whether Karsten's rule keeps a hand, by its lands after bottoming k cards."""
+def karsten_keeps(kept: Sequence[int], k: int, free: bool = False) -> bool:
+    """Say whether Karsten's rule keeps a hand, by its lands after bottoming k cards.
+
+    Args:
+        kept: The hand after bottoming, by kind, lands first.
+        k: The cards bottomed.
+        free: Whether the hand is the seven before a free mulligan, which his rule
+            also sends back with two lands.
+    """
+    if free:
+        return kept[0] not in (0, 1, 2, 6, 7)
     mulligans = {0: (0, 1, 6, 7), 1: (0, 1, 5, 6), 2: (0, 1, 5)}
     return kept[0] not in mulligans.get(k, ())
 
@@ -257,7 +267,7 @@ def solve(counts: Sequence[int], rules: Rules, value: Value) -> Solved:
             theirs = tuple(
                 h - b for h, b in zip(hand, karsten_bottom(hand, k), strict=True)
             )
-            keeps = last or karsten_keeps(theirs, k)
+            keeps = last or karsten_keeps(theirs, k, look == 0 and rules.free)
             worth = keep_value(theirs, library, rules.draw_first, value)
             karsten[look] += p * (worth if keeps else karsten[look + 1])
             if look == 0:
@@ -354,10 +364,7 @@ def read(kept: Kept) -> Deck:
             counts[min(max(mana.mana_value(each.card), COSTS[0]), COSTS[-1])] += (
                 each.copies
             )
-    commander = kept.format == COMMANDER or any(
-        line.top == COMMANDER for line in kept.lines
-    )
-    return Deck(kept.name, kept.format, tuple(counts), commander, left_out)
+    return Deck(kept.name, kept.format, tuple(counts), mana.commander(kept), left_out)
 
 
 def analyse(
@@ -519,7 +526,7 @@ def analyse(
         tables,
         drawn,
         _decisions(value),
-        [KARSTEN_SOURCE, RULES_SOURCE],
+        [mana.KARSTEN_SOURCE, RULES_SOURCE],
         seed=seed,
         generator=statistics.GENERATOR,
     )
@@ -567,10 +574,13 @@ def _decisions(value: Value) -> list[Decision]:
         ),
         Decision(
             "Karsten's rule",
-            "mulligan seven cards with 0, 1, 6, or 7 lands, six with 0, 1, 5, or 6, "
-            "five with 0, 1, or 5; bottom spells, the costliest first, as his rule "
-            "says",
-            "Karsten's keep and bottoming rules for the London mulligan",
+            "mulligan seven cards with 0, 1, 6, or 7 lands, and the seven before a "
+            "free mulligan with 0, 1, 2, 6, or 7; six with 0, 1, 5, or 6; five with 0, "
+            "1, or 5; keep four; bottom spells or lands as his rule says, the "
+            "costliest spell first",
+            "the rule Karsten's 2022 tables of coloured sources assume, stated in "
+            "that article; which spell goes is this analysis's choice, since his have "
+            "no cost",
             "Another published rule",
         ),
         Decision(
@@ -608,7 +618,7 @@ ANALYSIS = Analysis(
     "mulligan",
     "The exact London mulligan for each list, against Karsten's keep rule and never "
     "mulliganing.",
-    ("search", "catalog", "private"),
+    LISTS,
     run,
     (
         Parameter(

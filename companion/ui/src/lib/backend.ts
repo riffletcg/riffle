@@ -7,8 +7,16 @@ export const view = () => invoke<View>('view');
 export const overlay = () => invoke<Overlay>('overlay');
 export const guess = () => invoke<Guess | null>('guess');
 
-/** The logs of a client version not yet checked, held to download. */
-export const heldLog = (client: string) => invoke<string>('held_log', {client});
+/**
+ * Offers the person a file to keep. The program asks where it goes and writes
+ * it there and nowhere else, so nothing is saved unless they choose a place.
+ */
+export const download = (name: string, text: string) =>
+  invoke<void>('download', {name, text});
+
+/** Offers, as `download` does, the logs held of a client version not yet checked. */
+export const downloadHeldLog = (client: string, name: string) =>
+  invoke<void>('download_held_log', {client, name});
 
 export const setTournamentMode = (on: boolean) =>
   invoke<void>('set_tournament_mode', {on});

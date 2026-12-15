@@ -362,22 +362,29 @@ def test_every_card_is_one_item_whatever_it_is_printed_on(two_days):
         "Akki Lavarunner // Tok-Tok, Volcano Born",
         "Black Lotus",
         "Bonecrusher Giant // Stomp",
+        "Brainstorm",
         "Bruna, the Fading Light",
+        "Counterspell",
         "Delver of Secrets // Insectile Aberration",
         "Fire // Ice",
         "Gisela, the Broken Blade",
         "Inspiring Captain",
         "Invasion of Zendikar // Awakened Skyclave",
+        "Island",
         "Krenko's Command",
         "Lightning Bolt",
+        "Mountain",
+        "Ponder",
+        "Preordain",
         "Sol Ring",
         VALKI,
+        "Volcanic Island",
     ]
     assert (
         len(rows(two_days, "items"))
         == len(rows(two_days, "cards"))
         == len(rows(two_days, "mtg_cards"))
-        == 18
+        == 25
     )
 
 
@@ -678,7 +685,7 @@ def test_a_set_counts_each_collector_number_its_printings_hold_now_once(two_days
 
     # Test Set's 10 is printed in three languages, and its twin and German printings are
     # gone.
-    assert one(two_days, "sets", code="tst")["card_count"] == len(numbers["tst"]) == 11
+    assert one(two_days, "sets", code="tst")["card_count"] == len(numbers["tst"]) == 14
     assert {row["code"]: row["card_count"] for row in rows(two_days, "sets")} == {
         code: len(held) for code, held in numbers.items()
     }
@@ -1189,5 +1196,5 @@ def test_a_build_that_lost_rows_or_lacks_a_known_item_is_held_and_the_catalog_st
         "keeps_rows_printings_",
         "keeps_rows_products_",
     } <= lost
-    assert len(rows(root, "printings")) == 27
-    assert len(rows(root, "printings", made.id)) < 27
+    assert len(rows(root, "printings")) == 34
+    assert len(rows(root, "printings", made.id)) < 34

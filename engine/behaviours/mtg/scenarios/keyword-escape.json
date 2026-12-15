@@ -1,0 +1,86 @@
+{
+  "name": "keyword-escape",
+  "rules": [
+    "702.138a",
+    "702.138c",
+    "601.2f"
+  ],
+  "about": "A card with escape may be cast from its owner's graveyard for its escape cost, which exiles other cards from the graveyard. A creature that escaped enters with the counters it escapes with. Without enough other cards it cannot be cast so.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Mountain",
+          "Mountain"
+        ],
+        "graveyard": [
+          "Escape Adept",
+          "Grizzly Bears",
+          "Forest"
+        ]
+      },
+      {}
+    ]
+  },
+  "steps": [
+    {
+      "expect": {
+        "can": [
+          {
+            "player": 0,
+            "cast": "Escape Adept"
+          }
+        ]
+      }
+    },
+    {
+      "cast": {
+        "player": 0,
+        "card": "Escape Adept",
+        "alternative": "escape",
+        "choose": [
+          {
+            "object": "Grizzly Bears"
+          }
+        ]
+      }
+    },
+    {
+      "expect": {
+        "stack": [
+          "Escape Adept"
+        ],
+        "graveyard": [
+          0,
+          0
+        ],
+        "zones": [
+          {
+            "card": "Grizzly Bears",
+            "zone": "exile"
+          },
+          {
+            "card": "Forest",
+            "zone": "exile"
+          }
+        ]
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "battlefield": [
+          {
+            "name": "Escape Adept",
+            "power": 3,
+            "counters": {
+              "+1/+1": 1
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

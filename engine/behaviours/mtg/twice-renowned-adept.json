@@ -1,0 +1,32 @@
+{
+  "language_version": "0.5.0",
+  "item_id": "twice-renowned-adept",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "keyword-renown"
+  ],
+  "behaviour": {
+    "name": "Twice-Renowned Adept",
+    "cost": "{2}{W}",
+    "types": [
+      "creature"
+    ],
+    "subtypes": [
+      "adept"
+    ],
+    "power": 1,
+    "toughness": 1,
+    "abilities": [
+      {
+        "kind": "keyword",
+        "keyword": "double strike"
+      },
+      {
+        "kind": "keyword",
+        "keyword": "renown",
+        "amount": 1
+      }
+    ]
+  }
+}

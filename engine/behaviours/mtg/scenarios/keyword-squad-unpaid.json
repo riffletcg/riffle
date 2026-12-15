@@ -1,0 +1,44 @@
+{
+  "name": "keyword-squad-unpaid",
+  "rules": [
+    "702.157a",
+    "603.4"
+  ],
+  "about": "A creature with squad cast without its squad cost paid makes no copies.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Plains",
+          "Plains"
+        ],
+        "hand": [
+          "Squad Adept"
+        ]
+      },
+      {}
+    ]
+  },
+  "steps": [
+    {
+      "cast": {
+        "player": 0,
+        "card": "Squad Adept"
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "stack": [],
+        "battlefield": [
+          {
+            "name": "Squad Adept",
+            "count": 1
+          }
+        ]
+      }
+    }
+  ]
+}

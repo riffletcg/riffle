@@ -6,8 +6,12 @@
   "tests": [
     "colours-from-the-mana-cost",
     "keyword-bolster",
+    "keyword-casualty",
+    "keyword-decayed-cannot-block",
     "keyword-fear",
-    "keyword-rampage"
+    "keyword-rampage",
+    "keyword-scavenge",
+    "keyword-training"
   ],
   "behaviour": {
     "name": "Black Adept",

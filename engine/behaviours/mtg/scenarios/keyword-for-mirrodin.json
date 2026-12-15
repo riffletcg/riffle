@@ -1,0 +1,60 @@
+{
+  "name": "keyword-for-mirrodin",
+  "rules": [
+    "702.163a",
+    "301.5c"
+  ],
+  "about": "When an Equipment with For Mirrodin! enters, it makes a 2/2 red Rebel creature token and is attached to it.",
+  "setup": {
+    "players": [
+      {
+        "battlefield": [
+          "Plains",
+          "Plains"
+        ],
+        "hand": [
+          "Rebel Blade"
+        ]
+      },
+      {}
+    ]
+  },
+  "steps": [
+    {
+      "cast": {
+        "player": 0,
+        "card": "Rebel Blade"
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "stack": [
+          "ability of Rebel Blade"
+        ]
+      }
+    },
+    {
+      "resolve": {}
+    },
+    {
+      "expect": {
+        "stack": [],
+        "battlefield": [
+          {
+            "name": "Rebel",
+            "token": true,
+            "power": 3,
+            "toughness": 3
+          },
+          {
+            "name": "Rebel Blade",
+            "attached_to": "Rebel"
+          }
+        ]
+      }
+    }
+  ]
+}
