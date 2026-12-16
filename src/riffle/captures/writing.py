@@ -10,18 +10,24 @@ and synced to disk, read back from the file, checked against the body's SHA-256,
 only then given a line in the month's journal. A crash between the two leaves a record
 without a line, which the next writer to open the file finds and indexes; a crash inside
 the first leaves a broken end, which is moved beside the file and cut off. Nothing else
-in a record file ever changes: a file takes records until it is full, and then a new one
-is started.
+in a record file changes, but for pruning: a file takes records until it is full, and
+then a new one is started.
 
 A fetch whose body is the feed's last capture again is written as a revisit, which
-points at that capture and holds no second copy. The writer decides that from the index,
-whatever the caller believed. A writer opened to replay a record of the past writes each
+points at that capture and holds no second copy, except for a source whose captures are
+pruned, which keeps every body whole. The writer decides that from the index, whatever
+the caller believed. A writer opened to replay a record of the past writes each
 capture and attempt at most once, however often it is run.
 
 An answer that keeps no capture (an error with its body, a throttle, a 304, an answer
 cut short) is written whole, with its request, to the exchange log: record files of
 their own beside the captures', which no index line names and the attempt line points
 at.
+
+Pruning is the one deletion, and only for a source in ``pruning.PRUNABLE``: once a newer
+whole reading of a paged feed is kept, the writer deletes the older captures, writes
+their record files, journals, and attempt lines again without them, and deletes the rows
+parsed from them.
 """
 
 import itertools
@@ -34,7 +40,7 @@ from pathlib import Path
 from types import TracebackType
 from typing import NamedTuple, Self
 
-from riffle.captures import index, log, records
+from riffle.captures import index, log, pruning, records
 from riffle.captures.index import Capture, Index
 from riffle.captures.log import Attempt
 from riffle.captures.places import LAYOUT_VERSION, Month, Store, month, store
@@ -337,7 +343,9 @@ class Writer:
             again = self.index.same(draft.feed, draft.at, sha256)
             if again is not None:
                 return Written(again, False)
-        if draft.kind == records.RESPONSE:
+        # A revisit would point at a capture that pruning deletes, so a source whose
+        # captures are pruned keeps every body whole.
+        if draft.kind == records.RESPONSE and self.source not in pruning.PRUNABLE:
             last = self.index.last(draft.feed, draft.at)
             if last is not None and last.sha256 == sha256:
                 first = self.index.original(last)
@@ -496,6 +504,115 @@ class Writer:
             mime=mime,
         )
         return self._keep(replace(draft, conversion=what, refers_to=refers_to))
+
+    def prune(self, feed: str, before: datetime) -> list[Capture]:
+        """Delete every capture of a paged feed made before a time, and what holds it.
+
+        That is each capture of the feed and of its further pages, with the request that
+        asked for it and its index line; each answer the feed's attempts before then
+        kept in the exchange log; the rows a build parsed from those captures; and any
+        torn bytes set aside beside the source's files. An attempt line that named a
+        record deleted stays, and names none. The source's files are mended first, so a
+        record a crash left without its index line is found. A run stopped partway
+        leaves index lines whose records are gone, which fsck finds and the next pruning
+        deletes.
+
+        Returns:
+            The captures deleted.
+
+        Raises:
+            NotPrunable: The source is not one whose captures may be deleted.
+        """
+        if self.source not in pruning.PRUNABLE:
+            raise pruning.NotPrunable(
+                f"{self.source}'s captures are kept for good: only those of "
+                f"{', '.join(sorted(pruning.PRUNABLE))} are ever deleted"
+            )
+        self.repair()
+        gone = [
+            capture
+            for capture in self.index.captures()
+            if pruning.within(feed, capture.feed) and capture.at < before
+        ]
+        dropped = {capture.record for capture in gone} | {
+            attempt.exchange
+            for attempt in log.read(self.store, self.source)
+            if attempt.exchange is not None
+            and pruning.within(feed, attempt.feed)
+            and attempt.started < before
+        }
+        folders = [
+            self.store.warcs(self.source, at) for at in self.store.recorded(self.source)
+        ]
+        folders += [
+            self.store.exchanges(self.source, at)
+            for at in self.store.exchanged(self.source)
+        ]
+        changed = []
+        for folder in folders:
+            changed += [
+                path for path in record_files(folder) if pruning.rewrite(path, dropped)
+            ]
+            for torn in folder.glob(f"*{SUFFIX}.torn-*"):
+                torn.unlink()
+        self._reindex(changed, dropped)
+        self._unpoint(dropped)
+        self.index = Index.load(self.store, self.source)
+        left = {capture.sha256 for capture in self.index.captures()}
+        for capture in gone:
+            if capture.sha256 not in left:
+                for parsed in self.layout.parsed.glob(
+                    f"{self.source}/*/{capture.sha256}.parquet"
+                ):
+                    parsed.unlink()
+        return gone
+
+    def _reindex(self, changed: list[Path], dropped: set[str]) -> None:
+        """Write the journals again without the records dropped.
+
+        A record left in a file that was written again is named where it now is.
+        """
+        moved = {
+            index.parse(line, self.store.name, path).record: line
+            for path in changed
+            if path.exists() and path.is_relative_to(self.store.warc)
+            for line in index.lines(self.store, path)
+        }
+        for at in self.store.indexed(self.source):
+            journal = self.store.journal(self.source, at)
+            lines = files.read_lines(journal)
+            kept = [
+                moved.get(record, line)
+                for line in lines
+                if (record := index.parse(line, self.store.name, journal).record)
+                not in dropped
+            ]
+            if kept != lines:
+                ordered = self.store.sorted(self.source, at)
+                if kept:
+                    files.atomic_write(journal, "".join(line + "\n" for line in kept))
+                    if ordered.exists():
+                        index.write_sorted(self.store, self.source, at)
+                else:
+                    journal.unlink()
+                    ordered.unlink(missing_ok=True)
+
+    def _unpoint(self, dropped: set[str]) -> None:
+        """Write the attempt lines again that name a record dropped, naming none."""
+        for at in self.store.attempted(self.source):
+            path = self.store.attempts(self.source, at)
+            lines = files.read_lines(path)
+            kept = []
+            for line in lines:
+                attempt = log.parse(line, path)
+                unpointed = replace(
+                    attempt,
+                    record=None if attempt.record in dropped else attempt.record,
+                    exchange=None if attempt.exchange in dropped else attempt.exchange,
+                )
+                kept.append(line if unpointed == attempt else unpointed.line())
+            if kept != lines:
+                files.atomic_write(path, "".join(line + "\n" for line in kept))
 
     def _seen(self, attempt: Attempt) -> bool:
         """Say whether a replay finds the attempt on record; never without a replay."""

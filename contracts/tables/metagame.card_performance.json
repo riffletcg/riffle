@@ -361,7 +361,7 @@
   },
   {
    "key": "description",
-   "value": "How each card does in the games people shared with Riffle's database, a format and a month at a time."
+   "value": "How each card does in the games people shared with Riffle's database, a format and a month at a time; empty until a feed carries the cards seen in a shared game."
   },
   {
    "key": "key",
