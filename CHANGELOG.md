@@ -154,6 +154,8 @@ Work in progress goes under **Unreleased** and moves into a version heading at r
 - Tell the owner when a scheduled job fails. `notify = ["<command>", "<word>"]` in the config names a command. A run whose output is not a terminal and that exits with a failure runs it with one more word, such as `riffle watch manapool exited 1: Mana Pool singles failed`. The notice is sent once for each run of failures: a job that keeps failing says nothing more until it has run clean. The run itself sends it, so launchd's jobs and systemd's are told of alike, and the installed jobs don't change. A notice that can't be sent is a `failure notice` warning in the job's log, and the next failed run tries again; the command gets 60 seconds. A run killed outright sends nothing.
 
 ### Fixed
+- The cutover test reads the status on a fixed day; it read the real clock, so it failed once 14 days had passed since its shadow's day.
+- The layout test counts only the files git tracks, so a file a person's global ignore file hides, which the tests cannot see from their own home, no longer fails it.
 - A backup's snapshot carries the job's clock (`restic backup --time`), so a drill picks the snapshot from before the time it names by the time the job ran.
 - The tests pass from the pre-push hook: git's hook variables (`GIT_DIR` and the rest) no longer aim the tests' own repositories at the checkout's.
 - fsck reports a record whose gzip member does not unpack as damaged; warcio had read such bytes as an uncompressed record, so now and then it reported the record lost.
