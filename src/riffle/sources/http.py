@@ -5,7 +5,8 @@ the whole fetch, and a size limit. A redirect is not followed: it is an answer l
 other, so nothing is fetched from a host nobody named. A request to a host the source's
 definition does not list is refused before it is sent. The body is handed back exactly
 as received, still compressed when the server compressed it; ``decoded`` unpacks a copy,
-bounded, for code that needs to look inside.
+bounded, for code that needs to look inside. The request handed back is the one sent,
+with the value of any credential it carried left out, so no record holds one.
 
 A caller may give the client a rule, ``permit``, that is asked before every request and
 answers with why the request may not go, or with nothing. robots.txt is obeyed this way,
@@ -34,6 +35,9 @@ CONTACT = "https://github.com/riffletcg/riffle"
 """Where a source reaches the project: the live repository, with no redirect between."""
 TIMEOUT = 60.0
 DEADLINE = 900.0
+CREDENTIALS = frozenset({"authorization"})
+"""Request headers whose values are sent and never recorded."""
+WITHHELD = "withheld"
 
 
 def user_agent() -> str:
@@ -76,6 +80,14 @@ class Sent:
 def _pairs(raw: Sequence[tuple[bytes, bytes]]) -> Headers:
     return tuple(
         (name.decode("latin-1"), value.decode("latin-1")) for name, value in raw
+    )
+
+
+def _withheld(headers: Headers) -> Headers:
+    """Return request headers as they are recorded: a credential's value left out."""
+    return tuple(
+        (name, WITHHELD if name.lower() in CREDENTIALS else value)
+        for name, value in headers
     )
 
 
@@ -140,7 +152,7 @@ class Client:
         built = self._http.build_request(
             "GET", url, headers={"Accept": accept, **(headers or {})}
         )
-        request = Request("GET", url, _pairs(built.headers.raw))
+        request = Request("GET", url, _withheld(_pairs(built.headers.raw)))
         parts = urlsplit(url)
         if parts.scheme != "https" or parts.hostname not in self.hosts:
             where = parts.hostname or url
