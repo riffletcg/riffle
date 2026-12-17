@@ -11,7 +11,7 @@ from riffle.captures import places
 from riffle.captures.log import Attempt
 from riffle.captures.writing import MIGRATION, Writer
 from riffle.cli.cutover import _commands
-from riffle.common import files, hashing
+from riffle.common import files, hashing, times
 from riffle.jobs import cutover, tools
 from tests.cli.conftest import lines, riffle
 from tests.cli.test_jobs import TABLE
@@ -113,6 +113,8 @@ def test_the_shadow_reads_in_the_day_compares_and_the_status_has_evidence_for_th
     monkeypatch.setattr(
         cutover, "feeds", lambda datasets, root: {each: {FEED} for each in datasets}
     )
+    # The status counts 14 days from the shadow's day, so it is read the day after.
+    monkeypatch.setattr(times, "now", lambda: NOW + timedelta(days=1))
     where = ("--data-dir", tmp_path / "data")
     before = riffle("cutover", "status", *where)
 
