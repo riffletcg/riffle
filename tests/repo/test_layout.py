@@ -122,6 +122,7 @@ TOP_LEVEL = {
     ".githooks",
     ".github",
     ".gitignore",
+    ".gitattributes",
 }
 
 

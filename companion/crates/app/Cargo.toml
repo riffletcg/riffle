@@ -36,5 +36,16 @@ tauri-plugin-window-state = "2.5"
 [target.'cfg(unix)'.dependencies]
 rustix = { version = "1", features = ["process"] }
 
+# Windows Error Reporting's setting for this process, and the web view's crash dump folder.
+# The window toolkit already builds on both, so they add no crate; webview2-com is held to
+# its version, whose types the toolkit hands over.
+[target.'cfg(windows)'.dependencies]
+webview2-com = "0.39"
+windows = { version = "0.62", features = [
+    "Win32_Foundation",
+    "Win32_System_ErrorReporting",
+    "Win32_System_Threading",
+] }
+
 [lints]
 workspace = true

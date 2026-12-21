@@ -38,5 +38,7 @@ Work in progress goes under **Unreleased** and moves into a version heading at r
 - A download is written only where the person chooses: the program holds it in memory until the person answers where to save it. The program writes the held logs of an unchecked client version itself, so the client's own lines no longer pass through the page. The web view no longer stages a download in the program's cache folder, and saves none itself.
 - The core's local database keeps its temporary work, such as a large sort, in memory, so the games held in memory never reach a temporary file.
 - On Linux and macOS the program, and on Linux the web view processes it starts, make no core dump, which would hold the games kept in memory.
+- On Windows the program keeps its heap, where the games are held, out of what Windows Error Reporting collects, and removes the crash dumps the web view's processes write, when it starts and each time one of them fails. The README says what this leaves out of the program's hands.
+- On Windows, a log its client moved aside and began again within a few seconds is read from the top. It was told from the old one by when it was made, which Windows carries over to a new file of the same name; it is now told by the file's number, as on Linux and macOS.
 - Signed out, the Matches section says the matches are not saved, whether or not any has been read.
 - `settings.json` is written whole or not at all, through a file beside it that then takes its place, so a crash while saving can no longer leave a file that stops the companion from starting.

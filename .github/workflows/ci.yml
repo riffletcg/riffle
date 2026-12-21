@@ -391,14 +391,21 @@ jobs:
       - run: pnpm test:e2e
 
   # The companion's library and window, and its pages. Tauri builds against WebKitGTK on
-  # Linux, and the window's crate builds the pages in ui/dist into the program.
+  # Linux, and the window's crate builds the pages in ui/dist into the program. Windows
+  # follows a log and keeps memory out of crash dumps with code of its own, so the Rust
+  # runs there too; the pages are the same everywhere and are checked once.
   companion:
-    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - name: Install Tauri's system libraries
+        if: runner.os == 'Linux'
         run: |
           sudo apt-get update
           sudo apt-get install -y libwebkit2gtk-4.1-dev build-essential libssl-dev librsvg2-dev libxdo-dev
@@ -421,17 +428,22 @@ jobs:
       - run: cargo clippy -p riffle-companion -p riffle-companion-app --all-targets -- -D warnings
       - run: cargo test -p riffle-companion -p riffle-companion-app
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        if: runner.os == 'Linux'
         with:
           path: ~/.cache/ms-playwright
           key: playwright-${{ runner.os }}-${{ hashFiles('companion/pnpm-lock.yaml') }}
       # The pages run in Chromium and in WebKit, the two engines the program's web view uses.
       - run: pnpm exec playwright install --with-deps chromium webkit
+        if: runner.os == 'Linux'
         working-directory: companion
       - run: pnpm lint
+        if: runner.os == 'Linux'
         working-directory: companion
       - run: pnpm check
+        if: runner.os == 'Linux'
         working-directory: companion
       - run: pnpm test
+        if: runner.os == 'Linux'
         working-directory: companion
 
   workers:
