@@ -1,0 +1,3 @@
+# Every checkout has the repository's own bytes: tests compare logs and written files byte for
+# byte, and Git on Windows would otherwise rewrite their line endings.
+* -text

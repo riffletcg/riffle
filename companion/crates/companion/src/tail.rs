@@ -12,7 +12,7 @@
 //! one look, with the same first bytes, shows none of them and is read as a continuation;
 //! a client's first bytes are the same at every start, so this is the one case missed.
 
-use std::fs::{File, Metadata};
+use std::fs::File;
 use std::io::{self, ErrorKind, Read, Seek, SeekFrom};
 use std::path::{Path, PathBuf};
 
@@ -37,7 +37,7 @@ pub enum Change {
 
 /// A file as it was last seen.
 struct Seen {
-    file: Option<u128>,
+    file: u128,
     head: Vec<u8>,
     read: u64,
 }
@@ -49,20 +49,22 @@ pub struct Tail {
     seen: Option<Seen>,
 }
 
-/// What tells one file from another at the same path: on Unix its device and number, which
-/// a file moved aside keeps and its replacement does not share.
+/// What tells one file from another at the same path: its device and number, which a file
+/// moved aside keeps and its replacement does not share.
 #[cfg(unix)]
-fn file(metadata: &Metadata) -> Option<u128> {
+fn identity(log: &File) -> io::Result<u128> {
     use std::os::unix::fs::MetadataExt;
-    Some(u128::from(metadata.dev()) << 64 | u128::from(metadata.ino()))
+    let metadata = log.metadata()?;
+    Ok(u128::from(metadata.dev()) << 64 | u128::from(metadata.ino()))
 }
 
-/// What tells one file from another at the same path: elsewhere, when it was made.
-#[cfg(not(unix))]
-fn file(metadata: &Metadata) -> Option<u128> {
-    let made = metadata.created().ok()?;
-    let since = made.duration_since(std::time::UNIX_EPOCH).ok()?;
-    Some(since.as_nanos())
+/// What tells one file from another at the same path: its volume and number, as on Unix.
+/// When it was made does not: for some seconds after a file is moved aside, Windows gives
+/// a new file of its name the time the old one was made.
+#[cfg(windows)]
+fn identity(log: &File) -> io::Result<u128> {
+    let file = winapi_util::file::information(log)?;
+    Ok(u128::from(file.volume_serial_number()) << 64 | u128::from(file.file_index()))
 }
 
 impl Tail {
@@ -98,7 +100,7 @@ impl Tail {
         }
         let mut head = Vec::new();
         log.by_ref().take(HEAD).read_to_end(&mut head)?;
-        let file = file(&metadata);
+        let file = identity(&log)?;
         let followed = self.seen.take().filter(|seen| {
             seen.file == file && metadata.len() >= seen.read && head.starts_with(&seen.head)
         });

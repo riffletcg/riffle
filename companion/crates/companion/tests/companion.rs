@@ -857,15 +857,16 @@ fn the_pages_are_tested_on_what_the_library_gives_for_the_made_up_session() {
 
     let folder = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../tests/fixtures");
     let write = std::env::var_os("RIFFLE_COMPANION_FIXTURES").is_some_and(|ask| ask == "write");
-    let home = computer.folder.path().display().to_string();
+    // Windows parts a path with backslashes, which JSON writes twice.
+    let slashed = |text: &str, backslash: &str| text.replace(backslash, "/");
+    let home = slashed(&computer.folder.path().display().to_string(), "\\");
     let fixtures = [
         ("view.json", serde_json::to_string_pretty(&view)),
         ("overlay.json", serde_json::to_string_pretty(&overlay)),
         ("guess.json", serde_json::to_string_pretty(&guess)),
     ];
     for (name, given) in fixtures {
-        let given = given
-            .expect("it is written as JSON")
+        let given = slashed(&given.expect("it is written as JSON"), r"\\")
             .replace(&home, "/made-up")
             + "\n";
         assert_nothing_private(&given, name);
