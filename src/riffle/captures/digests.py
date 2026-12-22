@@ -3,7 +3,8 @@
 A digest file lists, for each index journal that gained lines since the digest before
 it, which lines those are and their SHA-256, and ends with one SHA-256 over the list.
 Journals only grow, so a digest stays checkable for as long as the store is kept: the
-same lines must still hash the same. It names no card and no source's content, only
+same lines must still hash the same. The journals of a source whose captures are pruned
+lose lines, so no digest covers them. It names no card and no source's content, only
 hashes, so the private stores are in it too.
 
     digests/<yyyy>/<mm>/<dd>.txt
@@ -20,6 +21,7 @@ from datetime import date
 from pathlib import Path
 
 from riffle.captures.places import stores
+from riffle.captures.pruning import PRUNABLE
 from riffle.common import files, hashing
 from riffle.common.errors import Unreadable
 from riffle.common.files import Layout
@@ -131,7 +133,10 @@ def write(day: date, *, root: Path | None = None) -> Digest:
             covered[span.journal] = max(covered.get(span.journal, 0), span.last)
     spans = []
     for held in stores(layout):
-        for path in sorted(held.root.glob("index/*/*/*.journal")):
+        journals = held.root.glob("index/*/*/*.journal")
+        for path in sorted(
+            each for each in journals if each.parents[1].name not in PRUNABLE
+        ):
             name = path.relative_to(layout.root).as_posix()
             lines = files.read_lines(path)
             done = covered.get(name, 0)

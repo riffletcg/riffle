@@ -1,8 +1,9 @@
 """What each source's provider shares: asking via one client and settling the answer.
 
 A provider module subclasses ``FeedSource`` and says only what is its own: which feeds
-it has beyond the fixed ones, how to tell cheaply that a feed is new, and how to read a
-successful answer for its stamp, for emptiness, and for anything missing.
+it has beyond the fixed ones, how a page of a list served a page at a time names the
+next, how to tell cheaply that a feed is new, and how to read a successful answer for
+its stamp, for emptiness, and for anything missing.
 """
 
 import json
@@ -12,7 +13,7 @@ from typing import Any
 
 from riffle.common import times
 from riffle.sources import bodies
-from riffle.sources.contract import Check, Feed, Fetched, Known, Request, Stamp
+from riffle.sources.contract import Check, Feed, Fetched, Known, Pages, Request, Stamp
 from riffle.sources.definition import Definition
 from riffle.sources.http import Client, Exchange, Undecodable, decoded
 from riffle.sources.outcomes import Reading, settle
@@ -88,15 +89,22 @@ class Source:
         asked = self.known.asked(feed)
         return asked is not None and self.clock() - asked < timedelta(seconds=seconds)
 
+    def headers(self, feed: Feed) -> dict[str, str]:
+        """Return the headers of the source's own that a request for a feed carries."""
+        return {}
+
     def ask(
         self, feed: Feed, read: Callable[[Exchange], Reading], head: int | None = None
     ) -> Fetched:
         """Request a feed with its last capture's ETag, and settle the answer."""
+        headers = self.headers(feed)
         etag = self.state.etag(feed.name)
+        if etag and head is None:
+            headers["If-None-Match"] = etag
         exchange = self.client.ask(
             feed.url,
             accept=feed.accept,
-            headers={"If-None-Match": etag} if etag and head is None else None,
+            headers=headers,
             max_bytes=feed.max_bytes,
             head=head,
         )
@@ -188,6 +196,44 @@ class FeedSource(Source):
             if self.is_terms(feed)
             else super().reader(feed)
         )
+
+    def next_page(self, listed: Feed, page: Any) -> str | None:
+        """Return where the page after a kept page of a list is; None after the last.
+
+        A source that serves its lists a page at a time says how a page names the next.
+        """
+        return None
+
+    def pages(self, listed: str) -> list[Feed]:
+        """List a paged list's further pages, each named by the page kept before it.
+
+        They are listed up to the list's limit, its option ``<list>_pages_max``.
+        """
+        first = self.definition.feed(listed)
+        pages: list[Feed] = []
+        before = listed
+        for number in range(2, int(self.definition.option(f"{listed}_pages_max")) + 1):
+            more = self.next_page(first, self.kept(before))
+            if more is None:
+                break
+            pages.append(
+                Feed(
+                    f"{listed}/{number}",
+                    more,
+                    first.accept,
+                    first.max_bytes,
+                    needs=before,
+                )
+            )
+            before = pages[-1].name
+        return pages
+
+    def paged(self, listed: str) -> Pages:
+        """Return a paged list's pages as its kept pages name them, and if they end."""
+        names = (listed, *(page.name for page in self.pages(listed)))
+        last = self.kept(names[-1])
+        ends = self.next_page(self.definition.feed(listed), last) is None
+        return Pages(names, last is not None and ends)
 
     def named(self, url: str) -> Feed | None:
         """Return the feed kept under an address, among those the source lists now."""
