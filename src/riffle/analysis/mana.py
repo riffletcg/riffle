@@ -8,11 +8,16 @@ land making either colour can pay, which keeps the core's matching of pips to la
 exact. A Phyrexian pip is generic, since life can pay it; X is nothing. A pip the core
 cannot hold, such as ``{2/W}`` or snow, leaves the card out, and the analyses count it.
 
-What a land makes is what the catalog says, but for two kinds of land whose mana depends
-on the list. A land that makes nothing itself and searches for lands, such as Polluted
-Delta or Evolving Wilds, makes what the lands of the list it can find make, as Karsten
-counts a fetch. A land that makes its commander's colour identity, such as Command
-Tower, makes that identity in a Commander list and nothing in another.
+What a land makes is what the catalog says, but for kinds of land whose mana depends on
+the list or the game. A land that makes nothing itself and searches for lands, such as
+Polluted Delta or Evolving Wilds, makes what the lands of the list it can find make, as
+Karsten counts a fetch. A land that makes its commander's colour identity, such as
+Command Tower, makes that identity in a Commander list and nothing in another; so does a
+land that makes what an opponent's lands could, such as Exotic Orchard, which Karsten
+counts as three-fourths of a source of any colour in a pod of four. A land that makes
+what another land of yours could, such as Reflecting Pool, makes no colour of its own:
+it copies a colour another land in play makes, so it helps only a spell of more than one
+coloured pip.
 """
 
 import re
@@ -44,6 +49,10 @@ _SEARCH = re.compile(
     re.IGNORECASE,
 )
 _IDENTITY = re.compile(r"commander.s colou?r identity", re.IGNORECASE)
+_OPPONENTS = re.compile(
+    r"that a land an opponent controls could produce", re.IGNORECASE
+)
+_YOURS = re.compile(r"that an? \w+ you control could produce", re.IGNORECASE)
 KARSTEN_SOURCE = Source(
     "Frank Karsten, How Many Sources Do You Need to Consistently Cast Your Spells? A "
     "2022 Update, TCGplayer, 2 August 2022, updated 13 February 2025",
@@ -190,7 +199,10 @@ def identity(kept: Kept) -> frozenset[str]:
     """Return the colours a commander-identity land makes in a list.
 
     They are a Commander list's commanders' colour identity, or its main deck's when it
-    names no commander; another list's are none.
+    names no commander; another list's are none. A land that makes what an opponent's
+    lands could makes the same: in a pod it counts, to the nearest whole land, as a
+    source of any colour, and the identity's are the only colours the list's spells ask
+    for.
     """
     if not commander(kept):
         return frozenset()
@@ -214,8 +226,11 @@ def made(
         lands: The list's lands, which a land that searches may find.
         commanders: What a commander-identity land makes in the list (``identity``).
     """
-    if _IDENTITY.search(card.fields.get("text") or ""):
+    text = card.fields.get("text") or ""
+    if _IDENTITY.search(text) or _OPPONENTS.search(text):
         return commanders
+    if _YOURS.search(text):
+        return makes(card) - set(WUBRG)
     searched = search(card)
     if searched is not None and not makes(card):
         return frozenset().union(

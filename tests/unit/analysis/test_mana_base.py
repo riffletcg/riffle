@@ -54,6 +54,22 @@ TOWER = searching(
     "{T}: Add one mana of any color in your commander's color identity.",
     "WUBRG",
 )
+ORCHARD = searching(
+    "Exotic Orchard",
+    "{T}: Add one mana of any color that a land an opponent controls could produce.",
+    "WUBRG",
+)
+POOL = searching(
+    "Reflecting Pool",
+    "{T}: Add one mana of any type that a land you control could produce.",
+    "WUBRG",
+)
+GOND = searching(
+    "Gond Gate",
+    "Gates you control enter untapped.\n{T}: Add {C}.\n{T}: Add one mana of any color "
+    "that a Gate you control could produce.",
+    "WUBRGC",
+)
 VOLCANIC = Card(
     "Volcanic Island",
     "Volcanic Island",
@@ -192,24 +208,47 @@ def test_a_fetch_makes_the_colours_of_the_lands_in_the_list_it_can_find():
     )
 
 
-def test_a_commander_identity_land_makes_the_commander_s_colours_and_elsewhere_none():
+def test_command_tower_and_exotic_orchard_make_the_commander_s_colours_elsewhere_none():
+    # Karsten counts Exotic Orchard in a pod as three-fourths of a source of any colour,
+    # a whole source to the nearest land; against one opponent, none.
     commander = Card(
         "Captain",
         "Captain",
         {"type": "Legendary Creature — Human", "color_identity": ["u", "r"]},
     )
     cards = {
-        each.name: each for each in (TOWER, land("Island", "U"), spell("X", "{U}"))
+        each.name: each
+        for each in (TOWER, ORCHARD, land("Island", "U"), spell("X", "{U}"))
     }
-    main = {"Command Tower": 1, "Island": 36, "X": 62}
+    main = {"Command Tower": 1, "Exotic Orchard": 1, "Island": 35, "X": 62}
 
     played = read(kept("tower", main, commander=[commander], cards=cards))
     elsewhere = read(kept("tower", main, format="vintage", cards=cards))
 
-    assert [mana.label(each.makes) for each in played.classes] == ["UR", "U"]
+    assert [(mana.label(each.makes), each.count) for each in played.classes] == [
+        ("UR", 2),
+        ("U", 35),
+    ]
     assert [
         (mana.label(each.makes), each.count, each.floor) for each in elsewhere.classes
-    ] == [("none", 1, 1), ("U", 36, 0)]
+    ] == [("none", 2, 2), ("U", 35, 0)]
+
+
+def test_a_land_copying_your_lands_makes_no_colour_so_a_one_drop_needs_an_island():
+    # A Reflecting Pool copies a colour another land in play makes, so only an Island
+    # among the seven cards seen casts a blue one-drop: 8 Islands of the 20 lands.
+    cards = [POOL, GOND, land("Island", "U"), land("Mountain", "R"), spell("Op", "{U}")]
+    held = deck(
+        {"Reflecting Pool": 4, "Gond Gate": 1, "Island": 8, "Mountain": 7, "Op": 40},
+        cards,
+    )
+
+    found = chance(held, held.own, held.spells[0], Settings())
+
+    assert [
+        (mana.label(each.makes), each.count, each.floor) for each in held.classes
+    ] == [("none", 4, 4), ("C", 1, 1), ("U", 8, 0), ("R", 7, 0)]
+    assert Fraction(found.exact) == seen_one(60, 8, 7) / seen_one(60, 20, 7)
 
 
 def test_the_shortfall_counts_each_colour_one_more_for_a_spell_of_two_and_together():
