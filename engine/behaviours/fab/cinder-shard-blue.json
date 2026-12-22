@@ -8,6 +8,9 @@
   ],
   "behaviour": {
     "name": "Cinder Shard",
+    "colours": [
+      "blue"
+    ],
     "supertypes": [],
     "types": [
       "resource"

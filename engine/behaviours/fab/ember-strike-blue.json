@@ -11,8 +11,10 @@
     "fab-a-deck-of-the-hero-s-cards",
     "fab-a-defense-reaction",
     "fab-a-flip-card",
+    "fab-a-hero-metatype",
     "fab-a-hero-with-no-life-loses",
     "fab-a-living-legend-is-retired",
+    "fab-a-macro",
     "fab-a-replacement-effect",
     "fab-a-split-card",
     "fab-a-static-ability",
@@ -28,6 +30,7 @@
     "fab-battleworn-and-temper",
     "fab-blade-break",
     "fab-both-heroes-at-zero-draw",
+    "fab-colour",
     "fab-dominate",
     "fab-go-again-on-an-action",
     "fab-go-again-on-an-attack",
@@ -38,15 +41,22 @@
     "fab-nothing-is-pitched-that-is-not-needed",
     "fab-overpower",
     "fab-piercing",
+    "fab-pitch-as-an-effect",
     "fab-pitching-pays-a-cost",
     "fab-playing-from-the-arsenal",
+    "fab-power-is-set-before-it-is-added-to",
+    "fab-replacement-effects-apply-by-kind",
     "fab-start-of-game",
     "fab-the-end-phase",
+    "fab-the-turn-player-selects-who-replaces-first",
     "fab-three-players"
   ],
   "behaviour": {
     "name": "Ember Strike",
     "cost": "{1}",
+    "colours": [
+      "blue"
+    ],
     "supertypes": [],
     "types": [
       "action"

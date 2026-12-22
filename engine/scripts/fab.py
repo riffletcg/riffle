@@ -26,16 +26,32 @@ def item(card):
     return f"{slug}-{qualifier(card)}" if qualifier(card) else slug
 
 
-def card(name, kinds, classes=("generic",), subtypes=(), abilities=(), **values):
+def card(
+    name,
+    kinds,
+    classes=("generic",),
+    subtypes=(),
+    abilities=(),
+    metatypes=(),
+    **values,
+):
     """Make a card; its classes and talents are supertypes, as a type box lists them.
 
-    A generic card's type box says so, and it has no supertypes (2.14.1a).
+    A generic card's type box says so, and it has no supertypes (2.14.1a). Its metatypes
+    come first in the type box (2.6.3). A card with a pitch has the colour strip that
+    pitch is printed with (2.1.2a).
     """
-    kind_words = " ".join(word.title() for word in [*classes, *kinds, *subtypes])
+    kind_words = " ".join(
+        word.title() for word in [*metatypes, *classes, *kinds, *subtypes]
+    )
     supertypes = [word for word in classes if word != "generic"]
     made = dict(
         name=name, type=kind_words, supertypes=supertypes, types=list(kinds), **values
     )
+    if "pitch" in values:
+        made["colours"] = [COLOURS[values["pitch"]]]
+    if metatypes:
+        made["metatypes"] = list(metatypes)
     if subtypes:
         made["subtypes"] = list(subtypes)
     if abilities:
@@ -43,7 +59,7 @@ def card(name, kinds, classes=("generic",), subtypes=(), abilities=(), **values)
     return made
 
 
-def attack(name, cost, power, pitch, *abilities):
+def attack(name, cost, power, pitch, *abilities, **values):
     """Make a generic attack action card that defends for 2."""
     return card(
         name,
@@ -54,6 +70,7 @@ def attack(name, cost, power, pitch, *abilities):
         power=power,
         defense=2,
         pitch=pitch,
+        **values,
     )
 
 
@@ -406,7 +423,7 @@ CARDS = [
                 "effect": {
                     "replacement": {
                         "event": {"damage": {"to": "you"}},
-                        "with": {"plus": -1},
+                        "with": {"prevent": 1},
                     }
                 },
             }
@@ -522,6 +539,185 @@ CARDS = [
             }
         ],
     ),
+    card(
+        "Crimson Edge",
+        ["attack reaction"],
+        cost="{0}",
+        defense=2,
+        pitch=1,
+        abilities=[
+            does(
+                {
+                    "continuous": {
+                        "affects": {"target": 0},
+                        "modify": [{"add_power_toughness": [2, 0]}],
+                    }
+                },
+                targets=[{"objects": {**ATTACKING["objects"], "colours": ["red"]}}],
+            )
+        ],
+    ),
+    card(
+        "Tithe",
+        ["action"],
+        cost="{0}",
+        defense=2,
+        pitch=3,
+        abilities=[does({"pitch": {"count": 2}}), kw("go again")],
+    ),
+    attack("Chaos Courier", "{0}", 3, 1, traits=["Agents of Chaos"]),
+    card(
+        "Call the Agents",
+        ["action"],
+        cost="{0}",
+        defense=2,
+        pitch=3,
+        abilities=[
+            does({"search": {"filter": {"traits": ["Agents of Chaos"]}}}),
+            kw("go again"),
+        ],
+    ),
+    card(
+        "Dawnblade Rite",
+        ["action"],
+        classes=("light", "warrior"),
+        metatypes=["Aria"],
+        cost="{0}",
+        defense=2,
+        pitch=2,
+    ),
+    card(
+        "Sanctum of Dawn",
+        ["macro"],
+        abilities=[
+            {
+                "kind": "static",
+                "effect": {
+                    "replacement": {
+                        "event": {"damage": {"to": "you"}},
+                        "with": {"prevent": 1},
+                    }
+                },
+            }
+        ],
+    ),
+    card(
+        "Raze",
+        ["instant"],
+        cost="{0}",
+        pitch=3,
+        abilities=[
+            does(
+                {"destroy": {"what": {"target": 0}}},
+                targets=[{"objects": {"not_types": ["hero"]}}],
+            )
+        ],
+    ),
+    card(
+        "Recall",
+        ["instant"],
+        cost="{0}",
+        pitch=3,
+        abilities=[
+            does(
+                {"return": {"what": {"target": 0}, "to": "hand"}},
+                targets=[{"objects": {"not_types": ["hero"], "owner": "you"}}],
+            )
+        ],
+    ),
+    card(
+        "Frostbite",
+        ["action"],
+        subtypes=["aura"],
+        cost="{0}",
+        pitch=3,
+        abilities=[
+            {
+                "kind": "static",
+                "effect": {
+                    "continuous": {
+                        "affects": {"each": {"attacking": True, "controller": "you"}},
+                        "modify": [{"cant_gain": ["go again"]}],
+                    }
+                },
+            }
+        ],
+    ),
+    card(
+        "Sap",
+        ["instant"],
+        cost="{0}",
+        pitch=3,
+        abilities=[
+            does(
+                {
+                    "continuous": {
+                        "affects": {"target": 0},
+                        "modify": [{"lose": ["go again"]}],
+                    }
+                },
+                targets=[{"objects": {"attacking": True}}],
+            )
+        ],
+    ),
+    card(
+        "Leaden Weight",
+        ["instant"],
+        cost="{0}",
+        pitch=3,
+        abilities=[
+            does(
+                {
+                    "continuous": {
+                        "affects": {"target": 0},
+                        "modify": [{"set_power_toughness": [1, 0]}],
+                    }
+                },
+                targets=[{"objects": {"attacking": True}}],
+            )
+        ],
+    ),
+    card(
+        "Searing Brand",
+        ["action"],
+        subtypes=["aura"],
+        cost="{0}",
+        pitch=3,
+        abilities=[
+            {
+                "kind": "static",
+                "effect": {
+                    "replacement": {
+                        "event": {
+                            "damage": {
+                                "source": {"controller": "you"},
+                                "to": "opponents",
+                            }
+                        },
+                        "with": {"times": 2},
+                    }
+                },
+            }
+        ],
+    ),
+    card(
+        "Dampening Ward",
+        ["action"],
+        subtypes=["aura"],
+        cost="{0}",
+        pitch=3,
+        abilities=[
+            {
+                "kind": "static",
+                "effect": {
+                    "replacement": {
+                        "event": {"damage": {"to": "you"}},
+                        "with": {"plus": -1},
+                    }
+                },
+            }
+        ],
+    ),
 ]
 
 
@@ -581,11 +777,16 @@ def can(player, name, back=False):
     return {"player": player, "play": name}
 
 
-def scenario(name, rules, about, players, steps, step=None):
-    """Make a scenario: its rules, what it shows, the players' sides, and its steps."""
+def scenario(name, rules, about, players, steps, step=None, active=0):
+    """Make a scenario: its rules, what it shows, the players' sides, and its steps.
+
+    The turn is player 0's unless `active` names another.
+    """
     setup = {"players": players}
     if step:
         setup = {"step": step, "players": players}
+    if active:
+        setup = {"active": active, **setup}
     return {
         "name": name,
         "rules": rules,
@@ -1453,7 +1654,7 @@ SCENARIOS = [
     ),
     scenario(
         "fab-a-replacement-effect",
-        ["6.4.1", "6.4.2", "6.4.9", "6.4.10", "6.4.10a", "7.5.5b"],
+        ["6.4.1", "6.4.2", "6.4.10", "6.4.10a", "6.4.10i", "7.5.5b"],
         "An aura that prevents 1 of the damage each time its player would be dealt "
         "damage replaces the hit of the red Ember Strike with one of 3, which is still "
         "a hit.",
@@ -1752,6 +1953,248 @@ SCENARIOS = [
             ),
             deck("commoner", "brisk-recruit", pool(2), legends=[RECRUIT_RETIRED]),
             deck("ll", "aria-edge-of-dawn", pool(3), legends=[ARIA_RETIRED]),
+        ],
+    ),
+    scenario(
+        "fab-colour",
+        ["2.1.1", "2.1.2", "2.1.2a"],
+        "An attack reaction that targets a red attack reads the colour strip: the "
+        "weapon, printed with no pitch and no colour strip, is no red attack, so the "
+        "reaction cannot be played on it, and the red Ember Strike is one, so it gets "
+        "+2 power and hits for 6.",
+        [
+            seat(
+                arena=["training-blade"],
+                hand=["crimson-edge-red", RED, BLUE],
+                actions=2,
+            ),
+            seat(),
+        ],
+        [
+            activate(0, "training-blade", PITCH_BLUE),
+            passes(times=3),
+            expect(step="reaction", cannot=[can(0, "crimson-edge-red")]),
+            passes(times=2),
+            expect(step="resolution", life=[40, 39]),
+            play(0, RED),
+            passes(times=3),
+            expect(step="reaction", can=[can(0, "crimson-edge-red")]),
+            play(0, "crimson-edge-red"),
+            passes(times=2),
+            expect(step="damage", life=[40, 33]),
+        ],
+    ),
+    scenario(
+        "fab-pitch-as-an-effect",
+        ["8.5.44", "3.14.1", "1.13.3"],
+        "An action that pitches two cards puts the two its player chooses into the "
+        "pitch zone, and the player gains the resource points they are worth: 1 for "
+        "the red Ember Strike and 3 for the blue, the yellow staying in hand.",
+        [seat(hand=["tithe-blue", RED, YELLOW, BLUE]), seat()],
+        [
+            play(0, "tithe-blue"),
+            passes({"pitch": RED}, {"pitch": BLUE}),
+            expect(
+                pitch=[2, 0],
+                resources=[4, 0],
+                hand=[1, 0],
+                actions=[1, 0],
+                zones=[
+                    {"card": RED, "zone": "pitch"},
+                    {"card": BLUE, "zone": "pitch"},
+                    {"card": YELLOW, "zone": "hand"},
+                ],
+            ),
+        ],
+    ),
+    scenario(
+        "fab-pitch-needs-every-card",
+        ["8.5.44a"],
+        "An effect that pitches two cards from a hand of one fails as a whole: the red "
+        "Ember Strike is not pitched, and no resource point is gained.",
+        [seat(hand=["tithe-blue", RED]), seat()],
+        [
+            play(0, "tithe-blue"),
+            passes(),
+            expect(
+                pitch=[0, 0],
+                resources=[0, 0],
+                hand=[1, 0],
+                zones=[{"card": RED, "zone": "hand"}],
+            ),
+        ],
+    ),
+    scenario(
+        "fab-a-trait",
+        ["2.13.1", "2.13.2", "2.13.3", "2.13.4"],
+        "An action that searches the deck for a card with the Agents of Chaos trait "
+        "finds only the one card that has it, though the red Ember Strikes above it "
+        "are attacks as well; the trait adds no rules, and the card it found attacks "
+        "as any other does.",
+        [
+            seat(
+                hand=["call-the-agents-blue"],
+                deck=[RED, RED, "chaos-courier-red"],
+            ),
+            seat(),
+        ],
+        [
+            play(0, "call-the-agents-blue"),
+            passes(),
+            expect(
+                hand=[1, 0],
+                deck=[2, 0],
+                zones=[{"card": "chaos-courier-red", "zone": "hand"}],
+            ),
+            play(0, "chaos-courier-red"),
+            passes(times=TO_RESOLUTION),
+            expect(life=[40, 37]),
+        ],
+    ),
+    scenario(
+        "fab-a-hero-metatype",
+        ["2.6.1", "2.6.2", "2.6.3", "2.6.6"],
+        "A card whose hero-metatype is Aria may be in a deck for Aria, Edge of Dawn, "
+        "and not in one for another hero, though that hero's classes are the card's.",
+        [seat(), seat()],
+        [
+            deck(
+                "cc",
+                "aria-edge-of-dawn",
+                pool(3, ("dawnblade-rite-yellow", 1), (RED, 2)),
+            ),
+            deck(
+                "blitz",
+                "brisk-recruit",
+                pool(2, ("dawnblade-rite-yellow", 1), (RED, 1)),
+                "fab.not_metatype",
+            ),
+        ],
+    ),
+    scenario(
+        "fab-a-macro",
+        ["1.5.1", "1.5.1a", "1.5.1b", "1.5.2", "1.5.3"],
+        "A macro in the arena is no card and has no owner. Its controller, as the "
+        "rules of play give it, is the one its prevention works for: the red Ember "
+        "Strike hits that player's hero for 3. Its controller cannot return it to "
+        "their hand as a permanent they own, and destroyed, it goes to no graveyard "
+        "but leaves the game. No deck may hold one.",
+        [
+            seat(hand=[RED, BLUE, "raze-blue"]),
+            seat(macros=["sanctum-of-dawn"], hand=["recall-blue"]),
+        ],
+        [
+            expect(arena=[1, 2], cannot=[can(1, "recall-blue")]),
+            play(0, RED),
+            passes(times=4),
+            expect(step="damage", life=[40, 37]),
+            passes(times=2),
+            expect(step="action"),
+            play(0, "raze-blue"),
+            passes(),
+            expect(arena=[1, 1], graveyard=[2, 0]),
+            deck(
+                "cc",
+                "aria-edge-of-dawn",
+                pool(3, ("sanctum-of-dawn", 1), (RED, 2)),
+                "fab.macro_in_deck",
+            ),
+        ],
+    ),
+    scenario(
+        "fab-an-effect-that-stops-a-property-being-added",
+        ["6.3.1", "6.3.7"],
+        "An aura that says the attacks its player controls can't gain go again applies "
+        "before the effects that would give it: Quick Jab keeps the go again it is "
+        "printed with, but Follow Through, after Quick Jab, gets the combo's +3 power "
+        "and not its go again.",
+        [
+            seat(
+                arena=["frostbite-blue"], hand=["quick-jab-red", "follow-through-red"]
+            ),
+            seat(),
+        ],
+        [
+            play(0, "quick-jab-red"),
+            passes(times=TO_RESOLUTION),
+            expect(step="resolution", life=[40, 37], actions=[1, 0]),
+            play(0, "follow-through-red"),
+            passes(times=TO_RESOLUTION),
+            expect(step="resolution", life=[40, 32], actions=[0, 0]),
+        ],
+    ),
+    scenario(
+        "fab-removing-a-property-keeps-what-effects-added",
+        ["6.3.6", "6.2.1"],
+        "An instant that has an attack lose go again takes Quick Jab's printed go "
+        "again, but played later on Follow Through it takes nothing: the go again the "
+        "combo gives was added by another effect, and stays.",
+        [
+            seat(hand=["quick-jab-red", "follow-through-red"], actions=2),
+            seat(hand=["sap-blue", "sap-blue"]),
+        ],
+        [
+            play(0, "quick-jab-red"),
+            passes(times=3),
+            play(1, "sap-blue"),
+            passes(),
+            passes(times=2),
+            expect(step="resolution", life=[40, 37], actions=[1, 0]),
+            play(0, "follow-through-red"),
+            passes(times=3),
+            play(1, "sap-blue", {"target": "follow-through-red"}),
+            passes(),
+            passes(times=2),
+            expect(step="resolution", life=[40, 32], actions=[1, 0]),
+        ],
+    ),
+    scenario(
+        "fab-power-is-set-before-it-is-added-to",
+        ["6.3.2", "6.3.3", "6.3.4"],
+        "An effect that sets an attack's power to 1 applies before one that adds to "
+        "it, whatever their timestamps: the red Ember Strike given +2 power and then "
+        "set to 1 has 3 power, not 1.",
+        [seat(hand=[RED, BLUE, "sharpen-yellow"]), seat(hand=["leaden-weight-blue"])],
+        [
+            play(0, RED),
+            passes(times=3),
+            play(0, "sharpen-yellow"),
+            passes(),
+            play(1, "leaden-weight-blue"),
+            passes(),
+            passes(),
+            expect(step="damage", life=[40, 37]),
+        ],
+    ),
+    scenario(
+        "fab-replacement-effects-apply-by-kind",
+        ["6.5.1", "6.5.4", "6.5.5", "6.5.6", "6.4.9", "6.4.4"],
+        "A standard-replacement effect applies before a prevention effect, whoever "
+        "controls them: the red Ember Strike's 4 damage is doubled by its player's "
+        "aura to 8, and then 1 of it is prevented by the defending player's, so the "
+        "hit is for 7, not 6.",
+        [
+            seat(arena=["bulwark-sigil-blue"]),
+            seat(arena=["searing-brand-blue"], hand=[RED, BLUE]),
+        ],
+        [play(1, RED), passes(times=4), expect(step="damage", life=[33, 40])],
+        active=1,
+    ),
+    scenario(
+        "fab-the-turn-player-selects-who-replaces-first",
+        ["6.5.2", "6.5.2a", "6.5.3"],
+        "When two players' standard-replacement effects could replace one event, the "
+        "turn-player selects the player who applies theirs first: with the defending "
+        "player selected, 1 is taken from the red Ember Strike's 4 damage before the "
+        "attacking player's aura doubles it, and the hit is for 6.",
+        [
+            seat(arena=["searing-brand-blue"], hand=[RED, BLUE]),
+            seat(arena=["dampening-ward-blue"]),
+        ],
+        [
+            play(0, RED),
+            passes({"first": "player 1"}, times=4),
+            expect(step="damage", life=[40, 34]),
         ],
     ),
 ]

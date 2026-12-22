@@ -1,0 +1,54 @@
+{
+  "name": "fab-pitch-needs-every-card",
+  "rules": [
+    "8.5.44a"
+  ],
+  "about": "An effect that pitches two cards from a hand of one fails as a whole: the red Ember Strike is not pitched, and no resource point is gained.",
+  "setup": {
+    "players": [
+      {
+        "hero": "aria-edge-of-dawn",
+        "hand": [
+          "tithe-blue",
+          "ember-strike-red"
+        ]
+      },
+      {
+        "hero": "aria-edge-of-dawn"
+      }
+    ]
+  },
+  "steps": [
+    {
+      "play": {
+        "player": 0,
+        "card": "tithe-blue"
+      }
+    },
+    {
+      "pass": {}
+    },
+    {
+      "expect": {
+        "pitch": [
+          0,
+          0
+        ],
+        "resources": [
+          0,
+          0
+        ],
+        "hand": [
+          1,
+          0
+        ],
+        "zones": [
+          {
+            "card": "ember-strike-red",
+            "zone": "hand"
+          }
+        ]
+      }
+    }
+  ]
+}

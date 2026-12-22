@@ -9,6 +9,9 @@
   "behaviour": {
     "name": "Aria's Radiance",
     "cost": "{0}",
+    "colours": [
+      "red"
+    ],
     "supertypes": [
       "light",
       "warrior"

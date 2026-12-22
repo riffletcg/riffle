@@ -92,8 +92,10 @@
     "fab.deck_size": {"params": [["count", "fewest", "most"]], "raised_by": ["run"], "within": ["run.deck_illegal"]},
     "fab.hero_invalid": {"params": [["card", "young"]], "raised_by": ["run"], "within": ["run.deck_illegal"]},
     "fab.hero_living_legend": {"params": [["card", "points"]], "raised_by": ["run"], "within": ["run.deck_illegal"]},
+    "fab.macro_in_deck": {"params": [["card"]], "raised_by": ["run"], "within": ["run.deck_illegal"]},
     "fab.not_arena": {"params": [["card"]], "raised_by": ["run"], "within": ["run.deck_illegal"]},
     "fab.not_hero_card": {"params": [["card", "class"]], "raised_by": ["run"], "within": ["run.deck_illegal"]},
+    "fab.not_metatype": {"params": [["card", "hero"]], "raised_by": ["run"], "within": ["run.deck_illegal"]},
     "fab.not_specialized": {"params": [["card", "hero"]], "raised_by": ["run"], "within": ["run.deck_illegal"]},
     "fab.signature_weapon": {"params": [["card", "hero"]], "raised_by": ["run"], "within": ["run.deck_illegal"]}
   }

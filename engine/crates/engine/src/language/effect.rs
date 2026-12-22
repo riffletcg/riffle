@@ -46,6 +46,9 @@ pub enum Modification {
     /// The object loses the keywords named.
     Lose(Vec<Word>),
     Gain(Vec<Arc<Ability>>),
+    /// The object can't gain the keywords named: an effect that would give it one gives it
+    /// none, though it keeps one it has apart from such effects (Flesh and Blood's 6.3.7).
+    CantGain(Vec<Word>),
     /// Power and toughness as the object's own text defines them.
     DefinePowerToughness(Amount, Amount),
     /// Base power and toughness are set to these.
@@ -438,6 +441,13 @@ pub enum Effect {
     Intimidate {
         #[serde(default = "defending_player")]
         who: Selector,
+    },
+    /// The controller gives up cards of their choice from hand for the mana they make, as
+    /// a card is given up to pay a cost: Flesh and Blood's pitch (8.5.44). Unless they
+    /// have as many such cards as the count, they give up none (8.5.44a).
+    Pitch {
+        #[serde(default = "one_card")]
+        count: Amount,
     },
     /// Reveal the selected cards where they are (701.20): every player knows what each is
     /// while it stays there. Then do the effects once for each card revealed, which they

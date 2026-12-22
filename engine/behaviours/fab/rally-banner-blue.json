@@ -9,6 +9,9 @@
   "behaviour": {
     "name": "Rally Banner",
     "cost": "{0}",
+    "colours": [
+      "blue"
+    ],
     "supertypes": [],
     "types": [
       "action"

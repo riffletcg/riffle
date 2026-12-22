@@ -9,6 +9,9 @@
   "behaviour": {
     "name": "Heave",
     "cost": "{1}",
+    "colours": [
+      "red"
+    ],
     "supertypes": [],
     "types": [
       "action"

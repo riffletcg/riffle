@@ -15,8 +15,8 @@ use riffle_engine::language::{Behaviour, Zone};
 use riffle_engine::mana::{Mana, Resources, kind};
 use riffle_engine::rng::Stream;
 use riffle_engine::{
-    Choice, Chooser, Decision, Extension, Game, Played, PlayerId, Random, Rules, Seats, Target,
-    What, Zones, zone,
+    Choice, Chooser, Decision, Extension, Game, Interactions, Played, PlayerId, Random, Rules,
+    Seats, Target, What, Zones, zone,
 };
 
 const LIFE: i32 = 10;
@@ -79,6 +79,10 @@ static RULES: Rules = Rules {
     resources: Resources {
         kinds: &[EMBER],
         given_up: None,
+    },
+    interactions: Interactions {
+        replacements_by_kind: false,
+        removals_first: false,
     },
     extension: |players| {
         Arc::new(Toy {

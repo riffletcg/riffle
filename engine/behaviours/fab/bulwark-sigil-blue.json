@@ -4,11 +4,15 @@
   "source": "hand-written",
   "status": "tested",
   "tests": [
-    "fab-a-replacement-effect"
+    "fab-a-replacement-effect",
+    "fab-replacement-effects-apply-by-kind"
   ],
   "behaviour": {
     "name": "Bulwark Sigil",
     "cost": "{0}",
+    "colours": [
+      "blue"
+    ],
     "supertypes": [],
     "types": [
       "action"
@@ -28,7 +32,7 @@
               }
             },
             "with": {
-              "plus": -1
+              "prevent": 1
             }
           }
         }

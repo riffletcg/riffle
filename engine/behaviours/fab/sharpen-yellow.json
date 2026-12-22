@@ -5,14 +5,20 @@
   "status": "tested",
   "tests": [
     "fab-a-deck-of-the-hero-s-cards",
+    "fab-a-hero-metatype",
     "fab-a-living-legend-is-retired",
+    "fab-a-macro",
     "fab-a-split-card",
     "fab-an-attack-reaction",
-    "fab-legendary-and-specialization"
+    "fab-legendary-and-specialization",
+    "fab-power-is-set-before-it-is-added-to"
   ],
   "behaviour": {
     "name": "Sharpen",
     "cost": "{0}",
+    "colours": [
+      "yellow"
+    ],
     "supertypes": [],
     "types": [
       "attack reaction"

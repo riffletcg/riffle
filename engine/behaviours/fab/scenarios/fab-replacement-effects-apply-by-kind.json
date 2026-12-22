@@ -1,0 +1,55 @@
+{
+  "name": "fab-replacement-effects-apply-by-kind",
+  "rules": [
+    "6.5.1",
+    "6.5.4",
+    "6.5.5",
+    "6.5.6",
+    "6.4.9",
+    "6.4.4"
+  ],
+  "about": "A standard-replacement effect applies before a prevention effect, whoever controls them: the red Ember Strike's 4 damage is doubled by its player's aura to 8, and then 1 of it is prevented by the defending player's, so the hit is for 7, not 6.",
+  "setup": {
+    "active": 1,
+    "players": [
+      {
+        "hero": "aria-edge-of-dawn",
+        "arena": [
+          "bulwark-sigil-blue"
+        ]
+      },
+      {
+        "hero": "aria-edge-of-dawn",
+        "arena": [
+          "searing-brand-blue"
+        ],
+        "hand": [
+          "ember-strike-red",
+          "ember-strike-blue"
+        ]
+      }
+    ]
+  },
+  "steps": [
+    {
+      "play": {
+        "player": 1,
+        "card": "ember-strike-red"
+      }
+    },
+    {
+      "pass": {
+        "times": 4
+      }
+    },
+    {
+      "expect": {
+        "step": "damage",
+        "life": [
+          33,
+          40
+        ]
+      }
+    }
+  ]
+}

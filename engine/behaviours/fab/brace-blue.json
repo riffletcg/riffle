@@ -9,6 +9,9 @@
   "behaviour": {
     "name": "Brace",
     "cost": "{0}",
+    "colours": [
+      "blue"
+    ],
     "supertypes": [],
     "types": [
       "instant"

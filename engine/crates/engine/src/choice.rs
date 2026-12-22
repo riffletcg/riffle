@@ -67,6 +67,8 @@ pub enum Asked {
     /// Whether to pay the named optional cost.
     Cost(String),
     /// Which of several replacement effects applies first; the options are their sources.
+    /// Where replacement effects apply a kind at a time, it also asks which player applies
+    /// theirs first; the options are those players.
     Replacement,
     /// What an object enters as a copy of, or `No` for nothing.
     Copy,

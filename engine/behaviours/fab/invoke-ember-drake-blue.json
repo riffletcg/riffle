@@ -9,6 +9,9 @@
   "behaviour": {
     "name": "Invoke Ember Drake",
     "cost": "{1}",
+    "colours": [
+      "blue"
+    ],
     "supertypes": [
       "light"
     ],

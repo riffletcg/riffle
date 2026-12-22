@@ -29,8 +29,8 @@ use riffle_engine::language::{
 use riffle_engine::mana::{KINDS, Resources, Symbols};
 use riffle_engine::rng::Stream;
 use riffle_engine::{
-    Chars, Commanded, Commanders, Game, Hand, ObjectId, Played, PlayerId, Role, Rules, Section,
-    Zones,
+    Chars, Commanded, Commanders, Game, Hand, Interactions, ObjectId, Played, PlayerId, Role,
+    Rules, Section, Zones,
 };
 
 use crate::state::State;
@@ -100,6 +100,10 @@ pub static RULES: Rules = Rules {
     resources: Resources {
         kinds: &KINDS,
         given_up: None,
+    },
+    interactions: Interactions {
+        replacements_by_kind: false,
+        removals_first: false,
     },
     extension: State::dealt,
 };

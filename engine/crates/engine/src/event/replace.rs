@@ -13,7 +13,76 @@ use crate::mana::COLOURS;
 use crate::state::{Game, ObjectId, PlayerId, Shielded, Target};
 use crate::word::Word;
 
+/// The kinds of replacement effect, in the order Flesh and Blood applies them (6.5.3 to
+/// 6.5.5).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+enum Kind {
+    /// A spell's or ability's own replacement of its own effects (6.4.7), or one that says
+    /// how an object enters (6.4.8).
+    Own,
+    /// Any other that changes the event (6.4.9).
+    Standard,
+    /// One that prevents damage (6.4.10).
+    Prevention,
+}
+
+impl Fits {
+    fn kind(&self) -> Kind {
+        match (&self.by, &self.instead) {
+            (By::Own(_), _)
+            | (
+                _,
+                Instead::Counters { .. }
+                | Instead::CopyOf { .. }
+                | Instead::ChooseColour
+                | Instead::Tapped
+                | Instead::Transformed,
+            ) => Kind::Own,
+            (_, Instead::Prevent(_)) => Kind::Prevention,
+            _ => Kind::Standard,
+        }
+    }
+}
+
 impl Game {
+    /// Of the replacement effects that fit an event, where they apply a kind at a time,
+    /// those the next is chosen from, and the player who chooses it (6.5.2): the effects of
+    /// the first kind left, and of those the ones of the first player in turn order from
+    /// the player the active player selects. That player is selected the first time two
+    /// players' effects are of one kind, and stays selected for the event.
+    pub(super) fn by_kind(
+        &mut self,
+        mut fits: Vec<Fits>,
+        first: &mut Option<PlayerId>,
+        chooser: &mut dyn Chooser,
+    ) -> (Vec<Fits>, PlayerId) {
+        let kind = fits.iter().map(Fits::kind).min();
+        fits.retain(|fit| Some(fit.kind()) == kind);
+        let count = self.players().len();
+        let after = |from: PlayerId, player: &PlayerId| (player + count - from) % count;
+        let mut players: Vec<PlayerId> = fits.iter().map(|fit| fit.controller).collect();
+        players.sort_by_key(|player| after(self.active, player));
+        players.dedup();
+        if players.len() > 1 && first.is_none() {
+            let options = players
+                .iter()
+                .map(|player| Choice::Target(Target::Player(*player)))
+                .collect();
+            if let Some(Choice::Target(Target::Player(chosen))) =
+                self.ask(chooser, self.active, Asked::Replacement, options)
+            {
+                *first = Some(chosen);
+            }
+        }
+        let from = first.unwrap_or(self.active);
+        let player = players
+            .into_iter()
+            .min_by_key(|player| after(from, player))
+            .unwrap_or(from);
+        fits.retain(|fit| fit.controller == player);
+        (fits, player)
+    }
+
     /// The player an event happens to, who orders the replacement effects on it.
     pub(super) fn affected(&self, event: &Event) -> PlayerId {
         let holder = |id: ObjectId| {

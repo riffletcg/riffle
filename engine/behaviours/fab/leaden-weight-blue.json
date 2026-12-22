@@ -1,0 +1,50 @@
+{
+  "language_version": "0.5.0",
+  "item_id": "leaden-weight-blue",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "fab-power-is-set-before-it-is-added-to"
+  ],
+  "behaviour": {
+    "name": "Leaden Weight",
+    "cost": "{0}",
+    "colours": [
+      "blue"
+    ],
+    "supertypes": [],
+    "types": [
+      "instant"
+    ],
+    "pitch": 3,
+    "abilities": [
+      {
+        "kind": "spell",
+        "targets": [
+          {
+            "objects": {
+              "attacking": true
+            }
+          }
+        ],
+        "effects": [
+          {
+            "continuous": {
+              "affects": {
+                "target": 0
+              },
+              "modify": [
+                {
+                  "set_power_toughness": [
+                    1,
+                    0
+                  ]
+                }
+              ]
+            }
+          }
+        ]
+      }
+    ]
+  }
+}
