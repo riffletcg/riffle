@@ -106,8 +106,9 @@ git config core.hooksPath .githooks
 ```
 
 `pre-commit` runs ruff's lint and format checks over the whole repository, as CI does; `pre-push` runs
-every check in the block above, with the 90% floor, and needs Postgres up (`riffle db up`). The other
-folders' checks are not in the hooks.
+every check in the block above, with the 90% floor, and needs Postgres up (`riffle db up`), when the
+branch changes a file the platform's tests read, and otherwise the repository's own checks and ruff.
+The other folders' checks are not in the hooks.
 
 A database change is a hand-written, numbered migration in `src/riffle/db/migrations/versions/`, with
 the tables in `src/riffle/db/models.py` kept in step. A commit message has a title in the imperative
@@ -134,7 +135,9 @@ A test goes under `tests/` in the folder named for the code it tests (`tests/cli
 
 ## Checks for every folder
 
-CI runs each of these on every pull request and on `main`, in `.github/workflows/ci.yml`. Each
+CI runs each of these on every push to `main`, in `.github/workflows/ci.yml`, and on a pull request
+when it changes a file the check reads: `scripts/affected.py` names the paths each job reads, and its
+test keeps that list and `ci.yml`'s jobs in step. A change to `.github/` runs every job. Each
 command runs from the repository's root unless it says otherwise. The folders' own READMEs say what
 each tool needs installed; the toolchains are Rust from `rust-toolchain.toml`, Node 24 and pnpm,
 Java 21, and, for the Apple apps, Xcode.

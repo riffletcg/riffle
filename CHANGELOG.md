@@ -61,6 +61,7 @@ Work in progress goes under **Unreleased** and moves into a version heading at r
 - A description of each released dataset in `curation/datasets/`, which every release carries.
 
 ### Changed
+- A pull request runs only the CI jobs its change needs, by the files it changes, as `scripts/affected.py` names them; a push to `main` still runs every job, and `CI passed` fails when a job the change needed did not succeed. Coverage is measured once, on Python 3.14 on Linux, where coverage.py traces cheaply, and the other five Python runs go without it: with it, the 3.12 run took 38 minutes to 3.14's 15. The push hook runs the Python platform's checks only when the branch changes a file they read.
 - A build reads the consented feed's newest capture alone, so a contributor's rows drop out of the next build once they stop sharing them or erase their account. A capture of the feed with no rows is kept, since it says no one shares anything now.
 - The list analyses take the swaps between lists, a list's shape, and the distance between shapes from the shared core; their outputs are unchanged.
 - A list's lines are matched only to the items the core's search dataset names collectible, so the platform no longer reads the search items a second time.

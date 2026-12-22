@@ -1,6 +1,6 @@
 """The git hooks in .githooks: pre-commit runs ruff.
 
-Pre-push runs the Python platform's CI checks.
+Pre-push runs the Python platform's CI checks when the branch needs them.
 """
 
 import os
@@ -18,7 +18,10 @@ Linux is the one runner with the database tests."""
 
 
 def platform_commands() -> list[str]:
-    """Return every one-line uv command the platform's CI runs, in order, once each."""
+    """Return every one-line uv command the platform's CI runs, in order, once each.
+
+    The runs without coverage are left out: they run the coverage run's tests.
+    """
     workflow = (ROOT / ".github" / "workflows" / "ci.yml").read_text()
     jobs = re.split(
         r"^  ([\w-]+):\s*$", workflow.split("\njobs:\n", 1)[1], flags=re.MULTILINE
@@ -27,7 +30,8 @@ def platform_commands() -> list[str]:
     found = [
         command
         for job in PLATFORM
-        for command in re.findall(r"^\s*- run: (uv .+)$", steps[job], re.MULTILINE)
+        for command in re.findall(r"^\s*(?:- )?run: (uv .+)$", steps[job], re.MULTILINE)
+        if "--no-cov" not in command
     ]
     return list(dict.fromkeys(found))
 
@@ -54,3 +58,4 @@ def test_pre_push_runs_the_python_platform_s_ci_checks_with_database_tests_requi
     for command in commands:
         assert command in body, command
     assert "RIFFLE_REQUIRE_POSTGRES=1 uv run pytest --cov-fail-under=90" in body
+    assert "scripts/affected.py origin/main test-linux" in body
