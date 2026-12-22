@@ -41,14 +41,9 @@ pub fn refused(_: Webview, _: DownloadEvent<'_>) -> bool {
 /// Remove the downloads earlier versions staged in the program's cache folder, which
 /// stayed there when the program stopped before the person chose where one went.
 pub fn remove_staged(folder: &Path) {
-    if let Ok(files) = fs::read_dir(folder) {
-        for file in files.flatten() {
-            let path = file.path();
-            if path.extension().is_some_and(|kind| kind == "download") {
-                let _ = fs::remove_file(path);
-            }
-        }
-    }
+    crate::remove_files(folder, |path| {
+        path.extension().is_some_and(|kind| kind == "download")
+    });
 }
 
 #[cfg(test)]

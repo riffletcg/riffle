@@ -6,6 +6,10 @@ A release is tagged `web/v<version>`. Work in progress goes under **Unreleased**
 
 ## [Unreleased]
 
+### Changed
+
+- The privacy notice says that what a person stops sharing leaves the copy Riffle's statistics are made from the next time Riffle reads everything shared in full.
+
 ## [0.1.0] - 2026-12-10
 
 ### Added

@@ -96,7 +96,10 @@ fn the_programs_crates_depend_only_on_what_is_listed_here() {
     // messages; the single instance finds a running copy through the system (a named
     // mutex on Windows, the session bus on Linux, a socket file on a Mac); and the window
     // state keeps the main window's size and place in a file the window lists. Rustix,
-    // which the updater already builds on, turns core dumps off on Linux and macOS.
+    // which the updater already builds on, turns core dumps off on Linux and macOS; on
+    // Windows, windows and webview2-com, which the toolkit already builds on, keep the heap
+    // out of error reports and find the web view's crash dumps to remove them. The library's
+    // winapi-util reads the number Windows gives a log file.
     assert_eq!(
         dependencies("crates/companion/Cargo.toml"),
         names(&[
@@ -108,6 +111,7 @@ fn the_programs_crates_depend_only_on_what_is_listed_here() {
             "serde_json",
             "sha2",
             "tempfile",
+            "winapi-util",
         ])
     );
     assert_eq!(
@@ -122,6 +126,8 @@ fn the_programs_crates_depend_only_on_what_is_listed_here() {
             "tauri-plugin-single-instance",
             "tauri-plugin-updater",
             "tauri-plugin-window-state",
+            "webview2-com",
+            "windows",
         ])
     );
 }

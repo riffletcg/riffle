@@ -12,12 +12,14 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod downloads;
+mod dumps;
 mod menu;
 mod updates;
 
 use std::any::Any;
+use std::fs;
 use std::panic::{self, AssertUnwindSafe};
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU32, Ordering};
 use std::sync::{Mutex, MutexGuard, PoisonError};
 use std::thread;
@@ -79,20 +81,20 @@ fn held<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
     mutex.lock().unwrap_or_else(PoisonError::into_inner)
 }
 
-/// Make no core dump of the program, nor of the web view processes it starts on Linux,
-/// which inherit the limit: a dump would put the person's games, held in memory only, on
-/// the disk. The system's own dumps and its crash catcher, `systemd-coredump` where there
-/// is one, honour the limit.
-#[cfg(unix)]
-fn no_core_dumps() {
-    use rustix::process::{Resource, Rlimit, getrlimit, setrlimit};
-    let limit = getrlimit(Resource::Core);
-    let none = Rlimit {
-        current: Some(0),
-        ..limit
-    };
-    if let Err(error) = setrlimit(Resource::Core, none) {
-        eprintln!("riffle-companion: core dumps could not be turned off: {error}");
+/// Remove the files in a folder that `chosen` picks, and say which could not be removed.
+fn remove_files(folder: &Path, chosen: impl Fn(&Path) -> bool) {
+    if let Ok(files) = fs::read_dir(folder) {
+        for file in files.flatten() {
+            let path = file.path();
+            if chosen(&path)
+                && let Err(error) = fs::remove_file(&path)
+            {
+                eprintln!(
+                    "riffle-companion: {} was not removed: {error}",
+                    path.display()
+                );
+            }
+        }
     }
 }
 
@@ -361,6 +363,10 @@ fn open(app: &AppHandle, proof: bool) -> Result<(), Box<dyn std::error::Error>> 
     if overlays {
         open_overlay(app)?;
     }
+    #[cfg(windows)]
+    for window in app.webview_windows().values() {
+        dumps::remove_web_view_dumps(window);
+    }
     let follower = app.clone();
     thread::spawn(move || follow(&follower));
     if proof {
@@ -378,8 +384,7 @@ fn open(app: &AppHandle, proof: bool) -> Result<(), Box<dyn std::error::Error>> 
 }
 
 fn main() {
-    #[cfg(unix)]
-    no_core_dumps();
+    dumps::turn_off();
     let proof = std::env::args().any(|argument| argument == "--window-proof");
     // The size and place of the main window are kept; the overlay places itself.
     let window_state = tauri_plugin_window_state::Builder::new()
@@ -442,14 +447,6 @@ mod tests {
         assert!(poisoned.is_err() && mutex.is_poisoned());
         *held(&mutex) += 1;
         assert_eq!(*held(&mutex), 2);
-    }
-
-    #[cfg(unix)]
-    #[test]
-    fn the_program_makes_no_core_dump() {
-        use rustix::process::{Resource, getrlimit};
-        no_core_dumps();
-        assert_eq!(getrlimit(Resource::Core).current, Some(0));
     }
 
     #[test]

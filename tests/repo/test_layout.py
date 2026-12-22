@@ -73,8 +73,9 @@ def test_scheduler_backends_depend_on_shared_jobs_without_dispatch_or_each_other
                 }
 
 
-# Everything at the top of the checkout, by what it is for. A new folder or file gets a
-# line here.
+# Everything at the top of the repository, by what it is for. A new folder or file gets
+# a line here. Only tracked files count: the tests run under a home of their own, where
+# git cannot read a person's global ignore file, so files it hides would show here.
 TOP_LEVEL = {
     # the Python platform and its command line
     "src",
@@ -122,6 +123,7 @@ TOP_LEVEL = {
     ".githooks",
     ".github",
     ".gitignore",
+    ".gitattributes",
 }
 
 
@@ -132,9 +134,6 @@ def test_everything_at_the_top_of_the_checkout_is_known():
             "-C",
             str(ROOT),
             "ls-files",
-            "--cached",
-            "--others",
-            "--exclude-standard",
         ],
         capture_output=True,
         text=True,

@@ -10,8 +10,10 @@ After every exchange the state is changed by its outcome and written back, the c
 is written when there is one, and an attempt line is written whatever happened.
 
 A feed source is asked feed by feed, in the order its provider lists them; the list is
-read again whenever a kept feed is one that others read, since it names them. A queue
-source reads at most one index page and then asks as many owed items as its pace allows.
+read again whenever a kept feed is one that others read, since it names them. For a
+source each of whose whole readings replaces the one before, a run that kept a whole
+reading of a paged feed then has the store delete the older ones. A queue source reads
+at most one index page and then asks as many owed items as its pace allows.
 """
 
 import time
@@ -38,6 +40,7 @@ from riffle.sources.contract import (
     Outcome,
     Provider,
     QueueProvider,
+    Rereads,
 )
 from riffle.sources.definition import Definition
 from riffle.sources.http import Client
@@ -386,6 +389,28 @@ class _Run:
                 whole += attempt.outcome in KEEPS
         self.state.pace.run_ended(asked > 0 and whole == asked, self.limits)
 
+    def prune(self, provider: Rereads) -> None:
+        """Prune what each whole reading kept in this run replaces.
+
+        A reading is whole when every page its kept pages name was kept in this run, and
+        the last of them says no page follows. A feed this run read only in part keeps
+        the reading before it, and the run says so.
+        """
+        kept = {
+            attempt.feed: attempt.started
+            for attempt in self.done.attempts
+            if attempt.outcome in KEEPS
+        }
+        for pages in provider.readings():
+            first = pages.feeds[0]
+            if pages.ends and kept.keys() >= set(pages.feeds):
+                self.writer.prune(first, kept[first])
+            else:
+                self.done.notices.append(
+                    f"{first} was not read to its last page in this run, so the "
+                    "reading before it is kept"
+                )
+
     def run(self) -> Collected:
         """Ask the source what the pace allows, and say what was done.
 
@@ -396,6 +421,8 @@ class _Run:
                 self.queue(cast(QueueProvider, self.provider))
             else:
                 self.feeds(self.provider)
+            if hasattr(self.provider, "readings"):
+                self.prune(cast(Rereads, self.provider))
         finally:
             self.save()
         for feed, empties in self.state.empties.items():
