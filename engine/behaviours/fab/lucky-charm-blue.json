@@ -9,6 +9,9 @@
   "behaviour": {
     "name": "Lucky Charm",
     "cost": "{0}",
+    "colours": [
+      "blue"
+    ],
     "supertypes": [],
     "types": [
       "action"

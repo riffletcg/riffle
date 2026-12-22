@@ -9,6 +9,9 @@
   "behaviour": {
     "name": "Hunter's Mark",
     "cost": "{0}",
+    "colours": [
+      "blue"
+    ],
     "supertypes": [],
     "types": [
       "instant"

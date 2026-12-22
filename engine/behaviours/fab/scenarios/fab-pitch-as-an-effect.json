@@ -1,0 +1,79 @@
+{
+  "name": "fab-pitch-as-an-effect",
+  "rules": [
+    "8.5.44",
+    "3.14.1",
+    "1.13.3"
+  ],
+  "about": "An action that pitches two cards puts the two its player chooses into the pitch zone, and the player gains the resource points they are worth: 1 for the red Ember Strike and 3 for the blue, the yellow staying in hand.",
+  "setup": {
+    "players": [
+      {
+        "hero": "aria-edge-of-dawn",
+        "hand": [
+          "tithe-blue",
+          "ember-strike-red",
+          "ember-strike-yellow",
+          "ember-strike-blue"
+        ]
+      },
+      {
+        "hero": "aria-edge-of-dawn"
+      }
+    ]
+  },
+  "steps": [
+    {
+      "play": {
+        "player": 0,
+        "card": "tithe-blue"
+      }
+    },
+    {
+      "pass": {
+        "choose": [
+          {
+            "pitch": "ember-strike-red"
+          },
+          {
+            "pitch": "ember-strike-blue"
+          }
+        ]
+      }
+    },
+    {
+      "expect": {
+        "pitch": [
+          2,
+          0
+        ],
+        "resources": [
+          4,
+          0
+        ],
+        "hand": [
+          1,
+          0
+        ],
+        "actions": [
+          1,
+          0
+        ],
+        "zones": [
+          {
+            "card": "ember-strike-red",
+            "zone": "pitch"
+          },
+          {
+            "card": "ember-strike-blue",
+            "zone": "pitch"
+          },
+          {
+            "card": "ember-strike-yellow",
+            "zone": "hand"
+          }
+        ]
+      }
+    }
+  ]
+}

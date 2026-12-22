@@ -1,0 +1,29 @@
+{
+  "language_version": "0.5.0",
+  "item_id": "chaos-courier-red",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "fab-a-trait"
+  ],
+  "behaviour": {
+    "name": "Chaos Courier",
+    "traits": [
+      "Agents of Chaos"
+    ],
+    "cost": "{0}",
+    "colours": [
+      "red"
+    ],
+    "supertypes": [],
+    "types": [
+      "action"
+    ],
+    "subtypes": [
+      "attack"
+    ],
+    "power": 3,
+    "defense": 2,
+    "pitch": 1
+  }
+}

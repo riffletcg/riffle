@@ -66,6 +66,10 @@ pub enum Status {
 #[serde(deny_unknown_fields)]
 pub struct Behaviour {
     pub name: String,
+    /// Flesh and Blood's traits, printed under the name: identities that add no rules of
+    /// their own (2.13.3), which an effect may name a group of cards by (2.13.4).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub traits: Vec<Word>,
     /// The mana cost, in the core's notation: symbols in braces, such as `{1}{G}`,
     /// `{X}{R}`, `{W/U}`, `{2/W}`, `{G/P}`, `{W/U/P}`, and `{S}`, or the short form without
     /// them, `1G`, with letters in either case. An item with none has no cost.
@@ -75,6 +79,11 @@ pub struct Behaviour {
     /// The colours, where the cost does not give them.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub colours: Option<Vec<Word>>,
+    /// Flesh and Blood's metatypes, printed before the supertypes (2.6.3): each the
+    /// moniker of the only hero whose card-pool may hold the card (2.6.6). No effect gives
+    /// or takes one away (2.6.5).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub metatypes: Vec<Word>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub supertypes: Vec<Word>,
     pub types: Vec<Word>,

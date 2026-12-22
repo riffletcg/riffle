@@ -552,6 +552,13 @@
             "null"
           ]
         },
+        "metatypes": {
+          "description": "Flesh and Blood's metatypes, printed before the supertypes (2.6.3): each the\nmoniker of the only hero whose card-pool may hold the card (2.6.6). No effect gives\nor takes one away (2.6.5).",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
         "name": {
           "type": "string"
         },
@@ -589,6 +596,13 @@
             "integer",
             "null"
           ]
+        },
+        "traits": {
+          "description": "Flesh and Blood's traits, printed under the name: identities that add no rules of\ntheir own (2.13.3), which an effect may name a group of cards by (2.13.4).",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
         },
         "types": {
           "items": {
@@ -2782,6 +2796,26 @@
         },
         {
           "additionalProperties": false,
+          "description": "The controller gives up cards of their choice from hand for the mana they make, as\na card is given up to pay a cost: Flesh and Blood's pitch (8.5.44). Unless they\nhave as many such cards as the count, they give up none (8.5.44a).",
+          "properties": {
+            "pitch": {
+              "additionalProperties": false,
+              "properties": {
+                "count": {
+                  "$ref": "#/$defs/Amount",
+                  "default": 1
+                }
+              },
+              "type": "object"
+            }
+          },
+          "required": [
+            "pitch"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
           "description": "Reveal the selected cards where they are (701.20): every player knows what each is\nwhile it stays there. Then do the effects once for each card revealed, which they\nname as `it`.",
           "properties": {
             "reveal": {
@@ -3431,6 +3465,13 @@
             }
           ]
         },
+        "traits": {
+          "description": "The object has at least one of these traits, as the face it shows is printed\nwith them.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
         "types": {
           "description": "The object has at least one of these types.",
           "items": {
@@ -3894,6 +3935,22 @@
           },
           "required": [
             "gain"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "The object can't gain the keywords named: an effect that would give it one gives it\nnone, though it keeps one it has apart from such effects (Flesh and Blood's 6.3.7).",
+          "properties": {
+            "cant_gain": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            }
+          },
+          "required": [
+            "cant_gain"
           ],
           "type": "object"
         },

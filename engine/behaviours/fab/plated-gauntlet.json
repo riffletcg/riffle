@@ -6,7 +6,9 @@
   "tests": [
     "fab-a-chain-link-from-attack-to-close",
     "fab-a-deck-of-the-hero-s-cards",
+    "fab-a-hero-metatype",
     "fab-a-living-legend-is-retired",
+    "fab-a-macro",
     "fab-a-split-card",
     "fab-blade-break",
     "fab-destroy",

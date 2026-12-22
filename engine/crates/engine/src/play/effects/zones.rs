@@ -1,12 +1,12 @@
 //! Effects that move cards between zones: drawing, destroying, exiling, returning,
 //! sacrificing, discarding, milling, looking at the top of a library, searching it,
-//! shuffling it, and manifesting from it.
+//! shuffling it, manifesting from it, intimidating, and pitching.
 
 use crate::choice::{Asked, Choice, Chooser};
 use crate::derive::Chars;
 use crate::eval::Ctx;
 use crate::event::{Event, Move};
-use crate::language::{Ability, Effect, Selector, StaticEffect, Zone};
+use crate::language::{Ability, Amount, Effect, Selector, StaticEffect, Zone};
 use crate::play::sources::Means;
 use crate::state::{Game, ObjectId, Permit, PlayerId, Returning, Target, Veil};
 
@@ -388,6 +388,20 @@ impl Game {
             if count > 0 {
                 let card = hand[self.stream.below(count) as usize];
                 self.intimidate(card, ctx, chooser);
+            }
+        }
+    }
+
+    /// The controller gives up as many cards from hand as the count, chosen one at a time,
+    /// for the mana each makes; with too few that can be given up, none is (8.5.44a).
+    pub(super) fn pitch_cards(&mut self, count: &Amount, ctx: &Ctx, chooser: &mut dyn Chooser) {
+        let player = ctx.controller;
+        let count = self.number(ctx, count);
+        let cards = self.pitchable(player, None);
+        if count as usize <= cards.len() {
+            let ids = cards.iter().map(|(id, _)| *id).collect();
+            for card in self.pick_some(player, &Asked::Pitch, ids, count, chooser) {
+                self.give_up(player, &cards, card, chooser);
             }
         }
     }

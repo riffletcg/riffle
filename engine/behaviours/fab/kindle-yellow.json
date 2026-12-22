@@ -5,7 +5,9 @@
   "status": "tested",
   "tests": [
     "fab-a-deck-of-the-hero-s-cards",
+    "fab-a-hero-metatype",
     "fab-a-living-legend-is-retired",
+    "fab-a-macro",
     "fab-a-split-card",
     "fab-a-token-aura",
     "fab-legendary-and-specialization",
@@ -14,6 +16,9 @@
   "behaviour": {
     "name": "Kindle",
     "cost": "{0}",
+    "colours": [
+      "yellow"
+    ],
     "supertypes": [],
     "types": [
       "action"

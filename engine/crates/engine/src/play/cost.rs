@@ -722,9 +722,6 @@ impl Game {
     /// the pool cannot pay the cost and a card is left that makes mana. A card is given up
     /// only for mana the cost needs, so the player stops as soon as the pool pays.
     pub(super) fn pitch(&mut self, player: PlayerId, cost: &ManaCost, chooser: &mut dyn Chooser) {
-        let Some((kind, zone)) = self.given_up() else {
-            return;
-        };
         while self.player(player).mana.pays(cost).is_none() {
             let cards = self.pitchable(player, None);
             let options = cards.iter().map(|(id, _)| Choice::Object(*id)).collect();
@@ -732,13 +729,28 @@ impl Game {
             else {
                 return;
             };
-            let made = cards
-                .iter()
-                .find(|(id, _)| *id == card)
-                .map_or(0, |(_, made)| *made);
-            if self.move_to(card, zone, chooser).is_some() {
-                self.pool_mut(player).add(&Mana::of(kind, made), false);
-            }
+            self.give_up(player, &cards, card, chooser);
+        }
+    }
+
+    /// Give up one of the cards `pitchable` found: it goes to its zone, and its player gets
+    /// the mana it makes.
+    pub(super) fn give_up(
+        &mut self,
+        player: PlayerId,
+        cards: &[(ObjectId, u32)],
+        card: ObjectId,
+        chooser: &mut dyn Chooser,
+    ) {
+        let Some((kind, zone)) = self.given_up() else {
+            return;
+        };
+        let made = cards
+            .iter()
+            .find(|(id, _)| *id == card)
+            .map_or(0, |(_, made)| *made);
+        if self.move_to(card, zone, chooser).is_some() {
+            self.pool_mut(player).add(&Mana::of(kind, made), false);
         }
     }
 

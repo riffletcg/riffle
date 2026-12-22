@@ -1,0 +1,42 @@
+{
+  "language_version": "0.5.0",
+  "item_id": "call-the-agents-blue",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "fab-a-trait"
+  ],
+  "behaviour": {
+    "name": "Call the Agents",
+    "cost": "{0}",
+    "colours": [
+      "blue"
+    ],
+    "supertypes": [],
+    "types": [
+      "action"
+    ],
+    "defense": 2,
+    "pitch": 3,
+    "abilities": [
+      {
+        "kind": "spell",
+        "effects": [
+          {
+            "search": {
+              "filter": {
+                "traits": [
+                  "Agents of Chaos"
+                ]
+              }
+            }
+          }
+        ]
+      },
+      {
+        "kind": "keyword",
+        "keyword": "go again"
+      }
+    ]
+  }
+}
