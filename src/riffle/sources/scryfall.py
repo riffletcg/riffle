@@ -15,7 +15,7 @@ from riffle.sources import bodies
 from riffle.sources.contract import Check, Feed, Fetched, Stamp
 from riffle.sources.http import Exchange
 from riffle.sources.outcomes import Reading
-from riffle.sources.provider import JSON, FeedSource
+from riffle.sources.provider import FeedSource
 
 INDEX = "bulk-data"
 PAGED = ("sets", "migrations")
@@ -58,28 +58,10 @@ class Scryfall(FeedSource):
     def _entry(self, feed: Feed) -> dict[str, Any]:
         return entries(self.kept(INDEX)).get(feed.name.removeprefix(BULK), {})
 
-    def _pages(self, listed: str) -> list[Feed]:
-        """List a paged list's further pages, each named by the page kept before it.
-
-        List them up to the list's limit.
-        """
-        first = self.definition.feed(listed)
-        pages: list[Feed] = []
-        before = listed
-        for number in range(2, int(self.definition.option(f"{listed}_pages_max")) + 1):
-            page = self.kept(before)
-            more = (
-                isinstance(page, dict)
-                and page.get("has_more")
-                and page.get("next_page")
-            )
-            if not isinstance(more, str):
-                break
-            pages.append(
-                Feed(f"{listed}/{number}", more, JSON, first.max_bytes, needs=before)
-            )
-            before = pages[-1].name
-        return pages
+    def next_page(self, listed: Feed, page: Any) -> str | None:
+        """Return the address a page gives for the next, while it says there is one."""
+        more = isinstance(page, dict) and page.get("has_more") and page.get("next_page")
+        return more if isinstance(more, str) else None
 
     def feeds(self) -> list[Feed]:
         """List the index and paged lists, then each bulk file the index is kept for."""
@@ -97,7 +79,7 @@ class Scryfall(FeedSource):
                 )
                 for kind in self.definition.option("bulk")
             ]
-        pages = [page for listed in PAGED for page in self._pages(listed)]
+        pages = [page for listed in PAGED for page in self.pages(listed)]
         return [*self.definition.feeds, *bulk, *pages, *self.definition.terms]
 
     def check(self, feed: Feed) -> Check:

@@ -1,0 +1,56 @@
+{
+  "name": "fab-the-turn-player-selects-who-replaces-first",
+  "rules": [
+    "6.5.2",
+    "6.5.2a",
+    "6.5.3"
+  ],
+  "about": "When two players' standard-replacement effects could replace one event, the turn-player selects the player who applies theirs first: with the defending player selected, 1 is taken from the red Ember Strike's 4 damage before the attacking player's aura doubles it, and the hit is for 6.",
+  "setup": {
+    "players": [
+      {
+        "hero": "aria-edge-of-dawn",
+        "arena": [
+          "searing-brand-blue"
+        ],
+        "hand": [
+          "ember-strike-red",
+          "ember-strike-blue"
+        ]
+      },
+      {
+        "hero": "aria-edge-of-dawn",
+        "arena": [
+          "dampening-ward-blue"
+        ]
+      }
+    ]
+  },
+  "steps": [
+    {
+      "play": {
+        "player": 0,
+        "card": "ember-strike-red"
+      }
+    },
+    {
+      "pass": {
+        "times": 4,
+        "choose": [
+          {
+            "first": "player 1"
+          }
+        ]
+      }
+    },
+    {
+      "expect": {
+        "step": "damage",
+        "life": [
+          40,
+          34
+        ]
+      }
+    }
+  ]
+}

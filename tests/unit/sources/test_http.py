@@ -4,7 +4,14 @@ from datetime import UTC, datetime
 import httpx
 import pytest
 
-from riffle.sources.http import CONTACT, Client, Undecodable, decoded, describe
+from riffle.sources.http import (
+    CONTACT,
+    WITHHELD,
+    Client,
+    Undecodable,
+    decoded,
+    describe,
+)
 from tests.providers.support import served
 
 URL = "https://example.test/list"
@@ -37,6 +44,22 @@ def test_an_exchange_holds_the_request_sent_and_the_answer_as_it_came():
         "every request says who asks and where to reach them"
     )
     assert decoded(exchange, 1000) == b'{"data": [1]}'
+
+
+def test_a_credential_is_sent_and_the_request_handed_back_holds_none():
+    sent = []
+
+    def handler(request):
+        sent.append(request.headers["Authorization"])
+        return served(200, b"{}")
+
+    exchange = client(handler).ask(
+        URL, headers={"Authorization": "Bearer secret"}, max_bytes=1000
+    )
+
+    assert sent == ["Bearer secret"]
+    assert ("Authorization", WITHHELD) in exchange.request.headers
+    assert "secret" not in str(exchange.request)
 
 
 def test_a_redirect_is_an_answer_and_is_not_followed():

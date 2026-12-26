@@ -1,0 +1,76 @@
+{
+  "name": "fab-a-trait",
+  "rules": [
+    "2.13.1",
+    "2.13.2",
+    "2.13.3",
+    "2.13.4"
+  ],
+  "about": "An action that searches the deck for a card with the Agents of Chaos trait finds only the one card that has it, though the red Ember Strikes above it are attacks as well; the trait adds no rules, and the card it found attacks as any other does.",
+  "setup": {
+    "players": [
+      {
+        "hero": "aria-edge-of-dawn",
+        "hand": [
+          "call-the-agents-blue"
+        ],
+        "deck": [
+          "ember-strike-red",
+          "ember-strike-red",
+          "chaos-courier-red"
+        ]
+      },
+      {
+        "hero": "aria-edge-of-dawn"
+      }
+    ]
+  },
+  "steps": [
+    {
+      "play": {
+        "player": 0,
+        "card": "call-the-agents-blue"
+      }
+    },
+    {
+      "pass": {}
+    },
+    {
+      "expect": {
+        "hand": [
+          1,
+          0
+        ],
+        "deck": [
+          2,
+          0
+        ],
+        "zones": [
+          {
+            "card": "chaos-courier-red",
+            "zone": "hand"
+          }
+        ]
+      }
+    },
+    {
+      "play": {
+        "player": 0,
+        "card": "chaos-courier-red"
+      }
+    },
+    {
+      "pass": {
+        "times": 5
+      }
+    },
+    {
+      "expect": {
+        "life": [
+          40,
+          37
+        ]
+      }
+    }
+  ]
+}

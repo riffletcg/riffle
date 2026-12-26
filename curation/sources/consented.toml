@@ -1,22 +1,38 @@
-# The service's consented feed: the rows people chose to share with Riffle's database,
-# de-identified, served to this machine alone. A shared row cannot be asked for again once
-# its contributor stops sharing, and it may be published only as part of a cell that enough
-# contributors make up, so its captures are kept privately. Each capture reads the feed
-# whole, and a build reads the newest alone, so a row the service deleted drops out of the
-# next build. Limits are in whole seconds and whole bytes.
+# The service's consented feeds: the rows people chose to share with Riffle's database,
+# de-identified, served to this machine's token alone, a page at a time, from each area
+# that keeps them: saved lists from lists, and recorded results from play. A shared row
+# cannot be asked for again once its contributor stops sharing, and it may be published
+# only as part of a cell that enough contributors make up, so its captures are kept
+# privately. Each reading reads a feed whole, first page to last, and once a run has kept
+# a whole reading the store deletes the older pages of that feed, so a row the service
+# deleted leaves the store and the next build. Limits are in whole seconds and whole
+# bytes.
 version = 1
 name = "consented"
 store = "captures-private"
 hosts = ["api.riffle.gg"]
-held = "the service does not serve the feed yet, and asking it needs a read-only token no collector holds"
+held = "asking the feed needs the service's read-only token in RIFFLE_CONSENTED_TOKEN, which no collector holds yet"
 
 [pace]
 requests = 6
 window_seconds = 60
 gap_seconds = 5
 
+# A page holds at most 100 rows, the most the service serves at once.
 [[feeds]]
-name = "games"
-url = "https://api.riffle.gg/v1/consented/games"
+name = "lists"
+url = "https://api.riffle.gg/v1/lists/consented?page_size=100"
 accept = "application/json"
-max_bytes = 268435456
+max_bytes = 67108864
+
+[[feeds]]
+name = "play"
+url = "https://api.riffle.gg/v1/play/consented?page_size=100"
+accept = "application/json"
+max_bytes = 67108864
+
+[options]
+# The most pages of each feed a run follows. A feed with more is never read whole, so
+# its older readings are kept and the run says so.
+lists_pages_max = 10000
+play_pages_max = 10000

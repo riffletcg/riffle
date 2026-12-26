@@ -8,7 +8,7 @@
 <Document
   title="privacy.title"
   description="privacy.description"
-  updated="2026-12-10"
+  updated="2026-12-15"
   sections={[
     {
       heading: 'privacy.who.heading',

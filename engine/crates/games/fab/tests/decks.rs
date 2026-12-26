@@ -164,6 +164,19 @@ fn a_legal_deck_has_no_problems_and_a_broken_one_is_told_why() {
     let mut recruit = blitz.clone();
     recruit.cards[0] = special;
     assert_eq!(codes("blitz", &recruit), ["fab.not_specialized"]);
+
+    println!("✓ a card whose hero-metatype is Aria is played by Aria and no other hero (2.6.6)");
+    let mut aria = classic.clone();
+    aria.cards[0] = card(library, "dawnblade-rite-yellow");
+    assert_eq!(codes("cc", &aria), Vec::<&str>::new());
+    let mut recruit = blitz.clone();
+    recruit.cards[0] = card(library, "dawnblade-rite-yellow");
+    assert_eq!(codes("blitz", &recruit), ["fab.not_metatype"]);
+
+    println!("✓ a macro is in no deck (1.5.2)");
+    let mut macro_deck = classic.clone();
+    macro_deck.cards[0] = card(library, "sanctum-of-dawn");
+    assert_eq!(codes("cc", &macro_deck), ["fab.macro_in_deck"]);
 }
 
 #[test]

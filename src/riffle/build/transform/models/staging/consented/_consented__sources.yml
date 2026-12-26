@@ -1,23 +1,34 @@
 version: 2
 
-# The rows people chose to share with Riffle's database, de-identified, as the service's feed
-# serves them: no user id, name, or handle, and a contributor pseudonym that is stable within
-# the feed, so a cell's distinct contributors can be counted.
+# The rows people chose to share with Riffle's database, de-identified, as the service's
+# feeds serve them a page at a time: no user id, name, or handle, and a contributor
+# pseudonym that is stable within the feeds, so a cell's distinct contributors can be
+# counted. Each row's fields follow its kind's schema in service/contracts/consented/.
 sources:
   - name: consented
     description: Rows users consented to share with Riffle's database, de-identified.
     tables:
-      - name: games__v1
-        description: One game a row, as a contributor's companion or the service's play area recorded it.
-        config: {meta: {feed: "games", version: 1, rows: "$.rows[*]"}}
+      - name: lists__v1
+        description: One saved version of a list a row, from the pages of the lists area's feed.
+        config: {meta: {feed: 'lists(/\d+)?', version: 1, rows: "$.items[*]"}}
         columns:
-          - {name: row_id, data_type: varchar, config: {meta: {required: true}}}
-          - {name: consent_version, data_type: varchar, config: {meta: {required: true}}}
+          - {name: kind, data_type: varchar, config: {meta: {required: true}}}
+          - {name: schema_version, data_type: varchar, config: {meta: {required: true}}}
+          - {name: text_version, data_type: varchar, config: {meta: {required: true}}}
           - {name: contributor, data_type: varchar, config: {meta: {required: true}}}
-          - {name: game_id, data_type: varchar, config: {meta: {required: true}}}
-          - {name: format, data_type: varchar, config: {meta: {required: true}}}
-          - {name: played_on, data_type: date, config: {meta: {required: true}}}
-          - {name: won, data_type: boolean, config: {meta: {required: true}}}
-          - {name: deck, data_type: "varchar[]", config: {meta: {required: true}}}
-          - {name: opening, data_type: "varchar[]"}
-          - {name: drawn, data_type: "varchar[]"}
+          - name: fields
+            data_type: "struct(game_id varchar, kind varchar, format varchar, entries struct(count integer, name varchar, section varchar, item_id varchar)[])"
+            config: {meta: {required: true}}
+          - {name: shared_at, data_type: varchar, config: {meta: {required: true}}}
+      - name: match_results__v1
+        description: One result a player recorded at a table a row, from the pages of the play area's feed.
+        config: {meta: {feed: 'play(/\d+)?', version: 1, rows: "$.items[*]"}}
+        columns:
+          - {name: kind, data_type: varchar, config: {meta: {required: true}}}
+          - {name: schema_version, data_type: varchar, config: {meta: {required: true}}}
+          - {name: text_version, data_type: varchar, config: {meta: {required: true}}}
+          - {name: contributor, data_type: varchar, config: {meta: {required: true}}}
+          - name: fields
+            data_type: "struct(game_id varchar, kind varchar, seats integer, result varchar, games_won integer, games_lost integer)"
+            config: {meta: {required: true}}
+          - {name: shared_at, data_type: varchar, config: {meta: {required: true}}}

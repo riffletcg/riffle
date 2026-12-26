@@ -1,0 +1,49 @@
+{
+  "language_version": "0.5.0",
+  "item_id": "sap-blue",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "fab-removing-a-property-keeps-what-effects-added"
+  ],
+  "behaviour": {
+    "name": "Sap",
+    "cost": "{0}",
+    "colours": [
+      "blue"
+    ],
+    "supertypes": [],
+    "types": [
+      "instant"
+    ],
+    "pitch": 3,
+    "abilities": [
+      {
+        "kind": "spell",
+        "targets": [
+          {
+            "objects": {
+              "attacking": true
+            }
+          }
+        ],
+        "effects": [
+          {
+            "continuous": {
+              "affects": {
+                "target": 0
+              },
+              "modify": [
+                {
+                  "lose": [
+                    "go again"
+                  ]
+                }
+              ]
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

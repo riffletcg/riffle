@@ -106,7 +106,7 @@ models:
       - {name: updated_at, data_type: timestamp, constraints: [{type: not_null}], config: {meta: {origin: riffle}}, description: "The stamp of the capture where the row last changed."}
 
   - name: card_performance
-    description: "How each card does in the games people shared with Riffle's database, a format and a month at a time."
+    description: "How each card does in the games people shared with Riffle's database, a format and a month at a time; empty until a feed carries the cards seen in a shared game."
     config: {meta: {key: [game_id, scope, scope_id, period, item_id, colour_pair, skill_band], schema_version: 1}}
     data_tests:
       - key_is_unique

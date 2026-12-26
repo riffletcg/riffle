@@ -5,13 +5,18 @@
   "status": "tested",
   "tests": [
     "fab-a-deck-of-the-hero-s-cards",
+    "fab-a-hero-metatype",
     "fab-a-living-legend-is-retired",
+    "fab-a-macro",
     "fab-a-split-card",
     "fab-legendary-and-specialization"
   ],
   "behaviour": {
     "name": "Overreach",
     "cost": "{1}",
+    "colours": [
+      "blue"
+    ],
     "supertypes": [],
     "types": [
       "instant"

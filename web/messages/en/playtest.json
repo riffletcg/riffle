@@ -74,8 +74,10 @@
   "problem.fab.hero_invalid": "{card} is not a hero this format allows.",
   "problem.fab.hero_living_legend": "{card} has {points} Living Legend points, so it has become a Living Legend and this format no longer allows it.",
   "problem.fab.signature_weapon": "{card} is the signature weapon of {hero}, a Living Legend, so this format no longer allows it.",
+  "problem.fab.macro_in_deck": "{card} is a macro, which no deck can hold.",
   "problem.fab.not_arena": "{card} is listed with the weapons and equipment, but it is neither.",
   "problem.fab.not_hero_card": "{card} is a {class} card, which your hero cannot use.",
+  "problem.fab.not_metatype": "{card} is a card of {hero}, not of your hero.",
   "problem.fab.not_specialized": "{card} is a specialization of {hero}, not of your hero.",
 
   "playtest.title": "Playtest a list",

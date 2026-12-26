@@ -1,0 +1,110 @@
+{
+  "name": "fab-removing-a-property-keeps-what-effects-added",
+  "rules": [
+    "6.3.6",
+    "6.2.1"
+  ],
+  "about": "An instant that has an attack lose go again takes Quick Jab's printed go again, but played later on Follow Through it takes nothing: the go again the combo gives was added by another effect, and stays.",
+  "setup": {
+    "players": [
+      {
+        "hero": "aria-edge-of-dawn",
+        "hand": [
+          "quick-jab-red",
+          "follow-through-red"
+        ],
+        "actions": 2
+      },
+      {
+        "hero": "aria-edge-of-dawn",
+        "hand": [
+          "sap-blue",
+          "sap-blue"
+        ]
+      }
+    ]
+  },
+  "steps": [
+    {
+      "play": {
+        "player": 0,
+        "card": "quick-jab-red"
+      }
+    },
+    {
+      "pass": {
+        "times": 3
+      }
+    },
+    {
+      "play": {
+        "player": 1,
+        "card": "sap-blue"
+      }
+    },
+    {
+      "pass": {}
+    },
+    {
+      "pass": {
+        "times": 2
+      }
+    },
+    {
+      "expect": {
+        "step": "resolution",
+        "life": [
+          40,
+          37
+        ],
+        "actions": [
+          1,
+          0
+        ]
+      }
+    },
+    {
+      "play": {
+        "player": 0,
+        "card": "follow-through-red"
+      }
+    },
+    {
+      "pass": {
+        "times": 3
+      }
+    },
+    {
+      "play": {
+        "player": 1,
+        "card": "sap-blue",
+        "choose": [
+          {
+            "target": "follow-through-red"
+          }
+        ]
+      }
+    },
+    {
+      "pass": {}
+    },
+    {
+      "pass": {
+        "times": 2
+      }
+    },
+    {
+      "expect": {
+        "step": "resolution",
+        "life": [
+          40,
+          32
+        ],
+        "actions": [
+          1,
+          0
+        ]
+      }
+    }
+  ]
+}

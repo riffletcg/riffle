@@ -775,10 +775,15 @@ def _decisions(settings: Settings) -> list[Decision]:
         Decision(
             "Land classes",
             "lands grouped by the mana the catalog says each makes (produced_mana), "
-            "but for the two kinds of land below",
+            "but for the four kinds of land below",
             "the mana a land makes is what pays a pip",
-            "A land whose mana depends on the game, such as Exotic Orchard, which "
-            "counts what the catalog says",
+            "A land whose coloured mana pays only some spells, such as Cavern of "
+            "Souls, Unclaimed Territory, or Ancient Ziggurat, which counts every "
+            "colour the catalog says for every spell, since a class makes the same "
+            "mana for each; a land that chooses its colour as it enters, such as a "
+            "Thriving land or Uncharted Haven, which counts as a source of every "
+            "colour, where Karsten counts a Pathway, a like choice, as two-thirds of "
+            "one in a deck of three colours or more with heavy requirements in several",
         ),
         Decision(
             "Lands that search for lands",
@@ -799,6 +804,34 @@ def _decisions(settings: Settings) -> list[Decision]:
             "the main deck's when it names no commander, and nothing in another list",
             "that is what such a land can make in each game",
             "A Commander list whose commander is not among its lines",
+        ),
+        Decision(
+            "Lands that make what an opponent's lands could",
+            "a land such as Exotic Orchard makes the commanders' identity in a "
+            "Commander list, as a land that makes the commander's colours does, and "
+            "no colour in another list",
+            "Karsten's 2022 article, under How to account for Treasure generators or "
+            "opponent-dependent effects, counts it in a four-player pod of unknown "
+            "colours as three-fourths of a source of any colour, which is a full "
+            "source to the nearest whole land; he gives no count for one opponent, so "
+            "no source is decided here: an opponent of two colours makes two of the "
+            "five, and none before a first land",
+            "Knowing what colours the opponents play, or a core that counts part of a "
+            "source: a Commander list's Orchard is overstated by a fourth of one",
+        ),
+        Decision(
+            "Lands that make what another of your lands could",
+            "a land such as Reflecting Pool, Cactus Preserve, Horizon of Progress, or "
+            "Gond Gate makes no colour, keeping the colourless mana the catalog says, "
+            "and keeps its count in every split",
+            "Karsten's article does not say, so decided here: such a land copies a "
+            "colour another land in play makes, so it never casts a spell of one "
+            "coloured pip that the others could not. Played exactly, in a 60-card list "
+            "of 4 Reflecting Pools, 8 Islands, and 8 Mountains, counting the list's "
+            "colours overstates {U} by 16 points and this count is exact",
+            "A spell of two coloured pips or more, which such a land helps cast: on "
+            "that list this count understates {U}{U} by 23 points, and the list's "
+            "colours overstate it by 4",
         ),
         Decision(
             "Lands that make no colour",

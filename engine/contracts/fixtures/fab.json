@@ -241,6 +241,70 @@
       "item_id": "dawn-ward-blue",
       "name": "Dawn Ward",
       "qualifier": "blue"
+    },
+    {
+      "item_id": "crimson-edge-red",
+      "name": "Crimson Edge",
+      "qualifier": "red"
+    },
+    {
+      "item_id": "tithe-blue",
+      "name": "Tithe",
+      "qualifier": "blue"
+    },
+    {
+      "item_id": "chaos-courier-red",
+      "name": "Chaos Courier",
+      "qualifier": "red"
+    },
+    {
+      "item_id": "call-the-agents-blue",
+      "name": "Call the Agents",
+      "qualifier": "blue"
+    },
+    {
+      "item_id": "dawnblade-rite-yellow",
+      "name": "Dawnblade Rite",
+      "qualifier": "yellow"
+    },
+    {
+      "item_id": "sanctum-of-dawn",
+      "name": "Sanctum of Dawn"
+    },
+    {
+      "item_id": "raze-blue",
+      "name": "Raze",
+      "qualifier": "blue"
+    },
+    {
+      "item_id": "recall-blue",
+      "name": "Recall",
+      "qualifier": "blue"
+    },
+    {
+      "item_id": "frostbite-blue",
+      "name": "Frostbite",
+      "qualifier": "blue"
+    },
+    {
+      "item_id": "sap-blue",
+      "name": "Sap",
+      "qualifier": "blue"
+    },
+    {
+      "item_id": "leaden-weight-blue",
+      "name": "Leaden Weight",
+      "qualifier": "blue"
+    },
+    {
+      "item_id": "searing-brand-blue",
+      "name": "Searing Brand",
+      "qualifier": "blue"
+    },
+    {
+      "item_id": "dampening-ward-blue",
+      "name": "Dampening Ward",
+      "qualifier": "blue"
     }
   ],
   "products": [],
@@ -736,6 +800,135 @@
       "id": "dawn-ward-blue",
       "fields": {
         "name": "Dawn Ward",
+        "type": "Generic Action Aura",
+        "component": "card",
+        "lang": "en",
+        "pitch": 3
+      }
+    },
+    {
+      "id": "crimson-edge-red",
+      "fields": {
+        "name": "Crimson Edge",
+        "type": "Generic Attack Reaction",
+        "component": "card",
+        "lang": "en",
+        "pitch": 1
+      }
+    },
+    {
+      "id": "tithe-blue",
+      "fields": {
+        "name": "Tithe",
+        "type": "Generic Action",
+        "component": "card",
+        "lang": "en",
+        "pitch": 3
+      }
+    },
+    {
+      "id": "chaos-courier-red",
+      "fields": {
+        "name": "Chaos Courier",
+        "type": "Generic Action Attack",
+        "component": "card",
+        "lang": "en",
+        "pitch": 1
+      }
+    },
+    {
+      "id": "call-the-agents-blue",
+      "fields": {
+        "name": "Call the Agents",
+        "type": "Generic Action",
+        "component": "card",
+        "lang": "en",
+        "pitch": 3
+      }
+    },
+    {
+      "id": "dawnblade-rite-yellow",
+      "fields": {
+        "name": "Dawnblade Rite",
+        "type": "Aria Light Warrior Action",
+        "component": "card",
+        "lang": "en",
+        "pitch": 2
+      }
+    },
+    {
+      "id": "sanctum-of-dawn",
+      "fields": {
+        "name": "Sanctum of Dawn",
+        "type": "Generic Macro",
+        "component": "card",
+        "lang": "en"
+      }
+    },
+    {
+      "id": "raze-blue",
+      "fields": {
+        "name": "Raze",
+        "type": "Generic Instant",
+        "component": "card",
+        "lang": "en",
+        "pitch": 3
+      }
+    },
+    {
+      "id": "recall-blue",
+      "fields": {
+        "name": "Recall",
+        "type": "Generic Instant",
+        "component": "card",
+        "lang": "en",
+        "pitch": 3
+      }
+    },
+    {
+      "id": "frostbite-blue",
+      "fields": {
+        "name": "Frostbite",
+        "type": "Generic Action Aura",
+        "component": "card",
+        "lang": "en",
+        "pitch": 3
+      }
+    },
+    {
+      "id": "sap-blue",
+      "fields": {
+        "name": "Sap",
+        "type": "Generic Instant",
+        "component": "card",
+        "lang": "en",
+        "pitch": 3
+      }
+    },
+    {
+      "id": "leaden-weight-blue",
+      "fields": {
+        "name": "Leaden Weight",
+        "type": "Generic Instant",
+        "component": "card",
+        "lang": "en",
+        "pitch": 3
+      }
+    },
+    {
+      "id": "searing-brand-blue",
+      "fields": {
+        "name": "Searing Brand",
+        "type": "Generic Action Aura",
+        "component": "card",
+        "lang": "en",
+        "pitch": 3
+      }
+    },
+    {
+      "id": "dampening-ward-blue",
+      "fields": {
+        "name": "Dampening Ward",
         "type": "Generic Action Aura",
         "component": "card",
         "lang": "en",

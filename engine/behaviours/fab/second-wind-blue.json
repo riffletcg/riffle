@@ -5,7 +5,9 @@
   "status": "tested",
   "tests": [
     "fab-a-deck-of-the-hero-s-cards",
+    "fab-a-hero-metatype",
     "fab-a-living-legend-is-retired",
+    "fab-a-macro",
     "fab-a-split-card",
     "fab-go-again-on-an-action",
     "fab-legendary-and-specialization",
@@ -14,6 +16,9 @@
   "behaviour": {
     "name": "Second Wind",
     "cost": "{0}",
+    "colours": [
+      "blue"
+    ],
     "supertypes": [],
     "types": [
       "action"

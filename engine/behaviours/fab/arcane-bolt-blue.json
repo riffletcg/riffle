@@ -9,6 +9,9 @@
   "behaviour": {
     "name": "Arcane Bolt",
     "cost": "{1}",
+    "colours": [
+      "blue"
+    ],
     "supertypes": [
       "wizard"
     ],

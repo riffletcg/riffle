@@ -5,7 +5,9 @@ lists them, says cheaply whether a feed has something new, and fetches one. A qu
 source discovers items from index pages and owes each until it is kept. Either way a
 fetch hands back the whole exchange (the request as sent, the status line, the headers
 as received, and the body as received, before any content decoding) with the one outcome
-it came to.
+it came to. A feed source whose every reading is whole and replaces the one before
+also lists, for each paged feed, the pages that make its reading, so the store keeps
+only the newest whole one.
 
 A provider never writes. Its state is handed to it, what the store already holds is read
 through ``Known``, and whoever called it keeps what it returns.
@@ -151,6 +153,16 @@ class Fetched(Answered):
 
 
 @dataclass(frozen=True)
+class Pages:
+    """A paged feed as its kept pages name it."""
+
+    feeds: tuple[str, ...]
+    """Each page's feed, first to last; the first is the paged feed's own name."""
+    ends: bool
+    """Whether the last of them says no page follows it."""
+
+
+@dataclass(frozen=True)
 class Discovered:
     """What reading one index page found: the items it lists and the page's exchange."""
 
@@ -195,6 +207,14 @@ class Provider(Protocol):
 
     def fetch(self, feed: Feed) -> Fetched:
         """Ask for a feed with one request and hand back the whole exchange."""
+        ...
+
+
+class Rereads(Protocol):
+    """A feed source each of whose whole readings replaces the one before."""
+
+    def readings(self) -> list[Pages]:
+        """List each paged feed as its kept pages name it now."""
         ...
 
 

@@ -1,8 +1,15 @@
 version: 2
 
+# No released table reads these yet; the rows they hold are the metagame dataset's, so a
+# test of them guards it.
 models:
-  - name: stg_consented__games__v1
-    description: One shared game a row, from the newest capture that holds it.
+  - name: stg_consented__lists__v1
+    description: One shared version of a list a row, from every capture of the lists feed's pages.
+    config: {meta: {guards: metagame}}
     columns:
-      - {name: row_id, data_tests: [present]}
+      - {name: contributor, data_tests: [present]}
+  - name: stg_consented__match_results__v1
+    description: One shared result a row, from every capture of the play feed's pages.
+    config: {meta: {guards: metagame}}
+    columns:
       - {name: contributor, data_tests: [present]}

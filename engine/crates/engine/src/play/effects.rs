@@ -73,6 +73,7 @@ impl Game {
             Effect::Meld { with } => self.meld(ctx, with, chooser),
             Effect::Venture { dungeons } => self.venture(ctx.controller, dungeons, chooser),
             Effect::Intimidate { who } => self.intimidate_each(who, ctx, chooser),
+            Effect::Pitch { count } => self.pitch_cards(count, ctx, chooser),
             Effect::Cast { .. } | Effect::CastFree { .. } => self.cast_chosen(effect, ctx, chooser),
             Effect::Cascade { .. } => self.cascade(effect, ctx, chooser),
             Effect::Counter { .. } => self.counter(effect, ctx, chooser),

@@ -2,7 +2,8 @@
 
 A capture is one answer from a source, kept whole as a WARC record with the request that
 asked for it, and named by its source, feed, stamp, and SHA-256. Nothing kept is changed
-or deleted by code. Beside the records are an index of them, a log of every attempt
+or deleted by code, but for the one source whose older readings are pruned once a newer
+whole one is kept. Beside the records are an index of them, a log of every attempt
 whatever it came to, the exchange log of every answer no capture was made of, and each
 source's collector state.
 

@@ -31,7 +31,7 @@ use object::Objects;
 pub use object::{Known, Object, Permit, Rare, Spell, Veil};
 pub use player::Player;
 use restart::Restarting;
-pub use rules::{About, Asks, Rules, Zones};
+pub use rules::{About, Asks, Interactions, Rules, Zones};
 
 /// A player's seat, counted from zero in turn order.
 pub type PlayerId = usize;

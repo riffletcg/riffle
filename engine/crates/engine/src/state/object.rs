@@ -77,6 +77,9 @@ pub struct Rare {
     pub marks: Vec<String>,
     /// The band it attacks in, named by the first creature of the band (702.22).
     pub band: Option<ObjectId>,
+    /// Whether no player owns it, as no one owns a Flesh and Blood macro (1.5.1a): it is kept
+    /// with the player who controls it, and no filter finds it to be theirs.
+    pub unowned: bool,
 }
 
 static NOTHING_RARE: Rare = Rare {
@@ -88,6 +91,7 @@ static NOTHING_RARE: Rare = Rare {
     follows: None,
     marks: Vec::new(),
     band: None,
+    unowned: false,
 };
 
 #[derive(Clone, Debug)]
@@ -382,6 +386,15 @@ impl Game {
     pub(crate) fn add_emblem(&mut self, owner: PlayerId, values: Arc<Behaviour>) -> ObjectId {
         let emblem = self.make(owner, None, values);
         self.place(emblem, Zone::COMMAND)
+    }
+
+    /// Put an object that is no card and that no player owns onto the battlefield under a
+    /// player's control, as a Flesh and Blood macro is put into the arena (1.5.1). Once it
+    /// leaves the battlefield it is gone, as a macro is removed from the game (1.5.3).
+    pub fn add_unowned(&mut self, controller: PlayerId, values: Arc<Behaviour>) -> ObjectId {
+        let mut object = self.make(controller, None, values);
+        object.rare_mut().unowned = true;
+        self.place(object, Zone::BATTLEFIELD)
     }
 
     /// A token about to enter the battlefield, in no zone yet.

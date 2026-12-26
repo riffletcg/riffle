@@ -34,7 +34,9 @@ use riffle_engine::language::{Behaviour, Source, Zone};
 use riffle_engine::mana::{GivenUp, Resources};
 use riffle_engine::rng::Stream;
 use riffle_engine::zone;
-use riffle_engine::{Asks, Game, Hand, ObjectId, Played, PlayerId, Role, Rules, Section, Zones};
+use riffle_engine::{
+    Asks, Game, Hand, Interactions, ObjectId, Played, PlayerId, Role, Rules, Section, Zones,
+};
 
 pub use goldfish::{goldfish, goldfish_game, play_out};
 pub use pilot::Strike;
@@ -110,6 +112,13 @@ pub static RULES: Rules = Rules {
         }),
     },
     extension: state::Combat::dealt,
+    // Replacement effects apply a kind at a time from a player the turn-player selects
+    // (6.5), and an effect that removes a property removes none another effect added
+    // (6.3.6).
+    interactions: Interactions {
+        replacements_by_kind: true,
+        removals_first: true,
+    },
 };
 
 /// Flesh and Blood as everything beside its rules reads it.

@@ -47,9 +47,9 @@ pub use played::{
 pub use problem::Problem;
 pub use riffle_core_api::saturate;
 pub use state::{
-    About, Asks, Copied, Delayed, Extension, Floating, Game, Happened, Known, Object, ObjectId,
-    Permit, Player, PlayerId, Priority, Rare, Returning, Rules, Shield, Shielded, Spell, Target,
-    Waiting, What, Zones,
+    About, Asks, Copied, Delayed, Extension, Floating, Game, Happened, Interactions, Known, Object,
+    ObjectId, Permit, Player, PlayerId, Priority, Rare, Returning, Rules, Shield, Shielded, Spell,
+    Target, Waiting, What, Zones,
 };
 pub use view::{Seen, SeenPlayer, SeenZone, View};
 pub use word::{Word, Words};

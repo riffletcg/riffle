@@ -9,6 +9,9 @@
   "behaviour": {
     "name": "Scour",
     "cost": "{0}",
+    "colours": [
+      "blue"
+    ],
     "supertypes": [],
     "types": [
       "instant"

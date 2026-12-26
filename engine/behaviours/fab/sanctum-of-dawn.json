@@ -1,0 +1,33 @@
+{
+  "language_version": "0.5.0",
+  "item_id": "sanctum-of-dawn",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "fab-a-macro"
+  ],
+  "behaviour": {
+    "name": "Sanctum of Dawn",
+    "supertypes": [],
+    "types": [
+      "macro"
+    ],
+    "abilities": [
+      {
+        "kind": "static",
+        "effect": {
+          "replacement": {
+            "event": {
+              "damage": {
+                "to": "you"
+              }
+            },
+            "with": {
+              "prevent": 1
+            }
+          }
+        }
+      }
+    ]
+  }
+}

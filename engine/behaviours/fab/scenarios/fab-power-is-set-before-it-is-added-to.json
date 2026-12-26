@@ -1,0 +1,70 @@
+{
+  "name": "fab-power-is-set-before-it-is-added-to",
+  "rules": [
+    "6.3.2",
+    "6.3.3",
+    "6.3.4"
+  ],
+  "about": "An effect that sets an attack's power to 1 applies before one that adds to it, whatever their timestamps: the red Ember Strike given +2 power and then set to 1 has 3 power, not 1.",
+  "setup": {
+    "players": [
+      {
+        "hero": "aria-edge-of-dawn",
+        "hand": [
+          "ember-strike-red",
+          "ember-strike-blue",
+          "sharpen-yellow"
+        ]
+      },
+      {
+        "hero": "aria-edge-of-dawn",
+        "hand": [
+          "leaden-weight-blue"
+        ]
+      }
+    ]
+  },
+  "steps": [
+    {
+      "play": {
+        "player": 0,
+        "card": "ember-strike-red"
+      }
+    },
+    {
+      "pass": {
+        "times": 3
+      }
+    },
+    {
+      "play": {
+        "player": 0,
+        "card": "sharpen-yellow"
+      }
+    },
+    {
+      "pass": {}
+    },
+    {
+      "play": {
+        "player": 1,
+        "card": "leaden-weight-blue"
+      }
+    },
+    {
+      "pass": {}
+    },
+    {
+      "pass": {}
+    },
+    {
+      "expect": {
+        "step": "damage",
+        "life": [
+          40,
+          37
+        ]
+      }
+    }
+  ]
+}

@@ -9,6 +9,9 @@
   "behaviour": {
     "name": "Scholar's Rite",
     "cost": "{0}",
+    "colours": [
+      "blue"
+    ],
     "supertypes": [
       "wizard"
     ],

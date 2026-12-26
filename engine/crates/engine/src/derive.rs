@@ -155,6 +155,7 @@ fn layer(change: &Modification) -> Layer {
         Modification::LoseAllAbilities
         | Modification::Lose(_)
         | Modification::Gain(_)
+        | Modification::CantGain(_)
         | Modification::LifeCantChange => Layer::Ability,
         Modification::DefinePowerToughness(..) => Layer::Define,
         Modification::SetPowerToughness(..) => Layer::Set,
@@ -596,7 +597,8 @@ fn change_one(game: &Game, object: &mut Chars, change: &Modification, numbers: &
             }
         }
         Modification::Name(name) => object.name = name.as_str().into(),
-        Modification::LifeCantChange => {}
+        // What an object can't gain is read once its layer is done; see `bar`.
+        Modification::LifeCantChange | Modification::CantGain(_) => {}
         Modification::LoseAllAbilities => object.abilities = Arc::default(),
         Modification::Lose(words) => {
             let lost = |ability: &Arc<Ability>| {
@@ -736,8 +738,14 @@ fn depends(
 /// The place in `waiting` of the effect to apply next.
 fn next(game: &Game, chars: &BTreeMap<ObjectId, Chars>, at: Layer, waiting: &[&Pending]) -> usize {
     let defining = waiting.iter().any(|effect| effect.defining);
+    // Where the game's rules say so, an effect that takes abilities away goes before every
+    // effect that gives one, so that it takes away none another effect gave (6.3.6).
+    let alike = |i: &usize| waiting[*i].defining == defining;
+    let removing = |i: &usize| waiting[*i].in_layer(at).any(removes);
+    let first = game.rules.interactions.removals_first
+        && (0..waiting.len()).any(|i| alike(&i) && removing(&i));
     let group: Vec<usize> = (0..waiting.len())
-        .filter(|i| waiting[*i].defining == defining)
+        .filter(|i| alike(i) && (!first || removing(i)))
         .collect();
     let free: Vec<usize> = if group.len() < 2 {
         group.clone()
@@ -765,6 +773,17 @@ fn apply_layer<'a>(
     mut waiting: Vec<&Pending<'a>>,
 ) -> Vec<Pending<'a>> {
     waiting.retain(|effect| effect.in_layer(at).next().is_some());
+    // The abilities each object had before the layer, which are all an effect that says
+    // an object can't gain a keyword lets it keep of that keyword.
+    let barring = waiting.iter().any(|effect| effect.in_layer(at).any(bars));
+    let before: BTreeMap<ObjectId, Arc<Vec<Arc<Ability>>>> = if barring {
+        let held = chars.iter();
+        held.map(|(id, object)| (*id, Arc::clone(&object.abilities)))
+            .collect()
+    } else {
+        BTreeMap::new()
+    };
+    let mut barred = Vec::new();
     let mut started = Vec::new();
     while !waiting.is_empty() {
         let effect = waiting.remove(next(game, chars, at, &waiting));
@@ -772,6 +791,11 @@ fn apply_layer<'a>(
         if fixed || effect.exists(game, chars) {
             let affected = effect.affected(game, chars);
             effect.apply(game, chars, at, &affected);
+            for change in effect.in_layer(at) {
+                if let Modification::CantGain(words) = change {
+                    barred.push((affected.clone(), words.clone()));
+                }
+            }
             if !fixed && effect.ability.is_some() {
                 started.push(Pending {
                     fixed: Some(affected),
@@ -780,7 +804,44 @@ fn apply_layer<'a>(
             }
         }
     }
+    bar(chars, &before, &barred);
     started
+}
+
+/// Whether a change says an object can't gain something.
+fn bars(change: &Modification) -> bool {
+    matches!(change, Modification::CantGain(_))
+}
+
+/// Take from each object that can't gain a keyword every instance of it it gained in the
+/// layer, keeping those it had before: an effect that says a property can't be added
+/// applies before every effect that would add it (6.3.1, 6.3.7).
+fn bar(
+    chars: &mut BTreeMap<ObjectId, Chars>,
+    before: &BTreeMap<ObjectId, Arc<Vec<Arc<Ability>>>>,
+    barred: &[(Vec<ObjectId>, Vec<Word>)],
+) {
+    for (affected, words) in barred {
+        for id in affected {
+            if let (Some(object), Some(had)) = (chars.get_mut(id), before.get(id)) {
+                let gained = |ability: &Arc<Ability>| {
+                    ability.keyword().is_some_and(|word| words.contains(&word))
+                        && !had.iter().any(|held| Arc::ptr_eq(held, ability))
+                };
+                if object.abilities.iter().any(gained) {
+                    Arc::make_mut(&mut object.abilities).retain(|ability| !gained(ability));
+                }
+            }
+        }
+    }
+}
+
+/// Whether a change takes abilities away.
+fn removes(change: &Modification) -> bool {
+    matches!(
+        change,
+        Modification::Lose(_) | Modification::LoseAllAbilities
+    )
 }
 
 /// Compute every characteristic from the state.

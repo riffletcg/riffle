@@ -118,6 +118,24 @@ pub struct Rules {
     pub resources: Resources,
     /// What the game's own rules keep in a game of this many players, as it is dealt.
     pub extension: fn(usize) -> Arc<dyn Extension>,
+    /// How effects that apply together are ordered, where the game's rules differ.
+    pub interactions: Interactions,
+}
+
+/// How a game orders effects that apply together, where its rules differ from Magic's.
+#[derive(Clone, Copy, Debug)]
+pub struct Interactions {
+    /// Replacement effects are applied a kind at a time, as Flesh and Blood's are (6.5):
+    /// a spell's or ability's own and those that say how an object enters, then the rest,
+    /// then those that prevent damage. Within a kind the players apply theirs in turn from
+    /// one the active player selects, once for the event, each ordering their own.
+    /// Otherwise the affected player orders them all, after a spell's or ability's own
+    /// (616.1).
+    pub replacements_by_kind: bool,
+    /// Within a layer, an effect that takes abilities away applies before every effect
+    /// that gives one, so it takes away only what an object has apart from other effects,
+    /// as in Flesh and Blood (6.3.6). Otherwise effects apply in timestamp order (613.7).
+    pub removals_first: bool,
 }
 
 impl Rules {

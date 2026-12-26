@@ -9,6 +9,9 @@
   "behaviour": {
     "name": "Sword Drill",
     "cost": "{0}",
+    "colours": [
+      "blue"
+    ],
     "supertypes": [],
     "types": [
       "instant"

@@ -1,0 +1,45 @@
+{
+  "language_version": "0.5.0",
+  "item_id": "searing-brand-blue",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "fab-replacement-effects-apply-by-kind",
+    "fab-the-turn-player-selects-who-replaces-first"
+  ],
+  "behaviour": {
+    "name": "Searing Brand",
+    "cost": "{0}",
+    "colours": [
+      "blue"
+    ],
+    "supertypes": [],
+    "types": [
+      "action"
+    ],
+    "subtypes": [
+      "aura"
+    ],
+    "pitch": 3,
+    "abilities": [
+      {
+        "kind": "static",
+        "effect": {
+          "replacement": {
+            "event": {
+              "damage": {
+                "source": {
+                  "controller": "you"
+                },
+                "to": "opponents"
+              }
+            },
+            "with": {
+              "times": 2
+            }
+          }
+        }
+      }
+    ]
+  }
+}

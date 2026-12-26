@@ -1,0 +1,75 @@
+{
+  "name": "fab-an-effect-that-stops-a-property-being-added",
+  "rules": [
+    "6.3.1",
+    "6.3.7"
+  ],
+  "about": "An aura that says the attacks its player controls can't gain go again applies before the effects that would give it: Quick Jab keeps the go again it is printed with, but Follow Through, after Quick Jab, gets the combo's +3 power and not its go again.",
+  "setup": {
+    "players": [
+      {
+        "hero": "aria-edge-of-dawn",
+        "arena": [
+          "frostbite-blue"
+        ],
+        "hand": [
+          "quick-jab-red",
+          "follow-through-red"
+        ]
+      },
+      {
+        "hero": "aria-edge-of-dawn"
+      }
+    ]
+  },
+  "steps": [
+    {
+      "play": {
+        "player": 0,
+        "card": "quick-jab-red"
+      }
+    },
+    {
+      "pass": {
+        "times": 5
+      }
+    },
+    {
+      "expect": {
+        "step": "resolution",
+        "life": [
+          40,
+          37
+        ],
+        "actions": [
+          1,
+          0
+        ]
+      }
+    },
+    {
+      "play": {
+        "player": 0,
+        "card": "follow-through-red"
+      }
+    },
+    {
+      "pass": {
+        "times": 5
+      }
+    },
+    {
+      "expect": {
+        "step": "resolution",
+        "life": [
+          40,
+          32
+        ],
+        "actions": [
+          0,
+          0
+        ]
+      }
+    }
+  ]
+}

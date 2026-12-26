@@ -1,0 +1,113 @@
+{
+  "name": "fab-colour",
+  "rules": [
+    "2.1.1",
+    "2.1.2",
+    "2.1.2a"
+  ],
+  "about": "An attack reaction that targets a red attack reads the colour strip: the weapon, printed with no pitch and no colour strip, is no red attack, so the reaction cannot be played on it, and the red Ember Strike is one, so it gets +2 power and hits for 6.",
+  "setup": {
+    "players": [
+      {
+        "hero": "aria-edge-of-dawn",
+        "arena": [
+          "training-blade"
+        ],
+        "hand": [
+          "crimson-edge-red",
+          "ember-strike-red",
+          "ember-strike-blue"
+        ],
+        "actions": 2
+      },
+      {
+        "hero": "aria-edge-of-dawn"
+      }
+    ]
+  },
+  "steps": [
+    {
+      "activate": {
+        "player": 0,
+        "card": "training-blade",
+        "choose": [
+          {
+            "pitch": "ember-strike-blue"
+          }
+        ]
+      }
+    },
+    {
+      "pass": {
+        "times": 3
+      }
+    },
+    {
+      "expect": {
+        "step": "reaction",
+        "cannot": [
+          {
+            "player": 0,
+            "play": "crimson-edge-red"
+          }
+        ]
+      }
+    },
+    {
+      "pass": {
+        "times": 2
+      }
+    },
+    {
+      "expect": {
+        "step": "resolution",
+        "life": [
+          40,
+          39
+        ]
+      }
+    },
+    {
+      "play": {
+        "player": 0,
+        "card": "ember-strike-red"
+      }
+    },
+    {
+      "pass": {
+        "times": 3
+      }
+    },
+    {
+      "expect": {
+        "step": "reaction",
+        "can": [
+          {
+            "player": 0,
+            "play": "crimson-edge-red"
+          }
+        ]
+      }
+    },
+    {
+      "play": {
+        "player": 0,
+        "card": "crimson-edge-red"
+      }
+    },
+    {
+      "pass": {
+        "times": 2
+      }
+    },
+    {
+      "expect": {
+        "step": "damage",
+        "life": [
+          40,
+          33
+        ]
+      }
+    }
+  ]
+}

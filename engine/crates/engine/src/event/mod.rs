@@ -253,6 +253,9 @@ impl Game {
     fn replaced(&mut self, event: Event, chooser: &mut dyn Chooser) -> Option<Event> {
         let mut event = event;
         let mut applied: Vec<By> = Vec::new();
+        // The player the active player selects to apply their replacement effects first,
+        // once for the event (6.5.2b).
+        let mut first = None;
         loop {
             let mut fits = self.replacements(&event, &applied);
             if fits.is_empty() {
@@ -272,9 +275,14 @@ impl Game {
             if fits.iter().any(own) {
                 fits.retain(own);
             }
+            let (mut fits, player) = if self.rules.interactions.replacements_by_kind {
+                self.by_kind(fits, &mut first, chooser)
+            } else {
+                let affected = self.affected(&event);
+                (fits, affected)
+            };
             let options = fits.iter().map(|fit| Choice::Object(fit.source)).collect();
-            let affected = self.affected(&event);
-            let chosen = self.ask(chooser, affected, Asked::Replacement, options);
+            let chosen = self.ask(chooser, player, Asked::Replacement, options);
             let place = fits
                 .iter()
                 .position(|fit| Some(Choice::Object(fit.source)) == chosen);

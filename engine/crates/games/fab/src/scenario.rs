@@ -68,6 +68,9 @@ struct Seat {
     arsenal: Vec<String>,
     graveyard: Vec<String>,
     pitch: Vec<String>,
+    /// Macros in the arena under this player's control, as a format's rules would give
+    /// them (1.5.1b).
+    macros: Vec<String>,
     /// The hero's life, when it is not the hero's printed life.
     life: Option<i32>,
     /// The action points; one for the turn-player in the action phase unless said.
@@ -177,6 +180,8 @@ pub enum Answer {
     Attack(String),
     /// A card an effect has its player choose: to search for, to discard, or to choose.
     Choose(String),
+    /// The player, `player N`, who applies their replacement effects first (6.5.2).
+    First(String),
     /// The option `Yes`, wherever it is offered.
     Yes {},
     /// The option `No`, wherever it is offered.
@@ -299,7 +304,8 @@ impl Chooser for Scripted<'_> {
                 options.position(|option| matches!(option, Choice::Object(id) if is(*id, item)))
             }
             (Answer::Target(named), Asked::Target { .. })
-            | (Answer::Attack(named), Asked::Attack(_)) => options.position(
+            | (Answer::Attack(named), Asked::Attack(_))
+            | (Answer::First(named), Asked::Replacement) => options.position(
                 |option| matches!(option, Choice::Target(target) if is_target(target, named, is)),
             ),
             (Answer::Yes {}, _) => options.position(|option| *option == Choice::Yes),
@@ -346,6 +352,9 @@ impl Setup {
             }
             for item in seat.deck.iter().rev() {
                 game.add_card(player, cards.get(item)?, Zone::LIBRARY);
+            }
+            for item in &seat.macros {
+                game.add_unowned(player, cards.get(item)?);
             }
             let acting = player == self.active && self.step == "action";
             game.player_mut(player).actions = seat.actions.unwrap_or(u32::from(acting));

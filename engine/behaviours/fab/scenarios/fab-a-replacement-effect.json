@@ -3,9 +3,9 @@
   "rules": [
     "6.4.1",
     "6.4.2",
-    "6.4.9",
     "6.4.10",
     "6.4.10a",
+    "6.4.10i",
     "7.5.5b"
   ],
   "about": "An aura that prevents 1 of the damage each time its player would be dealt damage replaces the hit of the red Ember Strike with one of 3, which is still a hit.",

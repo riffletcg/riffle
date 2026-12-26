@@ -1,0 +1,39 @@
+{
+  "language_version": "0.5.0",
+  "item_id": "tithe-blue",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "fab-pitch-as-an-effect",
+    "fab-pitch-needs-every-card"
+  ],
+  "behaviour": {
+    "name": "Tithe",
+    "cost": "{0}",
+    "colours": [
+      "blue"
+    ],
+    "supertypes": [],
+    "types": [
+      "action"
+    ],
+    "defense": 2,
+    "pitch": 3,
+    "abilities": [
+      {
+        "kind": "spell",
+        "effects": [
+          {
+            "pitch": {
+              "count": 2
+            }
+          }
+        ]
+      },
+      {
+        "kind": "keyword",
+        "keyword": "go again"
+      }
+    ]
+  }
+}

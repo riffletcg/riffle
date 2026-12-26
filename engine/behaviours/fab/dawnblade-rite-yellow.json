@@ -1,0 +1,28 @@
+{
+  "language_version": "0.5.0",
+  "item_id": "dawnblade-rite-yellow",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "fab-a-hero-metatype"
+  ],
+  "behaviour": {
+    "name": "Dawnblade Rite",
+    "cost": "{0}",
+    "colours": [
+      "yellow"
+    ],
+    "metatypes": [
+      "Aria"
+    ],
+    "supertypes": [
+      "light",
+      "warrior"
+    ],
+    "types": [
+      "action"
+    ],
+    "defense": 2,
+    "pitch": 2
+  }
+}

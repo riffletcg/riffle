@@ -1,0 +1,44 @@
+{
+  "language_version": "0.5.0",
+  "item_id": "raze-blue",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "fab-a-macro"
+  ],
+  "behaviour": {
+    "name": "Raze",
+    "cost": "{0}",
+    "colours": [
+      "blue"
+    ],
+    "supertypes": [],
+    "types": [
+      "instant"
+    ],
+    "pitch": 3,
+    "abilities": [
+      {
+        "kind": "spell",
+        "targets": [
+          {
+            "objects": {
+              "not_types": [
+                "hero"
+              ]
+            }
+          }
+        ],
+        "effects": [
+          {
+            "destroy": {
+              "what": {
+                "target": 0
+              }
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

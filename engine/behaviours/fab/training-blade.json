@@ -6,10 +6,13 @@
   "tests": [
     "fab-a-counter-changes-power",
     "fab-a-deck-of-the-hero-s-cards",
+    "fab-a-hero-metatype",
     "fab-a-living-legend-is-retired",
+    "fab-a-macro",
     "fab-a-split-card",
     "fab-a-subtype-read-by-an-effect",
     "fab-a-weapon-attacks-once-a-turn",
+    "fab-colour",
     "fab-equipment-zones",
     "fab-legendary-and-specialization"
   ],

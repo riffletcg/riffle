@@ -1,0 +1,55 @@
+{
+  "language_version": "0.5.0",
+  "item_id": "crimson-edge-red",
+  "source": "hand-written",
+  "status": "tested",
+  "tests": [
+    "fab-colour"
+  ],
+  "behaviour": {
+    "name": "Crimson Edge",
+    "cost": "{0}",
+    "colours": [
+      "red"
+    ],
+    "supertypes": [],
+    "types": [
+      "attack reaction"
+    ],
+    "defense": 2,
+    "pitch": 1,
+    "abilities": [
+      {
+        "kind": "spell",
+        "targets": [
+          {
+            "objects": {
+              "attacking": true,
+              "controller": "you",
+              "colours": [
+                "red"
+              ]
+            }
+          }
+        ],
+        "effects": [
+          {
+            "continuous": {
+              "affects": {
+                "target": 0
+              },
+              "modify": [
+                {
+                  "add_power_toughness": [
+                    2,
+                    0
+                  ]
+                }
+              ]
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

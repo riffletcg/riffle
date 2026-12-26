@@ -48,8 +48,10 @@ CATALOG = {"dataset": "catalog", "version": "fixture.2"}
 COLOURS = "WUBRG"
 VALUES = [
     "name",
+    "traits",
     "cost",
     "colours",
+    "metatypes",
     "supertypes",
     "types",
     "subtypes",

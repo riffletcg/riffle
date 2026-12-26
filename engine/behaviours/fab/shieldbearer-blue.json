@@ -11,6 +11,9 @@
   "behaviour": {
     "name": "Shieldbearer",
     "cost": "{0}",
+    "colours": [
+      "blue"
+    ],
     "supertypes": [],
     "types": [
       "action"

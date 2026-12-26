@@ -1,0 +1,198 @@
+{
+  "name": "fab-a-macro",
+  "rules": [
+    "1.5.1",
+    "1.5.1a",
+    "1.5.1b",
+    "1.5.2",
+    "1.5.3"
+  ],
+  "about": "A macro in the arena is no card and has no owner. Its controller, as the rules of play give it, is the one its prevention works for: the red Ember Strike hits that player's hero for 3. Its controller cannot return it to their hand as a permanent they own, and destroyed, it goes to no graveyard but leaves the game. No deck may hold one.",
+  "setup": {
+    "players": [
+      {
+        "hero": "aria-edge-of-dawn",
+        "hand": [
+          "ember-strike-red",
+          "ember-strike-blue",
+          "raze-blue"
+        ]
+      },
+      {
+        "hero": "aria-edge-of-dawn",
+        "macros": [
+          "sanctum-of-dawn"
+        ],
+        "hand": [
+          "recall-blue"
+        ]
+      }
+    ]
+  },
+  "steps": [
+    {
+      "expect": {
+        "arena": [
+          1,
+          2
+        ],
+        "cannot": [
+          {
+            "player": 1,
+            "play": "recall-blue"
+          }
+        ]
+      }
+    },
+    {
+      "play": {
+        "player": 0,
+        "card": "ember-strike-red"
+      }
+    },
+    {
+      "pass": {
+        "times": 4
+      }
+    },
+    {
+      "expect": {
+        "step": "damage",
+        "life": [
+          40,
+          37
+        ]
+      }
+    },
+    {
+      "pass": {
+        "times": 2
+      }
+    },
+    {
+      "expect": {
+        "step": "action"
+      }
+    },
+    {
+      "play": {
+        "player": 0,
+        "card": "raze-blue"
+      }
+    },
+    {
+      "pass": {}
+    },
+    {
+      "expect": {
+        "arena": [
+          1,
+          1
+        ],
+        "graveyard": [
+          2,
+          0
+        ]
+      }
+    },
+    {
+      "deck": {
+        "format": "cc",
+        "hero": "aria-edge-of-dawn",
+        "arena": [
+          "training-blade",
+          "plated-gauntlet"
+        ],
+        "cards": [
+          {
+            "card": "sanctum-of-dawn",
+            "copies": 1
+          },
+          {
+            "card": "ember-strike-red",
+            "copies": 2
+          },
+          {
+            "card": "ember-strike-yellow",
+            "copies": 3
+          },
+          {
+            "card": "ember-strike-blue",
+            "copies": 3
+          },
+          {
+            "card": "gilded-wing-yellow",
+            "copies": 3
+          },
+          {
+            "card": "overreach-blue",
+            "copies": 3
+          },
+          {
+            "card": "quick-jab-red",
+            "copies": 3
+          },
+          {
+            "card": "heavy-blow-red",
+            "copies": 3
+          },
+          {
+            "card": "steady-guard-blue",
+            "copies": 3
+          },
+          {
+            "card": "sharpen-yellow",
+            "copies": 3
+          },
+          {
+            "card": "second-wind-blue",
+            "copies": 3
+          },
+          {
+            "card": "flick-blue",
+            "copies": 3
+          },
+          {
+            "card": "twin-flare-blue",
+            "copies": 3
+          },
+          {
+            "card": "kindle-yellow",
+            "copies": 3
+          },
+          {
+            "card": "hone-blue",
+            "copies": 3
+          },
+          {
+            "card": "glower-red",
+            "copies": 3
+          },
+          {
+            "card": "bull-rush-red",
+            "copies": 3
+          },
+          {
+            "card": "lance-thrust-red",
+            "copies": 3
+          },
+          {
+            "card": "follow-through-red",
+            "copies": 3
+          },
+          {
+            "card": "sudden-strike-red",
+            "copies": 3
+          },
+          {
+            "card": "dawn-ward-blue",
+            "copies": 3
+          }
+        ],
+        "problems": [
+          "fab.macro_in_deck"
+        ]
+      }
+    }
+  ]
+}

@@ -3,8 +3,8 @@
 //! beside the deck, a number of cards, and the most copies of each card, a card being its
 //! name and pitch, and one of a legendary card (8.3.6). Every card's supertypes, both
 //! sides' for a split-card, are among the hero's (1.1.3, 9.2.2a); a generic card has none
-//! (2.14.1a). A card with a hero's specialization is played only by a hero of that moniker
-//! (8.3.7). Where a format retires Living Legends (9.4), a hero that has become one on the
+//! (2.14.1a). A card with a hero's specialization, or with a hero-metatype, is played only
+//! by a hero of that moniker (8.3.7, 2.6.6), and a macro is in no deck (1.5.2). Where a format retires Living Legends (9.4), a hero that has become one on the
 //! format's leaderboard is refused, and so are its signature weapons under any hero, by
 //! the points `curation/living_legend/fab.toml` held when the crate was built.
 //!
@@ -217,6 +217,12 @@ pub fn problems(format: &Format, deck: &Deck, legends: &[Legend]) -> Vec<Problem
                 &[("card", json!(card.name))],
             ));
         }
+        if has(card, "macro") {
+            found.push(Problem::new(
+                "fab.macro_in_deck",
+                &[("card", json!(card.name))],
+            ));
+        }
     }
     let mut copies: BTreeMap<(&str, Option<u32>), (u32, u32)> = BTreeMap::new();
     for card in deck.arena.iter().chain(&deck.cards) {
@@ -233,6 +239,14 @@ pub fn problems(format: &Format, deck: &Deck, legends: &[Legend]) -> Vec<Problem
                 found.push(Problem::new(
                     "fab.not_specialized",
                     &[("card", json!(card.name)), ("hero", json!(named))],
+                ));
+            }
+        }
+        for metatype in &card.metatypes {
+            if !has_moniker(&hero.name, metatype.as_str()) {
+                found.push(Problem::new(
+                    "fab.not_metatype",
+                    &[("card", json!(card.name)), ("hero", json!(metatype))],
                 ));
             }
         }

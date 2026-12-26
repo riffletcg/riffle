@@ -4,7 +4,7 @@
 use std::borrow::Cow;
 use std::collections::BTreeMap;
 
-use crate::derive::{Chars, Reach, alone, base, reached};
+use crate::derive::{Chars, Reach, alone, base, face, reached};
 use crate::language::{
     Ability, Amount, Condition, Counted, Filter, Modification, Range, Selector, StaticEffect, Who,
     Zone,
@@ -189,6 +189,9 @@ impl<'a> Look<'a> {
             && none(&filter.not_supertypes, &|kind| chars.is_super(kind))
             && any(&filter.colours, &colour)
             && none(&filter.not_colours, &colour)
+            && any(&filter.traits, &|word| {
+                object.is_some_and(|object| face(object).traits.contains(&word))
+            })
             && filter.keywords.iter().all(|word| chars.has_keyword(*word))
             && none(&filter.not_keywords, &|word| chars.has_keyword(word))
             && self.whose(ctx, filter.controller, chars.controller)
@@ -384,8 +387,10 @@ impl<'a> Look<'a> {
     }
 
     pub fn owner(&self, id: ObjectId) -> Option<PlayerId> {
-        let live = self.game.object(id).map(|object| object.owner);
-        live.or_else(|| self.game.last_known.get(&id).map(|known| known.owner))
+        match self.game.object(id) {
+            Some(object) => (!object.rare().unowned).then_some(object.owner),
+            None => self.game.last_known.get(&id).map(|known| known.owner),
+        }
     }
 
     /// The one player a selector names, if it names one.

@@ -153,6 +153,10 @@ pub struct Filter {
     pub colours: Vec<Word>,
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub not_colours: Vec<Word>,
+    /// The object has at least one of these traits, as the face it shows is printed
+    /// with them.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub traits: Vec<Word>,
     /// The object has every one of these keywords.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub keywords: Vec<Word>,

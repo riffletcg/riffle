@@ -6,13 +6,18 @@
   "tests": [
     "fab-a-counter-changes-power",
     "fab-a-deck-of-the-hero-s-cards",
+    "fab-a-hero-metatype",
     "fab-a-living-legend-is-retired",
+    "fab-a-macro",
     "fab-a-split-card",
     "fab-legendary-and-specialization"
   ],
   "behaviour": {
     "name": "Hone",
     "cost": "{0}",
+    "colours": [
+      "blue"
+    ],
     "supertypes": [],
     "types": [
       "action"

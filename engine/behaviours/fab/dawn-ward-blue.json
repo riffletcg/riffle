@@ -5,7 +5,9 @@
   "status": "tested",
   "tests": [
     "fab-a-deck-of-the-hero-s-cards",
+    "fab-a-hero-metatype",
     "fab-a-living-legend-is-retired",
+    "fab-a-macro",
     "fab-a-split-card",
     "fab-legendary-and-specialization",
     "fab-the-start-phase"
@@ -13,6 +15,9 @@
   "behaviour": {
     "name": "Dawn Ward",
     "cost": "{0}",
+    "colours": [
+      "blue"
+    ],
     "supertypes": [],
     "types": [
       "action"
