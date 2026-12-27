@@ -19,9 +19,53 @@ env:
   PNPM_VERSION: "12"
 
 jobs:
+  # The jobs this change needs, by the files it changes (scripts/affected.py). A pull request
+  # runs only those; a push to main runs every job. The merge commit a pull request checks
+  # out has main as its first parent, so its changes are the ones since main.
+  changes:
+    runs-on: ubuntu-latest
+    outputs:
+      jobs: ${{ steps.affected.outputs.jobs }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - id: affected
+        env:
+          EVENT: ${{ github.event_name }}
+        run: |
+          if [ "$EVENT" = pull_request ]; then
+            jobs=$(scripts/affected.py HEAD^1)
+          else
+            jobs=$(scripts/affected.py --every)
+          fi
+          echo "$jobs"
+          echo "jobs=$jobs" >> "$GITHUB_OUTPUT"
+
+  # The repository's own checks (tests/repo), for a change the platform's tests skip, which
+  # would run them.
+  repo:
+    needs: changes
+    if: contains(fromJSON(needs.changes.outputs.jobs), 'repo')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: rustup toolchain install
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          save-if: false
+      - uses: astral-sh/setup-uv@c18668ad3cf93ea998bef934396af7bb5c839dc7 # v10.2.0
+      - run: uv sync --locked
+      - run: uv run pytest tests/repo --no-cov
+
   # The platform's Python. Its dev group includes the shared core's wheel, built from the
   # repository's Rust, so every Python job installs the pinned toolchain first.
   lint:
+    needs: changes
+    if: contains(fromJSON(needs.changes.outputs.jobs), 'lint')
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -43,17 +87,20 @@ jobs:
   # like compose.yaml; RIFFLE_REQUIRE_POSTGRES makes them fail rather than skip
   # if it isn't reachable. macOS runners have no Docker, so they skip there.
   # Hypothesis runs its ci profile on every runner, since GitHub sets CI: the same
-  # examples each run, no deadline, and no example database.
+  # examples each run, no deadline, and no example database. Coverage is measured on one
+  # run, the newest Python, whose sys.monitoring core keeps it cheap; with it, the 3.12 run
+  # took 38 minutes to 3.14's 15, so the others run every test without it.
   test-linux:
+    needs: changes
+    if: contains(fromJSON(needs.changes.outputs.jobs), 'test-linux')
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
         python-version: ["3.12", "3.13", "3.14"]
-        # One run of a pull request checks the lines it changes.
         include:
           - python-version: "3.14"
-            changed-lines: true
+            coverage: true
     services:
       postgres:
         image: postgres:18
@@ -85,16 +132,21 @@ jobs:
         with:
           python-version: ${{ matrix.python-version }}
       - run: uv sync --locked
-      - run: uv run pytest --cov-fail-under=90
+      - if: matrix.coverage
+        run: uv run pytest --cov-fail-under=90
+      - if: '!matrix.coverage'
+        run: uv run pytest --no-cov
       # Lines the pull request adds or edits are held to pyproject.toml's [tool.diff_cover]
       # floor, against origin/main, from the coverage the tests just measured.
       - name: The changed lines are covered
-        if: matrix.changed-lines && github.event_name == 'pull_request'
+        if: matrix.coverage && github.event_name == 'pull_request'
         run: |
           uv run coverage xml
           uv run diff-cover .coverage.xml --config-file pyproject.toml
 
   test-macos:
+    needs: changes
+    if: contains(fromJSON(needs.changes.outputs.jobs), 'test-macos')
     runs-on: macos-latest
     strategy:
       fail-fast: false
@@ -112,13 +164,14 @@ jobs:
         with:
           python-version: ${{ matrix.python-version }}
       - run: uv sync --locked
-      # No Postgres here, so the database tests skip and leave the code only they reach
-      # unmeasured. The coverage floor is held by test-linux, which runs every test.
-      - run: uv run pytest
+      # No Postgres here, so the database tests skip. Coverage is test-linux's to measure.
+      - run: uv run pytest --no-cov
 
   # The Rust workspace's formatting and lints, once for every crate. The companion's window
   # is linted in its own job, which has the system libraries and the built pages it needs.
   rust-lint:
+    needs: changes
+    if: contains(fromJSON(needs.changes.outputs.jobs), 'rust-lint')
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -139,6 +192,8 @@ jobs:
   # every crate they build from, held to deny.toml's list. Everything else is held to the
   # dependency-review workflow's wider list.
   licences:
+    needs: changes
+    if: contains(fromJSON(needs.changes.outputs.jobs), 'licences')
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -157,6 +212,8 @@ jobs:
 
   # The core's rule crates and every contract vector they hold.
   core:
+    needs: changes
+    if: contains(fromJSON(needs.changes.outputs.jobs), 'core')
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -171,6 +228,8 @@ jobs:
   # The browser's builds of the core and the engine, their lints, and their tests under Node.
   # The packages are handed to the website's job and to the bindings' job.
   wasm:
+    needs: changes
+    if: contains(fromJSON(needs.changes.outputs.jobs), 'wasm')
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -210,7 +269,8 @@ jobs:
   # round writes every language's sealed rows; the second opens them all. Main's cache of
   # target holds an earlier run's folders, so the job starts without them.
   bindings:
-    needs: wasm
+    needs: [changes, wasm]
+    if: contains(fromJSON(needs.changes.outputs.jobs), 'bindings')
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -275,6 +335,8 @@ jobs:
   # run, as engine/README.md's "Python, Swift, and Kotlin" runs them. Each reads the cases and
   # golden calls in engine/bindings/tests, so each gives the native build's answers.
   engine-bindings:
+    needs: changes
+    if: contains(fromJSON(needs.changes.outputs.jobs), 'engine-bindings')
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -305,6 +367,8 @@ jobs:
   # (each game's scenarios and properties among them), the search policy's strength test in
   # a release build, and the release script's tests.
   engine:
+    needs: changes
+    if: contains(fromJSON(needs.changes.outputs.jobs), 'engine')
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -329,6 +393,8 @@ jobs:
   # here (RIFFLE_SERVICE_REQUIRE_POSTGRES): preparing the queries needs the database and checks
   # the saved answers are current.
   service:
+    needs: changes
+    if: contains(fromJSON(needs.changes.outputs.jobs), 'service')
     runs-on: ubuntu-latest
     services:
       postgres:
@@ -359,7 +425,8 @@ jobs:
       - run: cargo test -p 'riffle-service*'
 
   web:
-    needs: wasm
+    needs: [changes, wasm]
+    if: contains(fromJSON(needs.changes.outputs.jobs), 'web')
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -395,6 +462,8 @@ jobs:
   # follows a log and keeps memory out of crash dumps with code of its own, so the Rust
   # runs there too; the pages are the same everywhere and are checked once.
   companion:
+    needs: changes
+    if: contains(fromJSON(needs.changes.outputs.jobs), 'companion')
     strategy:
       fail-fast: false
       matrix:
@@ -447,6 +516,8 @@ jobs:
         working-directory: companion
 
   workers:
+    needs: changes
+    if: contains(fromJSON(needs.changes.outputs.jobs), 'workers')
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -471,7 +542,8 @@ jobs:
   # The iPhone and iPad app, with the core's Swift package the bindings' job generated. It is
   # built for a device without signing; no simulator runs here.
   ios:
-    needs: bindings
+    needs: [changes, bindings]
+    if: contains(fromJSON(needs.changes.outputs.jobs), 'ios')
     runs-on: macos-latest
     defaults:
       run:
@@ -497,6 +569,8 @@ jobs:
   # The Android scan flow's tests on the JVM, and the app compiled against the Android SDK,
   # with the core built for phones by the NDK. Setting up the SDK accepts its licences.
   android:
+    needs: changes
+    if: contains(fromJSON(needs.changes.outputs.jobs), 'android')
     runs-on: ubuntu-latest
     env:
       NDK_VERSION: 30.0.16248370
@@ -527,14 +601,16 @@ jobs:
       - run: scripts/build-core
       - run: ./gradlew :scan:test :app:assembleDebug :app:assembleDebugAndroidTest
 
-  # The one check main requires. It runs even when a job above failed (a job
-  # skipped because its needs failed would count as passing), and succeeds only
-  # if every job succeeded, so pull requests merge themselves (gh pr merge
-  # --auto) once CI is green and never before. Jobs added above go in needs.
+  # The one check main requires. It runs even when a job above failed, and succeeds only if
+  # the changes job did and every job it named succeeded: a job may be skipped only when the
+  # change didn't need it. So pull requests merge themselves (gh pr merge --auto) once CI is
+  # green and never before. Jobs added above go in needs and in scripts/affected.py.
   ci-passed:
     name: CI passed
     if: always()
     needs:
+      - changes
+      - repo
       - lint
       - test-linux
       - test-macos
@@ -553,9 +629,13 @@ jobs:
       - android
     runs-on: ubuntu-latest
     steps:
-      - name: Every job succeeded
+      - name: Every job the change needed succeeded
         env:
-          RESULTS: ${{ join(needs.*.result, ' ') }}
+          NEEDS: ${{ toJSON(needs) }}
         run: |
-          echo "$RESULTS"
-          for r in $RESULTS; do [ "$r" = success ] || exit 1; done
+          echo "$NEEDS" | jq -r 'to_entries[] | "\(.key): \(.value.result)"'
+          echo "$NEEDS" | jq -e '
+            (.changes.outputs.jobs // "[]" | fromjson) as $wanted
+            | .changes.result == "success"
+              and all(to_entries[]; .value.result == "success"
+                or (.value.result == "skipped" and (.key as $job | any($wanted[]; . == $job) | not)))'
