@@ -67,14 +67,15 @@ Every change goes on its own branch and needs:
 - for the platform, these checks passing, with test coverage of at least 90%:
 
 ```bash
-uv sync --locked && RIFFLE_REQUIRE_POSTGRES=1 uv run pytest --cov-fail-under=90 && uv run ruff check . && uv run ruff format --check . && uv run mypy src && uv run lint-imports && uv run sqlfluff lint src/riffle/build/transform
+uv sync --locked && RIFFLE_REQUIRE_POSTGRES=1 scripts/platform-tests --cov && uv run ruff check . && uv run ruff format --check . && uv run mypy src && uv run lint-imports && uv run sqlfluff lint src/riffle/build/transform
 ```
 
 What each one checks:
 
-- `pytest` runs every test, Hypothesis's property tests among them, and measures line and branch
-  coverage, listing the files with untested code. `RIFFLE_REQUIRE_POSTGRES=1` makes the database
-  tests fail, rather than skip, when Postgres is not up. `--no-cov` skips the measurement.
+- `scripts/platform-tests` runs every test, Hypothesis's property tests among them, in two halves at
+  once. `--cov` measures line and branch coverage, listing the files with untested code.
+  `RIFFLE_REQUIRE_POSTGRES=1` makes the database tests fail, rather than skip, when Postgres is not
+  up. `uv run pytest PATH --no-cov` runs one file.
 - `ruff check` and `ruff format --check` lint and format every Python file in the repository, the
   engine's scripts and the bindings' Python included, at ruff's default line length of 88.
 - `mypy` checks the types of `src/`.
@@ -92,7 +93,7 @@ the floor, against `main`, write the coverage report and run diff-cover, which f
 90% of the lines and branches the change adds or edits are tested:
 
 ```bash
-uv run pytest --cov-report=xml && uv run diff-cover .coverage.xml --config-file pyproject.toml
+scripts/platform-tests --cov && uv run coverage xml && uv run diff-cover .coverage.xml --config-file pyproject.toml
 ```
 
 A command keeps the contract in `src/riffle/cli/_contract.py`: it exits 0 when it did its work, 1
@@ -186,7 +187,8 @@ android/gradlew -p core/bindings/kotlin test --rerun
 ### The engine
 
 `write.py` must leave the engine's files unchanged; a change means a table was edited without
-writing its files. The strength test takes about 25 seconds in a release build.
+writing its files. The release build plays two strength tests: CI runs the search against random
+play, and `strength.yml` runs the tree search against the search weekly.
 
 ```sh
 python3 engine/scripts/write.py

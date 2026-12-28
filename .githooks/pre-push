@@ -7,7 +7,7 @@
 # changes no such file runs the repository's own checks and ruff, as CI then does.
 if scripts/affected.py origin/main test-linux; then
   uv sync --locked \
-    && RIFFLE_REQUIRE_POSTGRES=1 uv run pytest --cov-fail-under=90 \
+    && RIFFLE_REQUIRE_POSTGRES=1 scripts/platform-tests --cov \
     && uv run ruff check . \
     && uv run ruff format --check . \
     && uv run mypy src \
