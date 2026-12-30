@@ -1,0 +1,40 @@
+#!/bin/sh
+# Run the Python platform's tests as two halves at once: the build's (tests/build), which
+# never reach Postgres, and the rest. Each half is one long process, so together they take
+# about half as long.
+#
+#   scripts/platform-tests [--cov]
+#
+# With --cov it measures both halves' coverage as one, and fails below the 90% floor.
+set -eu
+
+cd "$(dirname "$0")/.."
+log=$(mktemp)
+build=
+trap '[ -z "$build" ] || kill "$build" 2>/dev/null || :; rm -f "$log"' EXIT
+trap 'exit 130' INT TERM
+
+case "${1:-}" in
+--cov) measure="-o addopts= --cov --cov-report=" ;;
+"") measure=--no-cov ;;
+*)
+    echo "usage: $0 [--cov]" >&2
+    exit 2
+    ;;
+esac
+
+# shellcheck disable=SC2086
+COVERAGE_FILE=.coverage.build uv run pytest tests/build $measure >"$log" 2>&1 &
+build=$!
+failed=0
+# shellcheck disable=SC2086
+COVERAGE_FILE=.coverage.rest uv run pytest --ignore=tests/build $measure || failed=1
+wait "$build" || failed=1
+build=
+cat "$log"
+[ "$failed" = 0 ] || exit 1
+
+if [ "$measure" != --no-cov ]; then
+    uv run coverage combine .coverage.build .coverage.rest
+    uv run coverage report --show-missing --skip-covered --fail-under=90
+fi

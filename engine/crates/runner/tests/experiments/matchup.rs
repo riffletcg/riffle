@@ -152,9 +152,9 @@ fn a_pod_refuses_two_commanders_that_are_not_partners() {
 /// Three mirror matches of 40 games each at 32 playouts a decision, or of the games and
 /// playouts `RIFFLE_STRENGTH_GAMES` and `RIFFLE_STRENGTH_PLAYOUTS` give, as the weekly run
 /// gives 334 games at 128 playouts. On 2026-12-07 the tree search won 42 and the search 38
-/// of 120, with 40 drawn: a small edge, within chance at this many games. Slow in a debug
-/// build: run it with `cargo test --release -p riffle-engine-runner --test experiments --
-/// --ignored`.
+/// of 120, with 40 drawn: a small edge, within chance at this many games, so CI
+/// leaves it to the weekly run. Slow in a debug build: run it with `cargo test --release -p
+/// riffle-engine-runner --test experiments -- --ignored`.
 #[test]
 #[ignore = "plays searched games; run in a release build"]
 fn a_tree_search_wins_more_games_than_a_search_with_as_many_playouts() {

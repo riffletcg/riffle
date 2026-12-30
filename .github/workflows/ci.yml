@@ -133,9 +133,9 @@ jobs:
           python-version: ${{ matrix.python-version }}
       - run: uv sync --locked
       - if: matrix.coverage
-        run: uv run pytest --cov-fail-under=90
+        run: scripts/platform-tests --cov
       - if: '!matrix.coverage'
-        run: uv run pytest --no-cov
+        run: scripts/platform-tests
       # Lines the pull request adds or edits are held to pyproject.toml's [tool.diff_cover]
       # floor, against origin/main, from the coverage the tests just measured.
       - name: The changed lines are covered
@@ -165,7 +165,7 @@ jobs:
           python-version: ${{ matrix.python-version }}
       - run: uv sync --locked
       # No Postgres here, so the database tests skip. Coverage is test-linux's to measure.
-      - run: uv run pytest --no-cov
+      - run: scripts/platform-tests
 
   # The Rust workspace's formatting and lints, once for every crate. The companion's window
   # is linted in its own job, which has the system libraries and the built pages it needs.
@@ -338,6 +338,12 @@ jobs:
     needs: changes
     if: contains(fromJSON(needs.changes.outputs.jobs), 'engine-bindings')
     runs-on: macos-latest
+    # These builds are only tested, never shipped, so they skip the release build's
+    # link-time optimisation, which made them take three times as long.
+    env: &unshipped
+      CARGO_PROFILE_RELEASE_LTO: "off"
+      CARGO_PROFILE_RELEASE_CODEGEN_UNITS: "16"
+      CARGO_PROFILE_RELEASE_OPT_LEVEL: "1"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -364,12 +370,14 @@ jobs:
           android/gradlew -p engine/bindings/kotlin test
 
   # The engine's own checks: its release and README written from their tables, every test
-  # (each game's scenarios and properties among them), the search policy's strength test in
-  # a release build, and the release script's tests.
+  # (each game's scenarios and properties among them), a search's strength against random
+  # play in a release build, and the release script's tests. The tree search's edge over that
+  # search takes about a thousand games to tell from chance, so strength.yml plays them weekly.
   engine:
     needs: changes
     if: contains(fromJSON(needs.changes.outputs.jobs), 'engine')
     runs-on: ubuntu-latest
+    env: *unshipped
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -384,7 +392,7 @@ jobs:
           python3 engine/scripts/write.py
           git diff --exit-code -- engine
       - run: cargo test -p 'riffle-engine*'
-      - run: cargo test --release -p riffle-engine-runner --test experiments -- --ignored
+      - run: cargo test --release -p riffle-engine-runner --test experiments a_search_wins_more_than_half -- --ignored
       - run: uv sync --locked
       - name: The release script's tests
         run: uv run python -m pytest engine/scripts/test_release.py --no-cov

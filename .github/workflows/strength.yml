@@ -1,8 +1,9 @@
 name: Strength
 
 # The search policy's strength test at a size that puts its margin outside chance: each week,
-# three mirror matches of 334 games at 128 playouts a decision, 1,002 games in all. Every pull
-# request runs it smaller (40 games a match at 32 playouts) in ci.yml's engine job.
+# three mirror matches of 334 games at 128 playouts a decision, 1,002 games in all. ci.yml leaves
+# it out: at 40 games a match and 32 playouts it took 20 minutes, and its margin was within
+# chance.
 on:
   schedule:
     - cron: "41 4 * * 0"

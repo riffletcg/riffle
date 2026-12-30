@@ -191,7 +191,7 @@ pythonpath = ["src"]
 norecursedirs = [".*", "*.egg", "dist", "node_modules", "venv"]
 markers = ["postgres: needs a running Postgres; skipped when none is reachable"]
 # Every run measures coverage and lists the files with untested lines or branches.
-# CI adds --cov-fail-under; locally a single test file can still run on its own.
+# scripts/platform-tests holds the whole suite to the floor; a single file runs without one.
 addopts = "--cov --cov-report=term-missing:skip-covered"
 
 [tool.coverage.run]
