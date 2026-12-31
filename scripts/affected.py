@@ -5,7 +5,8 @@ Each job runs when a file it reads changes: its own folder, the crates and packa
 it builds from, and the shared files they all build with. The Python platform's jobs
 are the other way round, since its tests read files from much of the repository: they
 run unless every file changed is in a folder they never read. A change to CI itself
-runs every job, and so does every push to main, which ci.yml decides.
+runs every job, and so do every push to main and the weekly run, which ci.yml
+decides.
 
     scripts/affected.py BASE        the jobs, as a JSON list, for the changes since BASE
     scripts/affected.py BASE JOB    exit 0 if JOB is among them, 1 if not

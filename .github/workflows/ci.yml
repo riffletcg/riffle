@@ -4,12 +4,14 @@ on:
   push:
     branches: [main]
   pull_request:
+  schedule:
+    - cron: "11 6 * * 5"
 
 permissions:
   contents: read
 
 concurrency:
-  group: ci-${{ github.ref }}
+  group: ci-${{ github.event_name }}-${{ github.ref }}
   cancel-in-progress: true
 
 env:
@@ -20,8 +22,8 @@ env:
 
 jobs:
   # The jobs this change needs, by the files it changes (scripts/affected.py). A pull request
-  # runs only those; a push to main runs every job. The merge commit a pull request checks
-  # out has main as its first parent, so its changes are the ones since main.
+  # runs only those; a push to main and the weekly run run every job. The merge commit a pull
+  # request checks out has main as its first parent, so its changes are the ones since main.
   changes:
     runs-on: ubuntu-latest
     outputs:
@@ -144,6 +146,9 @@ jobs:
           uv run coverage xml
           uv run diff-cover .coverage.xml --config-file pyproject.toml
 
+  # GitHub is often short of macOS machines and cancels a job it finds none for in 15 minutes,
+  # so a change is tested on macOS with the Python developers use, and with every version in the
+  # weekly run. test-linux tests every version on every change.
   test-macos:
     needs: changes
     if: contains(fromJSON(needs.changes.outputs.jobs), 'test-macos')
@@ -151,7 +156,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        python-version: ["3.12", "3.13", "3.14"]
+        python-version: ${{ fromJSON(github.event_name == 'schedule' && '["3.12", "3.13", "3.14"]' || '["3.14"]') }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
