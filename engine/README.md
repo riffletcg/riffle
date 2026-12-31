@@ -972,7 +972,7 @@ cargo test --release -p riffle-engine-runner --test experiments -- --ignored
 cargo test --release -p riffle-engine-fab --test games -- --ignored
 ```
 
-The last two run the strength tests of the search policies, for Magic and for Flesh and Blood, which are slow in a debug build. Magic's plays `ismcts` against `search` in 40 games of each of three mirror matches at 32 playouts a decision; `RIFFLE_STRENGTH_GAMES` and `RIFFLE_STRENGTH_PLAYOUTS` change the games and the playouts.
+The last two run the strength tests of the search policies, for Magic and for Flesh and Blood, which are slow in a debug build. Magic's plays `ismcts` against `search` in 40 games of each of three mirror matches at 32 playouts a decision; `RIFFLE_STRENGTH_GAMES` and `RIFFLE_STRENGTH_PLAYOUTS` change the games and the playouts, and `RIFFLE_STRENGTH_PART` numbers one part of a run split over several machines, as the weekly run is: it plays games of its own and leaves the verdict to `strength.yml`.
 
 `write.py` must leave the release and this README unchanged; a change means a table was edited without writing its files. The contract schemas are written from the engine's types, and a test fails when a committed one differs: `RIFFLE_WRITE_SCHEMA=1 cargo test -p riffle-engine-runner --test schemas` writes the behaviour, experiment, and observation schemas again after a change to the types behind them.
 
