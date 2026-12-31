@@ -150,27 +150,29 @@ fn a_pod_refuses_two_commanders_that_are_not_partners() {
 }
 
 /// Three mirror matches of 40 games each at 32 playouts a decision, or of the games and
-/// playouts `RIFFLE_STRENGTH_GAMES` and `RIFFLE_STRENGTH_PLAYOUTS` give, as the weekly run
-/// gives 334 games at 128 playouts. On 2026-12-07 the tree search won 42 and the search 38
-/// of 120, with 40 drawn: a small edge, within chance at this many games, so CI
-/// leaves it to the weekly run. Slow in a debug build: run it with `cargo test --release -p
-/// riffle-engine-runner --test experiments -- --ignored`.
+/// playouts `RIFFLE_STRENGTH_GAMES` and `RIFFLE_STRENGTH_PLAYOUTS` give. On 2026-12-07 the
+/// tree search won 42 and the search 38 of 120, with 40 drawn: a small edge, within chance at
+/// this many games, so CI leaves it to the weekly run. That run plays more games in parts on
+/// several machines: `RIFFLE_STRENGTH_PART` numbers one, which plays games of its own and
+/// leaves the verdict to `strength.yml`, which adds the parts' wins. Slow in a debug build:
+/// run it with `cargo test --release -p riffle-engine-runner --test experiments -- --ignored`.
 #[test]
 #[ignore = "plays searched games; run in a release build"]
 fn a_tree_search_wins_more_games_than_a_search_with_as_many_playouts() {
-    let setting = |name: &str, unset: u64| {
-        let given = std::env::var(name).ok();
-        given.and_then(|value| value.parse().ok()).unwrap_or(unset)
+    let setting = |name: &str| -> Option<u64> {
+        let given = std::env::var(name).ok()?;
+        Some(given.parse().expect("a strength setting is a whole number"))
     };
-    let (games, playouts) = (
-        setting("RIFFLE_STRENGTH_GAMES", 40),
-        setting("RIFFLE_STRENGTH_PLAYOUTS", 32),
-    );
+    let games = setting("RIFFLE_STRENGTH_GAMES").unwrap_or(40);
+    let playouts = setting("RIFFLE_STRENGTH_PLAYOUTS").unwrap_or(32);
+    let part = setting("RIFFLE_STRENGTH_PART");
     let (mut ismcts, mut search, mut played) = (0, 0, 0);
     for list in ["red-green", "mono-red", "white-blue"] {
         let mirror = |definition: &mut Value, inputs: &mut Inputs| {
             let path = format!("lists/{list}.txt");
             let text = std::fs::read_to_string(contracts().join("examples").join(&path)).unwrap();
+            let seed = definition["seed"].as_u64().unwrap() + part.unwrap_or(0);
+            definition["seed"] = json!(seed);
             definition["list"] = json!(path);
             definition["run"]["opponent"] = json!(path);
             definition["run"]["policies"] = json!([
@@ -192,5 +194,5 @@ fn a_tree_search_wins_more_games_than_a_search_with_as_many_playouts() {
     println!(
         "A tree search won {ismcts} and a search {search} of {played} mirror games at {playouts} playouts a decision."
     );
-    assert!(ismcts > search);
+    assert!(part.is_some() || ismcts > search);
 }
