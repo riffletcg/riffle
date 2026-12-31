@@ -138,8 +138,9 @@ A test goes under `tests/` in the folder named for the code it tests (`tests/cli
 
 CI runs each of these on every push to `main`, in `.github/workflows/ci.yml`, and on a pull request
 when it changes a file the check reads: `scripts/affected.py` names the paths each job reads, and its
-test keeps that list and `ci.yml`'s jobs in step. A change to `.github/` runs every job. Each
-command runs from the repository's root unless it says otherwise. The folders' own READMEs say what
+test keeps that list and `ci.yml`'s jobs in step. A change to `.github/` runs every job. The
+platform's tests run on Linux with every Python version each time, and on macOS with 3.14 alone; a
+weekly run on `main` adds 3.12 and 3.13 there. Each command runs from the repository's root unless it says otherwise. The folders' own READMEs say what
 each tool needs installed; the toolchains are Rust from `rust-toolchain.toml`, Node 24 and pnpm,
 Java 21, and, for the Apple apps, Xcode.
 
